@@ -1,6 +1,6 @@
 import { signatureSplashFiles } from './action-art'
-import { capacityOf, EXPEDITION_RULES_VERSION, loadOf, maxHpOf, moveOf, type BattleAction, type BattleInput } from '@cyber/battle'
-import { awayMembers, bandsOf, CAMPAIGN_ACT_XP, campaignLevel, chooseSubclass, COMBAT_SUBCLASSES, FORMATION_NAME, SUBCLASS_NAME, trainingOf, crewSpeaker, groundCueScenes, groundOpponentScenes, PARTS_BY_ID, resting, seeScene, type CampaignRelease, type CampaignReleaseFile, type GroundEncounter, type Mission, type Save, type StoryPack } from '@cyber/domain'
+import { capacityOf, EXPEDITION_RULES_VERSION, loadOf, maxHpOf, moveOf, type BattleAction, type BattleInput, type Loadout } from '@cyber/battle'
+import { awayMembers, bandsOf, campaignLevel, chooseSubclass, COMBAT_SUBCLASSES, FORMATION_NAME, SUBCLASS_NAME, trainingOf, crewSpeaker, groundCueScenes, groundOpponentScenes, PARTS_BY_ID, resting, seeScene, type CampaignRelease, type CampaignReleaseFile, type GroundEncounter, type Mission, type Save, type StoryPack } from '@cyber/domain'
 import type { StageLayout } from '@luismlorenzana/uma-stage'
 import { useEffect, useRef, useState } from 'react'
 import { BattleView } from '../battle/BattleView'
@@ -22,11 +22,24 @@ import { useMaster } from '../master/master'
 import type { CombatReadiness } from './navigation'
 import { closeSalvage } from './salvage'
 import { BattleHelp } from '../battle/BattleHelp'
+import { groundObjective } from '../battle/ground-objective'
+import { campaignDebrief, DebriefProgress, SortieFacts, SortieHeader } from './SortiePanels'
 
 const action = 'min-h-11 rounded-lg bg-white/10 px-4 text-sm font-bold text-white'
 const primary = 'min-h-11 rounded-lg bg-[#2ee6ff] px-4 font-bold text-[#0b0d17]'
 const panel = 'absolute inset-0 overflow-auto bg-[#0b0d17] p-4 text-[#e8ebf5]'
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
+
+function loadoutSummary({ leftHand, rightHand, back }: Loadout) {
+  const handName = (item: Loadout['leftHand']) => item?.kind === 'shield' ? 'shield'
+    : item?.kind === 'weapon' ? { melee: 'blade', short: 'short-range weapon', long: 'long-range weapon' }[item.band] : undefined
+  const gear = [
+    rightHand && ('Right hand: ' + handName(rightHand)),
+    leftHand && ('Left hand: ' + handName(leftHand)),
+    back.kind !== 'none' && { launcher: 'Back launcher', bulwark: 'Back armor', thruster: 'Back thruster', deck: 'Back hack deck', med: 'Back med kit' }[back.kind],
+  ].filter(Boolean)
+  return gear.join(' · ') || 'Unarmed'
+}
 
 export default function GroundScreen({ save, mission, layout, trainee, label, close, ground, pack, bossArt, combatSprites, acceptsFitted, ashore, editableSquad, requiredLead, loaded, expedition, formationRun, combatShift, onSettled, readiness }: {
   save: Save; mission: Mission; layout: StageLayout; trainee: number; label: string; close: () => void
@@ -172,7 +185,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
         const scene = ground.cues?.talk?.find(row => row.target === target)?.[reason] ?? (refusal?.target === target ? refusal.scene : undefined)
         if (scene) void present([scene])
       } : undefined}
-      mission={mission.id} interior={!!ground} title={ground?.title} portrait={portrait && ground?.boss ? { url: portrait, unit: ground.boss.unit } : undefined} />{overlay}</>
+      mission={mission.id} interior={!!ground} portrait={portrait && ground?.boss ? { url: portrait, unit: ground.boss.unit } : undefined} />{overlay}</>
   }
   if (state.step === 'deploy' && !readyFormation(save)) return <main className={panel} style={insets}>
     <p role="alert">This sortie needs its named pair.</p><button type="button" className={action} onClick={close}>Campaign</button>
@@ -210,13 +223,43 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
     const refit = member && refitPart ? { actor: member.role === 'uma' ? member.outfit : member.heroine, part: refitPart } : undefined
     return campaignBattleProgression(expeditionGroundInput(mission, run, pack, s, baseBands, useFitted, ground, refit), s)
   }
-  let deployment: BattleInput | undefined
-  if (state.step === 'deploy') {
-    try {
-      const current = currentSave(save)
-      deployment = expedition && formationState ? prepareExpedition(current, formationState) : prepare(current)
-    } catch { /* The deployment button reports a rejected fit or formation. */ }
+  const prepareOrdinary = (s: Save) => {
+    let prepared = currentSave(s)
+    if (campaignSpecialists) for (const outfit of s.mission!.squad) {
+      if (eligible(s, outfit) && !s.combatTraining?.[outfit]) prepared = chooseSubclass(prepared, outfit, 'heal')
+    }
+    return { save: prepared, input: prepare(prepared) }
   }
+  let deployment: BattleInput | undefined
+  if (state.step === 'deploy' || state.step === 'briefing') {
+    try {
+      deployment = expedition && formationState
+        ? prepareExpedition(focusExpeditionCrew(currentSave(save), formationState.members), formationState)
+        : prepareOrdinary(save).input
+    } catch { /* The briefing below reports an unavailable fit or formation. */ }
+  }
+  const launchCrew = deployment?.units.filter(unit => unit.side === 'squad') ?? []
+  const missingLead = !expedition && requiredLead !== undefined && (state.squad[0] !== requiredLead || !eligible(save, requiredLead))
+  const incompleteSquad = !expedition && loaded?.book.fourAct && mission.fixedSquad?.some(outfit => !state.squad.includes(outfit) || !eligible(save, outfit))
+  const launchBlocked = missingLead ? 'The mission lead must be available.' : incompleteSquad ? 'The assigned squad must be available.'
+    : !launchCrew.length || expedition && launchCrew.length !== 10 ? 'An eligible squad could not be fielded.' : undefined
+  const fielded = <section className="sortie-card" aria-label="Fielded squad">
+    <div className="sortie-card-heading"><h2>Fielded squad · {launchCrew.length}/{expedition ? 10 : capacity}</h2><BattleHelp topic="equipment" /></div>
+    {launchBlocked && <p role="status" className="text-amber-200">{launchBlocked}</p>}
+    <ul className="deployment-manifest">{launchCrew.map(unit => {
+      const hp = maxHpOf(unit)
+      const actor = unit.ref?.kind === 'uma' ? Number(unit.ref.id) : unit.ref?.id
+      const xp = actor !== undefined ? campaignActorXp(save, actor) : undefined
+      const minimum = unit.ref?.kind === 'uma' ? readiness?.minimum : readiness?.support
+      const level = campaignLevel(xp ?? 0, save.campaignCurve)
+      const rig = unit.frozenRig && Object.values(unit.frozenRig).flatMap(id => id && PARTS_BY_ID.get(id)?.name || [])
+      return <li key={unit.id}><strong>{unit.label ?? nameOf(pack, unit.ref?.kind === 'uma' ? Number(unit.ref.id) : unit.ref?.id ?? null)}</strong>
+        {xp !== undefined && <p>Lv {level}{minimum && level < minimum && <span className="text-amber-200"> · Recommended Lv {minimum}</span>}</p>}
+        <p>{rig?.length ? rig.join(' · ') : loadoutSummary(unit.loadout)}</p>
+        <p>Core {hp.core} · Load {loadOf(unit.loadout)}/{capacityOf(unit)} · Move {moveOf(unit, { hp })}</p>
+      </li>
+    })}</ul>
+  </section>
   const offeredRefits = expedition ? campaignRefitParts(save) : []
   const refitted = deployment?.units.filter(unit => unit.side === 'squad')[refitActor]?.frozenRig
   const deploymentStats = deployment && <details className="rounded-lg border border-white/10 px-3">
@@ -232,18 +275,35 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
       </li>
     })}</ul>
   </details>
+  const reviewing = state.step === 'results'
+  const frozen = state.battle?.input as BattleInput | undefined
+  const goal = deployment ?? frozen ?? SCENARIOS[scenario]!.input
+  const replay = reviewing && frozen ? resume(frozen, state.battle!.actions as BattleAction[]) : undefined
+  const final = replay && !('error' in replay) ? replay.state : undefined
+  const projected = reviewing && state.won ? salvage ? closeSalvage(save, mission.id, true)
+    : ground ? settleGround(currentSave(save), ground, pack, !!loaded?.book.fourAct, loaded?.book, readiness?.act) : settleTraining(save) : undefined
+  const awarded = projected?.mission === null
+  const alloy = awarded ? projected.campaignGear.alloy - save.campaignGear.alloy : 0
+  const evidence = ground?.win.file && projected?.story.files[ground.win.file]?.length
+    && projected.story.files[ground.win.file]!.length > (save.story.files[ground.win.file]?.length ?? 0)
+  const review = awarded && loaded ? campaignDebrief(loaded.book, save, projected, mission.id) : undefined
   return (<>
-    <main className={panel} style={insets} data-training={state.step}>
-      <div className="mx-auto max-w-2xl space-y-3">
-        <h1 className="font-display text-2xl font-bold">{state.step === 'briefing' ? title
-          : state.step === 'deploy' ? `${title} Hangar` : state.won ? (ground ? 'Objective secured' : 'Exercise passed') : (withdrew ? 'Squad withdrawn' : ground ? 'Objective lost' : 'Exercise lost')}</h1>
-        {approach && state.step !== 'results' && <p className="text-sm font-semibold text-cyan-200">{approach}</p>}
-      {salvage && <div className="flex items-center text-sm">{salvage.alloy} Hangar Alloy on victory <BattleHelp topic="salvage" /></div>}
-      {readiness && state.step !== 'results' && <div className="flex items-center text-sm">Recommended Lv {readiness.minimum}–{readiness.maximum}
-        {readiness.support && ` · Support Lv ${readiness.support}+`}<BattleHelp topic="readiness" /></div>}
+    <main className="sortie-shell" style={insets} data-training={state.step}>
+      <div className="sortie-frame">
+        <SortieHeader mode="Ground tactics" phase={reviewing ? 'Debrief' : state.step === 'deploy' ? 'Deployment' : 'Briefing'}
+          title={reviewing ? state.won ? ground ? 'Objective secured' : 'Exercise passed'
+            : withdrew ? 'Squad withdrawn' : 'Objective lost' : title}
+          objective={reviewing ? title : groundObjective(goal.objective, goal.units)} />
+        {state.step === 'deploy' && fielded}
+        {!reviewing && (approach || salvage || readiness) && <section className="sortie-card" aria-label="Sortie conditions">
+          {approach && <p>{approach}</p>}
+          {salvage && <div className="flex items-center">{salvage.alloy} Hangar Alloy on victory <BattleHelp topic="salvage" /></div>}
+          {readiness && <div className="flex items-center">Recommended Lv {readiness.minimum}–{readiness.maximum}
+            {readiness.support && ' · Support Lv ' + readiness.support + '+'}<BattleHelp topic="readiness" /></div>}
+        </section>}
         {state.step === 'briefing' && <>
-          <p className="text-sm text-white/80">{mission.brief}</p>
-          <div className="flex gap-2">
+          <section className="sortie-card" aria-label="Mission briefing"><p>{mission.brief}</p></section>
+          <div className="sortie-footer">
             <BattleHelp />
             <button type="button" className={primary} onClick={() => void (async () => {
               const binding = ground?.cues
@@ -256,17 +316,6 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
           </div>
         </>}
         {state.step === 'deploy' && expedition && formationState && <>
-          <div className="flex items-center font-semibold">{expedition} · 10 deploy <BattleHelp topic="roles" /></div>
-          <ul className="grid grid-cols-2 gap-1 text-sm">
-            {formationState.members.map(member => {
-              const actor = member.role === 'uma' ? member.outfit : member.heroine
-              const xp = campaignActorXp(save, actor)
-              const minimum = member.role === 'uma' ? readiness?.minimum : readiness?.support
-              const level = campaignLevel(xp ?? 0, save.campaignCurve)
-              return <li key={actor}>{nameOf(pack, actor)}{xp !== undefined && ` · Lv ${level}`}
-                {minimum && xp !== undefined && level < minimum && <span className="text-amber-200"> of {minimum} recommended</span>}</li>
-            })}
-          </ul>
           <button type="button" className={action} aria-pressed={useFitted} onClick={() => setUseFitted(!useFitted)}>{useFitted ? 'Use fitted armor' : 'Use issued armor'}</button>
           {offeredRefits.length > 0 && <fieldset className="flex flex-wrap gap-2 rounded-lg border border-white/10 p-2">
             <legend className="text-sm">Sortie refit</legend>
@@ -281,7 +330,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
               && <p className="w-full text-sm text-amber-200">This crew member uses the issued part to stay within Capacity.</p>}
           </fieldset>}
           {deploymentStats}
-          <button type="button" className={primary} onClick={() => {
+          <div className="sortie-footer"><button type="button" className={primary} disabled={!!launchBlocked} onClick={() => {
             setLaunching(true)
             void updateSave(s => {
               const run = formationRun ?? s.expedition
@@ -290,11 +339,10 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
               return deploy(prepared, prepareExpedition(prepared, run), formationRun ?? undefined)
             }).catch((error: unknown) => { console.warn('Ground operation:', error); setDeploymentError('Could not save deployment. Try again.') })
               .finally(() => setLaunching(false))
-          }}>Deploy all ten</button>
+          }}>Deploy all ten</button><button type="button" className={action} onClick={close}>Campaign</button></div>
           {deploymentError && <p role="alert" className="text-sm text-red-300">{deploymentError}</p>}
         </>}
         {state.step === 'deploy' && !expedition && <>
-          <p className="font-semibold">{label}</p>
           {scenario === 'training' && <button type="button" className={action} aria-pressed={specialistTraining}
             onClick={() => setSpecialistTraining(!specialistTraining)}>Laser specialist practice</button>}
           {combat?.kind === 'combined' && <div className="grid grid-cols-2 gap-2" aria-label="Combined formation">
@@ -383,11 +431,9 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
             </fieldset>}
           </div>)}
           {deploymentStats}
-          {readiness && save.crew.filter(member => state.squad.includes(member.outfit) && campaignLevel(member.xp, save.campaignCurve) < readiness.minimum).map(member =>
-            <p key={member.outfit} className="text-sm text-amber-200">{nameOf(pack, crewSpeaker(member))} · Lv {campaignLevel(member.xp, save.campaignCurve)} of {readiness.minimum} recommended</p>)}
           {deploymentError && <p role="alert" className="text-sm text-red-300">{deploymentError}</p>}
-          <div className="flex gap-2">
-            <button type="button" className={primary} onClick={() => {
+          <div className="sortie-footer">
+            <button type="button" className={primary} disabled={!!launchBlocked} onClick={() => {
               setLaunching(true)
               setDeploymentError(null)
               void updateSave((s) => {
@@ -395,11 +441,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
                 if (!readyFormation(s)) return s
                 if (loaded?.book.fourAct && mission.fixedSquad?.some(outfit => !s.mission!.squad.includes(outfit) || !eligible(s, outfit))) return s
                 if (requiredLead !== undefined && (s.mission.squad[0] !== requiredLead || !eligible(s, requiredLead))) return s
-                let prepared = currentSave(s)
-                if (campaignSpecialists) for (const outfit of s.mission.squad) {
-                  if (eligible(s, outfit) && !s.combatTraining?.[outfit]) prepared = chooseSubclass(prepared, outfit, 'heal')
-                }
-                const input = prepare(prepared)
+                const { save: prepared, input } = prepareOrdinary(s)
                 const squad = input.units.flatMap((unit) => {
                   if (unit.side !== 'squad') return []
                   if (unit.ref?.kind === 'uma') return [Number(unit.ref.id)]
@@ -414,9 +456,27 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
             <button type="button" className={action} onClick={close}>Campaign</button>
           </div>
         </>}
-        {state.step === 'results' && state.won && readiness && !save.worlds.missions.includes(mission.id)
-          && <div className="flex items-center text-sm">{CAMPAIGN_ACT_XP[readiness.act]} XP per eligible participant <BattleHelp topic="xp" /></div>}
-        {state.step === 'results' && <div className="flex gap-2">
+        {reviewing && <section className="sortie-card" aria-label="Ground battle results">
+          <h2>After the fight</h2>
+          {final && <SortieFacts label="Final readings" rows={[
+            ['Turns', final.turn],
+            ['Squad operational', final.units.filter(unit => unit.side === 'squad' && unit.status === 'active').length
+              + '/' + final.input.units.filter(unit => unit.side === 'squad').length],
+          ]} />}
+          {state.won ? <p>{awarded ? 'Debrief records this clear and returns you to the campaign.' : 'This clear could not be verified.'}
+            {awarded && (projected.station?.absoluteWatch ?? 0) > (save.station?.absoluteWatch ?? 0) && ' Debrief advances one watch.'}</p>
+            : <p>No victory rewards earned. Retry keeps this operation open. Campaign returns you to the ship.</p>}
+          {!!alloy && <p>Recovered · +{alloy} Hangar Alloy</p>}
+          {!!evidence && <p>Evidence added to the Captain’s files.</p>}
+          {awarded && ground?.win.reward && !save.worlds.missions.includes(mission.id) && <SortieFacts label="Mission rewards"
+            rows={(['credits', 'alloy', 'data'] as const).flatMap(kind => {
+              const amount = projected.wallet[kind] - save.wallet[kind]
+              return amount > 0 ? [[
+              kind[0]!.toUpperCase() + kind.slice(1), '+' + amount] as const] : []
+            })} />}
+        </section>}
+        {reviewing && <DebriefProgress review={review} />}
+        {reviewing && <div className="sortie-footer">
           <BattleHelp topic="results" />
           {state.won ? <button type="button" className={primary} disabled={settling} onClick={() => {
             setSettling(true)
@@ -454,8 +514,8 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
   )
 }
 
-function GroundBattle({ layout, input, actions, close, mission, portrait, interior, title, combatSprites, campaignPortraits, signatureSplashes, onStoryCues, onTalkReply, withdraw }: {
-  layout: StageLayout; input: BattleInput; actions: BattleAction[]; close: () => void; mission: string; portrait?: { url: string; unit: string }; interior: boolean; title?: string
+function GroundBattle({ layout, input, actions, close, mission, portrait, interior, combatSprites, campaignPortraits, signatureSplashes, onStoryCues, onTalkReply, withdraw }: {
+  layout: StageLayout; input: BattleInput; actions: BattleAction[]; close: () => void; mission: string; portrait?: { url: string; unit: string }; interior: boolean
   combatSprites?: CampaignRelease['combatSprites']
   onStoryCues?: import('../battle/BattleView').BattleViewProps['onStoryCues']
   onTalkReply?: import('../battle/BattleView').BattleViewProps['onTalkReply']
@@ -469,17 +529,14 @@ function GroundBattle({ layout, input, actions, close, mission, portrait, interi
     <button type="button" className={primary} onClick={() => void updateSave((save) => toDeploy(retry(save)))}>Prepare again</button>
   </div>
   const objective = input.objective
+  const goal = groundObjective(objective, input.units)
   const preserve = input.units.find(unit => unit.id === input.preserve || input.protect?.includes(unit.id))
   const expeditionObjective = input.rulesVersion === EXPEDITION_RULES_VERSION
-    ? preserve?.ref?.id.startsWith('seraine-') ? `Complete the objective before ${preserve.label ?? 'the target'} falls`
-      : preserve?.label ? `Complete the objective · Keep ${preserve.label} alive`
-      : objective.kind === 'hack' ? objective.last ? 'Separate the five last-pulse channels, then break the Collar before either Seraine falls' : 'Activate the terminal'
-        : objective.kind === 'hold' ? `Hold for ${objective.rounds} rounds` : undefined
+    ? objective.kind === 'hack' && objective.last ? 'Separate the five last-pulse channels, then break the Collar before either Seraine falls'
+      : preserve?.label ? goal + '. Keep ' + preserve.label + ' alive.' : undefined
     : undefined
-  const objectiveLabel = expeditionObjective ?? (input.objective.kind === 'freeLeader' && input.objective.collar === 'rigBreak' ? 'Objective · Break the Collar'
-    : title ? `Objective · ${title}` : input.objective.kind === 'hack' ? input.objective.count > 1 ? 'Objective · Disconnect both consoles' : 'Objective · Secure manifest console'
-    : input.objective.kind === 'defeatLeader' ? 'Objective · Subdue the commander' : undefined)
-  return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }} debug={false} training combatSprites={combatSprites ?? []} portrait={portrait} campaignPortraits={campaignPortraits} objectiveLabel={objectiveLabel}
+  const objectiveLabel = expeditionObjective ?? goal
+  return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }} debug={false} training fitBoard combatSprites={combatSprites ?? []} portrait={portrait} campaignPortraits={campaignPortraits} objectiveLabel={objectiveLabel}
     onStoryCues={onStoryCues} onTalkReply={onTalkReply} signatureSplashes={signatureSplashes}
     standInKit={interior ? 'town' : undefined}
     onCommit={(next) => {
@@ -487,5 +544,5 @@ function GroundBattle({ layout, input, actions, close, mission, portrait, interi
       if (action) void updateSave((save) => save.mission?.step === 'battle' && save.mission.id === mission ? recordAction(save, action) : save, { quiet: true })
     }}
     onEnd={(next) => void updateSave((save) => save.mission?.step === 'battle' && save.mission.id === mission ? finishBattle(save, next.state.result?.winner === 'squad') : save)}
-    quitLabel={withdraw ? 'Withdraw' : undefined} onQuit={withdraw ?? close} />
+    quitLabel={withdraw ? 'Withdraw' : 'Pause'} onQuit={withdraw ?? close} />
 }

@@ -8,6 +8,10 @@ The command bar shows the current date and watch, cutter Fuel and Provisions, an
 
 **Bridge → Launch board** lists operations at your current port with their supply costs, time and any shortages. **Elsewhere** shows reachable operations and their trip cost. Open a sortie’s briefing, go to Cargo to load supplies, or plot a route. Expedition readiness follows the active cutter and its cargo.
 
+**Ship combat** shows the cutter, departure supplies and expected waves before launch. Assign four bridge stations and review their modifiers. In battle, choose an order and divide power among shields, guns and fighters. The forecast shows what that order will do to the ship, the protected craft and the enemy in the current wave. Debrief shows final readings, credited experience and any next operation.
+
+**Ground tactics** shows the objective and exactly which squad members, weapons and rigs will deploy. On your turn, move or choose **Act here**, pick a target or open **Support & gear**, then review the forecast and confirm your facing. **Battle options** holds the threat overlay, cut-in and battery settings. After the fight, review the squad’s condition, any earned rewards and experience, and whether to debrief or retry.
+
 **Captain’s Calendar** shows today’s watches, upcoming and past bookings, and the week or month schedule. The **Next watch** card on the Bridge and Calendar shows what will settle, including completed construction, arrivals and dawn rations. An advance that would pass a booking, close an available visit or observance window, or leave a ration shortfall asks for confirmation. Missed appointments can be rescheduled.
 
 **Cargo → Port loading** shows stock at the dock, the amount held for local use, what will fit aboard, and the next dawn ration forecast. At Homestretch, **Station transfer** shows how much you can move in either direction. **Deliveries** shows what a liberated base can send and when it will arrive. **Service** shows repairs and refits. Expedition cutters load separately at their launch berth.

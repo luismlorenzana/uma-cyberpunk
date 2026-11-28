@@ -1,5 +1,5 @@
 import {
-  CAMPAIGN_ACT_XP, COMMAND_HULL, COMMAND_ORDERS, COMMAND_SHIELD, COMMAND_STATIONS, MAX_DRILLS, STARTER_CUTTER, commandActionError, commandFacts, resolvedCommand, resumeCommand,
+  COMMAND_HULL, COMMAND_ORDERS, COMMAND_SHIELD, COMMAND_STATIONS, MAX_DRILLS, STARTER_CUTTER, commandActionError, commandFacts, commandTurn, resolvedCommand, resumeCommand,
   type CampaignSupply, type CampaignReleaseFile, type CommandAction, type CommandEncounter, type CommandInput, type CommandState, type CommandStation, type Mission, type Save,
 } from '@cyber/domain'
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
@@ -13,13 +13,14 @@ import { CommandCinematic } from './CommandCinematic'
 import { acknowledgeEnemySignal, commandContextScene, freezeCommandCast, pendingEnemySignal, replayCommandCinema, retryCommand, savedCommandEvent } from './cinematics'
 import { finaleBridgeAllies, finaleRun, retryCampaignAttempt, withdrawCampaignAttempt } from './cy90'
 import { nameOf } from '../story/runner'
-import { expeditionOfficer, expeditionStations, setExpeditionOfficer } from './expedition'
+import { campaignCargoShortfall, expeditionOfficer, expeditionStations, setExpeditionOfficer } from './expedition'
 import { campaignCommandFront, tuneCampaignCommand } from './command-tuning'
 import { forecastStation } from './station-forecast'
 import { CampaignThumbnail } from './CampaignThumbnail'
 import type { CombatReadiness } from './navigation'
 import { BattleHelp } from '../battle/BattleHelp'
-import { orderTopics } from '../battle/help'
+import { battleHelp, orderTopics } from '../battle/help'
+import { campaignDebrief, DebriefProgress, SortieFacts, SortieHeader } from './SortiePanels'
 import { CutterVisual } from './VesselVisuals'
 
 const button = 'min-h-11 rounded-lg bg-white/10 px-3 text-sm font-semibold text-white disabled:opacity-50'
@@ -102,58 +103,93 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
     fail={setSignalError} />
   if (context && loaded.book.scenes.has(context)) return <CampaignScene key={loaded.release.release + ':' + context} loaded={loaded} sceneId={context} squad={state.squad}
     finish={() => setContext(null)} fail={message => { setError(message); setContext(null) }} onExit={() => setContext(null)} exitLabel="Back to bridge" />
-  return <main className="absolute inset-0 overflow-y-auto bg-[#0b1020] bg-cover bg-center p-3 text-[#e8ebf5]"
-    style={{ ...insets, ...(background ? { backgroundImage: `linear-gradient(#080d1aeb, #080d1acf), url(${background})` } : {}) }}>
-    <div className="mx-auto max-w-4xl space-y-3">
-      {vessel && <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-cyan-200">{vessel.name} · {expedition ? '10 aboard' : 'Cutter command'}</p>
-        <CutterVisual id={vessel.id} name={vessel.name} integrity={run?.state.hull ?? vessel.integrity}
+  const shortage = campaignCargoShortfall(cargo, prepared.cost)
+  const missingLead = requiredLead !== undefined && (!names.has(requiredLead) || state.squad[0] !== requiredLead)
+  const watches = station ? station.commandWatches?.get(encounter.id) ?? 1 : 0
+  const objective = run?.input.presentation?.objective ?? objectiveLabel ?? (assault ? 'Boarding shuttle' : homeDefense ? 'Relay' : 'Transport')
+  const briefingGoal = prepared.assault?.emitterRequired ? 'Disable the emitter and defeat the patrol. Keep the shuttle afloat.'
+    : assault ? 'Defeat the patrol before the final wave. Protect the boarding shuttle.'
+      : 'Protect the ' + objective.toLowerCase() + ' through the last wave, or defeat the raider.'
+  const outcome = assault ? state.won ? 'Approach secured' : 'Approach withdrawn'
+    : homeDefense ? state.won ? 'Relay secured' : 'Defense lost' : state.won ? 'Convoy secured' : 'Defense lost'
+  const heading = loaded.book.quests.find(quest => quest.encounter === encounter.id)?.title
+    ?? (assault ? finale ? 'Gate approach' : 'Station approach' : homeDefense ? 'Defend ' + homeDefense.name : 'Convoy defense')
+  const progression = loaded.book.fourAct ? { requiredLead, book: loaded.book, act: readiness?.act } : undefined
+  const settled = state.step === 'results' && state.won && !save.commandCinema.pending ? settleCommand(save, encounter.id, progression) : undefined
+  const debrief = settled && settled !== save ? campaignDebrief(loaded.book, save, settled, encounter.id) : undefined
+  const lastEvent = run?.state.last ? savedCommandEvent(save, run.state.turn) : undefined
+  const board = run ? <CommandBoard encounter={encounter} relay={!!homeDefense} {...run}
+    actions={state.battle!.actions as CommandAction[]} portraits={portraits} loaded={loaded} cinema={save.commandCinema} action={action} setAction={setAction}
+    objectiveArt={objectiveArt} objectiveLabel={objectiveLabel} finished={state.step === 'results'} allowAllySplash={!!expedition || finaleBridge} /> : null
+  const launchPlan = <section className="sortie-card" aria-label="Launch plan">
+    <div className="sortie-card-heading"><h2>{vessel?.name ?? 'Cutter'}{expedition ? ' · 10 aboard' : ''}</h2><BattleHelp topic="supplies" /></div>
+    <SortieFacts label="Departure budget" rows={[
+      ['Fuel', prepared.cost.fuel + ' of ' + cargo.fuel + ' aboard'],
+      ['Provisions', prepared.cost.provisions + ' of ' + cargo.provisions + ' aboard'],
+      ['Hull', (vessel?.integrity ?? COMMAND_HULL) + '/' + COMMAND_HULL],
+      ['Threats', prepared.threats.length + ' waves'],
+      ...(station ? [['Debrief', watches + (watches === 1 ? ' watch' : ' watches')] as const] : []),
+    ]} />
+    {shortage ? <p className="text-amber-200">Load {shortage} before departure.</p>
+      : <p>After launch · {cargo.fuel - prepared.cost.fuel} fuel · {cargo.provisions - prepared.cost.provisions} provisions</p>}
+    {!!rationShort && <p className="text-amber-200">After launch · Cutter short {rationShort} provisions at dawn</p>}
+  </section>
+  return <main className="sortie-shell bg-cover bg-center" data-ship-phase={state.step}
+    style={{ ...insets, ...(background ? { backgroundImage: `linear-gradient(#080d1af0, #080d1ade), url(${background})` } : {}) }}>
+    <div className="sortie-frame">
+      <SortieHeader mode="Ship combat" phase={state.step === 'briefing' ? 'Briefing' : state.step === 'deploy' ? 'Deployment' : state.step === 'results' ? 'Debrief' : 'In battle'}
+        title={state.step === 'results' ? outcome : heading}
+        objective={state.step === 'results' ? heading : state.step !== 'battle' ? briefingGoal : vessel?.name}>
+        {vessel && state.step !== 'battle' && <CutterVisual id={vessel.id} name={vessel.name} integrity={run?.state.hull ?? vessel.integrity}
           reinforced={assigned?.reinforced ?? (assigned && save.fleet?.[assigned.duo]?.reinforced)}
-          state={run ? 'underway' : 'berthed'} compact />
-      </div>}
+          state={run ? 'underway' : 'berthed'} compact />}
+      </SortieHeader>
       {error && <p role="alert">{error}</p>}
-      <h1 className="font-display text-xl font-bold">{assault
-        ? state.step === 'results' ? state.won ? 'Approach secured' : 'Approach withdrawn' : finale ? 'Gate approach' : 'Station approach'
-        : homeDefense ? state.step === 'results' ? state.won ? 'Relay secured' : 'Defense lost' : `Defend ${homeDefense.name}`
-          : state.step === 'results' ? state.won ? 'Convoy secured' : 'Defense lost' : 'Convoy defense'}</h1>
       {state.step === 'briefing' && <>
-        <p className="max-w-xl text-sm">{mission.brief}</p>
-        <div className="flex items-center gap-2"><button type="button" className={primary} onClick={() => void updateSave(toDeploy)}>Prepare ship</button><BattleHelp /></div>
+        <div className="sortie-grid">
+          <section className="sortie-card" aria-label="Mission briefing"><p>{mission.brief}</p></section>
+          {launchPlan}
+        </div>
+        <div className="sortie-footer"><button type="button" className={primary} onClick={() => void updateSave(toDeploy)}>Prepare ship</button><BattleHelp /></div>
       </>}
       {state.step === 'deploy' && <>
-        <div className="flex items-center text-sm">Bridge stations <BattleHelp topic="bridge" /></div>
-        {expedition && <div className="grid gap-2 sm:grid-cols-2" aria-label="Expedition bridge stations">
-          {COMMAND_STATIONS.map(station => <label key={station} className="flex items-center justify-between gap-2 font-semibold">{stations[station]}
-            <select className="min-h-11 rounded-lg bg-[#182238] px-2 text-sm" value={expeditionStations(expedition)[station]}
+        <div className="sortie-grid ship-deployment-grid">
+        <section className="sortie-card" aria-label="Bridge stations">
+          <div className="sortie-card-heading"><h2>Bridge stations</h2><BattleHelp topic="bridge" /></div>
+        {expedition && <div className="command-stations" aria-label="Expedition bridge stations">
+          {COMMAND_STATIONS.map(station => <label key={station} className="command-station">{stations[station]}
+            <select aria-label={stations[station]} className="min-h-11 rounded-lg bg-[#182238] px-2 text-sm" value={expeditionStations(expedition)[station]}
               onChange={event => { const member = Number(event.currentTarget.value); void updateSave(s => setExpeditionOfficer(s, station, member)) }}>
               {expedition.members.map((member, i) => <option key={i} value={i}>{nameOf(loaded.book.story, member.role === 'uma' ? member.outfit : member.heroine)}</option>)}
-            </select><span className="text-sm">Drill {expeditionOfficer(expedition, station).drills}</span>
+            </select><span className="command-drill-value">Drill {expeditionOfficer(expedition, station).drills}</span>
           </label>)}
           {expedition.reinforced && <p className="text-sm text-cyan-200">Escort refit · +1 integrity</p>}
         </div>}
-        {!expedition && <div className="grid gap-2 sm:grid-cols-2">
+        {!expedition && <div className="command-stations">
           {COMMAND_STATIONS.map((station) => {
             const officer = missionOfficer(save, station)
             const assigned = officer && names.has(officer.outfit) ? officer : undefined
             const canDrill = assigned && !currentAllies?.has(assigned.outfit) && assigned.drills < MAX_DRILLS && assigned.trainedDay !== save.campaignDay.day
-            return <div key={station} className="rounded-lg border border-white/15 p-2">
-              <label className="flex items-center justify-between gap-2 font-semibold">{stations[station]}
-                <select className="min-h-11 rounded-lg bg-[#182238] px-2 text-sm" value={assigned?.outfit ?? ''}
+            return <div key={station} className="command-station">
+              <label>{stations[station]}
+                <select aria-label={stations[station]} className="min-h-11 rounded-lg bg-[#182238] px-2 text-sm" value={assigned?.outfit ?? ''}
                   onChange={(event) => { const value = event.currentTarget.value; void updateSave((s) => assignOfficer(s, station, value ? Number(value) : null, missionAshore(loaded.book, s), clearedAllies(s))) }}>
                   <option value="">Watch officer</option>
                   {[...names].map(([id, name]) => <option key={id} value={id}>{name}{qualifications?.get(id) === station ? ' · Qualified' : ''}</option>)}
                 </select>
               </label>
+              <p className="command-drill-value">Drill {assigned ? Math.min(MAX_DRILLS, assigned.drills + Number(qualifications?.get(assigned.outfit) === station)) : 0}</p>
               {assigned && !state.callUp && <button type="button" className={`${button} mt-2`} disabled={!canDrill} onClick={() => void updateSave((s) => drillOfficer(s, station, ashore))}>
                 Drill {stations[station].toLowerCase()} · {assigned.drills}/{MAX_DRILLS}
               </button>}
             </div>
           })}
         </div>}
+        </section>
+        {launchPlan}
+        </div>
         {readiness && <div className="flex items-center text-sm">Recommended Lv {readiness.minimum}–{readiness.maximum}
           {!!readiness.bridge && ` · Bridge drills ${readiness.bridge}+`}<BattleHelp topic="readiness" /></div>}
-        <div className="flex items-center text-sm">Cargo {cargo.fuel} fuel · {cargo.provisions} provisions <BattleHelp topic="supplies" /></div>
-        {!!rationShort && <p className="text-sm text-amber-200">After launch · Cutter short {rationShort} provisions at dawn</p>}
         <details className="text-sm"><summary className="min-h-11 cursor-pointer py-2">Threat forecast · {prepared.threats.length} waves</summary>
           <ol className="list-decimal space-y-1 pl-5">{prepared.threats.map((wave, i) => <li key={i}>{wave.section === 'fore' ? 'Fore' : 'Aft'} · {wave.power} incoming power · {wave.fighters} fighters</li>)}</ol>
         </details>
@@ -166,8 +202,9 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
           disabled={!reinforce && save.wallet.alloy < finale.preparation.alloy} onClick={() => setReinforce(!reinforce)}>
           Reinforce shuttle · {finale.preparation.alloy} alloy · +{finale.preparation.integrity} integrity
         </button>}
-        <button type="button" className={primary} disabled={!canLaunch(cargo, encounter) || save.wallet.alloy < (preparation?.alloy ?? 0)
-          || (requiredLead !== undefined && (!names.has(requiredLead) || state.squad[0] !== requiredLead))}
+        {missingLead && <p className="text-amber-200">Muster the required mission lead before launch.</p>}
+        <div className="sortie-footer">
+        <button type="button" className={primary} disabled={!!shortage || missingLead || save.wallet.alloy < (preparation?.alloy ?? 0)}
           onClick={() => void updateSave(s => {
             const allies = clearedAllies(s)
             const voyage = s.expedition
@@ -186,27 +223,38 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
             })
           })}>
           Launch · {encounter.cost.fuel} fuel · {encounter.cost.provisions} provisions
-        </button>
+        </button></div>
       </>}
-      {(state.step === 'battle' || state.step === 'results') && (run ? <CommandBoard encounter={encounter} relay={!!homeDefense} {...run}
-        actions={state.battle!.actions as CommandAction[]} portraits={portraits} loaded={loaded} cinema={save.commandCinema} action={action} setAction={setAction}
-        objectiveArt={objectiveArt} objectiveLabel={objectiveLabel} allowAllySplash={!!expedition || finaleBridge} />
-        : <p role="alert">The saved defense can’t resume.</p>)}
-      {state.step === 'results' && !save.commandCinema.pending && <div className="flex flex-wrap gap-2">
-        {state.won && readiness && !save.worlds.missions.includes(mission.id) && <p className="w-full text-sm">{CAMPAIGN_ACT_XP[readiness.act]} XP per eligible participant</p>}
-        <BattleHelp topic="results" />
-        {run?.state.last && <p className="w-full text-sm">{commandFacts(savedCommandEvent(save, run.state.turn)!)}</p>}
-        {run?.state.emitter === 0 && <p className="w-full text-sm text-cyan-200">Emitter disabled{state.won && emitterRoute && ` · ${emitterRoute}`}</p>}
-        {state.won ? <button type="button" className={primary} onClick={() => void updateSave((s) => settleCommand(s, encounter.id, loaded.book.fourAct ? { requiredLead, book: loaded.book, act: readiness?.act } : undefined))}>Debrief</button>
-          : <button type="button" className={primary} onClick={() => {
-            if (reports) { setShowRetry(true); setContext(reports.retry) }
-            else void updateSave(retryCommand)
-          }}>{assault ? 'Retry approach' : 'Retry defense'}</button>}
-        {!state.won && reports && <button type="button" className={button}
-          onClick={() => setContext(withdrawn ? reports.withdrawal : reports.failure)}>Crew report</button>}
-        {showRetry && !context && <button type="button" className={primary}
-          onClick={() => { setShowRetry(false); void updateSave(retryCampaignAttempt) }}>Resume with the same crew</button>}
-      </div>}
+      {state.step === 'battle' && (board ?? <p role="alert">The saved battle can’t resume.</p>)}
+      {state.step === 'results' && (save.commandCinema.pending ? board : <>
+        {run && <section className="sortie-card" aria-label="Battle outcome">
+          <h2>Battle outcome</h2>
+          <SortieFacts label="Final readings" rows={[
+            ['Hull', run.state.hull + '/' + COMMAND_HULL], [objective, run.state.transport + '/' + run.input.transport],
+            ['Waves resolved', run.state.turn + '/' + run.input.threats.length], ['Enemy hull', run.state.enemy + '/' + run.input.enemy],
+          ]} />
+          {lastEvent && <p>{commandFacts(lastEvent)}</p>}
+          {run.state.emitter === 0 && <p>Emitter disabled{state.won && emitterRoute && ' · ' + emitterRoute}</p>}
+        </section>}
+        <DebriefProgress review={debrief} />
+        <section className="sortie-card" aria-label="After the battle">
+          <h2>{state.won ? 'On debrief' : 'Next decision'}</h2>
+          {state.won ? <p>Record the victory{station ? ', carry forward hull damage and advance ' + watches + (watches === 1 ? ' watch' : ' watches') : ''}.</p>
+            : <p>Retry this frozen attempt with the same crew and committed supplies.</p>}
+        </section>
+        <div className="sortie-footer">
+          {state.won ? <button type="button" className={primary} onClick={() => void updateSave(s => settleCommand(s, encounter.id, progression))}>Debrief</button>
+            : <button type="button" className={primary} onClick={() => {
+              if (reports) { setShowRetry(true); setContext(reports.retry) }
+              else void updateSave(retryCommand)
+            }}>{assault ? 'Retry approach' : 'Retry defense'}</button>}
+          {!state.won && reports && <button type="button" className={button}
+            onClick={() => setContext(withdrawn ? reports.withdrawal : reports.failure)}>Crew report</button>}
+          {showRetry && !context && <button type="button" className={primary} onClick={() => void updateSave(retryCampaignAttempt)}>Resume with the same crew</button>}
+          <BattleHelp topic="results" />
+        </div>
+        {board && <details className="sortie-card"><summary>Battle log and readings</summary>{board}</details>}
+      </>)}
       {reports && state.step === 'battle' && !save.commandCinema.pending && <button type="button" className={button}
         onClick={() => void updateSave(s => withdrawCampaignAttempt(s, encounter.id))}>Withdraw</button>}
       <div className="flex flex-wrap gap-2">{contextButtons}</div>
@@ -215,30 +263,30 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
   </main>
 }
 
-function CommandBoard({ encounter, input, state, relay, actions, portraits, objectiveArt, objectiveLabel, loaded, cinema, action, setAction, allowAllySplash }: {
+function CommandBoard({ encounter, input, state, relay, actions, portraits, objectiveArt, objectiveLabel, loaded, cinema, action, setAction, allowAllySplash, finished }: {
   encounter: CommandEncounter; input: CommandInput; state: CommandState; relay: boolean; actions: readonly CommandAction[];
   loaded: LoadedCampaign; cinema: Save['commandCinema']; action: CommandAction; setAction: Dispatch<SetStateAction<CommandAction>>; portraits?: ReadonlyMap<number | string, CampaignReleaseFile>
-  objectiveArt?: CampaignReleaseFile; objectiveLabel?: string; allowAllySplash: boolean
+  objectiveArt?: CampaignReleaseFile; objectiveLabel?: string; allowAllySplash: boolean; finished: boolean
 }) {
   const [pending, setPending] = useState(false)
-  const threat = state.result ? undefined : input.threats[state.turn]
+  const resolved = !!state.result || finished
+  const threat = resolved ? undefined : input.threats[state.turn]
   const spent = action.shields + action.guns + action.fighters
   const problem = commandActionError(state, action, input)
+  const forecast = !resolved && threat && !problem ? commandTurn(input, state, action) : undefined
   const event = state.last ? resolvedCommand(input, actions, state.turn) : null
   const officer = event?.actor
   const objective = input.presentation?.objective ?? objectiveLabel ?? (input.version !== 1 ? 'Boarding shuttle' : relay ? 'Relay integrity' : 'Transport')
   const log = actions.flatMap((_, index) => {
-    const event = resolvedCommand(input, actions, index + 1)
-    return event ? [`${event.actor?.name ?? 'Watch officer'} · ${orders[event.action.order]} · ${commandFacts(event)}`] : []
+    const entry = resolvedCommand(input, actions, index + 1)
+    return entry ? [`${entry.actor?.name ?? 'Watch officer'} · ${orders[entry.action.order]} · ${commandFacts(entry)}`] : []
   })
-  return <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-    <section className="space-y-2 rounded-lg border border-white/15 bg-[#131c30] p-3" aria-label="Tactical display">
+  return <div className="command-deck">
+    <section className="sortie-card" aria-label="Tactical display">
       <div className="flex flex-wrap justify-between gap-1 text-sm font-bold">
-        <span>{state.result ? `Resolved · ${state.turn} orders` : `Wave ${state.turn + 1}/${input.threats.length}`}</span><span>{state.result ? `Reactor ${state.power}` : `Reactor ${spent}/${state.power}`}</span>
+        <span>{resolved ? `Resolved · ${state.turn} orders` : `Wave ${state.turn + 1}/${input.threats.length}`}</span><span>{resolved ? `Reactor ${state.power}` : `Reactor ${spent}/${state.power}`}</span>
       </div>
-      <div className="flex items-center rounded-lg bg-[#58263d] px-2 text-sm font-semibold">{threat ? `Incoming ${threat.section} · ${threat.power} fire · ${threat.fighters} fighters` : 'Encounter resolved'} <BattleHelp topic="shipThreat" disabled={!!cinema.pending} /></div>
-      <div className="flex gap-1"><BattleHelp topic="shipHull" disabled={!!cinema.pending} />
-        {!!state.emitter && <BattleHelp topic="emitter" disabled={!!cinema.pending} />}</div>
+      <div className="command-threat flex items-center font-semibold">{threat ? `${threat.section === 'fore' ? 'Fore' : 'Aft'} incoming · ${threat.power} fire · ${threat.fighters} fighters` : 'Encounter resolved'} <BattleHelp topic="shipThreat" disabled={!!cinema.pending} /></div>
       {objectiveArt && <div className="flex min-h-14 items-center gap-3 rounded-lg bg-[#24314a] px-2" data-command-objective>
         <CampaignThumbnail asset={objectiveArt} className="h-14 w-24 shrink-0 object-contain" />
         <div className="min-w-0 flex-1 text-sm">
@@ -256,6 +304,20 @@ function CommandBoard({ encounter, input, state, relay, actions, portraits, obje
         ] as const).map(([label, value, max]) => <div key={label}><span>{label} {value}/{max}</span>
           <progress className="block h-1.5 w-full accent-cyan-300" aria-label={label} value={value} max={max} /></div>)}
       </div>
+      {!resolved && !cinema.pending && <div className="command-power-panel">
+        <h2>Allocate power</h2>
+        <div className="command-power" role="group" aria-label="Reactor allocation">
+          {(['shields', 'guns', 'fighters'] as const).map(system => <div key={system}>
+            <p>{powerLabels[system]} {action[system]}</p>
+            <div className="command-power-controls">
+              <button type="button" className={button} aria-label={'Less ' + powerLabels[system].toLowerCase()} disabled={action[system] === 0}
+                onClick={() => setAction(a => ({ ...a, [system]: a[system] - 1 }))}>−</button>
+              <button type="button" className={button} aria-label={'More ' + powerLabels[system].toLowerCase()} disabled={spent >= state.power}
+                onClick={() => setAction(a => ({ ...a, [system]: a[system] + 1 }))}>+</button>
+            </div>
+          </div>)}
+        </div>
+      </div>}
       {state.last && <div role="status" className="text-sm" key={state.turn}>
         <CampaignThumbnail asset={officer ? portraits?.get(officer.speaker) : undefined}
           className="float-right h-16 w-14 rounded-md object-cover object-top" />
@@ -270,40 +332,44 @@ function CommandBoard({ encounter, input, state, relay, actions, portraits, obje
         <ul className="space-y-1">{input.contributions.map((entry) => <li key={entry}>{entry}</li>)}</ul>
       </details>}
     </section>
-    <section className="space-y-2" aria-label="Commands">
-      {cinema.pending && event ? <CommandCinematic event={event} encounter={encounter.id} loaded={loaded} beat={cinema.pending.beat} fast={cinema.fast} allowAllySplash={allowAllySplash} /> : state.result ? <button type="button" className={button} onClick={() => void updateSave(replayCommandCinema)}>Replay last order</button> : <>
-      <div className="flex items-center text-sm">Power allocation <BattleHelp topic="shipPower" detail={`${spent} of ${state.power} assigned`} /></div>
-      <div className="grid grid-cols-3 gap-2">
-        {(['shields', 'guns', 'fighters'] as const).map((system) => <div key={system} className="space-y-1 text-sm">
-          <p>{powerLabels[system]} {action[system]}</p>
-          <div className="flex gap-1">
-            <button type="button" className={`${button} min-w-11`} aria-label={`Less ${powerLabels[system].toLowerCase()}`} disabled={action[system] === 0}
-              onClick={() => setAction((a) => ({ ...a, [system]: a[system] - 1 }))}>−</button>
-            <button type="button" className={`${button} min-w-11`} aria-label={`More ${powerLabels[system].toLowerCase()}`} disabled={spent >= state.power}
-              onClick={() => setAction((a) => ({ ...a, [system]: a[system] + 1 }))}>+</button>
-          </div>
-        </div>)}
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {COMMAND_ORDERS.map((order) => <button key={order} type="button" className={`${button} aria-pressed:ring-2 aria-pressed:ring-cyan-300`}
-          aria-pressed={action.order === order && !action.target} onClick={() => setAction((a) => ({ ...a, order, target: undefined }))}>{orders[order]}</button>)}
-        {!!state.emitter && <button type="button" className={`${button} aria-pressed:ring-2 aria-pressed:ring-cyan-300`}
-          aria-pressed={action.target === 'emitter'} onClick={() => setAction((a) => ({ ...a, order: input.version === 3 ? 'strike' : 'fire', target: 'emitter' }))}>
-          {input.version === 3 ? 'Fighters · emitter' : 'Target emitter'}
-        </button>}
-      </div>
-      <div className="flex items-center gap-2">
-        <BattleHelp topic={action.target === 'emitter' ? 'emitter' : orderTopics[action.order]} />
-        <button type="button" className={primary} disabled={!!problem || pending} onClick={() => {
-          setPending(true)
-          void updateSave((s) => issueCommand(s, encounter.id, state.turn, action)).finally(() => setPending(false))
-          if (action.target) setAction((a) => ({ ...a, target: undefined }))
-        }}>Execute order</button>
-
-        {problem && <p className="text-sm">{problem}</p>}
-      </div>
+    <section className="sortie-card" aria-label="Commands">
+      {cinema.pending && event ? <CommandCinematic event={event} encounter={encounter.id} loaded={loaded} beat={cinema.pending.beat} fast={cinema.fast} allowAllySplash={allowAllySplash} />
+        : resolved ? state.last && <button type="button" className={button} onClick={() => void updateSave(replayCommandCinema)}>Replay last order</button> : <>
+        <div className="sortie-card-heading"><h2>Choose an order</h2></div>
+        <div className="command-orders">
+          {COMMAND_ORDERS.map(order => <button key={order} type="button" className={button + ' aria-pressed:ring-2 aria-pressed:ring-cyan-300'}
+            aria-pressed={action.order === order && !action.target}
+            onClick={() => setAction(a => ({ ...a, order, target: undefined }))}>{orders[order]}</button>)}
+          {!!state.emitter && <button type="button" className={button + ' aria-pressed:ring-2 aria-pressed:ring-cyan-300'}
+            aria-pressed={action.target === 'emitter'} onClick={() => setAction(a => ({ ...a, order: input.version === 3 ? 'strike' : 'fire', target: 'emitter' }))}>
+            {input.version === 3 ? 'Fighters · emitter' : 'Target emitter'}
+          </button>}
+        </div>
+        <div className="command-order-note"><p>{battleHelp[action.target === 'emitter' ? 'emitter' : orderTopics[action.order]][1]}</p>
+          <div className="flex"><BattleHelp topic={action.target === 'emitter' ? 'emitter' : orderTopics[action.order]} /><BattleHelp topic="shipPower" /></div></div>
+        {forecast && <section className="sortie-card" aria-label="Order forecast">
+          <h2>Order forecast</h2>
+          <SortieFacts label="Projected readings" rows={[
+            ['Hull', state.hull + ' → ' + forecast.hull], [objective, state.transport + ' → ' + forecast.transport],
+            ...(threat ? [[threat.section === 'fore' ? 'Fore shield' : 'Aft shield', state.shields[threat.section] + ' → ' + forecast.shields[threat.section]] as const] : []),
+            ...(action.target === 'emitter' ? [['Emitter', (state.emitter ?? 0) + ' → ' + (forecast.emitter ?? 0)] as const]
+              : [['Enemy hull', state.enemy + ' → ' + forecast.enemy] as const]),
+          ]} />
+          {forecast.result && <p>{forecast.result === 'won' ? 'Projected victory' : 'Projected defeat'}</p>}
+          {forecast.power !== state.power && <p>Reactor next wave · {forecast.power}</p>}
+        </section>}
+        {problem && <p className="text-sm text-amber-200" role="status">{problem}</p>}
+        <div className="sortie-footer">
+          <button type="button" className={primary} disabled={!!problem || pending} onClick={() => {
+            setPending(true)
+            void updateSave(s => issueCommand(s, encounter.id, state.turn, action)).finally(() => setPending(false))
+            if (action.target) setAction(a => ({ ...a, target: undefined }))
+          }}>Execute order</button>
+        </div>
       </>}
-      {!cinema.pending && <button type="button" className={button} aria-pressed={cinema.fast} onClick={() => void updateSave(s => ({ ...s, commandCinema: { ...s.commandCinema, fast: !s.commandCinema.fast, pending: !s.commandCinema.fast && s.commandCinema.pending ? { ...s.commandCinema.pending, beat: 3 } : s.commandCinema.pending } }))}>Fast orders</button>}
+      {!cinema.pending && !resolved && <button type="button" className={button} aria-pressed={cinema.fast} onClick={() => void updateSave(s => ({
+        ...s, commandCinema: { ...s.commandCinema, fast: !s.commandCinema.fast },
+      }))}>Fast orders</button>}
     </section>
   </div>
 }
