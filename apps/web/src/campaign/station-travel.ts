@@ -1,5 +1,12 @@
-import { campaignJourney, jumpRoute, shipCapabilities, startSupply, type CampaignBook, type Save, type SupplyNetwork, type SupplyRoute } from '@cyber/domain'
+import { campaignJourney, freePlace, jumpRoute, placeProblem, shipCapabilities, startSupply, type CampaignBook, type Save, type SupplyNetwork, type SupplyRoute } from '@cyber/domain'
 import { advanceStationWatches, cutterArrival, stationOf } from './watch'
+
+export function cutterDriveBay(save: Save) {
+  const ship = { ...save.ship, unlocked: [...new Set([...save.ship.unlocked, 'engines' as const])] }
+  const location = freePlace(ship, 'engines')
+  const problem = location ? placeProblem(ship, save.wallet, 'engines', location.deck, location.slot) : 'Needs a free slot'
+  return { ship, location, problem }
+}
 
 export function stationRoute(network: SupplyNetwork, from: string, destination: string, drives: readonly string[], flags: readonly string[]) {
   const stops: { route: SupplyRoute; port: string }[] = []

@@ -104,7 +104,7 @@ export default function LocationScreen({ save, loaded, location, back, error }: 
           {entry.kind === 'workshop' && <WorkshopPanel save={save} loaded={loaded} ashore={campaignSupport(loaded.book, save).ashore} />}
           {(entry.kind === 'project' || entry.kind === 'command' || (entry.kind === 'module' && entry.module === 'engineering')) &&
             <ProjectsPanel book={loaded.book} save={save} port={at.port} onlyProject={entry.kind === 'project' ? entry.project : undefined}
-              refitsOnly={entry.kind === 'module'} />}
+              mode={entry.kind === 'module' ? 'refits' : undefined} />}
           {entry.kind === 'port' && <ProjectsPanel book={loaded.book} save={save} port={at.port} />}
           {(entry.kind === 'command' || entry.kind === 'custody') && <SectorPanel book={loaded.book} save={save} />}
           {!cargo && entry.kind !== 'workshop' && <p className="text-sm">Ship cargo · {at.supply.fuel} Fuel · {at.supply.provisions} Provisions · {save.wallet.alloy} Alloy</p>}

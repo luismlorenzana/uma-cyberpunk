@@ -6,6 +6,7 @@ import {
 import { SCENARIOS } from '../mission/battleInput'
 import { questComplete } from './quests'
 import { salvageRecipes, salvageSite } from './salvage'
+import { stationOf } from './watch'
 
 export function workshopAt(save: Save, book: CampaignBook) {
   const { workshop, supply } = book
@@ -19,6 +20,23 @@ export function workshopAt(save: Save, book: CampaignBook) {
   const recipes = [...legacy?.recipes ?? [], ...salvageRecipes.filter(recipe => !!save.salvage?.clears[recipe.contract]
     || save.campaignGear.parts.includes(recipe.part))]
   return { recipes, cargo, port: developedPort(book, save, port), legacy: !!legacy }
+}
+
+export function workshopBlock(save: Save, book: CampaignBook): { reason: string; destination?: string; ground?: boolean } {
+  if (save.expedition) return { reason: 'Park or complete the expedition to use the Workshop.' }
+  if (save.mission || save.campaignDay.pending || save.pairScene) return { reason: 'Finish the current activity to use the Workshop.' }
+  const stock = save.campaignSupply ?? (book.supply && startSupply(book.supply))
+  const anchor = stationOf(save, book).anchor
+  const destination = stock && [anchor, book.workshop?.port].find(port => port && port !== stock.port
+    && workshopAt({ ...save, campaignSupply: { ...stock, port } }, book))
+  if (destination) {
+    const name = destination === anchor ? 'Homestretch' : book.supply?.ports.find(port => port.id === destination)?.name
+    return { reason: name ? 'Dock at ' + name + ' to use the Workshop.' : 'Dock at an open Workshop.', destination }
+  }
+  if (book.fourAct && !save.worlds.missions.some(id => book.ground.has(id))) {
+    return { reason: 'Win a campaign ground battle to unlock salvage and its Workshop recipes.', ground: true }
+  }
+  return { reason: 'Dock at Homestretch or an operating liberation base.' }
 }
 
 export function sendWorkshopAlloy(save: Save, book: CampaignBook): Save {
@@ -62,16 +80,32 @@ function supportsWorkshopMissions(book: CampaignBook, rig: Rig): boolean {
   })
 }
 
-export function fitCampaignPart(save: Save, book: CampaignBook, outfit: number, part: string, equip: boolean): Save {
-  const recipe = workshopAt(save, book)?.recipes.find((entry) => entry.part === part)
-  const member = save.crew.find((entry) => entry.outfit === outfit)
-  if (!recipe || !member || !canTakeOrdinaryAssignment(member) || !save.campaignGear.parts.includes(part) || campaignSupport(book, save).ashore.has(outfit) || awayMembers(save.operations, save.squads).includes(outfit)) return save
+function partFitting(save: Save, book: CampaignBook, outfit: number, part: string, equip: boolean) {
+  const member = save.crew.find(entry => entry.outfit === outfit)
+  if (!member || !canTakeOrdinaryAssignment(member) || campaignSupport(book, save).ashore.has(outfit)
+    || awayMembers(save.operations, save.squads).includes(outfit)) return 'Choose a crew member available to equip.'
+  const recipe = workshopAt(save, book)?.recipes.find(entry => entry.part === part)
+  if (!recipe || !save.campaignGear.parts.includes(part)) return 'Build this part at an open Workshop first.'
   const issued = issuedCampaignRig()
   const rig = member.rig ?? issued
-  if ((rig[recipe.slot] === part) === equip) return save
-  if (equip && save.crew.some((entry) => entry.outfit !== outfit && entry.rig && Object.values(entry.rig).includes(part))) return save
+  if ((rig[recipe.slot] === part) === equip) return equip ? 'Part already fitted.' : 'Part already removed.'
+  if (equip && save.crew.some(entry => entry.outfit !== outfit && entry.rig && Object.values(entry.rig).includes(part))) return 'Remove this part from its current rig first.'
   const next = { ...rig, [recipe.slot]: equip ? part : issued[recipe.slot] }
-  if (salvageRecipes.some(entry => entry.part === part) ? !rigFits(next, { speed: 3, stamina: 3, power: 3, guts: 3, wit: 3 })
-    : !supportsWorkshopMissions(book, next)) return save
-  return observeManagement(save, { ...save, crew: save.crew.map((entry) => entry === member ? { ...entry, rig: next } : entry) })
+  const invalid = rigProblem(next)
+  if (invalid) return invalid
+  const fits = salvageRecipes.some(entry => entry.part === part)
+    ? rigFits(next, { speed: 3, stamina: 3, power: 3, guts: 3, wit: 3 })
+    : supportsWorkshopMissions(book, next)
+  return fits ? { member, next } : 'This fitting exceeds the rig’s permitted Load or mission limits.'
+}
+
+export function partFittingBlock(save: Save, book: CampaignBook, outfit: number, part: string, equip: boolean): string | undefined {
+  const result = partFitting(save, book, outfit, part, equip)
+  if (typeof result === 'string') return result
+}
+
+export function fitCampaignPart(save: Save, book: CampaignBook, outfit: number, part: string, equip: boolean): Save {
+  const result = partFitting(save, book, outfit, part, equip)
+  if (typeof result === 'string') return save
+  return observeManagement(save, { ...save, crew: save.crew.map(entry => entry === result.member ? { ...entry, rig: result.next } : entry) })
 }

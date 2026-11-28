@@ -300,3 +300,86 @@ button.campaign-feature:hover { background: #1a3049; }
 @container (max-width: 485px) {
   .nav-planet-grid { grid-template-columns: 1fr; }
 }
+
+.management-console {
+  display: grid;
+  gap: 8px;
+  padding: clamp(8px, 1.5vw, 14px);
+  border: 1px solid var(--command-line);
+  border-radius: 12px;
+  background: #0c192b;
+}
+.management-header, .management-heading, .management-tabs, .management-actions, .management-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.management-header, .management-heading { justify-content: space-between; }
+.management-heading > div { min-width: 0; }
+.management-heading :is(h2, h3) { font-size: 1rem; font-weight: 700; }
+.management-heading p { color: var(--command-muted); }
+.management-metrics { align-items: stretch; gap: 4px; }
+.management-metrics > div {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #172a41;
+}
+.management-metrics dt { color: var(--command-muted); font-size: .6875rem; }
+.management-metrics dd { font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.management-tabs button[aria-pressed="true"], .management-list-option[aria-pressed="true"] {
+  background: #1b4259;
+  border-color: var(--command-accent);
+  color: #e9fcff;
+}
+.management-workspace, .management-card-grid, .fleet-workspace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.fleet-workspace { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.management-workspace { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.management-detail, .management-list, .management-row, .management-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--command-line);
+  border-radius: 8px;
+  background: #101e31;
+  font-size: .875rem;
+  overflow-wrap: break-word;
+}
+.management-row, .management-note { background: #13243a; }
+.management-row > h3, .management-row .management-heading > h3 { font-weight: 700; }
+.management-row > button, .management-note > button { justify-self: start; }
+.management-list { max-height: clamp(12rem, calc(var(--campaign-stage-height, 390px) - 170px), 34rem); overflow-y: auto; overscroll-behavior: contain; }
+.management-list-option {
+  display: grid;
+  min-height: 44px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--command-line);
+  border-radius: 6px;
+  text-align: left;
+  font-size: .8125rem;
+  background: #15273e;
+}
+.management-list-option > span { font-size: .75rem; }
+.management-status { font-size: .75rem; color: var(--command-muted); }
+.management-status[data-state="ready"] { color: #a5eed9; }
+.management-block, .management-status[data-state="blocked"] { color: #ffdda1; }
+ul.management-block { list-style: disc; padding-inline-start: 1rem; }
+.management-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+.management-filter select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--command-line);
+  border-radius: 7px;
+  color: var(--command-ink);
+  background: #182a42;
+}
+.fleet-workspace .management-filter select { width: 100%; }
+.management-console button:disabled, .management-detail button:disabled { opacity: .52; cursor: default; }
+@container (max-width: 560px) {
+  .management-workspace, .management-card-grid, .fleet-workspace { grid-template-columns: minmax(0, 1fr); }
+}

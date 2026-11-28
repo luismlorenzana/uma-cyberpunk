@@ -1,7 +1,7 @@
 import { useMemo, useRef, type Dispatch, type SetStateAction, type PointerEvent } from 'react'
 import {
-  assignStationShift, buildStationRoom, cancelStationRoom, rerouteStationPower, setStationPower, stationCapacity, stationPower, stationPowerDonors, stationPowerShortfall, stationRoom,
-  STARTER_CUTTER, STATION_DECKS, STATION_MODULES, STATION_ROOMS, STATION_WORK, TEMPORARY_BERTHS,
+  assignStationShift, buildStationRoom, cancelStationRoom, rerouteStationPower, setStationPower, stationBuildBlocks, stationCapacity, stationPower, stationPowerDonors, stationPowerShortfall, stationRoom,
+  STARTER_CUTTER, STATION_BUILD_SLOTS, STATION_DECKS, STATION_MODULES, STATION_ROOMS, STATION_WORK, TEMPORARY_BERTHS,
   type CampaignBook, type Save, type StationModule,
 } from '@cyber/domain'
 import { toStage, type StageLayout } from '@luismlorenzana/uma-stage'
@@ -61,7 +61,7 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   const available = stationWorkers(save, book)
   const route = room && destinations[room]
   const building = queue.length
-  const missingHabitatA = room === 'habitat-b' && stationRoom(state, 'habitat-a') !== 'active'
+  const buildBlocks = room && status === 'empty' ? stationBuildBlocks(state, save.wallet, room) : []
   const settlement = book.fourAct?.systems.get('nacre')?.capital?.settlement
   const recognized = settlement && book.quests.find(quest => quest.id === settlement)
   const mayRelocate = !!recognized && save.story.seen.includes(recognized.scene) && state.anchor !== 'orla'
@@ -114,7 +114,7 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
       <dl className="station-metrics">
         <div><dt>Residents</dt><dd>{residents} / {capacity}</dd></div>
         <div><dt>Power</dt><dd>{power.used} / {power.supply}</dd></div>
-        <div><dt>Build queue</dt><dd>{building} / 2</dd></div>
+        <div><dt>Build queue</dt><dd>{building} / {STATION_BUILD_SLOTS}</dd></div>
       </dl>
       <button type="button" className={campaignPrimary} onClick={recruit}>Recruit crew</button>
     </header>
@@ -270,15 +270,14 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
         {status === 'empty' && <>
           <p className="text-sm">{current.cost} alloy · {current.watches} watches{current.draw ? ` · ${current.draw} power` : ''}</p>
           <button type="button" className={campaignPrimary + ' disabled:opacity-40'}
-            disabled={unavailable(save) || missingHabitatA || building >= 2 || save.wallet.alloy < current.cost}
+            disabled={unavailable(save) || buildBlocks.length > 0}
             onClick={() => void updateSave(s => {
               if (unavailable(s)) return s
               const build = buildStationRoom(stationOf(s, book), s.wallet, room)
               return build ? { ...s, ...build } : s
             })}>Build {current.label}</button>
-          {missingHabitatA && <p className="text-sm">Complete Habitat A to extend the residential deck.</p>}
-          {building >= 2 && <p className="text-sm">Both construction crews are occupied.</p>}
-          {save.wallet.alloy < current.cost && <p className="text-sm text-amber-200">Need {current.cost - save.wallet.alloy} more Ship Alloy. Staff the Reactor to earn Alloy on Duty watches.</p>}
+          {buildBlocks.map(reason => <p key={reason} className="text-sm text-amber-200">{reason}</p>)}
+          {save.wallet.alloy < current.cost && <p className="text-sm">Staff the Reactor to earn Ship Alloy on Duty watches.</p>}
         </>}
         {status === 'building' && <button type="button" className={campaignControl} disabled={unavailable(save)}
           onClick={() => void updateSave(s => {

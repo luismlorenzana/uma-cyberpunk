@@ -1,10 +1,10 @@
 import {
-  CAPABILITY_NAME, developedPort, managementReceipt, observeManagement, earn, freePlace, jumpRoute, loadShipment, moduleAt, MODULES_BY_ID, placeModule, placeProblem, requestRelief,
+  CAPABILITY_NAME, developedPort, managementReceipt, observeManagement, earn, jumpRoute, loadShipment, moduleAt, MODULES_BY_ID, placeModule, requestRelief,
   shipCapabilities, shipmentAt, SHIP_CARGO_MAX, startSupply, STARTING_STATION_RESERVES, STATION_RESERVE_MAX, storesAt, SUPPLY_KINDS,
   type CampaignBook, type CampaignSupply, type Save, type SupplyNetwork, type SupplyPort, type World,
 } from '@cyber/domain'
 import { SystemsMap } from './SystemsMap'
-import { flyStationJourney } from './station-travel'
+import { cutterDriveBay, flyStationJourney } from './station-travel'
 import { dispatchStationDelivery, stationDelivery } from './station-logistics'
 import { watchLabel } from './appointments'
 import { type LoadedCampaign } from './load'
@@ -17,13 +17,6 @@ const action = `${button} bg-white/10 disabled:opacity-50`
 const label = { fuel: 'Fuel', provisions: 'Provisions', alloy: 'Alloy' }
 const drive = MODULES_BY_ID.get('engines')!.levels[0]
 
-function driveBay(save: Save) {
-  const ship = { ...save.ship, unlocked: [...new Set([...save.ship.unlocked, 'engines' as const])] }
-  const location = freePlace(ship, 'engines')
-  const problem = location ? placeProblem(ship, save.wallet, 'engines', location.deck, location.slot) : 'Needs a free slot'
-  return { ship, location, problem }
-}
-
 export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book, assets, open, locate, destination, selectDestination, browse, recruit, projects, watch, showMap = true }: {
   save: Save; network: SupplyNetwork; supply: CampaignSupply; port: SupplyPort; worlds: Record<string, World>; upkeep: number
   selectDestination?: (id: string) => void; browse?: (port: string) => void; recruit?: (system: string) => void; projects?: () => void
@@ -32,7 +25,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
   const drives = shipCapabilities(save.ship)
   const flags = save.story.flags
   const engine = moduleAt(save.ship, 'engines')
-  const bay = driveBay(save)
+  const bay = cutterDriveBay(save)
   const liberated = port.liberation && save.story.flags.includes(port.liberation.flag) ? port.liberation : null
   const mapped = network.ports.every(({ id }) => worlds[id]?.x !== undefined && worlds[id]?.y !== undefined)
   function change(action: (s: Save, stock: CampaignSupply) => Save) {
@@ -171,7 +164,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
       })}>Request relief · up to 3 fuel and 2 provisions</button>}
       {engine ? <p className="text-sm">{engine.building ? `Long-range drive · ${engine.building.left} nights left` : 'Long-range drive fitted'}</p>
         : <button type="button" className={action} disabled={bay.problem !== null} onClick={() => change((current, stock) => {
-          const { ship, location } = driveBay(current)
+          const { ship, location } = cutterDriveBay(current)
           const built = location && placeModule(ship, current.wallet, 'engines', location.deck, location.slot)
           return built ? { ...current, ...built, campaignSupply: stock } : current
         })}>Fit drive · {drive.cost.credits} cr · {drive.cost.alloy} alloy · {drive.cost.data} data</button>}
