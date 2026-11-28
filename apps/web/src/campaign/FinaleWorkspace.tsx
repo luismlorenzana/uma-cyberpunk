@@ -1,6 +1,6 @@
 import type { CampaignBook, CampaignQuest, Save, Speaker } from '@cyber/domain'
 import { nameOf } from '../story/runner'
-import { campaignControl, CampaignQuestRow } from './CampaignQuestRow'
+import { campaignControl, campaignPrimary, CampaignQuestRow } from './CampaignQuestRow'
 import { finaleActivities, finaleFormations, finaleReadiness, finaleVoices } from './cy90'
 import { campaignQuestAccess, type CampaignNavigation } from './navigation'
 import { systemName } from './player-labels'
@@ -28,12 +28,14 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
   const activities = started ? finaleActivities(save, book) : []
   const channelScenes = new Set(readiness.courts.flatMap(court => court.witnesses.map(witness => witness.scene)))
   const channels = activities.filter(activity => channelScenes.has(activity.scene))
-  const reports = activities.filter(activity => !channelScenes.has(activity.scene))
+  const endings = activities.filter(activity => activity.scene === finale.credits || activity.scene === finale.trueCredits.scene)
+  const reports = activities.filter(activity => !channelScenes.has(activity.scene) && !endings.includes(activity))
   const systems = [...book.fourAct?.systems.values() ?? []]
   const capitals = finale.capitals.map(id => ({
     id, title: navigation.quests.get(id)?.title ?? 'Capital settlement',
     system: systems.find(row => row.capital?.settlement === id),
-  }))
+  })).sort((a, b) => Number(complete.has(a.id)) - Number(complete.has(b.id)))
+  const courts = [...readiness.courts].sort((a, b) => Number(!!a.witness) - Number(!!b.witness))
   const skippedCrossings = save.story.flags.includes(finale.harbor.flag) ? new Set(finale.harbor.crossings) : new Set<string>()
   const mainRoute = started && !restored ? book.quests.filter(quest => navigation.acts.get(quest.id) === 'Act IV'
     && !complete.has(quest.id) && !skippedCrossings.has(quest.id)) : []
@@ -41,8 +43,7 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
     const access = campaignQuestAccess(quest, book, save, port, complete)
     return access.ready || access.travels ? [{ quest, access }] : []
   })
-  return <div className="space-y-3">
-    <section aria-label="Requirements for Act IV" className="management-detail">
+  const checklist = <section aria-label="Requirements for Act IV" className="management-detail">
       <div className="management-heading"><h2>Act IV readiness</h2>
         <strong className="management-status" data-state={readiness.ready ? 'ready' : 'blocked'}>
           {restored ? 'Lark reached' : started ? 'Underway' : readiness.ready ? 'Requirements met' : 'Locked'}
@@ -60,7 +61,7 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
         <section aria-label="Seraine courts" className="management-note">
           <h3 className="font-semibold">{traced}/{readiness.courts.length} court endings recorded</h3>
           {traced < readiness.courts.length && <p>End one Seraine in each court.</p>}
-          <ul className="space-y-1">{readiness.courts.map(court => {
+          <ul className="space-y-1">{courts.map(court => {
             const witness = lockedIn ? court.witnesses.find(row => lockedIn.includes(row.flag)) : court.witness
             const title = witness && navigation.quests.get(witness.release)?.title
             return <li key={court.name}>
@@ -81,14 +82,26 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
         </section>
       </div>
     </section>
+
+  return <div className="space-y-3">
+    {restored && <section className="management-detail" aria-label="Homecoming">
+      <h2>{save.story.seen.includes(finale.credits) ? 'Campaign complete' : 'Homecoming at Lark Anchorage'}</h2>
+      <p>{save.story.seen.includes(finale.credits) ? 'Travel and crew visits are open.' : 'Play the ending to close out Act IV.'}</p>
+      {endings.length > 0 && <div className="management-actions">
+        {endings.map(activity => <button key={activity.scene} type="button" className={campaignPrimary}
+          onClick={() => report(activity.scene)}>{activity.title}</button>)}
+      </div>}
+    </section>}
+    {!started && !readiness.ready && checklist}
     {save.expedition ? <section className="management-detail" aria-label="Return to Homestretch">
       <p className="management-block">Return to Homestretch or park the active cutter before continuing the finale.</p>
       <button type="button" className={campaignControl} onClick={() => expeditions(save.expedition?.duo)}>Open active expedition</button>
     </section> : readiness.ready && !started ? <section className="management-detail" aria-label="Finale formation">
       <h2>Choose the ten-person formation</h2>
-      {eligible.length ? <label className="grid gap-1">
+      {lockedIn && selectedAvailable ? <p>Formation · {selected.umas.map(actor => nameOf(book.story, actor)).join(' and ')}</p>
+        : eligible.length ? <label className="grid gap-1">
         <span>Available formations</span>
-        <select className="campaign-field campaign-planning-select" value={selectedAvailable ? selected.id : ''}
+        <select className="campaign-field" value={selectedAvailable ? selected.id : ''}
           onChange={event => formation(event.currentTarget.value)}>
           <option value="" disabled>Choose a duo</option>
           {eligible.map(duo => <option key={duo.id} value={duo.id}>{duo.umas.map(actor => nameOf(book.story, actor)).join(' and ')}</option>)}
@@ -115,6 +128,7 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
         open={open} travel={travel} title={quest.encounter ? 'Review operation' : 'Continue finale'} />)}</ol>}
       {!next.length && !channels.length && !voices.length && <p>Check Act IV operations for the next destination or requirement.</p>}
     </section>}
+    {(started || readiness.ready) && checklist}
     {reports.length > 0 && <details className="management-detail">
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">{restored ? 'Homecoming and visits' : 'Reports and scenes'}</summary>
       <div className="management-actions">{reports.map(activity => <button key={activity.scene} type="button" className={campaignControl}

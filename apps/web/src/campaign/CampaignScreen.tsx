@@ -33,7 +33,7 @@ import { capitalLeads, finishCampaignDialogue, optionalCampaignTraining, persona
 import { bridgeCrew, missionAshore } from './call-up'
 import { ShipHome, homeAreas, type HomeArea } from './ShipHome'
 import { campaignControl, campaignPrimary, CampaignQuestRow } from './CampaignQuestRow'
-import { careLeadAway, carePort, isCareSession } from './appointments'
+import { careLeadAway, careVenue, isCareSession } from './appointments'
 import { closeRecruitment, homestretchCabins, homeQuestTravel, travelForHomeQuest } from './homestretch'
 import { combatReadiness, indexCampaignNavigation, nextStoryChapter, type OperationBrowse, type RosterBrowse } from './navigation'
 import { initializeCampaignCurve } from './progression'
@@ -113,6 +113,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [savingScene, setSavingScene] = useState(false)
   const [view, setView] = useState<CampaignView>('Home')
   const [portTarget, setPortTarget] = useState<string>()
+  const [travelChapter, setTravelChapter] = useState<string>()
   const [recruitSystem, setRecruitSystem] = useState<string>()
   const [homeArea, setHomeArea] = useState<HomeArea>('Deck')
   const [engineeringSection, setEngineeringSection] = useState<EngineeringSection>('Construction')
@@ -125,6 +126,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
   const [operationBrowse, setOperationBrowse] = useState<OperationBrowse>({ type: 'All', act: 'All acts', state: 'Ready', search: '', page: 0 })
   const screen = useRef<HTMLDivElement>(null)
+  const debriefMission = useRef<string | undefined>(undefined)
   const restoredRecruit = useRef(false)
   const interacted = useRef(false)
   const loadedFor = useRef<{ owner: typeof owner; check: number; pinned?: string; release: string } | undefined>(undefined)
@@ -134,6 +136,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   function selectView(next: CampaignView, area: HomeArea = 'Deck') {
     setChapterReceipt(undefined)
     setNewRecruit(undefined)
+    if (next !== 'Home' || area !== 'Navigation') setTravelChapter(undefined)
     if (next === 'Recruit') setRecruitSystem(undefined)
     setView(next)
     setHomeArea(area)
@@ -141,6 +144,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
     screen.current?.scrollTo(0, 0)
   }
   useEffect(() => { if (active) setChapterReceipt(undefined) }, [active])
+  useEffect(() => {
+    const prior = debriefMission.current
+    debriefMission.current = save?.mission?.won ? save.mission.id : undefined
+    if (!prior || !save || save.mission || !loaded) return
+    const quest = loaded.book.quests.find(row => row.encounter === prior)
+    if (quest && complete.has(quest.id)) setChapterReceipt(quest.id)
+  }, [save, loaded, complete])
   useEffect(() => {
     const previous = loadedFor.current
     if (previous && previous.owner === owner && previous.check === check
@@ -351,6 +361,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     }
     return <Suspense fallback={<div className={viewport} style={insets} role="status">Opening the bridge…</div>}>
       <ShipCommandScreen loaded={loaded} save={save} mission={mission} encounter={command} supply={supply}
+        backToRoute={() => openNavigation()} cargo={() => selectView('Home', 'Cargo')}
         backdrop={backdrop ? loaded.assets.get(backdrop) : undefined}
         objectiveArt={commandArt?.objective ? loaded.assets.get(commandArt.objective) : undefined}
         objectiveLabel={commandArt?.objectiveLabel}
@@ -628,8 +639,9 @@ function Campaign({ layout }: { layout: StageLayout }) {
     ? loaded.book.quests.filter(q => !managedQuests.has(q.id) && questAvailable(save, loaded.book, q, supply?.port)).slice(0, 3) : []
   const evening = loaded?.book.evening
   const canRest = !expedition && !!(day && !night && !pendingPair && !missionState && evening && complete.has(evening.after))
-  function openNavigation(destination?: string) {
+  function openNavigation(destination?: string, quest?: CampaignQuest) {
     setPortTarget(destination)
+    setTravelChapter(quest?.id)
     selectView('Home', 'Navigation')
   }
   const supplyPanel = !expedition && loaded && save && supply && network && port && support && !night && !pendingPair && !missionState && !eveningOpen
@@ -795,6 +807,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     selectView('Home')
   }
   function openCampaignQuest(quest: CampaignQuest) {
+    setError(null)
     const duo = loaded && expeditionForQuest(loaded.book, quest.id)
     if (duo?.expedition?.route?.launch === quest.id) {
       setFleetSelection(duo.id)
@@ -812,11 +825,11 @@ function Campaign({ layout }: { layout: StageLayout }) {
       selectView('Home', 'Quarters')
       return
     }
-    const venue = carePort(loaded.book, save, quest.id) ?? (isCareSession(loaded.book, quest.id) ? stationOf(save, loaded.book).anchor : undefined)
+    const venue = isCareSession(loaded.book, quest.id) ? careVenue(loaded.book, save, quest.id) : quest.port
     const arc = loaded.book.stationStory?.opening && catalog?.arcs.get(loaded.book.stationStory.opening.actor)
     const prelude = arc?.rehabilitation?.sessions.includes(quest.id) ? 'rehab-next' : undefined
     const open = () => {
-      if (venue && venue !== port?.id) openNavigation(venue)
+      if (venue && venue !== port?.id) openNavigation(venue, quest)
       else if (questAvailable(save, loaded.book, quest, port?.id)) {
         if (!prelude || !showStationStory(prelude, () => setActive(quest))) setActive(quest)
       } else selectView('Home', 'Quarters')
@@ -943,6 +956,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
 
   const completedChapter = chapterReceipt && complete.has(chapterReceipt) ? navigation?.quests.get(chapterReceipt) : undefined
   const firstWatchComplete = completedChapter?.id === loaded?.book.opening
+  const chapterAct = completedChapter && navigation?.acts.get(completedChapter.id)
+  const routeReturned = completedChapter && loaded
+    && expeditionForQuest(loaded.book, completedChapter.id)?.expedition?.route?.return === completedChapter.id
+  const underwayChapter = travelChapter && !complete.has(travelChapter) ? navigation?.quests.get(travelChapter) : undefined
   const nextChapter = completedChapter && !firstWatchComplete && loaded && save && navigation
     ? nextStoryChapter(completedChapter, loaded.book, save, port?.id, complete, navigation) : undefined
   return (
@@ -962,14 +979,22 @@ function Campaign({ layout }: { layout: StageLayout }) {
           {firstWatchComplete ? <div className="chapter-receipt-next">
             <p>Next · Meet your crew across the five systems.</p>
             <button type="button" className={campaignPrimary} onClick={() => selectView('Recruit')}>Open recruitment</button>
+          </div> : chapterAct === 'Act IV' || routeReturned ? <div className="chapter-receipt-next">
+            <p>{routeReturned ? 'Voyage complete. Check which court endings are still needed for Act IV.' : 'Open the Finale for the next Act IV operation.'}</p>
+            <button type="button" className={campaignPrimary} onClick={() => selectView('Finale')}>{routeReturned ? 'Check Act IV readiness' : 'Continue in Finale'}</button>
+            {routeReturned && <button type="button" className={campaignControl} onClick={() => openExpeditions()}>Other expeditions</button>}
           </div> : nextChapter ? <>
             <p className="chapter-receipt-next">Next chapter{navigation.acts.get(nextChapter.id) && navigation.acts.get(nextChapter.id) !== 'Shared'
               ? ' · ' + navigation.acts.get(nextChapter.id) : ''}</p>
             <ol><CampaignQuestRow quest={nextChapter} book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
-              open={openCampaignQuest} travel={openNavigation} title={nextChapter.encounter ? 'Review operation' : 'Continue story'} /></ol>
+              open={expedition ? openExpeditionQuest : openCampaignQuest} travel={openNavigation}
+              title={nextChapter.encounter ? 'Review operation' : 'Continue story'} /></ol>
+            {isCareSession(loaded.book, nextChapter.id) && <button type="button" className={campaignControl}
+              onClick={() => openQuarters('Care')}>Open rehabilitation</button>}
           </> : <div className="chapter-receipt-next">
             <p>Choose another chapter from Roster or find an operation on the Bridge.</p>
             {currentView !== 'Roster' && <button type="button" className={campaignControl} onClick={() => browseCrew('Story')}>Open Story</button>}
+            {currentView !== 'Operations' && <button type="button" className={campaignControl} onClick={() => browseOperations()}>Open Operations</button>}
           </div>}
         </section>}
         {!loaded && !showDirectory && <section className="mx-auto max-w-sm py-12 text-center" aria-live="polite">
@@ -1034,8 +1059,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200/30 bg-[#101e32] p-3">
           <div><h2 className="font-display text-xl font-bold">{nameOf(loaded.book.story, newRecruit)} is aboard</h2>
             <p className="text-sm text-cyan-200">Quarters · {cabins.find(cabin => cabin.outfit === newRecruit)?.temporary ? 'Guest room' : 'Cabin'} {cabins.find(cabin => cabin.outfit === newRecruit)?.berth ?? 'pending'}</p></div>
-          {startChapter && startTrip && <button type="button" className={campaignPrimary + ' disabled:opacity-40'}
-            disabled={!startTrip.affordable} onClick={() => void meetQuest(startChapter)}>Start Act I{startTrip.fuel ? ' · ' + startTrip.fuel + ' fuel' : ''}</button>}
+          {startChapter && startTrip && (startTrip.affordable
+            ? <button type="button" className={campaignPrimary} onClick={() => void meetQuest(startChapter)}>
+              Start Act I{startTrip.fuel ? ' · ' + startTrip.fuel + ' fuel' : ''}</button>
+            : <div className="management-actions">
+              <p className="text-sm text-amber-200">Need {startTrip.fuel - (supply?.fuel ?? 0)} more fuel to start Act I.</p>
+              <button type="button" className={campaignControl} onClick={() => selectView('Home', 'Cargo')}>Open Cargo</button>
+            </div>)}
         </section>}
         {menuReady && currentView === 'Roster' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening roster…</p>}>
           <RosterScreen book={loaded.book} save={save} assets={loaded.assets} complete={complete} navigation={navigation}
@@ -1275,6 +1305,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
               </>}
             </section>}
           </section>}
+          {currentView === 'Home' && !bridge && homeArea === 'Navigation' && underwayChapter && navigation && loaded && save &&
+            <section className="management-detail" aria-label="Plotted operation">
+              <h2>Plotted operation</h2>
+              <ol><CampaignQuestRow quest={underwayChapter} book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
+                open={openCampaignQuest} travel={openNavigation} showRoute={false}
+                title={underwayChapter.encounter ? 'Review operation' : 'Continue story'} /></ol>
+            </section>}
           {currentView === 'Home' && !bridge && (homeArea === 'Navigation' || cargoRoom) && supplyPanel}
           {menuReady && currentView === 'Operations' && loaded && save && Object.keys(save.story.files).length > 0 && <section aria-label="Evidence" className="space-y-2 rounded-xl border border-white/15 p-3">
             <h2 className="font-display text-lg font-bold">Evidence</h2>

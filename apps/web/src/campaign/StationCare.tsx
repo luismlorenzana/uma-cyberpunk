@@ -7,11 +7,11 @@ import { menuPortrait } from './menu-portraits'
 import { campaignControl } from './CampaignQuestRow'
 import { generalPhase, questAvailable, questComplete } from './quests'
 import { stationOf } from './watch'
-import { careLeadAway, carePort, reserveAppointment } from './appointments'
+import { careLeadAway, careVenue, reserveAppointment } from './appointments'
 import { stationCustody } from './station-custody'
 
 export function StationCare({ book, save, port, open, travel, assets }: {
-  book: CampaignBook; save: Save; port?: string; assets: ReadonlyMap<string, CampaignReleaseFile>; open: (quest: CampaignQuest) => void; travel: (port?: string) => void
+  book: CampaignBook; save: Save; port?: string; assets: ReadonlyMap<string, CampaignReleaseFile>; open: (quest: CampaignQuest) => void; travel: (port?: string, quest?: CampaignQuest) => void
 }) {
   const [filter, setFilter] = useState('')
   const state = stationOf(save, book)
@@ -45,11 +45,11 @@ export function StationCare({ book, save, port, open, travel, assets }: {
       <input type="search" className="min-h-11 rounded bg-[#24344b] p-2" aria-label="Find a General" placeholder="Find a General"
         value={filter} onChange={event => setFilter(event.currentTarget.value)} />
       {records.filter(row => row.name.toLowerCase().includes(filter.trim().toLowerCase())).map(({ arc, name, phase, next }) => {
-        const available = next && questAvailable(save, book, next, next.port ?? port)
         const session = next && arc.rehabilitation?.sessions.includes(next.id)
         const appointment = session && appointmentFor(state, { quest: next.id })
         const away = session && careLeadAway(save, book, next.id)
-        const venue = session ? carePort(book, save, next.id) ?? state.anchor : next?.port
+        const venue = session ? careVenue(book, save, next.id) : next?.port
+        const available = next && questAvailable(save, book, next, venue ?? port)
         return <article key={arc.general} className="space-y-1 rounded border border-white/10 p-2">
           <div className="flex items-center gap-2">
             <CampaignAvatar asset={menuPortrait(book.wardrobe?.members.find(row => row.speaker === arc.general), assets,
@@ -58,7 +58,7 @@ export function StationCare({ book, save, port, open, travel, assets }: {
           </div>
           {away && <p className="text-sm text-amber-200">The lead Uma is away on assignment.</p>}
           {next && available && !away && <button type="button" className={campaignControl}
-            onClick={() => venue && venue !== port ? travel(venue) : open(next)}>
+            onClick={() => venue && venue !== port ? travel(venue, next) : open(next)}>
             {venue && venue !== port ? 'Plot course for ' + next.title : next.title}
           </button>}
           {next && session && available && <button type="button" className={campaignControl}

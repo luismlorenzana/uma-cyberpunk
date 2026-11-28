@@ -30,6 +30,10 @@ export function carePort(book: CampaignBook, save: Save, quest: string) {
   return place && 'port' in place ? place.port : undefined
 }
 
+export function careVenue(book: CampaignBook, save: Save, quest: string) {
+  return carePort(book, save, quest) ?? stationOf(save, book).anchor
+}
+
 function actorReturns(save: Save, now: number, actor: number | undefined) {
   if (actor === undefined) return now
   const squads = new Set(save.squads.filter(row => row.members.includes(actor)).map(row => row.id))

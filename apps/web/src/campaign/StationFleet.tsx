@@ -136,7 +136,7 @@ export function StationFleet({ book, save, complete, navigation, yardRoom, inspe
           {!busy && yard === 'active' && inUse > 0 && <button type="button" className={campaignControl} onClick={workWatch}>Advance watch</button>}
         </div>}
         <label className="management-filter">Expedition formation
-          <select className="campaign-planning-select" value={duo.id} onChange={event => select(event.currentTarget.value)}>
+          <select value={duo.id} onChange={event => select(event.currentTarget.value)}>
             {systems.map(system => <optgroup key={system.id} label={systemName(system.id)}>
               {cutters.filter(entry => entry.duo.system === system.id).map(entry => <option key={entry.duo.id} value={entry.duo.id}>
                 {entry.label}{entry.duo.id === save.expedition?.duo ? ' · Active' : entry.hull ? ' · ' + hullStatus[entry.hull.condition]

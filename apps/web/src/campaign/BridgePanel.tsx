@@ -50,7 +50,7 @@ function launchRows(book: CampaignBook, save: Save, complete: ReadonlySet<string
 
 export default function BridgePanel({ book, save, port, complete, navigation, open, travel, navigate, operations, cargo, roster, calendar, recruit }: {
   book: CampaignBook; save: Save; port?: string; complete: ReadonlySet<string>; navigation: CampaignNavigation
-  open: (quest: CampaignQuest) => void; travel: (port?: string) => void; navigate: () => void
+  open: (quest: CampaignQuest) => void; travel: (port?: string, quest?: CampaignQuest) => void; navigate: () => void
   operations: (type: OperationBrowse['type'], state: OperationBrowse['state']) => void
   cargo: () => void; roster: () => void; calendar: () => void; recruit: () => void
 }) {
@@ -117,7 +117,7 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
         {selected.slice(current * pageSize, (current + 1) * pageSize).map(({ quest, access, kind, cost, shortage, watches, noSquad }) => {
           const readiness = combatReadiness(book, navigation, quest)
           const objective = operationObjective(book, save, quest, navigation)
-          const trip = access.travels && quest.port ? stationJourney(save, book, quest.port) : undefined
+          const trip = access.travels && access.destination ? stationJourney(save, book, access.destination.id) : undefined
           const overlap = access.ready ? appointments.filter(row => row.row.at >= station.absoluteWatch
             && row.row.at < station.absoluteWatch + watches && row.state !== 'completed') : []
           const status = access.travels ? 'Travel required' : shortage ? 'Needs supplies' : noSquad ? 'Needs crew' : 'Ready'
@@ -135,7 +135,7 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
             {noSquad && <p className="management-block">Muster an available ground squad.</p>}
             {overlap.length > 0 && <p className="management-block">Overlaps {overlap.map(row => row.title + ' · ' + watchLabel(row.row.at)).join(', ')}</p>}
             <div className="management-actions">
-              {access.travels ? <button type="button" className={campaignControl} onClick={() => travel(quest.port)}>Plot route</button>
+              {access.travels ? <button type="button" className={campaignControl} onClick={() => travel(access.destination?.id, quest)}>Plot route</button>
                 : shortage ? <button type="button" className={campaignControl} onClick={cargo}>Load supplies</button>
                   : noSquad ? <button type="button" className={campaignControl} onClick={roster}>Open roster</button>
                     : <button type="button" className={campaignPrimary} onClick={() => open(quest)}>

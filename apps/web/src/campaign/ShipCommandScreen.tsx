@@ -4,7 +4,8 @@ import {
 } from '@cyber/domain'
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { finishMission, toDeploy } from '../mission/director'
-import { updateSave } from '../save/game'
+import { updateSave, useGame } from '../save/game'
+import { closeCampaignBriefing } from './sortie'
 import { assignOfficer, canLaunch, drillOfficer, issueCommand, launchCommand, missionOfficer, settleCommand } from './command'
 import { missionAshore } from './call-up'
 import { campaignImage, type LoadedCampaign } from './load'
@@ -30,7 +31,7 @@ const stations = { pilot: 'Pilot', shields: 'Shields', gunnery: 'Gunnery', engin
 const orders = { evade: 'Evade', brace: 'Brace shields', fire: 'Fire guns', intercept: 'Intercept', strike: 'Fighter strike', reroute: 'Reroute power' }
 const powerLabels = { shields: 'Shields', guns: 'Guns', fighters: 'Fighters' }
 
-export default function ShipCommandScreen({ save, mission, encounter, supply, names, backdrop, objectiveArt, objectiveLabel, ashore, homeDefense, finale, emitterRoute, qualifications, portraits, requiredLead, loaded, readiness }: {
+export default function ShipCommandScreen({ save, mission, encounter, supply, names, backdrop, objectiveArt, objectiveLabel, ashore, homeDefense, finale, emitterRoute, qualifications, portraits, requiredLead, loaded, readiness, backToRoute, cargo: openCargo }: {
   loaded: LoadedCampaign
   save: Save; mission: Mission; encounter: CommandEncounter; supply: CampaignSupply; names: ReadonlyMap<number, string>; backdrop?: CampaignReleaseFile
   objectiveArt?: CampaignReleaseFile; objectiveLabel?: string
@@ -41,6 +42,8 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
   portraits?: ReadonlyMap<number | string, CampaignReleaseFile>
   emitterRoute?: string
   readiness?: CombatReadiness
+  backToRoute: () => void
+  cargo: () => void
 }) {
   const [background, setBackground] = useState<string | null>(null)
   const [reinforce, setReinforce] = useState(false)
@@ -121,6 +124,12 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
   const board = run ? <CommandBoard encounter={encounter} relay={!!homeDefense} {...run}
     actions={state.battle!.actions as CommandAction[]} portraits={portraits} loaded={loaded} cinema={save.commandCinema} action={action} setAction={setAction}
     objectiveArt={objectiveArt} objectiveLabel={objectiveLabel} finished={state.step === 'results'} allowAllySplash={!!expedition || finaleBridge} /> : null
+  const preparing = state.step === 'briefing' || state.step === 'deploy'
+  function leaveBriefing(destination?: () => void) {
+    void updateSave(s => closeCampaignBriefing(s, encounter.id)).then(() => {
+      if (!useGame.getState().save?.mission) destination?.()
+    }, () => setError('Could not leave the briefing. Try again.'))
+  }
   const launchPlan = <section className="sortie-card" aria-label="Launch plan">
     <div className="sortie-card-heading"><h2>{vessel?.name ?? 'Cutter'}{expedition ? ' · 10 aboard' : ''}</h2><BattleHelp topic="supplies" /></div>
     <SortieFacts label="Departure budget" rows={[
@@ -130,7 +139,7 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
       ['Threats', prepared.threats.length + ' waves'],
       ...(station ? [['Debrief', watches + (watches === 1 ? ' watch' : ' watches')] as const] : []),
     ]} />
-    {shortage ? <p className="text-amber-200">Load {shortage} before departure.</p>
+    {shortage ? <p className="text-amber-200">Load {shortage} before departure.{expedition && ' Return to the launch berth to resupply.'}</p>
       : <p>After launch · {cargo.fuel - prepared.cost.fuel} fuel · {cargo.provisions - prepared.cost.provisions} provisions</p>}
     {!!rationShort && <p className="text-amber-200">After launch · Cutter short {rationShort} provisions at dawn</p>}
   </section>
@@ -258,7 +267,13 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
       {reports && state.step === 'battle' && !save.commandCinema.pending && <button type="button" className={button}
         onClick={() => void updateSave(s => withdrawCampaignAttempt(s, encounter.id))}>Withdraw</button>}
       <div className="flex flex-wrap gap-2">{contextButtons}</div>
-      {!expedition && (state.step !== 'battle' || !run) && !state.won && !save.commandCinema.pending && <button type="button" className={button} onClick={() => void updateSave(finishMission)}>Return to port</button>}
+      {preparing && <div className="sortie-footer">
+        <button type="button" className={button} onClick={() => leaveBriefing(expedition ? backToRoute : undefined)}>
+          {expedition ? 'Back to expedition route' : 'Back to campaign'}
+        </button>
+        {!expedition && shortage && <button type="button" className={button} onClick={() => leaveBriefing(openCargo)}>Open Cargo</button>}
+      </div>}
+      {!preparing && !expedition && (state.step !== 'battle' || !run) && !state.won && !save.commandCinema.pending && <button type="button" className={button} onClick={() => void updateSave(finishMission)}>Return to port</button>}
     </div>
   </main>
 }

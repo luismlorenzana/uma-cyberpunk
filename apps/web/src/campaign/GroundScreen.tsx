@@ -7,6 +7,7 @@ import { BattleView } from '../battle/BattleView'
 import { resume } from '../battle/session'
 import { deploy, finishBattle, finishMission, recordAction, retry, setSquad, toDeploy } from '../mission/director'
 import { updateSave } from '../save/game'
+import { closeCampaignBriefing } from './sortie'
 import { lifeAboardInput, SCENARIOS } from '../mission/battleInput'
 import { moveToSquad } from '../crew/squads'
 import { settleGround } from './ground'
@@ -188,10 +189,10 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
       mission={mission.id} interior={!!ground} portrait={portrait && ground?.boss ? { url: portrait, unit: ground.boss.unit } : undefined} />{overlay}</>
   }
   if (state.step === 'deploy' && !readyFormation(save)) return <main className={panel} style={insets}>
-    <p role="alert">This sortie needs its named pair.</p><button type="button" className={action} onClick={close}>Campaign</button>
+    <p role="alert">This sortie needs its named pair.</p><button type="button" className={action} onClick={leaveBriefing}>Back to campaign</button>
   </main>
   if (!scenario || !Object.hasOwn(SCENARIOS, scenario)) return <main className={panel} style={insets}>
-    <p role="alert">The battle layout is unavailable.</p><button type="button" className={action} onClick={close}>Campaign</button>
+    <p role="alert">The battle layout is unavailable.</p><button type="button" className={action} onClick={leaveBriefing}>Back to campaign</button>
   </main>
   function prepare(s: Save) {
     const selected = s.mission!.squad.filter(outfit => eligible(s, outfit))
@@ -218,6 +219,11 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
     }) : base)
   }
   const currentSave = (s: Save) => loaded ? initializeCampaignCurve(s, loaded.book) : s
+  function leaveBriefing() {
+    if (!loaded || salvage) { close(); return }
+    void updateSave(s => closeCampaignBriefing(s, mission.id))
+      .catch(() => setDeploymentError('Could not leave the briefing. Try again.'))
+  }
   const prepareExpedition = (s: Save, run: NonNullable<Save['expedition']>) => {
     const member = run.members[refitActor]
     const refit = member && refitPart ? { actor: member.role === 'uma' ? member.outfit : member.heroine, part: refitPart } : undefined

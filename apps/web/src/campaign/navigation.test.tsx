@@ -56,7 +56,7 @@ it('offers travel only when the operation is ready at its destination and the ro
   const save = { ...blank, story: { ...blank.story, seen: ['sw1-ch1-s1'] } }
   const completed = new Set(['opening']), index = indexCampaignNavigation(book)
   expect(describeCampaignQuest(quest, book, save, 'home-port', completed, index)).toMatchObject({
-    state: 'Locked', reason: 'Open a route to Outer Dock',
+    state: 'Locked', reason: 'Check passage to Outer Dock in Navigation',
   })
   const open = { ...save, story: { ...save.story, flags: ['route-open'] } }
   expect(describeCampaignQuest(quest, book, open, 'home-port', completed, index)).toMatchObject({
@@ -101,4 +101,23 @@ it('keeps a completed chapter’s continuation on its own route', () => {
   const state = { ...save, story: { ...save.story, seen: [opening.scene] } }
   expect(nextStoryChapter(opening, book, state, undefined, completed, navigation)).toBe(connected)
   expect(nextStoryChapter(unrelated, book, state, undefined, completed, navigation)).toBeUndefined()
+})
+
+it('hands a first expedition to the shared Gate before its next personal stop', () => {
+  const plain = campaign(), save = newSave('review', '2026-11-25T12:00:00Z')
+  const [opening, base] = plain.quests
+  const launch = { ...base!, id: 'launch' }, stop = { ...base!, id: 'stop' }, home = { ...base!, id: 'return' }
+  const gate = { ...base!, id: 'shared-crossing' }
+  const duo = { id: 'duo', system: 'home', umas: [1, 2] as const, returns: [], expedition: {
+    ship: 'cutter', members: [], route: { name: 'Cutter', launch: launch.id, stops: [stop.id], return: home.id, cargo: { fuel: 1, provisions: 1 } },
+  } }
+  const book = { ...plain, quests: [opening!, launch, stop, home, gate], fourAct: {
+    schemaVersion: 1 as const, systems: new Map(), arcs: new Map(), personalQuestOwners: new Map(),
+    duos: new Map([[duo.id, duo]]), transit: { flag: 'crossed', quests: [gate.id] },
+  } }
+  const index = indexCampaignNavigation(book)
+  const state = { ...save, expedition: { duo: duo.id, ship: 'cutter', members: [], fuel: 1, provisions: 1 } }
+  expect(nextStoryChapter(launch, book, state, undefined, new Set([launch.id]), index)).toBe(gate)
+  const crossed = { ...state, story: { ...state.story, flags: ['crossed'] } }
+  expect(nextStoryChapter(gate, book, crossed, undefined, new Set([launch.id, gate.id]), index)).toBe(stop)
 })
