@@ -6,8 +6,9 @@ const sections = [
     ['story', 'Character stories', 'Personal chapters and duo operations'],
     ['equipment', 'Stats & equipment', 'Loadouts, parts and combat stats'],
     ['progression', 'Level & mastery', 'XP, armor milestones and Laser ranks'],
+    ['relationships', 'Relationships', 'Rapport, visits and next milestones'],
     ['squads', 'Squads', 'Manage crew and sortie teams'],
-    ['quarters', 'Cabins & relationships', 'Individual profiles, quarters and relationships'],
+    ['quarters', 'Cabins & residents', 'Find residents and assign quarters'],
     ['night', 'Night visits', 'Captain visits and overnight choices'],
   ] },
   { title: 'Station', features: [

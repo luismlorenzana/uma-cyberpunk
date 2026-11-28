@@ -1,4 +1,4 @@
-import { awayMembers, BOND_TUNING, campaignSupport, seeScene, setFlag, crewSpeaker, type CampaignBook, type CampaignDate, type DateVisit, type EffectStep, type Save } from '@cyber/domain'
+import { awayMembers, BOND_TUNING, campaignSupport, seeScene, setFlag, crewSpeaker, type Bond, type CampaignBook, type CampaignDate, type DateMilestone, type DateVisit, type EffectStep, type Save } from '@cyber/domain'
 import { applyBondEffect, giveRapport } from '../bonds/bonds'
 import { applyStep } from '../mission/director'
 import type { BondEffect } from '../story/runner'
@@ -10,12 +10,35 @@ function cleared(save: Save, book: CampaignBook, id: string): boolean {
   return !!quest && questComplete(save, quest, book)
 }
 
-export function dateEligible(save: Save, book: CampaignBook, date: CampaignDate): boolean {
-  if (!cleared(save, book, date.after) || !save.crew.some(({ outfit }) => outfit === date.companion)) return false
+export function dateEntryRequirements(book: CampaignBook, date: CampaignDate): string[] {
   const ally = book.allies?.find(row => row.member === date.companion)
   const quarters = ally && book.fourAct?.arcs.get(ally.partner)?.rehabilitation?.quarters
-  if (quarters && !cleared(save, book, quarters)) return false
-  return !save.expedition
+  return quarters && quarters !== date.after ? [date.after, quarters] : [date.after]
+}
+
+export function dateEligible(save: Save, book: CampaignBook, date: CampaignDate): boolean {
+  return !save.expedition && save.crew.some(({ outfit }) => outfit === date.companion)
+    && dateEntryRequirements(book, date).every(id => cleared(save, book, id))
+}
+
+/** Rapport carries past a closed rank gate. Count the remaining cost across every intervening rank. */
+export function rapportToRank(bond: Bond, rank: number): number {
+  let required = 0
+  for (let step = bond.rank + 1; step <= rank; step++) required += BOND_TUNING.toRank[step] ?? 0
+  return Math.max(0, required - bond.rapport)
+}
+
+/** Earlier releases generated some display titles from their scene IDs. Keep the scene data intact. */
+export function dateVisitTitle(visit: DateVisit | DateMilestone) {
+  const generated = /^rs\s+\d{6}\s+(?:(?:ca|captain)\s+)?(.+)$/i.exec(visit.title)?.[1]
+  if (!generated) return visit.title
+  if (!/^\d+$/.test(generated)) return generated[0]!.toUpperCase() + generated.slice(1)
+  if (!('rank' in visit)) return 'Cabin visit'
+  const milestones: Partial<Record<number, string>> = {
+    1: 'First private visit', 4: 'Getting to know each other', 6: 'Growing closer',
+    [BOND_TUNING.pathRank]: 'Choose your relationship', 10: 'An established bond',
+  }
+  return milestones[visit.rank] ?? 'Relationship milestone'
 }
 
 export function dateMeetingPort(save: Save, book: CampaignBook, date: CampaignDate) {

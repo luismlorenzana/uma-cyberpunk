@@ -89,6 +89,10 @@ export function canStay(save: Save, book: CampaignBook, cabin: CabinEvening): bo
   return !!bond && bond.rank >= rank && bond.path === 'heart' && save.captain.romance !== 'friends'
 }
 
+export function cabinChatRapport(book: CampaignBook, cabin: CabinEvening) {
+  return cabin.chatRapport || (book.stationStory ? 50 : 0)
+}
+
 export function startCabinEvening(save: Save, book: CampaignBook, cabin: CabinEvening, expectedDay: number): Save {
   if (save.campaignDay.day !== expectedDay || save.campaignDay.pending || save.pairScene || save.mission || !cabinAvailable(save, book, cabin)) return save
   const after = book.quests.find(q => q.id === book.evening?.after)
@@ -107,7 +111,7 @@ export function startCabinEvening(save: Save, book: CampaignBook, cabin: CabinEv
   const pending: CabinNight = { kind: 'cabin', id: cabin.id, phase: 'chat', scene, round: 0, outcome: null, choice: null,
     plan: { location: companion && campaignSupport(book, save).ashore.has(companion) ? 'ashore' : 'aboard',
       rapport: 'companion' in source ? {
-        companion: source.companion, amount: cabin.chatRapport || (book.stationStory ? 50 : 0),
+        companion: source.companion, amount: cabinChatRapport(book, cabin),
       } : null,
       invitation: canStay(save, book, cabin) ? { ...cabin.invitation } : null,
       bed: cabin.bed[(save.cabinVisits[`${cabin.id}-bed`] ?? 0) % cabin.bed.length]!, morning: { ...cabin.morning }, changeMind: cabin.changeMind } }

@@ -7,6 +7,7 @@ import { campaignSquadInput, groundInput } from './training'
 import { indexCampaignNavigation, type CharacterTab } from './navigation'
 import RosterScreen from './RosterScreen'
 import { CharacterProgression } from './CharacterProgression'
+import { dateVisitTitle, rapportToRank } from './dates'
 
 const ada = 9000771, bea = 9000772
 const base = parseCampaignBook({ ...STAND_IN_FILES, 'campaign.json': {
@@ -68,11 +69,11 @@ it('refuses duplicate or unavailable parts, over-capacity fits, and changes whil
   expect(fitCharacterRig(away, book, context, { ...build.rig, legs: 'legs-runner' })).toBe(away)
 })
 
-it('retains the selected identity across the four character panels and marks current progression', () => {
+it('retains the selected identity across the character panels and marks current progression', () => {
   const save = prepared(), navigation = indexCampaignNavigation(book)
   navigation.roster.push({ speaker: ada, kind: 'Uma', quests: ['opening'] }, { speaker: bea, kind: 'Uma', quests: [] })
   const common = { book, save, assets: new Map(), complete: new Set<string>(), navigation, open: () => {}, travel: () => {}, onBrowse: () => {} }
-  const tabs: CharacterTab[] = ['Stats', 'Equipment', 'Progression', 'Story']
+  const tabs: CharacterTab[] = ['Stats', 'Equipment', 'Progression', 'Relationships', 'Story']
   const output = tabs.map(tab => renderToStaticMarkup(<RosterScreen {...common} browse={{ kind: 'Uma', search: '', page: 0, selected: ada, tab }} />))
   for (const [index, markup] of output.entries()) {
     expect(markup).toContain(`data-character="${ada}"`)
@@ -82,7 +83,8 @@ it('retains the selected identity across the four character panels and marks cur
   expect(output[1]).toContain('Equipped &amp; owned')
   expect(output[2]).toContain('aria-label="Experience to next level"')
   expect(output[2]).toContain('aria-current="step"')
-  expect(output[3]).toContain('First Watch')
+  expect(output[3]).toContain('aria-label="Current rapport"')
+  expect(output[4]).toContain('First Watch')
 })
 
 it('distinguishes immediate level rewards, later armor milestones and the expedition Laser gate', () => {
@@ -109,4 +111,18 @@ it('distinguishes immediate level rewards, later armor milestones and the expedi
   const guest = renderToStaticMarkup(<CharacterProgression save={prepared()} actor="guest-specialist" assigned />)
   expect(guest).toContain('Starts at Level 6')
   expect(guest).not.toContain('Laser mastery')
+})
+
+it('counts rapport through intermediates and credits rapport stored behind a story gate', () => {
+  const bond = { rank: 2, rapport: 175, path: null, seen: [] }
+  expect(rapportToRank(bond, 4)).toBe(175)
+  expect(rapportToRank(bond, 3)).toBe(0)
+  expect(rapportToRank(bond, 2)).toBe(0)
+})
+
+it('preserves authored visit titles and renders generated relationship titles as player-facing labels', () => {
+  const visit = { scene: 'meet-at-berth', morning: null, title: 'Lunch at the berth' }
+  expect(dateVisitTitle(visit)).toBe('Lunch at the berth')
+  expect(dateVisitTitle({ ...visit, title: 'Rs 900077 captain 8', rank: 8, rapport: 0 })).toBe('Choose your relationship')
+  expect(dateVisitTitle({ ...visit, title: 'Rs 900077 ca the exchange', rank: 4, rapport: 100 })).toBe('The exchange')
 })

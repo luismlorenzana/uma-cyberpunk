@@ -1,20 +1,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { awayMembers, bandsOf, campaignSupport, campaignLevel, crewSpeaker, ROLE_NAME, stationCapacity, STAND_IN_BANDS, type CampaignBook, type CampaignDate, type CampaignQuest,
+import { bandsOf, campaignLevel, crewSpeaker, ROLE_NAME, STAND_IN_BANDS, type CampaignBook, type CampaignQuest,
   type CampaignReleaseFile, type Save, type Speaker } from '@cyber/domain'
-import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { CampaignAvatar } from './CampaignThumbnail'
 import { menuPortrait, recruitPortrait } from './menu-portraits'
 import { formationRoleName, systemName } from './player-labels'
 import { campaignControl, CampaignQuestRow } from './CampaignQuestRow'
-import { expeditionWatchScene } from './expedition'
-import { questScene } from './quests'
-import { dateAvailable } from './dates'
-import { DatePanel } from './DatePanel'
 import { campaignActs, characterTabs, rosterStatus, type CampaignNavigation, type RosterBrowse, type RosterEntry, type RosterKind } from './navigation'
-import { homestretchCabins, setLieutenantResidence } from './homestretch'
-import { stationOf } from './watch'
 import { Wardrobe } from './Wardrobe'
 import { campaignActorXp } from './progression'
 import { useMaster } from '../master/master'
@@ -22,6 +15,7 @@ import { characterBuild } from './character-build'
 import { CharacterStats } from './CharacterStats'
 import { CharacterEquipment } from './CharacterEquipment'
 import { CharacterProgression } from './CharacterProgression'
+import { CharacterRelationships, type RelationshipActions } from './CharacterRelationships'
 import { expeditionCrewBands } from './training'
 
 const roles: readonly RosterKind[] = ['Uma', 'General', 'Lieutenant']
@@ -30,11 +24,11 @@ const waiting = { Uma: 'Recruitment', General: 'Rival General', Lieutenant: 'Ret
 const activeLabel = { Uma: 'Recruited', General: 'Custody & allies', Lieutenant: 'Returned' } as const
 const pageSize = 18
 
-export default function RosterScreen({ book, save, assets, complete, navigation, port, open, travel, evening, shared, report, browse, onBrowse }: {
+export default function RosterScreen({ book, save, assets, complete, navigation, port, open, travel, relationshipActions, browse, onBrowse }: {
   book: CampaignBook; save: Save; assets: ReadonlyMap<string, CampaignReleaseFile>; complete: ReadonlySet<string>
   navigation: CampaignNavigation; port?: string
-  open: (quest: CampaignQuest) => void; travel: (destination?: string) => void; evening?: (date: CampaignDate) => void
-  shared?: (actor: Speaker) => (() => void) | undefined; report?: (scene: string) => void
+  open: (quest: CampaignQuest) => void; travel: (destination?: string) => void
+  relationshipActions?: RelationshipActions
   browse: RosterBrowse; onBrowse: (state: RosterBrowse) => void
 }) {
   const { kind, search, page, selected, tab = 'Stats', activeOnly = false } = browse
@@ -83,11 +77,6 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
   const guestWardrobes = book.wardrobe?.members.filter(row => typeof row.speaker === 'string' && !rosterSpeakers.has(row.speaker)
     && row.after && save.story.seen.includes(row.after) && (!row.requiresFlag || save.story.flags.includes(row.requiresFlag))) ?? []
   const member = entry ? members.get(entry.speaker) : undefined
-  const ally = book.allies?.find(row => row.heroine === entry?.speaker)
-  const companion = entry?.kind === 'General' ? ally?.member : entry?.kind === 'Uma' ? entry.speaker : undefined
-  const date = book.dates?.find(row => row.companion === companion)
-  const canVisit = date && !save.expedition && dateAvailable(save, book, date)
-  const sharedEvening = entry && shared?.(entry.speaker)
   const chapters = entry?.quests.flatMap(id => navigation.quests.get(id) ?? []) ?? []
   const finishedChapters = chapters.filter(quest => complete.has(quest.id)).length
   const nextChapter = chapters.find(quest => !complete.has(quest.id))
@@ -112,17 +101,6 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
   const related = [...new Set([duo?.local?.base, duo?.local?.evidence, ...(duo?.returns.map(row => row.quest) ?? []),
     route?.launch, ...route?.stops ?? [], route?.return])].flatMap(id =>
     id && !entry?.quests.includes(id) ? navigation.quests.get(id) ?? [] : [])
-  const returned = entry?.kind === 'Lieutenant' && entry.quests.every(id => complete.has(id))
-  const resident = typeof entry?.speaker === 'string' && save.station?.lieutenantResidents?.includes(entry.speaker)
-  const watch = returned && save.expedition?.duo === duo?.id ? expeditionWatchScene(save, book, complete) : null
-  const hasActor = (scene: string) => book.scenes.get(scene)?.cast.some(actor => (actor.outfit ?? actor.heroine) === entry?.speaker)
-  const returnScene = returned ? chapters.filter(row => complete.has(row.id)).map(row => questScene(save, row))
-    .findLast(id => save.story.seen.includes(id) && hasActor(id)) : undefined
-  const crewWatch = watch && hasActor(watch.scene) ? watch : null
-  const duty = member && (awayMembers(save.operations, save.squads).includes(member.outfit) ? 'Away on assignment'
-    : campaignSupport(book, save).ashore.has(member.outfit) ? 'Ashore'
-      : save.expedition ? assignment && duo?.id === save.expedition.duo ? 'Assigned to the active expedition' : 'On Homestretch'
-        : 'Aboard Homestretch')
   const signOn = lead === undefined ? undefined : book.recruits?.find(recruit => recruit.outfit === lead)
   return <section aria-labelledby="roster-title" className="campaign-roster grid min-h-[15rem] grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] gap-2.5">
       <aside className="roster-directory">
@@ -182,10 +160,10 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
             {chapters.length > 0 && <span>{finishedChapters}/{chapters.length} chapters</span>}
           </div>
         </header>
-        <div role="tablist" aria-label="Character menu" className="grid shrink-0 grid-cols-4 border-b border-white/10 px-1">
+        <div role="tablist" aria-label="Character menu" className="roster-tabs">
           {characterTabs.map((value, index) => <button type="button" key={value} ref={button => { tabButtons.current[index] = button }}
             role="tab" id={`${tabId}-${value}`} aria-selected={tab === value} aria-controls={`${tabId}-panel`} tabIndex={tab === value ? 0 : -1}
-            className="min-h-11 min-w-0 rounded-t-md border-b-2 border-transparent px-0.5 text-xs font-bold text-slate-300 focus-visible:outline-2 focus-visible:outline-cyan-200 aria-selected:border-cyan-200 aria-selected:bg-cyan-200/8 aria-selected:text-cyan-100 sm:text-sm"
+            className="roster-tab min-h-11 rounded-t-md border-b-2 border-transparent font-bold text-slate-300 focus-visible:outline-2 focus-visible:outline-cyan-200 aria-selected:border-cyan-200 aria-selected:bg-cyan-200/8 aria-selected:text-cyan-100"
             onClick={() => onBrowse({ ...browse, tab: value, selected: actor })}
             onKeyDown={event => {
               const count = characterTabs.length
@@ -202,6 +180,8 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
           {tab === 'Stats' && <CharacterStats bands={bands} source={bandsSource} build={build} />}
           {tab === 'Equipment' && <CharacterEquipment key={entry.speaker} book={book} save={save} context={fit} build={build} />}
           {tab === 'Progression' && <CharacterProgression save={save} actor={entry.speaker} assigned={!!assignment} />}
+          {tab === 'Relationships' && <CharacterRelationships book={book} save={save} entry={entry} port={port}
+            complete={complete} navigation={navigation} open={open} travel={travel} actions={relationshipActions} />}
           {tab === 'Story' && <>
             {nextChapter && <section className="roster-next" aria-label="Next chapter">
               <h3 className="text-sm font-semibold text-cyan-100">Next chapter</h3>
@@ -224,29 +204,6 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
                     title={quest.id === signOn?.signOn ? 'Sign on' : 'Open chapter'} />)}</ol>
                 </div> : null
               })}
-            </section>
-            <section className="space-y-2 rounded-lg border border-white/10 p-2 text-sm" aria-label="Personal interactions">
-              {duty && <p className="text-slate-300">{duty}</p>}
-              {date && member && <DatePanel save={save} book={book} dates={[date]} compact />}
-              {date && canVisit && evening ? <button type="button" className={campaignControl} onClick={() => evening(date)}>Visit this evening</button>
-                : date && <p>{!member || !complete.has(date.after) ? 'Evenings open after ' + (navigation.quests.get(date.after)?.title ?? 'the introduction')
-                  : entry.kind === 'General' && lead !== undefined && !complete.has(book.fourAct?.arcs.get(lead)?.rehabilitation?.quarters ?? '')
-                    ? 'Evenings open after the shared quarters settlement' : 'Evening visit unavailable at this watch'}</p>}
-              {sharedEvening && <button type="button" className={campaignControl} onClick={sharedEvening}>Invite both to an evening</button>}
-              {entry.kind === 'Lieutenant' && <p>{returned ? assignment && save.expedition?.duo === duo?.id ? 'With the expedition formation' : resident ? 'Resident on Homestretch' : 'Returned to the local crew'
-                : 'Crew interactions open after recovery'}</p>}
-              {returned && book.stationStory && typeof entry?.speaker === 'string' && !save.expedition && (() => {
-                const actor = entry.speaker
-                const hasCabin = resident || homestretchCabins(book, save).length < stationCapacity(stationOf(save, book))
-                return <button type="button" className={campaignControl + ' disabled:opacity-50'} disabled={!hasCabin}
-                  onClick={() => void updateSave(current => setLieutenantResidence(current, book, actor, !resident))}>
-                  {resident ? 'Return to the local base' : hasCabin ? 'Assign quarters aboard' : 'Permanent cabin required'}
-                </button>
-              })()}
-              {returned && report && crewWatch && <button type="button" className={campaignControl}
-                onClick={() => report(crewWatch.scene)}>{crewWatch.shortfall ? 'Join supply report' : 'Join off-duty watch'}</button>}
-              {returned && report && returnScene && <button type="button" className={campaignControl}
-                onClick={() => report(returnScene)}>Revisit the return conversation</button>}
             </section>
             {route && assignment && <p className="text-sm text-slate-300">{route.name} · {formationRoleName[assignment.role]}</p>}
             {related.length > 0 && <details className="rounded-lg border border-white/10">
