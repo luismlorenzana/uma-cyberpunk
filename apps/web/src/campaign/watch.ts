@@ -68,15 +68,22 @@ export function stationWorkers(save: Save, book: CampaignBook, inTransit = false
   return stationPresent(save, book, inTransit).filter(canTakeOrdinaryAssignment).map(member => member.outfit)
 }
 
-export function transferStationStock(save: Save, book: CampaignBook, kind: 'fuel' | 'provisions', load: boolean): Save {
-  if (save.mission || save.expedition || save.campaignDay.pending || save.pairScene) return save
+export function stationTransferAmount(save: Save, book: CampaignBook, kind: 'fuel' | 'provisions', load: boolean) {
+  if (save.mission || save.expedition || save.campaignDay.pending || save.pairScene) return 0
   const station = stationOf(save, book)
-  const stock = save.campaignSupply
-  if (!stock || stock.port !== station.anchor) return save
+  const stock = save.campaignSupply ?? (book.supply && startSupply(book.supply))
+  if (!stock || stock.port !== station.anchor) return 0
   const reserves = station.reserves ?? STARTING_STATION_RESERVES
-  const amount = Math.min(4, load ? reserves[kind] : stock[kind],
+  return Math.min(4, load ? reserves[kind] : stock[kind],
     load ? SHIP_CARGO_MAX - stock[kind] : STATION_RESERVE_MAX - reserves[kind])
-  if (amount <= 0) return save
+}
+
+export function transferStationStock(save: Save, book: CampaignBook, kind: 'fuel' | 'provisions', load: boolean): Save {
+  const stock = save.campaignSupply ?? (book.supply && startSupply(book.supply))
+  const amount = stationTransferAmount(save, book, kind, load)
+  if (!stock || amount <= 0) return save
+  const station = stationOf(save, book)
+  const reserves = station.reserves ?? STARTING_STATION_RESERVES
   return managementReceipt({ ...save,
     station: { ...station, reserves: { ...reserves, [kind]: reserves[kind] + (load ? -amount : amount) } },
     campaignSupply: { ...stock, [kind]: stock[kind] + (load ? amount : -amount) },

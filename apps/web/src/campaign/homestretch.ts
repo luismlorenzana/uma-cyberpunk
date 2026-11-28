@@ -1,4 +1,4 @@
-import { awayMembers, campaignSupport, crewSpeaker, startSupply, stationCapacity, TEMPORARY_BERTHS, type CampaignBook, type CampaignQuest, type Save, type Speaker } from '@cyber/domain'
+import { awayMembers, cancelStationAppointment, campaignSupport, crewSpeaker, startSupply, stationCapacity, TEMPORARY_BERTHS, type CampaignBook, type CampaignQuest, type Save, type Speaker } from '@cyber/domain'
 import { questAvailable, questComplete } from './quests'
 import { flyStationJourney, stationJourney } from './station-travel'
 import { stationOf, voyageCrew } from './watch'
@@ -73,7 +73,8 @@ export function setLieutenantResidence(save: Save, book: CampaignBook, actor: st
   if (aboard && homestretchCabins(book, save).length >= stationCapacity(station)) return save
   const preferredCabins = { ...station.preferredCabins }
   if (!aboard) delete preferredCabins[actor]
-  return { ...save, station: { ...station, preferredCabins,
+  const residence = aboard ? station : cancelStationAppointment(station, { actor })
+  return { ...save, station: { ...residence, preferredCabins,
     lieutenantResidents: aboard ? [...current, actor] : current.filter(key => key !== actor) } }
 }
 

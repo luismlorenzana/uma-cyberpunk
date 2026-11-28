@@ -1,5 +1,5 @@
 import { formationRoleName } from './player-labels'
-import { COMMAND_HULL, COMMAND_STATIONS, storesAt, WATCHES_PER_DAY, type CampaignBook, type CampaignQuest, type FixedDuo, type Save } from '@cyber/domain'
+import { COMMAND_HULL, COMMAND_STATIONS, shipmentAt, SHIP_CARGO_MAX, storesAt, WATCHES_PER_DAY, type CampaignBook, type CampaignQuest, type FixedDuo, type Save } from '@cyber/domain'
 import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { campaignControl, campaignPrimary, CampaignQuestRow } from './CampaignQuestRow'
@@ -54,10 +54,10 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, ready, block
   </section>
 }
 
-export function ExpeditionPanel({ book, save, port, complete, navigation, open, report, travel, systems, routeOpen, parked }: {
+export function ExpeditionPanel({ book, save, port, complete, navigation, open, report, travel, systems, routeOpen, cargoMode, parked }: {
   book: CampaignBook; save: Save; port?: string; complete: ReadonlySet<string>; navigation: CampaignNavigation
   open: (quest: CampaignQuest) => void; report: (scene: string) => void; travel: (destination?: string) => void; systems: boolean
-  routeOpen?: boolean
+  routeOpen?: boolean; cargoMode?: boolean
   parked: (ship: string) => void
 }) {
   const run = save.expedition
@@ -71,9 +71,11 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
   const untilDawn = WATCHES_PER_DAY - now % WATCHES_PER_DAY
   const sharedBerth = book.stationStory && run.berthed && berth?.port.id === station.anchor
   const dawn = sharedBerth && nextStationDawn(save, book)
-  return <section aria-label="Active expedition" className="space-y-3 rounded-xl border border-white/15 bg-[#101b2d] p-3">
+  const cargo = berth && { ...berth.main, fuel: run.fuel, provisions: run.provisions }
+  const relief = cargoMode && run.berthed ? requestTenderRelief(save, book).expedition : undefined
+  return <section aria-label={cargoMode ? 'Expedition cargo' : 'Active expedition'} className="space-y-3 rounded-xl border border-white/15 bg-[#101b2d] p-3">
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-display text-xl font-bold">{route.name} · Expedition</h2>
+      <h2 className="font-display text-xl font-bold">{cargoMode ? route.name + ' · Cargo' : route.name + ' · Expedition'}</h2>
       <CutterVisual id={run.ship} name={route.name} state={run.berthed ? 'berthed' : 'underway'}
         integrity={run.integrity} reinforced={run.reinforced} compact />
     </header>
@@ -84,7 +86,7 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
     {(run.fuel < fuel || run.provisions < provisions) && <p className="text-sm text-amber-200">
       Resupply needed · {Math.max(0, fuel - run.fuel)} fuel · {Math.max(0, provisions - run.provisions)} provisions
     </p>}
-    {remaining[0] && <section className="nav-port-summary" aria-label="Next expedition stop">
+    {!cargoMode && remaining[0] && <section className="nav-port-summary" aria-label="Next expedition stop">
       <span>Next · {remaining[0].title}</span>
       {remaining[0].encounter && (() => {
         const battle = book.commands.get(remaining[0].encounter)
@@ -92,8 +94,25 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
       })()}
     </section>}
     {watch && <button type="button" className={campaignControl} onClick={() => report(watch.scene)}>{watch.shortfall ? 'Supply report' : 'Off duty'}</button>}
-    {run.berthed && portStock && <p className="text-sm">Berth stock · {portStock.fuel} fuel · {portStock.provisions} provisions{run.towFuelDue && ' · 1 fuel tow charge due at departure'}</p>}
+    {!cargoMode && run.berthed && portStock && <p className="text-sm">Berth stock · {portStock.fuel} fuel · {portStock.provisions} provisions{run.towFuelDue && ' · 1 fuel tow charge due at departure'}</p>}
     {book.stationStory && run.berthed && <p className="text-sm">Port restocks at dawn · {untilDawn} {untilDawn === 1 ? 'watch' : 'watches'}</p>}
+    {cargoMode && <div className="management-actions">
+      <button type="button" className={campaignControl} onClick={() => travel()}>Open expedition route</button>
+      {!run.berthed && <p className="management-block">Return to the launch berth to load supplies.</p>}
+      {run.towFuelDue && <p className="management-block">1 fuel tow charge due at departure.</p>}
+    </div>}
+    {cargoMode && run.berthed && berth && cargo && portStock && <section className="management-detail" aria-label="Expedition port stock">
+      <h3 className="font-semibold">Load at {berth.port.name}</h3>
+      {(['fuel', 'provisions'] as const).map(kind => {
+        const amount = shipmentAt(cargo, berth.port, kind, 8)
+        return <div className="cargo-stock-row" key={kind}><div>
+          <p className="font-semibold capitalize">{kind}</p>
+          <p>{portStock[kind]} at berth · {run[kind]}/{SHIP_CARGO_MAX} aboard</p>
+          {!amount && <p className="management-block">{run[kind] >= SHIP_CARGO_MAX ? 'Cutter storage full.' : 'No stock available to load.'}</p>}
+        </div>
+        {!!amount && <button type="button" className={campaignPrimary} onClick={() => void updateSave(current => loadTender(current, book, kind))}>Load {amount} {kind}</button>}</div>
+      })}
+    </section>}
     {sharedBerth && <div className="space-y-1" aria-label="Berth ration priority">
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={station.automaticRations !== false} onChange={event => {
@@ -118,10 +137,11 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
         }}>Park cutter</button>}
       <button type="button" className={campaignControl} onClick={() => void updateSave(s => tendAtBerth(s, book))}>Advance berth supply watch</button>
       {requestTenderRelief(save, book) !== save && <button type="button" className={campaignControl}
-        onClick={() => void updateSave(s => requestTenderRelief(s, book))}>Request emergency cutter supplies</button>}
+        onClick={() => void updateSave(s => requestTenderRelief(s, book))}>{relief && relief !== run ? 'Request relief · +' + (relief.fuel - run.fuel) + ' fuel · +' + (relief.provisions - run.provisions) + ' provisions'
+          : 'Request emergency cutter supplies'}</button>}
       {run.integrity !== undefined && run.integrity < COMMAND_HULL && <button type="button" className={campaignControl}
         onClick={() => void updateSave(s => repairExpeditionCutter(s, book))}>Repair cutter · 1 watch</button>}
-      {(['fuel', 'provisions'] as const).map(kind => <button type="button" key={kind} className={campaignControl + ' disabled:opacity-50'}
+      {!cargoMode && (['fuel', 'provisions'] as const).map(kind => <button type="button" key={kind} className={campaignControl + ' disabled:opacity-50'}
         disabled={loadTender(save, book, kind) === save} onClick={() => void updateSave(s => loadTender(s, book, kind))}>Load tender {kind}</button>)}
       <button type="button" className={campaignControl + ' disabled:opacity-50'} disabled={fitExpeditionHull(save, book) === save}
         onClick={() => void updateSave(s => fitExpeditionHull(s, book))}>{run.reinforced ? 'Reinforced escort' : 'Reinforce escort · ' + TENDER_ARMOR_ALLOY + ' alloy'}</button>
@@ -135,18 +155,18 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
       })}
       <div className="contents"><dt className="text-slate-300">Escort</dt><dd>{run.reinforced ? '+1 integrity from refit' : 'Standard hull'}</dd></div>
     </dl>}
-    <details open={routeOpen || undefined}>
+    {!cargoMode && <details open={routeOpen || undefined}>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">Route and return · {remaining.length} remaining</summary>
       <ol className="space-y-1">{remaining.map(quest => <CampaignQuestRow key={quest.id} quest={quest}
         book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} />)}</ol>
-    </details>
-    <details>
+    </details>}
+    {!cargoMode && <details>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">Formation · {run.members.length} aboard</summary>
       <ul className="grid gap-1 text-sm sm:grid-cols-2">{run.members.map((member, i) => {
         const speaker = member.role === 'uma' ? member.outfit : member.heroine
         const station = COMMAND_STATIONS.find(station => expeditionStations(run)[station] === i)
         return <li key={speaker}>{nameOf(book.story, speaker)} · {formationRoleName[member.role]}{station && ' · ' + station}</li>
       })}</ul>
-    </details>
+    </details>}
   </section>
 }

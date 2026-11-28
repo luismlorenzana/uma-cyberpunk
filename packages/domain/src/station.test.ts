@@ -92,3 +92,13 @@ it('queues two visits on one Night and preserves dawn scenes and contact history
   const stored = { ...save, campaignDay: { day: 2, pending: morning }, station }
   expect(parseSave(JSON.parse(JSON.stringify(stored)))).toEqual(stored)
 })
+
+it('persists a Lieutenant check-in and counts this Night’s spent visit against new reservations', () => {
+  const save = newSave('station', '2026-11-26T00:00:00.000Z')
+  const state = { ...firstStation(), absoluteWatch: 2, lieutenantResidents: ['officer-one'],
+    night: { day: 1, used: 1, mornings: [] } }
+  const checkIn = bookStationAppointment(state, { actor: 'officer-one' })
+  const booked = bookStationAppointment(checkIn, { actor: 9000001 })
+  expect(booked.appointments).toEqual([{ actor: 'officer-one', at: 2 }, { actor: 9000001, at: 5 }])
+  expect(parseSave(JSON.parse(JSON.stringify({ ...save, station: booked }))).station).toEqual(booked)
+})

@@ -23,6 +23,7 @@ import './console.css'
 import { CampaignScene } from './CampaignScene'
 import { locationAvailable, locationState, managementAt } from './management'
 import { availableSharedVisit, closePairScene, nextHomeScene, openPairScene, pairAvailable, pairSceneReady, postponeLockedHomeScene, recordPairScene } from './pair'
+import { QuartersBookings } from './ResidentVisit'
 import { PairPanel } from './PairPanel'
 import { HomePanel } from './HomePanel'
 import { FinalePanel } from './FinalePanel'
@@ -57,6 +58,7 @@ const viewport = 'absolute inset-0 overflow-y-auto bg-[#0b0d17] px-4 py-3 text-[
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
 const GroundScreen = lazy(() => import('./GroundScreen'))
 const ShipCommandScreen = lazy(() => import('./ShipCommandScreen'))
+const quartersSections = ['Residents', 'Visits', 'Care'] as const
 const WorkshopPanel = lazy(() => import('./WorkshopPanel'))
 const LocationScreen = lazy(() => import('./LocationScreen'))
 const RosterScreen = lazy(() => import('./RosterScreen'))
@@ -111,6 +113,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [homeArea, setHomeArea] = useState<HomeArea>('Deck')
   const [engineeringSection, setEngineeringSection] = useState<EngineeringSection>('Construction')
   const [engineeringRoom, setEngineeringRoom] = useState<StationModule>('habitat-a')
+  const [residentSelection, setResidentSelection] = useState<Speaker>()
+  const [quartersSection, setQuartersSection] = useState<typeof quartersSections[number]>('Residents')
   const [hangarSection, setHangarSection] = useState<HangarSection>('Fleet')
   const [fleetSelection, setFleetSelection] = useState<string>()
   const [stationFocus, setStationFocus] = useState<StationFocus>({ zoom: 1 })
@@ -629,7 +633,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
       locate={() => setLocation(port.id)} destination={portTarget} selectDestination={setPortTarget}
       browse={name => browseOperations('All', 'All acts', name)}
       recruit={system => { selectView('Recruit'); setRecruitSystem(system) }}
-      projects={() => openEngineering('Port projects')} watch={canRest ? () => {
+      projects={() => openEngineering('Port projects')} cargo={() => selectView('Home', 'Cargo')} travel={openNavigation}
+      engineering={() => openEngineering('Cutter refits')} watch={canRest ? () => {
         if (loaded.book.stationStory) void updateSave(s => s.mission || s.expedition || s.campaignDay.pending || s.pairScene
           || nightActive(s) ? s : advanceStationWatches(s, loaded.book, 1))
         else chooseEvening(null)
@@ -738,6 +743,31 @@ function Campaign({ layout }: { layout: StageLayout }) {
       && supply?.port === stationOf(save, loaded.book).anchor && stationDate(stationOf(save, loaded.book).absoluteWatch).phase !== 'Duty'
       && showStationStory('free-watch', visit)) return
     visit()
+  }
+  function openResidentVisit(actor: Speaker) {
+    if (!loaded || !save || !canRest) return
+    if (typeof actor === 'string') {
+      setQuartersSection('Visits')
+      selectView('Home', 'Quarters')
+      void updateSave(current => checkInWithLieutenant(current, loaded.book, actor))
+      return
+    }
+    const date = dates.find(row => row.companion === actor)
+    if (date) {
+      setQuartersSection('Visits')
+      selectView('Home', 'Quarters')
+      visitFromRoster(date)
+    }
+  }
+  function openResidentProfile(actor: Speaker) {
+    const kind = navigation?.roster.find(row => row.speaker === actor)?.kind
+    if (!kind) return
+    setRosterBrowse({ kind, search: '', page: 0, selected: actor })
+    selectView('Roster')
+  }
+  function openQuarters(section: typeof quartersSections[number]) {
+    setQuartersSection(section)
+    selectView('Home', 'Quarters')
   }
   function openStationPanel(panel: NonNullable<StationFocus['panel']>) {
     setStationFocus({ panel, zoom: 1 })
@@ -872,9 +902,9 @@ function Campaign({ layout }: { layout: StageLayout }) {
       case 'workshop': return openHangar('Workshop')
       case 'squads': return openHangar('Squads')
       case 'yard': return openHangar('Fleet')
-      case 'quarters':
-      case 'care':
-      case 'night': return selectView('Home', 'Quarters')
+      case 'quarters': return openQuarters('Residents')
+      case 'care': return openQuarters('Care')
+      case 'night': return openQuarters('Visits')
       case 'calendar': return selectView('Calendar')
       case 'navigation': return openNavigation()
       case 'planets': return openEngineering('Port projects')
@@ -894,7 +924,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     selectView(next, next === 'Home' && insideEvening ? 'Quarters' : 'Deck')
   }
   const cargo = menuReady && !activityLock
-    ? expedition ? () => openNavigation() : () => selectView('Home', 'Cargo') : undefined
+    ? () => selectView('Home', 'Cargo') : undefined
 
   return (
     <main className="campaign-shell" style={{ ...insets, '--campaign-stage-height': `${layout.height}px` } as CSSProperties} data-campaign data-campaign-release={loaded?.release.release}
@@ -916,7 +946,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
         </div>}
         {showDirectory && <CampaignDirectory locks={featureLocks} allLocked={navLock} blocked={blocked} open={openFeature} />}
         {menuReady && currentView === 'Home' && !insideEvening && !missionState && <nav aria-label="Ship areas" className="campaign-ship-nav">
-          {homeAreas.filter(area => !expedition || !['Quarters', 'Cargo'].includes(area)).map(area => <button key={area} type="button" className={campaignControl}
+          {homeAreas.map(area => <button key={area} type="button" className={campaignControl}
             aria-pressed={area === homeArea} onClick={() => {
               if (area === 'Navigation') openNavigation()
               else {
@@ -951,13 +981,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
             meet={startRecruitTrip} cargo={() => selectView('Home', 'Cargo')} />
         </Suspense>}
         {menuReady && currentView === 'Calendar' && loaded && save && <Suspense fallback={<p role="status">Opening calendar…</p>}>
-          <StationCalendar book={loaded.book} save={save} travel={openNavigation} room={focusStationRoom} quarters={() => selectView('Home', 'Quarters')}
+          <StationCalendar book={loaded.book} save={save} travel={openNavigation} room={focusStationRoom} quarters={() => openQuarters('Visits')}
             observance={(scene, flag) => setStationScene({ scene, flag })}
-            openCare={(id, missed) => { const quest = navigation?.quests.get(id); if (quest) openCare(quest, missed) }} openVisit={actor => {
-            const date = loaded.book.dates?.find(row => row.companion === actor)
-            if (date && canRest && dateAvailable(save, loaded.book, date)) visitFromRoster(date)
-            else selectView('Home', 'Quarters')
-          }} />
+            openCare={(id, missed) => { const quest = navigation?.quests.get(id); if (quest) openCare(quest, missed) }}
+            openVisit={openResidentVisit} />
         </Suspense>}
         {currentView === 'Roster' && newRecruit !== undefined && loaded && <section aria-label="Recruit aboard"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200/30 bg-[#101e32] p-3">
@@ -1002,9 +1029,9 @@ function Campaign({ layout }: { layout: StageLayout }) {
               {tier.core && <p className="text-white/75">{complete.has(tier.core.settles) ? 'Core cleared' : `Core at ${CORE_CAPTURES} captures`}</p>}
             </section>
           })}
-          {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && !showDirectory && <ExpeditionPanel
+          {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && !quarters && !showDirectory && <ExpeditionPanel
             book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation} open={openExpeditionQuest}
-            report={setReportScene} travel={openNavigation} systems={systems}
+            report={setReportScene} travel={openNavigation} systems={systems} cargoMode={cargoRoom}
             routeOpen={currentView === 'Home' && homeArea === 'Navigation'} parked={ship => {
               if (ship === stationStory?.pilotShip) showStationStory('errand-park', undefined, true)
             }} />}
@@ -1042,28 +1069,42 @@ function Campaign({ layout }: { layout: StageLayout }) {
             s.mission === missionState ? { ...s, mission: null } : s
           )}>Leave Training</button>}
           {missionState && loaded && !training && !ground && <p role="alert" className="text-[#ffa7b7]">This release is missing the saved encounter.</p>}
-          {quarters && loaded && !showingEvening && <section aria-label="Crew cabins" className="space-y-2 rounded-xl border border-white/15 p-3">
-            <h2 className="font-display text-lg font-bold">Quarters</h2>
-            {cabins.length > 0 && save ? <Suspense fallback={<p role="status">Opening cabin directory…</p>}>
-              <StationCabins cabins={cabins} book={loaded.book} assets={loaded.assets} save={save} open={actor => {
-                const kind = navigation?.roster.find(row => row.speaker === actor)?.kind
-                if (!kind) return
-                setRosterBrowse({ kind, search: '', page: 0, selected: actor })
-                selectView('Roster')
-              }} />
-            </Suspense> : <button type="button" className={campaignPrimary} onClick={() => selectView('Recruit')}>Recruit crew</button>}
+          {quarters && loaded && save && !showingEvening && <section className="management-console" aria-label="Quarters">
+            <div className="management-header">
+              <h1 className="campaign-screen-title">Quarters</h1>
+              <button type="button" className={campaignControl} onClick={() => selectView('Calendar')}>View calendar</button>
+            </div>
+            <ManagementTabs label="Quarters areas" sections={quartersSections} active={quartersSection} select={setQuartersSection} />
+            {quartersSection === 'Residents' && <Suspense fallback={<p role="status">Opening resident directory…</p>}>
+              <StationCabins cabins={cabins} book={loaded.book} assets={loaded.assets} save={save} open={openResidentProfile}
+                selected={residentSelection} select={setResidentSelection}
+                build={room => openEngineering('Construction', room)} recruit={() => selectView('Recruit')}
+                travel={openNavigation} visit={openResidentVisit} canVisit={canRest} calendar={() => selectView('Calendar')} />
+            </Suspense>}
+            {quartersSection === 'Visits' && <>
+              {canRest ? <div className="management-actions">
+                <button type="button" className={campaignPrimary} onClick={() => {
+                  void updateSave(current => current.mission || current.expedition || current.campaignDay.pending || current.pairScene
+                    ? current : enterNight(current, loaded.book)).then(() => setEveningOpen(true))
+                }}>{loaded.book.stationStory ? (watchesUntilNight(save, loaded.book)
+                  ? 'Start night · ' + watchesUntilNight(save, loaded.book) + ' watches' : 'Open evening') : 'End day'}</button>
+                <p className="text-sm text-slate-300">Two short visits or one overnight.</p>
+              </div> : <p className="management-block text-sm">{expedition ? 'Return to Homestretch or park the expedition to visit residents.'
+                : 'Complete ' + (evening && navigation?.quests.get(evening.after)?.title || 'the current chapter') + ' to open evenings.'}</p>}
+              <QuartersBookings book={loaded.book} save={save} canVisit={canRest} visit={openResidentVisit} travel={openNavigation} />
+              {datePanel && <details><summary className="min-h-11 cursor-pointer py-2 font-semibold">Relationship progress</summary>{datePanel}</details>}
+              {pairPanels.length > 0 && <details><summary className="min-h-11 cursor-pointer py-2 font-semibold">Shared quarters</summary>{pairPanels}</details>}
+            </>}
+            {quartersSection === 'Care' && <Suspense fallback={<p role="status">Opening care records…</p>}>
+              <StationCare book={loaded.book} assets={loaded.assets} save={save} port={port?.id} open={openCare} travel={openNavigation} />
+            </Suspense>}
           </section>}
-          {quarters && loaded && day && consentOffers.length > 0 && <section aria-label="Shared evening invitations" className="flex flex-wrap gap-2">
+          {quarters && (showingEvening || quartersSection === 'Visits') && loaded && day && consentOffers.length > 0 && <section aria-label="Shared evening invitations" className="flex flex-wrap gap-2">
             {consentOffers.map(({ ally, quest }) => <button key={quest.id} type="button" className={button}
               onClick={() => setSharedConsent({ ally, quest, day: day.day })}>
               Talk about a shared evening with {nameOf(loaded.book.story, ally.partner)} and {nameOf(loaded.book.story, ally.heroine)}
             </button>)}
           </section>}
-          {quarters && canRest && !showingEvening && loaded && save && <button type="button" className={button} onClick={() => {
-            void updateSave(current => current.mission || current.expedition || current.pairScene || current.campaignDay.pending
-              ? current : enterNight(current, loaded.book)).then(() => setEveningOpen(true))
-          }}>{loaded.book.stationStory ? (watchesUntilNight(save, loaded.book)
-            ? 'Start night · ' + watchesUntilNight(save, loaded.book) + ' watches' : 'Open evening') : 'End day'}</button>}
           {quarters && canRest && showingEvening && loaded && save && <section aria-label="Evening" className="space-y-2 rounded-xl border border-white/15 p-3">
             {loaded.book.stationStory && <>
               <h2 className="font-display text-lg">2200 · Off duty</h2>
@@ -1193,7 +1234,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
           </section>}
           {bridge && loaded?.book.finale && save && supply && !night && !pendingPair && !missionState && !eveningOpen &&
             <FinalePanel book={loaded.book} story={save.story} complete={complete.has(loaded.book.finale.lastWatch ?? loaded.book.finale.ending)} />}
-          {quarters && !eveningOpen && datePanel}
           {hangar && loaded && save && <section aria-label="Hangar" className="management-console">
             <header className="management-header">
               <h1 className="campaign-screen-title">Hangar</h1>
@@ -1221,10 +1261,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
               </>}
             </section>}
           </section>}
-          {quarters && pairPanels}
-          {quarters && loaded && save && !eveningOpen && <Suspense fallback={null}>
-            <StationCare book={loaded.book} assets={loaded.assets} save={save} port={port?.id} open={openCare} travel={openNavigation} />
-          </Suspense>}
           {currentView === 'Home' && !bridge && (homeArea === 'Navigation' || cargoRoom) && supplyPanel}
           {menuReady && currentView === 'Operations' && loaded && save && Object.keys(save.story.files).length > 0 && <section aria-label="Evidence" className="space-y-2 rounded-xl border border-white/15 p-3">
             <h2 className="font-display text-lg font-bold">Evidence</h2>

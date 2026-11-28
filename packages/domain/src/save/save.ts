@@ -953,12 +953,12 @@ function parseStation(raw: unknown, path: string): StationState {
       }
       const venue = row.port === undefined ? {} : { port: id(row.port, field + '.port') }
       return row.actor === undefined ? { at, ...venue, quest: id(row.quest, field + '.quest') }
-        : { at, ...venue, actor: count(row.actor, field + '.actor') }
+        : { at, ...venue, actor: typeof row.actor === 'string' ? id(row.actor, field + '.actor') : count(row.actor, field + '.actor') }
     })
     const occupancy = new Map<number, number>()
     for (const row of appointments) occupancy.set(row.at, (occupancy.get(row.at) ?? 0) + 1)
     if ([...occupancy].some(([at, size]) => size > (at % WATCHES_PER_DAY === 2 ? NIGHT_VISIT_LIMIT : 1))
-      || new Set(appointments.map(row => 'actor' in row ? row.actor : row.quest)).size !== appointments.length) {
+      || new Set(appointments.map(row => 'actor' in row ? 'actor:' + row.actor : 'quest:' + row.quest)).size !== appointments.length) {
       throw new SaveParseError(path + '.appointments', 'duplicate appointment or full watch')
     }
   }
