@@ -5,7 +5,7 @@ import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { appointmentStatus, appointmentTitle, appointmentVenue, reserveAppointment, watchLabel } from './appointments'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
-import { dateAvailable, dateEligible, dateMeetingPort, dateProgress } from './dates'
+import { dateAvailable, dateEligible, dateEntryRequirements, dateMeetingPort, dateProgress } from './dates'
 import { canBookNightContact, contactDay, lieutenantCanVisit, nightVisitsLeft, watchesUntilNight } from './night-economy'
 import { questComplete } from './quests'
 import { stationOf, voyageCrew } from './watch'
@@ -46,31 +46,31 @@ export function ResidentVisit({ book, save, actor, outfit, canVisit, visit, trav
   const access = canVisit && eligible && canBookNightContact(save, book, [actor])
     && (date ? dateAvailable(save, book, date) : port === station.anchor)
   const direct = access && (!booked || booked.at <= station.absoluteWatch) && (!status || status.venue === port)
-  const required = date && book.quests.find(row => row.id === date.after)
-  const ally = date && book.allies?.find(row => row.member === date.companion)
-  const quarters = ally && book.fourAct?.arcs.get(ally.partner)?.rehabilitation?.quarters
-  const requiredQuarters = quarters && book.quests.find(row => row.id === quarters)
+  const required = date && dateEntryRequirements(book, date)
+    .map(id => book.quests.find(row => row.id === id))
+    .find(quest => quest && !questComplete(save, quest, book))
+  const advance = watchesUntilNight(save, book)
   let reason: string | undefined
   if (save.expedition || voyageCrew(save).has(actor)) reason = 'Visits open when the expedition returns.'
-  else if (required && !questComplete(save, required, book)) reason = 'Complete ' + required.title + ' to unlock visits.'
-  else if (requiredQuarters && !questComplete(save, requiredQuarters, book)) reason = 'Complete ' + requiredQuarters.title + ' to unlock visits.'
+  else if (required) reason = 'Complete ' + required.title + ' to unlock visits.'
   else if (!eligible) reason = 'No personal visit is available yet.'
   else if ((!access && port !== destination) || status?.state === 'travel') reason = 'Meet at ' + locationLabel(book, save, status?.venue ?? destination) + '.'
   else if (!canBookNightContact(save, book, [actor])) reason = last === save.campaignDay.day ? 'Already visited this night.' : 'Both visits are used tonight.'
-  else if (!canVisit) reason = 'Continue the campaign to open evening visits.'
+  else if (!canVisit) reason = 'Finish the current activity or complete First Watch to open visits.'
   else if (!access) reason = 'Away on duty. Reserve a later Night.'
   else if (!preview && !booked) reason = 'The appointment calendar is full.'
   return <section className="management-note" aria-label="Visit booking">
     <div className="management-heading"><h3>{lieutenant ? 'Lieutenant check-in' : 'Captain’s visit'}</h3>
       {last > 0 && <span>{last === save.campaignDay.day ? 'Visited tonight' : 'Last visited ' + (save.campaignDay.day - last) + ' nights ago'}</span>}</div>
     {date && access && <p>{dateProgress(save, book, date).visit.title}</p>}
+    {direct && advance > 0 && <p>Starting this visit advances {advance} {advance === 1 ? 'watch' : 'watches'} to Night.</p>}
+    {direct && <p>{nightVisitsLeft(save)} {nightVisitsLeft(save) === 1 ? 'visit' : 'visits'} left tonight</p>}
     {booked && status && <p>{statusLabels[status.state]} · {watchLabel(booked.at)} · {locationLabel(book, save, status.venue)}</p>}
     {preview && <p>{booked ? 'Next opening' : 'First opening'} · {watchLabel(preview.at)} · {locationLabel(book, save, appointmentVenue(book, save, preview))}</p>}
     {reason && <p className="management-block">{reason}</p>}
     <div className="management-actions">
       {direct && <button type="button" className={campaignPrimary} onClick={() => visit(target.actor)}>
         {booked && status?.state === 'ready' ? 'Open booked visit' : lieutenant ? 'Check in tonight' : 'Visit tonight'}
-        {!booked && watchesUntilNight(save, book) > 0 ? ' · ' + watchesUntilNight(save, book) + ' watches' : ''}
       </button>}
       {preview && <button type="button" className={campaignControl}
         onClick={() => void updateSave(current => reserveAppointment(current, book, target))}>{booked ? 'Reschedule' : 'Book visit'}</button>}

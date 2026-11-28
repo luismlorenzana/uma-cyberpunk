@@ -10,7 +10,7 @@ import { generalPhase, personalMissionBlock, questAvailable } from './quests'
 export const campaignActs = ['Act I', 'Act II', 'Act III', 'Act IV', 'Shared'] as const
 export type CampaignAct = typeof campaignActs[number]
 export type RosterKind = 'Uma' | 'General' | 'Lieutenant'
-export const characterTabs = ['Stats', 'Equipment', 'Progression', 'Story'] as const
+export const characterTabs = ['Stats', 'Equipment', 'Progression', 'Relationships', 'Story'] as const
 export type CharacterTab = typeof characterTabs[number]
 
 export interface RosterBrowse {

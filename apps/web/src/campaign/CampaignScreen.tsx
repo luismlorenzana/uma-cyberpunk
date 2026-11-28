@@ -746,25 +746,23 @@ function Campaign({ layout }: { layout: StageLayout }) {
       && showStationStory('free-watch', visit)) return
     visit()
   }
-  function openResidentVisit(actor: Speaker) {
+  function openResidentVisit(actor: Speaker, keepRoster = false) {
     if (!loaded || !save || !canRest) return
     if (typeof actor === 'string') {
-      setQuartersSection('Visits')
-      selectView('Home', 'Quarters')
+      if (!keepRoster) openQuarters('Visits')
       void updateSave(current => checkInWithLieutenant(current, loaded.book, actor))
       return
     }
     const date = dates.find(row => row.companion === actor)
     if (date) {
-      setQuartersSection('Visits')
-      selectView('Home', 'Quarters')
+      if (!keepRoster) openQuarters('Visits')
       visitFromRoster(date)
     }
   }
   function openResidentProfile(actor: Speaker) {
     const kind = navigation?.roster.find(row => row.speaker === actor)?.kind
     if (!kind) return
-    setRosterBrowse({ kind, search: '', page: 0, selected: actor })
+    setRosterBrowse({ kind, search: '', page: 0, selected: actor, tab: 'Relationships' })
     selectView('Roster')
   }
   function openQuarters(section: typeof quartersSections[number]) {
@@ -825,6 +823,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
     const ally = loaded?.book.allies?.find(row => row.heroine === actor || row.partner === actor)
     const cabin = ally && sharedCabins.find(row => 'trio' in row.source && row.source.trio === ally.heroine)
     return cabin ? () => chooseCabin(cabin) : undefined
+  }
+  function discussSharedEvening(actor: Speaker) {
+    if (!loaded || !save || !day || !canRest) return
+    const ally = loaded.book.allies?.find(row => row.heroine === actor || row.partner === actor)
+    const quest = ally && sharedConsentOffer(save, loaded.book, ally)
+    if (ally && quest) setSharedConsent({ ally, quest, day: day.day })
   }
   const activePlan = loaded && save ? expeditionPlan(save, loaded.book, complete) : null
   const activeShip = expedition && !expedition.berthed ? catalog?.duos.get(expedition.duo)?.expedition?.route?.name ?? expedition.ship : 'Homestretch'
@@ -894,6 +898,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       case 'story': return browseCrew('Story')
       case 'equipment': return browseCrew('Equipment')
       case 'progression': return browseCrew('Progression')
+      case 'relationships': return browseCrew('Relationships')
       case 'map':
         setStationFocus({ zoom: 1 })
         return selectView('Home')
@@ -1004,8 +1009,9 @@ function Campaign({ layout }: { layout: StageLayout }) {
         </section>}
         {menuReady && currentView === 'Roster' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening roster…</p>}>
           <RosterScreen book={loaded.book} save={save} assets={loaded.assets} complete={complete} navigation={navigation}
-            port={port?.id} open={openCampaignQuest} travel={openNavigation} evening={canRest ? visitFromRoster : undefined}
-            shared={sharedFromRoster} report={setReportScene}
+            port={port?.id} open={openCampaignQuest} travel={openNavigation}
+            relationshipActions={{ canVisit: canRest, visit: actor => openResidentVisit(actor, true), shared: sharedFromRoster,
+              discuss: discussSharedEvening, report: setReportScene, calendar: () => selectView('Calendar'), quarters: () => openQuarters('Residents') }}
             browse={rosterBrowse} onBrowse={setRosterBrowse} />
         </Suspense>}
         {menuReady && currentView === 'Operations' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening operations…</p>}>
