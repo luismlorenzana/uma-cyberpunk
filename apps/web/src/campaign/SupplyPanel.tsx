@@ -24,8 +24,9 @@ function driveBay(save: Save) {
   return { ship, location, problem }
 }
 
-export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book, assets, open, locate, destination, watch, showMap = true }: {
+export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book, assets, open, locate, destination, selectDestination, browse, recruit, projects, watch, showMap = true }: {
   save: Save; network: SupplyNetwork; supply: CampaignSupply; port: SupplyPort; worlds: Record<string, World>; upkeep: number
+  selectDestination?: (id: string) => void; browse?: (port: string) => void; recruit?: (system: string) => void; projects?: () => void
   book?: CampaignBook; assets?: LoadedCampaign['assets']; open?: (quest: string) => void; locate?: () => void; destination?: string; watch?: () => void; showMap?: boolean
 }) {
   const drives = shipCapabilities(save.ship)
@@ -66,6 +67,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
     </div>
     {liberated && <p className="text-sm font-semibold text-cyan-200">Liberated · +{liberated.alloy} alloy each night</p>}
     {showMap && strategic && <SystemsMap book={book} assets={assets} save={save} stock={supply} drives={drives} open={open} locate={locate} destination={destination}
+      selectDestination={selectDestination} browse={browse} recruit={recruit} projects={projects}
       travel={destination => change(current => flyStationJourney(current, book, destination, true))} />}
     {showMap && !strategic && <ul className={mapped ? 'relative aspect-[2.3] rounded-lg bg-[#080c19]' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'} aria-label="Landing ports">
       {mapped && network.routes.map((route) => {

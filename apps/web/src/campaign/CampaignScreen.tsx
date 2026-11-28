@@ -106,6 +106,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [savingScene, setSavingScene] = useState(false)
   const [view, setView] = useState<CampaignView>('Home')
   const [portTarget, setPortTarget] = useState<string>()
+  const [recruitSystem, setRecruitSystem] = useState<string>()
   const [homeArea, setHomeArea] = useState<HomeArea>('Deck')
   const [stationFocus, setStationFocus] = useState<StationFocus>({ zoom: 1 })
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
@@ -121,6 +122,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const navigation = useMemo(() => loaded && indexCampaignNavigation(loaded.book), [loaded])
   function selectView(next: CampaignView, area: HomeArea = 'Deck') {
     setNewRecruit(undefined)
+    if (next === 'Recruit') setRecruitSystem(undefined)
     setView(next)
     setHomeArea(area)
     setEveningOpen(false)
@@ -612,7 +614,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
     ? <SupplyPanel showMap={!cargoRoom} save={save} network={network} supply={supply} port={developedPort(loaded.book, save, port)} worlds={loaded.book.story.worlds}
       upkeep={campaignUpkeep(loaded.book, save, support.ashore)} book={loaded.book} assets={loaded.assets}
       open={id => { const quest = navigation?.quests.get(id); if (quest && questAvailable(save, loaded.book, quest, port.id)) openCampaignQuest(quest); else selectView('Operations') }}
-      locate={() => setLocation(port.id)} destination={portTarget} watch={canRest ? () => {
+      locate={() => setLocation(port.id)} destination={portTarget} selectDestination={setPortTarget}
+      browse={name => browseOperations('All', 'All acts', name)}
+      recruit={system => { selectView('Recruit'); setRecruitSystem(system) }}
+      projects={() => selectView('Home', 'Engineering')} watch={canRest ? () => {
         if (loaded.book.stationStory) void updateSave(s => s.mission || s.expedition || s.campaignDay.pending || s.pairScene
           || nightActive(s) ? s : advanceStationWatches(s, loaded.book, 1))
         else chooseEvening(null)
@@ -916,7 +921,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
           roster={menuReady && !missionState ? () => selectView('Roster') : undefined}
           operations={menuReady && !missionState ? () => selectView('Operations') : undefined} />}
         {menuReady && currentView === 'Recruit' && loaded && save && <Suspense fallback={<p role="status">Opening recruitment…</p>}>
-          <RecruitCrew book={loaded.book} save={save} assets={loaded.assets}
+          <RecruitCrew initialSystem={recruitSystem} book={loaded.book} save={save} assets={loaded.assets}
             meet={startRecruitTrip} cargo={() => selectView('Home', 'Cargo')} />
         </Suspense>}
         {menuReady && currentView === 'Calendar' && loaded && save && <Suspense fallback={<p role="status">Opening calendar…</p>}>
@@ -972,7 +977,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
           })}
           {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && !showDirectory && <ExpeditionPanel
             book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation} open={openExpeditionQuest}
-            report={setReportScene} travel={openNavigation} systems={systems} parked={ship => {
+            report={setReportScene} travel={openNavigation} systems={systems}
+            routeOpen={currentView === 'Home' && homeArea === 'Navigation'} parked={ship => {
               if (ship === stationStory?.pilotShip) showStationStory('errand-park', undefined, true)
             }} />}
           {menuReady && currentView === 'Operations' && loaded && expeditions && expeditions.length > 0 && complete.has(loaded.book.opening) && <details ref={expeditionReadinessPanel}

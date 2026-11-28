@@ -49,9 +49,10 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, block, launc
   </section>
 }
 
-export function ExpeditionPanel({ book, save, port, complete, navigation, open, report, travel, systems, parked }: {
+export function ExpeditionPanel({ book, save, port, complete, navigation, open, report, travel, systems, routeOpen, parked }: {
   book: CampaignBook; save: Save; port?: string; complete: ReadonlySet<string>; navigation: CampaignNavigation
   open: (quest: CampaignQuest) => void; report: (scene: string) => void; travel: (destination?: string) => void; systems: boolean
+  routeOpen?: boolean
   parked: (ship: string) => void
 }) {
   const run = save.expedition
@@ -78,7 +79,13 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
     {(run.fuel < fuel || run.provisions < provisions) && <p className="text-sm text-amber-200">
       Resupply needed · {Math.max(0, fuel - run.fuel)} fuel · {Math.max(0, provisions - run.provisions)} provisions
     </p>}
-    {remaining[0] && <p className="text-sm text-cyan-200">Next · {remaining[0].title}</p>}
+    {remaining[0] && <section className="nav-port-summary" aria-label="Next expedition stop">
+      <span>Next · {remaining[0].title}</span>
+      {remaining[0].encounter && (() => {
+        const battle = book.commands.get(remaining[0].encounter)
+        return battle && <span>{battle.cost.fuel} fuel · {battle.cost.provisions} provisions</span>
+      })()}
+    </section>}
     {watch && <button type="button" className={campaignControl} onClick={() => report(watch.scene)}>{watch.shortfall ? 'Supply report' : 'Off duty'}</button>}
     {run.berthed && portStock && <p className="text-sm">Berth stock · {portStock.fuel} fuel · {portStock.provisions} provisions{run.towFuelDue && ' · 1 fuel tow charge due at departure'}</p>}
     {book.stationStory && run.berthed && <p className="text-sm">Port restocks at dawn · {untilDawn} {untilDawn === 1 ? 'watch' : 'watches'}</p>}
@@ -123,7 +130,7 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
       })}
       <div className="contents"><dt className="text-slate-300">Escort</dt><dd>{run.reinforced ? '+1 integrity from refit' : 'Standard hull'}</dd></div>
     </dl>}
-    <details>
+    <details open={routeOpen || undefined}>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">Route and return · {remaining.length} remaining</summary>
       <ol className="space-y-1">{remaining.map(quest => <CampaignQuestRow key={quest.id} quest={quest}
         book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} />)}</ol>
