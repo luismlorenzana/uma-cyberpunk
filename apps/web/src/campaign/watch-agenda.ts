@@ -32,11 +32,12 @@ export function calendarObservances(save: Save, book: CampaignBook, years: Reado
   const now = station.absoluteWatch
   const port = save.campaignSupply?.port ?? book.supply?.start
   const workers = new Set(stationWorkers(save, book))
+  const ashore = !save.expedition && !save.mission && !save.campaignDay.pending && !save.pairScene
   return [...years].flatMap(year => book.stationStory!.observances.filter(event => year >= event.earliestYear).map(event => {
     const due = ((year - 1) * 120 + event.month * 30 + event.day - 1) * WATCHES_PER_DAY
     const lastWindow = due + event.makeupDays * WATCHES_PER_DAY + 1
     const flag = 'calendar-' + event.id + '-' + year
-    const ready = now >= due && now <= lastWindow && stationDate(now).phase === 'Free'
+    const ready = ashore && now >= due && now <= lastWindow && stationDate(now).phase === 'Free'
       && !(event.flag && !save.story.flags.includes(event.flag)) && !save.story.flags.includes(flag)
       && port === (event.port ?? station.anchor) && (event.actor === undefined || workers.has(event.actor))
     return { ...event, due, flag, ready, lastWindow }
@@ -107,9 +108,9 @@ export function reviewNextWatch(save: Save, book: CampaignBook) {
     }
   }
   const notices = [
-    ...due.map(item => item.title + ' · ' + item.where + (item.state === 'ready' ? '' : item.state === 'travel' ? ' · Travel required' : ' · Crew unavailable')),
+    ...due.map(item => item.title + ' · ' + item.where + (item.state === 'ready' ? '' : item.state === 'travel' ? ' · Travel required' : ' · Unavailable')),
     ...observances.map(row => row.label + (now + WATCHES_PER_DAY <= row.lastWindow
-      ? ' · Next window ' + watchLabel(now + WATCHES_PER_DAY) : ' · Last window this year')),
+      ? ' · Next scheduled window ' + watchLabel(now + WATCHES_PER_DAY) : ' · Last window this year')),
     ...(visits > 0 ? ['Night ends with ' + visits + (visits === 1 ? ' visit slot left.' : ' visit slots left.')] : []),
   ]
   return { now, next, blocked, due, coming, observances, dawn, duty, completions, notices }

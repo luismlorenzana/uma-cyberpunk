@@ -42,7 +42,7 @@ export function WatchReview({ save, book, calendar, openVisit, openCare, watchEv
       {due.length > 0 && <p>Unfinished bookings can be rescheduled.</p>}
       <div className="management-actions">
         {calendar && <button type="button" className={campaignControl} onClick={calendar}>Open calendar</button>}
-        {!blocked && openVisit && openCare && due.map(({ row, key, title, state, venue }) => state === 'ready'
+        {!blocked && !save.expedition && openVisit && openCare && due.map(({ row, key, title, state, venue }) => state === 'ready'
           ? <button key={key} type="button" className={campaignControl} onClick={() => 'actor' in row ? openVisit(row.actor) : openCare(row.quest, false)}>
             {'actor' in row ? 'Visit ' + title : 'Open care appointment'}</button>
           : state === 'travel' && travel && <button key={key} type="button" className={campaignControl} onClick={() => travel(venue)}>Plot course</button>)}
@@ -54,6 +54,7 @@ export function WatchReview({ save, book, calendar, openVisit, openCare, watchEv
     </div>}
     {dawn && <div aria-label="Dawn effects">
       <p className={dawn.short ? 'management-block' : undefined}>Dawn · Homestretch {dawn.short ? 'short ' + provisionsLabel(dawn.short) : provisionsLabel(dawn.reserves) + ' in reserve'}</p>
+      {dawn.short > 0 && <p className="text-slate-300">Fabrication and Shipyard duty output pause.</p>}
       {dawn.cutterDue > 0 && <p className={dawn.cutterShort ? 'management-block' : undefined}>
         Cutter · {dawn.cutterShort ? 'Short ' + provisionsLabel(dawn.cutterShort) : provisionsLabel(dawn.cutterStock) + ' left'}
       </p>}
