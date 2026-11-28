@@ -88,7 +88,7 @@ export function FinaleWorkspace({ book, save, port, complete, navigation, open, 
       <h2>Choose the ten-person formation</h2>
       {eligible.length ? <label className="grid gap-1">
         <span>Available formations</span>
-        <select className="campaign-field" value={selectedAvailable ? selected.id : ''}
+        <select className="campaign-field campaign-planning-select" value={selectedAvailable ? selected.id : ''}
           onChange={event => formation(event.currentTarget.value)}>
           <option value="" disabled>Choose a duo</option>
           {eligible.map(duo => <option key={duo.id} value={duo.id}>{duo.umas.map(actor => nameOf(book.story, actor)).join(' and ')}</option>)}
