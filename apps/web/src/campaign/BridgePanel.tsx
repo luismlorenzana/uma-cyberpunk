@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { nameOf } from '../story/runner'
 import { COMMAND_HULL, STARTER_CUTTER, startSupply, type CampaignBook, type CampaignQuest, type Save } from '@cyber/domain'
 import { watchLabel } from './appointments'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
@@ -120,12 +121,13 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
           const trip = access.travels && access.destination ? stationJourney(save, book, access.destination.id) : undefined
           const overlap = access.ready ? appointments.filter(row => row.row.at >= station.absoluteWatch
             && row.row.at < station.absoluteWatch + watches && row.state !== 'completed') : []
+          const actor = navigation.operationActors.get(quest.id)
           const status = access.travels ? 'Travel required' : shortage ? 'Needs supplies' : noSquad ? 'Needs crew' : 'Ready'
           return <article key={quest.id} className="management-row">
             <div className="management-heading">
               <h3>{quest.title}</h3><strong className="management-status" data-state={status === 'Ready' ? 'ready' : 'blocked'}>{status}</strong>
             </div>
-            <p className="text-slate-300">{typeNames[kind]}{access.destination && ' · ' + access.destination.name}
+            <p className="text-slate-300">{typeNames[kind]}{actor !== undefined && ' · ' + nameOf(book.story, actor)}{access.destination && ' · ' + access.destination.name}
               {cost && ' · ' + cost.fuel + ' fuel · ' + cost.provisions + ' provisions'}
               {(quest.encounter || cost) && ' · ' + watches + (watches === 1 ? ' watch' : ' watches')}
               {readiness && ' · Suggested Lv ' + readiness.minimum + '–' + readiness.maximum}</p>

@@ -46,6 +46,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
   const byEncounter = new Map(book.quests.flatMap(quest => quest.encounter ? [[quest.encounter, quest] as const] : []))
   const acts = new Map<string, CampaignAct>()
   const roster: RosterEntry[] = []
+  const operationActors = new Map<string, Speaker>()
   const tag = (id: string | undefined, act: CampaignAct) => {
     if (id && !acts.has(id)) acts.set(id, act)
   }
@@ -60,12 +61,18 @@ export function indexCampaignNavigation(book: CampaignBook) {
   for (const recruit of book.recruits ?? []) {
     const arc = catalog?.arcs.get(recruit.outfit)
     roster.push({ speaker: recruit.outfit, kind: 'Uma', system: arc?.system, quests: [recruit.signOn, ...recruit.story, ...rehabilitationQuestIds(arc)] })
-    for (const id of [recruit.signOn, ...recruit.story]) tag(id, 'Act I')
+    for (const id of [recruit.signOn, ...recruit.story]) {
+      tag(id, 'Act I')
+      operationActors.set(id, recruit.outfit)
+    }
     if (arc) {
       const rehabilitation = rehabilitationQuestIds(arc)
       roster.push({ speaker: arc.general, kind: 'General', system: arc.system, lead: recruit.outfit,
         quests: [...[arc.capture?.operation, arc.capture?.custody].filter((id): id is string => !!id), ...rehabilitation] })
-      for (const id of rehabilitation) tag(id, 'Act II')
+      for (const id of rehabilitation) {
+        tag(id, 'Act II')
+        operationActors.set(id, arc.general)
+      }
     }
   }
   for (const duo of catalog?.duos.values() ?? []) {
@@ -75,6 +82,8 @@ export function indexCampaignNavigation(book: CampaignBook) {
         quests: entry.operation ? [entry.operation, entry.quest] : [entry.quest] })
       tagChain(entry.quest, 'Act II')
       tagChain(entry.operation, 'Act II')
+      operationActors.set(entry.quest, entry.heroine)
+      if (entry.operation) operationActors.set(entry.operation, entry.heroine)
     }
     tagChain(duo.local?.base, 'Act II')
     tagChain(duo.local?.evidence, 'Act II')
@@ -102,7 +111,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
   }
   const missions = new Map(Object.values(book.story.chapters).flatMap(chapter =>
     chapter.missions.map(mission => [mission.id, { mission, chapter }] as const)))
-  return { quests, acts, roster, missions }
+  return { quests, acts, roster, missions, operationActors }
 }
 
 export type CampaignNavigation = ReturnType<typeof indexCampaignNavigation>
