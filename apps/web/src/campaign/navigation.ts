@@ -92,6 +92,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
     tagChain(system.capital?.settlement, 'Act II')
     tagChain(system.capital?.operation, 'Act II')
   }
+  for (const id of catalog?.capitalRoutes?.keys() ?? []) tagChain(id, 'Act II')
   for (const id of catalog?.transit?.quests ?? []) tag(id, 'Act III')
   for (const duo of catalog?.duos.values() ?? []) {
     const route = duo.expedition?.route

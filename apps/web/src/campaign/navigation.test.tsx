@@ -121,3 +121,21 @@ it('hands a first expedition to the shared Gate before its next personal stop', 
   const crossed = { ...state, story: { ...state.story, flags: ['crossed'] } }
   expect(nextStoryChapter(gate, book, crossed, undefined, new Set([launch.id, gate.id]), index)).toBe(stop)
 })
+
+it('keeps the last capital chapter in Act II when it unlocks an expedition', () => {
+  const plain = campaign()
+  const clue = { ...plain.quests[0]!, id: 'capital-clue' }
+  const launch = { ...plain.quests[1]!, id: 'launch', after: clue.id }
+  const duo = { id: 'duo', system: 'home', umas: [1, 2] as const, returns: [], expedition: {
+    ship: 'cutter', members: [], route: { name: 'Cutter', launch: launch.id, stops: [], return: 'homecoming', cargo: { fuel: 1, provisions: 1 } },
+  } }
+  const capital = { entry: 'entry', proof: 'proof', ready: 'ready', escort: 'escort', operation: 'battle',
+    settlement: 'settlement', glyph: clue.id, courtFlag: 'court', branches: [] }
+  const book = { ...plain, quests: [...plain.quests, clue, launch], fourAct: {
+    schemaVersion: 1 as const, systems: new Map(), arcs: new Map(), personalQuestOwners: new Map(),
+    duos: new Map([[duo.id, duo]]), capitalRoutes: new Map([[clue.id, capital]]),
+  } }
+  const { acts } = indexCampaignNavigation(book)
+  expect(acts.get(clue.id)).toBe('Act II')
+  expect(acts.get(launch.id)).toBe('Act III')
+})
