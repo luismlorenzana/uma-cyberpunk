@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { campaignAccount } from '../app/campaign'
 
 const tabs = ['Home', 'Roster', 'Operations', 'Features'] as const
-export type CampaignView = typeof tabs[number] | 'Recruit' | 'Calendar'
+export type CampaignView = typeof tabs[number] | 'Recruit' | 'Calendar' | 'Expeditions' | 'Finale'
 export type CampaignLock = { label: string; reason: string }
 
 export function CampaignConsole({ view, choose, lock, date, stores, cargo, port }: {
@@ -18,7 +18,7 @@ export function CampaignConsole({ view, choose, lock, date, stores, cargo, port 
   return <header className="campaign-console" aria-label="Campaign command bar">
     <div className="campaign-console-inner">
       <nav aria-label="Campaign navigation">
-        {tabs.map(tab => <button key={tab} type="button" aria-current={view === tab ? 'page' : undefined}
+        {tabs.map(tab => <button key={tab} type="button" aria-current={view === tab || tab === 'Operations' && (view === 'Expeditions' || view === 'Finale') ? 'page' : undefined}
           onClick={() => choose(tab)}>{tab}</button>)}
       </nav>
       <div className="campaign-telemetry" aria-label="Calendar and supplies">

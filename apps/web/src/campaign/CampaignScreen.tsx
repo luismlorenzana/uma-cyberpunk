@@ -3,7 +3,7 @@ import type { SceneDecision } from '../story/ScenePlayer'
 import { CampaignAvatar } from './CampaignThumbnail'
 import { menuPortrait, residentPortrait } from './menu-portraits'
 import {
-  awayMembers, campaignCaptures, campaignSpeaker, campaignSupport, campaignUpkeep, CORE_CAPTURES, crewSpeaker, developedPort, expeditionReadiness, finaleAllies, finishCampaignNightScene, fleetMobilized, homeOutcome, moduleAt, pairProgress, pairVisit, reactorPips, rehabilitationQuestIds, seeScene, SIGNAL_CAPTURES,
+  awayMembers, campaignCaptures, campaignSpeaker, campaignSupport, campaignUpkeep, CORE_CAPTURES, crewSpeaker, developedPort, finaleAllies, finishCampaignNightScene, fleetMobilized, homeOutcome, moduleAt, pairProgress, pairVisit, reactorPips, rehabilitationQuestIds, seeScene, SIGNAL_CAPTURES,
   cancelStationAppointment, sectorNightId, sectorVisit, setFlag, startCampaignNight, startSupply, stationDate, stationRoom, STATION_MODULES,
   type CabinEvening, type CampaignAlly, type CampaignDate, type CampaignDay, type CampaignQuest, type CampaignReleaseFile, type CampaignVisit, type EffectStep, type Save, type Speaker, type StationModule,
 } from '@cyber/domain'
@@ -17,7 +17,7 @@ import { applyStep } from '../mission/director'
 import { updateSave, useGame } from '../save/game'
 import { nameOf } from '../story/runner'
 import { accessDenied, loadCampaign, loadDeviceCampaign, type LoadedCampaign } from './load'
-import { CampaignConsole, type CampaignLock, type CampaignView } from './CampaignConsole'
+import { CampaignConsole, CampaignPageHeading, type CampaignLock, type CampaignView } from './CampaignConsole'
 import { CampaignDirectory, type CampaignFeature } from './CampaignDirectory'
 import './console.css'
 import { CampaignScene } from './CampaignScene'
@@ -28,6 +28,7 @@ import { QuartersBookings } from './ResidentVisit'
 import { PairPanel } from './PairPanel'
 import { HomePanel } from './HomePanel'
 import { FinalePanel } from './FinalePanel'
+import { FinaleWorkspace } from './FinaleWorkspace'
 import { capitalLeads, finishCampaignDialogue, optionalCampaignTraining, personalMissionLead, questAvailable, questComplete, questScene } from './quests'
 import { bridgeCrew, missionAshore } from './call-up'
 import { ShipHome, homeAreas, type HomeArea } from './ShipHome'
@@ -48,7 +49,7 @@ import { DatePanel } from './DatePanel'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
 import { expeditionForQuest, expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock } from './expedition'
 import { beginCampaignEncounter } from './sortie'
-import { finaleActivities, finaleBridgeAllies, finaleFormations, finaleReadiness, finaleRepairOptions, finaleRun, finaleVoices,
+import { finaleActivities, finaleBridgeAllies, finaleRepairOptions, finaleRun,
   finishFinaleActivity, selectFinaleFormation, selectFinaleVoice, workFinaleRepair } from './cy90'
 import { cabinVisitors, canBookNightContact, checkInWithLieutenant, closeNight, contactDay, enterNight, finishNightContact,
   nextQueuedMorning, nightActive, nightVisitsLeft, spendNightContact, visitActors, watchesUntilNight } from './night-economy'
@@ -124,8 +125,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
   const [operationBrowse, setOperationBrowse] = useState<OperationBrowse>({ type: 'All', act: 'All acts', state: 'Ready', search: '', page: 0 })
   const screen = useRef<HTMLDivElement>(null)
-  const fleetPanel = useRef<HTMLDetailsElement>(null)
-  const expeditionReadinessPanel = useRef<HTMLDetailsElement>(null)
   const restoredRecruit = useRef(false)
   const interacted = useRef(false)
   const loadedFor = useRef<{ owner: typeof owner; check: number; pinned?: string; release: string } | undefined>(undefined)
@@ -281,7 +280,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const night = day?.pending
   const pendingPair = save?.pairScene
   const catalog = loaded?.book.fourAct
-  const expeditions = view === 'Operations' && catalog ? [...catalog.duos.values()].map(duo => ({ duo, readiness: expeditionReadiness(catalog, duo.id, complete)! })) : undefined
   const network = loaded?.book.supply
   const supply = network && complete.has(network.after) ? save?.campaignSupply ?? startSupply(network) : undefined
   const port = supply && network?.ports.find((p) => p.id === supply.port)
@@ -621,22 +619,15 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const startChapter = newChapter ? navigation?.quests.get(newChapter) : undefined
   const startTrip = startChapter && loaded && save && homeQuestTravel(save, loaded.book, startChapter)
   const quarters = currentView === 'Home' && !bridge && (homeArea === 'Quarters' || insideEvening)
-  const showOperationsProgress = (bridge || currentView === 'Operations') && menuReady && !missionState
+  const showOperationsProgress = (bridge || currentView === 'Operations' || currentView === 'Finale') && menuReady && !missionState
   const managedQuests = new Set((loaded?.book.recruits ?? []).flatMap(({ outfit, signOn, story }) =>
     [signOn, ...story, ...rehabilitationQuestIds(catalog?.arcs.get(outfit))]))
-  const readiness = loaded && save && !expedition && !missionState ? finaleReadiness(save, loaded.book) : undefined
   const finalActivities = loaded && save ? finaleActivities(save, loaded.book) : []
   const repairs = loaded && save ? finaleRepairOptions(save, loaded.book) : []
   const available = bridge && !commandBridge && loaded && save && !night && !pendingPair && !missionState
     ? loaded.book.quests.filter(q => !managedQuests.has(q.id) && questAvailable(save, loaded.book, q, supply?.port)).slice(0, 3) : []
   const evening = loaded?.book.evening
   const canRest = !expedition && !!(day && !night && !pendingPair && !missionState && evening && complete.has(evening.after))
-  function focusOperationsPanel(panel: HTMLDetailsElement | null) {
-    if (!panel) return
-    panel.open = true
-    panel.scrollIntoView({ block: 'start' })
-    panel.querySelector('summary')?.focus({ preventScroll: true })
-  }
   function openNavigation(destination?: string) {
     setPortTarget(destination)
     selectView('Home', 'Navigation')
@@ -893,13 +884,17 @@ function Campaign({ layout }: { layout: StageLayout }) {
       salvage: awayLock ?? (!salvageOptions(save, loaded.book).length ? 'Clear a ground battle, then dock at Homestretch or an operating base.' : undefined),
       liberation: !hasCapturedGeneral
         ? 'Resolve a personal Act I conflict to begin Act II.' : undefined,
-      expeditions: !expedition && (readiness?.capitals ?? 0) < 5 ? 'Liberate all five capitals. Each duo needs six returns, two General clearances and its cutter.' : undefined,
-      finale: !readiness?.ready ? 'Liberate five capitals and end one Seraine per court.' : undefined,
+      expeditions: !catalog ? 'Expeditions are unavailable in this campaign.' : undefined,
+      finale: !finalBook ? 'The finale is unavailable in this campaign.' : undefined,
     })
   }
   function browseOperations(type: OperationBrowse['type'] = 'All', act: OperationBrowse['act'] = 'All acts', search = '') {
     setOperationBrowse({ type, act, search, state: 'All', page: 0 })
     selectView('Operations')
+  }
+  function openExpeditions(duo?: string) {
+    if (duo) setFleetSelection(duo)
+    selectView('Expeditions')
   }
   function browseCrew(tab: RosterBrowse['tab']) {
     setRosterBrowse(current => ({ ...current, tab }))
@@ -934,8 +929,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
       case 'training': return browseOperations('Ground', 'All acts', 'Training')
       case 'salvage': return browseOperations('Salvage')
       case 'liberation': return browseOperations('All', 'Act II')
-      case 'expeditions': return browseOperations('All', 'Act III')
-      case 'finale': return browseOperations('All', 'Act IV')
+      case 'expeditions': return openExpeditions(expedition?.duo)
+      case 'finale': return selectView('Finale')
     }
   }
   function chooseFromConsole(next: CampaignView) {
@@ -1052,19 +1047,36 @@ function Campaign({ layout }: { layout: StageLayout }) {
         {menuReady && currentView === 'Operations' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening operations…</p>}>
           <OperationsScreen book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
             open={openCampaignQuest} travel={openNavigation} browse={operationBrowse} onBrowse={setOperationBrowse}
-            readiness={expeditions?.length ? () => focusOperationsPanel(expeditionReadinessPanel.current) : undefined}
-            fleet={loaded.book.stationStory ? () => focusOperationsPanel(fleetPanel.current) : undefined}
+            expeditions={catalog ? () => openExpeditions(expedition?.duo) : undefined}
+            finale={finalBook ? () => selectView('Finale') : undefined}
             startSalvage={(contract, outfit) => {
               setGroundPaused(false)
               void updateSave(current => startSalvage(current, loaded.book, loaded.release.release, contract, outfit))
             }} />
-          {loaded.book.stationStory && <details ref={fleetPanel} className="operations-planning-panel rounded-xl border border-white/15 p-2">
-            <summary className="flex min-h-11 cursor-pointer items-center px-2 font-semibold">Fleet and shipyard</summary>
-            <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch} operations
-              yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
-              selection={fleetSelection} select={setFleetSelection} browseRequirement={title => browseOperations('All', 'All acts', title)} />
-          </details>}
         </Suspense>}
+        {menuReady && currentView === 'Expeditions' && loaded && save && catalog &&
+          <section aria-label="Expeditions" className="management-console">
+            <CampaignPageHeading title="Expeditions">
+              <button type="button" className={campaignControl} onClick={() => browseOperations('All', 'Act II')}>Liberation operations</button>
+              {finalBook && <button type="button" className={campaignControl} onClick={() => selectView('Finale')}>Finale readiness</button>}
+            </CampaignPageHeading>
+            <Suspense fallback={<p role="status">Opening expeditions…</p>}>
+              <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch} operations
+                yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
+                selection={fleetSelection} select={setFleetSelection} browseRequirement={title => browseOperations('All', 'All acts', title)} />
+            </Suspense>
+          </section>}
+        {menuReady && currentView === 'Finale' && navigation && loaded && save && finalBook &&
+          <section aria-label="Finale" className="management-console">
+            <CampaignPageHeading title="Finale">
+              <button type="button" className={campaignControl} onClick={() => openExpeditions(expedition?.duo)}>Expeditions</button>
+              <button type="button" className={campaignControl} onClick={() => browseOperations('All', 'Act IV')}>Act IV operations</button>
+            </CampaignPageHeading>
+            <FinaleWorkspace book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
+              open={openCampaignQuest} travel={openNavigation} expeditions={openExpeditions} liberation={title => browseOperations('All', 'Act II', title)}
+              formation={duo => commitScene(s => selectFinaleFormation(s, loaded.book, duo))}
+              voice={actor => commitScene(s => selectFinaleVoice(s, loaded.book, actor))} report={setFinaleScene} />
+          </section>}
         <div className="space-y-3">
           {loadIssue && loaded && <div role="alert" className="flex items-center gap-3 text-[#ffa7b7]">
             <p>{loadIssue}</p><button type="button" className={button} onClick={() => setCheck(n => n + 1)}>Try again</button>
@@ -1079,38 +1091,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
               {tier.core && <p className="text-white/75">{complete.has(tier.core.settles) ? 'Core cleared' : `Core at ${CORE_CAPTURES} captures`}</p>}
             </section>
           })}
-          {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && currentView !== 'Calendar' && !commandBridge && !quarters && !showDirectory && <ExpeditionPanel
+          {expedition && loaded && save && navigation && !missionState && currentView === 'Home' && !commandBridge && !quarters && !showDirectory && <ExpeditionPanel
             book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation} open={openExpeditionQuest}
             report={setReportScene} travel={openNavigation} systems={systems} cargoMode={cargoRoom}
             routeOpen={currentView === 'Home' && homeArea === 'Navigation'} parked={ship => {
               if (ship === stationStory?.pilotShip) showStationStory('errand-park', undefined, true)
             }} />}
-          {menuReady && currentView === 'Operations' && loaded && expeditions && expeditions.length > 0 && complete.has(loaded.book.opening) && <details ref={expeditionReadinessPanel}
-            className="operations-planning-panel space-y-2 rounded-lg border border-white/15 p-2 text-sm" aria-label="Expedition readiness">
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold">Expedition readiness</summary>
-            <p>Capitals · {expeditions[0]!.readiness.capitals}/5</p>
-            <ul>{expeditions.map(({ duo, readiness }) => <li key={duo.id}>
-              {duo.umas.map(outfit => nameOf(loaded.book.story, outfit)).join(' & ')} · {readiness.returned}/6 returned
-              {duo.expedition?.route && save && !expedition && !complete.has(duo.expedition.route.launch) &&
-                <p className="text-white/70">Departure · {duo.expedition.route.cargo.fuel} fuel · {duo.expedition.route.cargo.provisions} provisions</p>}
-              {duo.expedition?.route && save && !expedition && (() => {
-                const launch = loaded.book.quests.find(q => q.id === duo.expedition?.route?.launch)!
-                const issue = expeditionQuestBlock(save, loaded.book, launch.id, duo, q => complete.has(q.id))
-                return issue && !complete.has(launch.id) ? <p className="text-white/70">{issue}</p> : null
-              })()}
-              {duo.expedition && <p className="text-white/70">Generals cleared · {readiness.cleared}/2</p>}
-              {duo.local && complete.has(duo.local.base) && <p className="text-white/70">Liberation base active</p>}
-              {readiness.ready && duo.expedition && <details><summary className="min-h-11">Expedition crew · 10</summary>
-                <ul>{duo.expedition.members.map(member => {
-                  const actor = member.role === 'uma' ? member.outfit : member.heroine
-                  return <li key={actor}>{nameOf(loaded.book.story, actor)}</li>
-                })}</ul>
-              </details>}
-              {duo.returns.length > 0 && <details><summary className="min-h-11">Lieutenants</summary>
-                <ul>{duo.returns.map(row => <li key={row.heroine}>{nameOf(loaded.book.story, row.heroine)} · {complete.has(row.quest) && (!row.operation || complete.has(row.operation)) ? 'Returned' : 'Pending'}</li>)}</ul>
-              </details>}
-            </li>)}</ul>
-          </details>}
           {error && <p role="alert" className="break-words text-[#ffa7b7]">{error}</p>}
           {(night || pendingPair) && loaded && !loadIssue && !error && <p role="alert" className="text-[#ffa7b7]">This release is missing the saved scene.</p>}
           {supply && !port && <p role="alert" className="text-[#ffa7b7]">This release is missing the saved port.</p>}
@@ -1235,31 +1221,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
                 </button>)}
             </div>
           </details>}
-          {showOperationsProgress && loaded && save && readiness && readiness.capitals > 0 && !night && !pendingPair && !eveningOpen &&
-            <section aria-label="Act IV · The final operation" className="space-y-2 rounded-lg border border-white/15 p-3 text-sm">
-              <h2 className="font-semibold">Act IV · The final operation</h2>
-              <p>{readiness.capitals} / 5 capital settlements</p>
-              <p>End one Seraine in each court to trace the way to its Queen.</p>
-              <ul>{readiness.courts.map(court => <li key={court.name}>
-                {court.name} · {court.witness ? 'Last pulse traced' : 'Last pulse needed'}
-                {!court.witness && <ul>{court.witnesses.filter(witness => loaded.book.quests.some(q => q.id === witness.release))
-                  .map(witness => <li key={witness.flag} className="ml-4 text-white/70">
-                    {loaded.book.quests.find(q => q.id === witness.release)?.title}
-                  </li>)}</ul>}
-              </li>)}</ul>
-              {readiness.ready && !save.finaleProgress?.witnesses && <>
-                <p>Select the ten-person ground formation.</p>
-                {finaleFormations(save, loaded.book).map(duo => <button key={duo.id} type="button" className={button}
-                  aria-pressed={save.finaleProgress?.duo === duo.id}
-                  onClick={() => commitScene(s => selectFinaleFormation(s, loaded.book, duo.id))}>
-                  {duo.umas.map(actor => nameOf(loaded.book.story, actor)).join(' and ')}
-                </button>)}
-              </>}
-              {finaleVoices(save, loaded.book).map(({ actor }) => <button key={actor} type="button" className={button}
-                onClick={() => commitScene(s => selectFinaleVoice(s, loaded.book, actor))}>
-                {actor === 'captain' ? 'Speak from the bridge' : 'Ask ' + nameOf(loaded.book.story, actor) + ' to speak'}
-              </button>)}
-            </section>}
           {showOperationsProgress && loaded && save && repairs.map(({ quest, active, label, reports }) => <section key={quest}
             aria-label="Civilian repair" className="space-y-2 rounded-lg border border-white/15 p-3 text-sm">
             <p>{label}</p>
@@ -1287,7 +1248,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
           {hangar && loaded && save && <section aria-label="Hangar" className="management-console">
             <header className="management-header">
               <h1 className="campaign-screen-title">Hangar</h1>
-              {!expedition && <button type="button" className={campaignControl} onClick={() => browseCrew('Equipment')}>Crew rigs</button>}
+              <div className="management-actions">
+                {!expedition && <button type="button" className={campaignControl} onClick={() => browseCrew('Equipment')}>Crew rigs</button>}
+                {catalog && <button type="button" className={campaignControl} onClick={() => openExpeditions(expedition?.duo)}>Expeditions</button>}
+              </div>
             </header>
             <ManagementTabs label="Hangar areas" sections={hangarSections} active={hangarSection} select={setHangarSection} />
             {hangarSection === 'Fleet' && (loaded.book.fourAct ? <Suspense fallback={<p role="status">Opening cutter berth…</p>}>

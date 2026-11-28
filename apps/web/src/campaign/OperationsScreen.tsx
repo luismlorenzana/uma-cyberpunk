@@ -11,12 +11,12 @@ const stateNames = { Ready: 'Ready here', Travel: 'Travel required', All: 'All s
 const stateOrder = { Ready: 0, Travel: 1, Locked: 2, Completed: 3 } as const
 const pageSize = 16
 
-export default function OperationsScreen({ book, save, port, complete, navigation, open, travel, browse, onBrowse, startSalvage, readiness, fleet }: {
+export default function OperationsScreen({ book, save, port, complete, navigation, open, travel, browse, onBrowse, startSalvage, expeditions, finale }: {
   book: CampaignBook; save: Save; port?: string; complete: ReadonlySet<string>; navigation: CampaignNavigation
   open: (quest: CampaignQuest) => void; travel: (destination?: string) => void
   browse: OperationBrowse; onBrowse: (state: OperationBrowse) => void
   startSalvage?: (contract: SalvageContract, outfit: number) => void
-  readiness?: () => void; fleet?: () => void
+  expeditions?: () => void; finale?: () => void
 }) {
   const [selectedLead, setSelectedLead] = useState<number>()
   const { type, act, state, search, page } = browse
@@ -54,9 +54,9 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
         <span><strong>{counts.Completed}</strong> completed</span>
       </div>}
     </header>
-    {(readiness || fleet) && <div className="operations-links" aria-label="Expedition planning">
-      {readiness && <button type="button" className={campaignControl} onClick={readiness}>Review expedition readiness</button>}
-      {fleet && <button type="button" className={campaignControl} onClick={fleet}>Open fleet planning</button>}
+    {(expeditions || finale) && <div className="operations-links" aria-label="Campaign planning">
+      {expeditions && <button type="button" className={campaignControl} onClick={expeditions}>Expeditions</button>}
+      {finale && <button type="button" className={campaignControl} onClick={finale}>Finale</button>}
     </div>}
     <div className="campaign-filters operations-filters">
       <label className="grid gap-1 text-xs"><span id="operation-type">Type</span><select aria-labelledby="operation-type" className={option} value={type} onChange={e => onBrowse({ ...browse, type: e.currentTarget.value as typeof type, page: 0 })}>

@@ -204,14 +204,22 @@ export function expeditionLaunchBudget(save: Save, book: CampaignBook, duo: Fixe
     provisionMargin: route.cargo.provisions - budget.provisions, at: stationOf(save, book).absoluteWatch + budget.watches }
 }
 
+export function expeditionRouteProgress(save: Save, book: CampaignBook, route: NonNullable<ExpeditionFormation['route']>, complete: ReadonlySet<string>) {
+  const ordered = expeditionStops(save, book, route)
+  const remaining = ordered.filter(row => !complete.has(row.id))
+  // The shared Gate affects the next operation and its budget without changing the duo's route length.
+  const steps = [route.launch, ...route.stops, route.return]
+  return { ordered, remaining, next: remaining[0], current: ordered.findLast(row => complete.has(row.id)),
+    finished: steps.filter(id => complete.has(id)).length, total: steps.length }
+}
+
 export function expeditionPlan(save: Save, book: CampaignBook, complete: ReadonlySet<string>) {
   const run = save.expedition
   const route = run && book.fourAct?.duos.get(run.duo)?.expedition?.route
   if (!route) return null
-  const ordered = expeditionStops(save, book, route)
-  const remaining = ordered.filter(row => !complete.has(row.id))
-  const cost = routeBudget(book, route, remaining)
-  return { route, remaining, current: ordered.findLast(row => complete.has(row.id)), watch: expeditionWatchScene(save, book, complete), ...cost }
+  const progress = expeditionRouteProgress(save, book, route, complete)
+  const cost = routeBudget(book, route, progress.remaining)
+  return { route, ...progress, watch: expeditionWatchScene(save, book, complete), ...cost }
 }
 
 export function expeditionBerth(save: Save, book: CampaignBook) {

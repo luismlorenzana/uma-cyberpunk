@@ -463,3 +463,23 @@ ul.management-block { list-style: disc; padding-inline-start: 1rem; }
   .bridge-workspace, .agenda-workspace { grid-template-columns: minmax(0, 1fr); }
   .agenda-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+select.campaign-planning-select {
+  appearance: none;
+  color-scheme: dark;
+  padding-inline-end: 24px;
+  background: linear-gradient(45deg, transparent 50%, #b7d7ec 50%) right 11px center / 5px 6px no-repeat,
+    linear-gradient(135deg, #b7d7ec 50%, transparent 50%) right 6px center / 5px 6px no-repeat #13263d;
+}
+
+.campaign-checklist, .campaign-route-log { display: grid; gap: 1px; min-width: 0; font-size: .875rem; }
+.campaign-checklist > div, .campaign-route-log > li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 4px 12px; border-bottom: 1px solid var(--command-line); padding-block: 6px;
+}
+.campaign-checklist dd, .campaign-route-log strong { color: var(--command-muted); font-size: .75rem; }
+.campaign-checklist [data-state="ready"] { color: #a5eed9; }
+.campaign-checklist [data-state="blocked"] { color: #ffdda1; }
+.route-progress { display: grid; gap: 6px; min-width: 0; font-size: .875rem; }
+.route-progress progress { width: 100%; height: 8px; accent-color: #a5eed9; }
+.route-progress h3 { margin-bottom: 4px; font-weight: 600; }
