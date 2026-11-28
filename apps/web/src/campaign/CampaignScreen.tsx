@@ -44,7 +44,7 @@ import { advanceStationWatches, cutterArrival, settleCampaignDay, stationOf, voy
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
-import { expeditionForQuest, expeditionPlan, expeditionQuestBlock } from './expedition'
+import { expeditionForQuest, expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock } from './expedition'
 import { beginCampaignEncounter } from './sortie'
 import { finaleActivities, finaleBridgeAllies, finaleFormations, finaleReadiness, finaleRepairOptions, finaleRun, finaleVoices,
   finishFinaleActivity, selectFinaleFormation, selectFinaleVoice, workFinaleRepair } from './cy90'
@@ -431,9 +431,15 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const launchDuo = loaded && launchReview && expeditionForQuest(loaded.book, launchReview.id)
   if (loaded && save && launchReview && launchDuo) {
     const ready = questAvailable(save, loaded.book, launchReview, port?.id) && !save.mission && !save.campaignDay.pending && !save.pairScene
-    const block = ready ? undefined : expeditionQuestBlock(save, loaded.book, launchReview.id, launchDuo, q => complete.has(q.id)) ?? 'Finish the pending campaign activity'
+    const prerequisite = expeditionLaunchPrerequisite(loaded.book, launchReview.id, complete)
+    const block = ready ? undefined : expeditionQuestBlock(save, loaded.book, launchReview.id, launchDuo, q => complete.has(q.id))
+      ?? (prerequisite ? undefined : 'Continue the campaign to unlock this departure.')
     return <main key={launchReview.id} className={viewport} style={insets}>
-      <ExpeditionLaunchReview book={loaded.book} save={save} duo={launchDuo} complete={complete} block={block}
+      <ExpeditionLaunchReview book={loaded.book} save={save} duo={launchDuo} complete={complete} block={block} ready={ready}
+        prerequisite={prerequisite} requiredOperation={prerequisite ? () => {
+          setLaunchReview(null)
+          browseOperations('All', 'All acts', prerequisite.title)
+        } : undefined}
         launch={() => { if (ready) { setLaunchReview(null); setActive(launchReview) } }}
         cargo={() => { setLaunchReview(null); selectView('Home', 'Cargo') }}
         travel={launchReview.port && launchReview.port !== port?.id ? () => { setLaunchReview(null); openNavigation(launchReview.port) } : undefined}
@@ -979,7 +985,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             <summary className="flex min-h-11 cursor-pointer items-center px-2 font-semibold">Fleet and shipyard</summary>
             <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch} operations
               yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
-              selection={fleetSelection} select={setFleetSelection} />
+              selection={fleetSelection} select={setFleetSelection} browseRequirement={title => browseOperations('All', 'All acts', title)} />
           </details>}
         </Suspense>}
         <div className="space-y-3">
@@ -1197,7 +1203,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             {hangarSection === 'Fleet' && (loaded.book.fourAct ? <Suspense fallback={<p role="status">Opening cutter berth…</p>}>
               <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch}
                 yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
-                selection={fleetSelection} select={setFleetSelection} browseShip={() => browseOperations('Ship')} openSortie={openCampaignQuest} cargo={() => selectView('Home', 'Cargo')} />
+                selection={fleetSelection} select={setFleetSelection} browseRequirement={title => browseOperations('All', 'All acts', title)} browseShip={() => browseOperations('Ship')} openSortie={openCampaignQuest} cargo={() => selectView('Home', 'Cargo')} />
             </Suspense> : <button type="button" className={campaignPrimary} onClick={() => openNavigation()}>Plot cutter route</button>)}
             {hangarSection === 'Workshop' && support && <Suspense fallback={<p role="status">Opening Workshop…</p>}>
               <WorkshopPanel save={save} loaded={loaded} ashore={support.ashore} operations={kind => browseOperations(kind)} travel={openNavigation} />

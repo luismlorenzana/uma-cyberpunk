@@ -11,8 +11,9 @@ import { nextStationDawn } from './station-forecast'
 import { BattleHelp } from '../battle/BattleHelp'
 import { CutterVisual } from './VesselVisuals'
 
-export function ExpeditionLaunchReview({ book, save, duo, complete, block, launch, cargo, travel, back }: {
-  book: CampaignBook; save: Save; duo: FixedDuo; complete: ReadonlySet<string>; block?: string
+export function ExpeditionLaunchReview({ book, save, duo, complete, ready, block, prerequisite, requiredOperation, launch, cargo, travel, back }: {
+  book: CampaignBook; save: Save; duo: FixedDuo; complete: ReadonlySet<string>; ready: boolean; block?: string
+  prerequisite?: CampaignQuest; requiredOperation?: () => void
   launch: () => void; cargo: () => void; travel?: () => void; back: () => void
 }) {
   const budget = expeditionLaunchBudget(save, book, duo, complete)
@@ -42,10 +43,12 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, block, launc
       : <p className="text-sm text-amber-200">Plan to resupply · {Math.max(0, -budget.fuelMargin)} fuel · {Math.max(0, -budget.provisionMargin)} provisions</p>}
     <p className="text-xs text-slate-300">A withdrawal to berth uses 1 fuel. Repairs and supply stops add time.</p>
     {block && <p className="text-sm text-amber-200" role="status">{block}</p>}
+    {prerequisite && <p className="text-sm text-amber-200">Before launching · Finish {prerequisite.title}</p>}
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={campaignPrimary + ' disabled:opacity-50'} disabled={!!block} onClick={launch}>Continue to launch</button>
+      <button type="button" className={campaignPrimary + ' disabled:opacity-50'} disabled={!ready} onClick={launch}>Continue to launch</button>
       {travel ? <button type="button" className={campaignControl} onClick={travel}>Plot launch berth</button>
         : <button type="button" className={campaignControl} onClick={cargo}>Open Cargo</button>}
+      {requiredOperation && <button type="button" className={campaignControl} onClick={requiredOperation}>View required operation</button>}
       <button type="button" className={campaignControl} onClick={back}>Back</button>
     </div>
   </section>

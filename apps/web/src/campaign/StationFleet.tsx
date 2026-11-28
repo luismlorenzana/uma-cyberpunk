@@ -5,7 +5,7 @@ import { watchLabel } from './appointments'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
 import {
   campaignCargoShortfall, commissioningBlocks, COMMISSIONING_BERTHS, COMMISSIONING_WATCHES, commissionCutter, commissioningBerthsUsed,
-  expeditionPlan, expeditionQuestBlock, restoreParkedCutter, TENDER_ARMOR_ALLOY,
+  expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock, restoreParkedCutter, TENDER_ARMOR_ALLOY,
 } from './expedition'
 import { questAvailable, questComplete } from './quests'
 import { stationJourney } from './station-travel'
@@ -16,11 +16,11 @@ const hullStatus = {
   commissioning: 'Commissioning', commissioned: 'Commissioned', parked: 'Parked at launch berth', returned: 'Returned',
 }
 
-export function StationFleet({ book, save, complete, navigation, yardRoom, inspect, reviewLaunch, selection, select, browseShip, openSortie, cargo, operations = false }: {
+export function StationFleet({ book, save, complete, navigation, yardRoom, inspect, reviewLaunch, selection, select, browseShip, browseRequirement, openSortie, cargo, operations = false }: {
   book: CampaignBook; save: Save; complete: ReadonlySet<string>; navigation: (port?: string) => void
   yardRoom: () => void; inspect?: (ship: string) => void; reviewLaunch: (quest: string) => void
   selection?: string; select: (id: string) => void; operations?: boolean
-  browseShip?: () => void; openSortie?: (quest: CampaignQuest) => void; cargo?: () => void
+  browseRequirement: (title: string) => void; browseShip?: () => void; openSortie?: (quest: CampaignQuest) => void; cargo?: () => void
 }) {
   const station = stationOf(save, book)
   const yard = stationRoom(station, 'shipyard')
@@ -109,6 +109,7 @@ export function StationFleet({ book, save, complete, navigation, yardRoom, inspe
       const readyHere = origin === stock?.port
       const restorable = hull?.condition === 'parked' && restoreParkedCutter(save, book, duo.id) !== save
       const blocks = !hull ? commissioningBlocks(save, book, duo, complete) : []
+      const prerequisite = !active && hull?.condition !== 'returned' ? expeditionLaunchPrerequisite(book, route.launch, complete) : undefined
       const launchBlock = !active && hull?.condition === 'commissioned'
         ? expeditionQuestBlock(save, book, route.launch, duo, quest => complete.has(quest.id)) : null
       const status = active ? active.berthed ? 'At launch berth' : 'Underway' : hull ? hullStatus[hull.condition]
@@ -139,7 +140,7 @@ export function StationFleet({ book, save, complete, navigation, yardRoom, inspe
         <article className="management-row">
           <div className="management-heading">
             <div><h3>{route.name}</h3><p>{selected.label}</p></div>
-            <strong className="management-status" data-state={blocks.length || launchBlock ? 'blocked' : 'ready'}>{status}</strong>
+            <strong className="management-status" data-state={blocks.length || launchBlock || prerequisite ? 'blocked' : 'ready'}>{status}</strong>
           </div>
           {hull && <div className="management-heading">
             <CutterVisual id={hull.ship} name={route.name} integrity={voyage?.integrity ?? hull.integrity} reinforced={voyage?.reinforced ?? hull.reinforced}
@@ -172,7 +173,9 @@ export function StationFleet({ book, save, complete, navigation, yardRoom, inspe
           {plan?.remaining[0] && <p>Next · {plan.remaining[0].title}</p>}
           {!active && hull?.condition === 'commissioned' && <p>Load to depart · {route.cargo.fuel} fuel · {route.cargo.provisions} provisions</p>}
           {launchBlock && <p className="management-block">{launchBlock}.</p>}
+          {prerequisite && <p className="management-block">Before launching · Finish {prerequisite.title}</p>}
           <div className="management-actions">
+            {prerequisite && <button type="button" className={campaignControl} onClick={() => browseRequirement(prerequisite.title)}>View required operation</button>}
             {!hull && !busy && !anchored && <button type="button" className={campaignControl} onClick={() => navigation(station.anchor)}>Plot route to Homestretch</button>}
             {active && <button type="button" className={campaignPrimary} onClick={() => navigation()}>Open expedition route</button>}
             {hull?.condition === 'parked' && <button type="button" className={campaignPrimary} disabled={busy || !restorable && readyHere}

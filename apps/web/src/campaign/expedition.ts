@@ -56,6 +56,15 @@ export function expeditionQuestBlock(save: Save, book: CampaignBook, quest: stri
   return null
 }
 
+export function expeditionLaunchPrerequisite(book: CampaignBook, launch: string, complete: ReadonlySet<string>) {
+  const quest = book.quests.find(row => row.id === launch)
+  if (!quest) return
+  const required = [quest.after, ...quest.requires ?? []].find(id => id && !complete.has(id))
+  const alternatives = !quest.requiresAny?.some(id => complete.has(id)) ? quest.requiresAny : undefined
+  const id = required ?? alternatives?.[0]
+  return id ? book.quests.find(row => row.id === id) : undefined
+}
+
 export function campaignCargoShortfall(stock: { fuel: number; provisions: number }, required: { fuel: number; provisions: number }) {
   const fuel = Math.max(0, required.fuel - stock.fuel)
   const provisions = Math.max(0, required.provisions - stock.provisions)
