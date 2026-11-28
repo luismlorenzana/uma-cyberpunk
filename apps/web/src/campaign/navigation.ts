@@ -196,3 +196,26 @@ export function describeCampaignQuest(quest: CampaignQuest, book: CampaignBook, 
   }
   return { ...access, reason }
 }
+
+
+/** Continue the current personal route or expedition before considering other chapters it unlocked. */
+export function nextStoryChapter(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
+  complete: ReadonlySet<string>, navigation: CampaignNavigation) {
+  const personal = book.recruits?.find(row => row.story.includes(quest.id))
+  const route = expeditionForQuest(book, quest.id, save.expedition?.duo)?.expedition?.route
+  const track = personal?.story ?? (route ? [route.launch, ...route.stops, route.return] : undefined)
+  const index = track?.indexOf(quest.id) ?? -1
+  if (track && index >= 0) {
+    const next = track.slice(index + 1).find(id => !complete.has(id))
+    if (next) return navigation.quests.get(next)
+  }
+
+  const signOns = new Set(book.recruits?.map(row => row.signOn))
+  const invitations = new Set(book.allies?.map(row => row.pairConsent))
+  const following = book.quests.filter(row => !complete.has(row.id) && !signOns.has(row.id) && !invitations.has(row.id)
+    && [row.after, ...row.requires ?? [], ...row.requiresAny ?? []].includes(quest.id))
+  return following.find(row => {
+    const access = campaignQuestAccess(row, book, save, port, complete)
+    return access.ready || access.travels
+  }) ?? following[0]
+}

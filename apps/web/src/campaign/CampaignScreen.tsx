@@ -21,6 +21,7 @@ import { CampaignConsole, type CampaignLock, type CampaignView } from './Campaig
 import { CampaignDirectory, type CampaignFeature } from './CampaignDirectory'
 import './console.css'
 import { CampaignScene } from './CampaignScene'
+import { chapterHeading } from './story-labels'
 import { locationAvailable, locationState, managementAt } from './management'
 import { availableSharedVisit, closePairScene, nextHomeScene, openPairScene, pairAvailable, pairSceneReady, postponeLockedHomeScene, recordPairScene } from './pair'
 import { QuartersBookings } from './ResidentVisit'
@@ -30,10 +31,10 @@ import { FinalePanel } from './FinalePanel'
 import { capitalLeads, finishCampaignDialogue, optionalCampaignTraining, personalMissionLead, questAvailable, questComplete, questScene } from './quests'
 import { bridgeCrew, missionAshore } from './call-up'
 import { ShipHome, homeAreas, type HomeArea } from './ShipHome'
-import { campaignControl, campaignPrimary } from './CampaignQuestRow'
+import { campaignControl, campaignPrimary, CampaignQuestRow } from './CampaignQuestRow'
 import { careLeadAway, carePort, isCareSession } from './appointments'
 import { closeRecruitment, homestretchCabins, homeQuestTravel, travelForHomeQuest } from './homestretch'
-import { combatReadiness, indexCampaignNavigation, type OperationBrowse, type RosterBrowse } from './navigation'
+import { combatReadiness, indexCampaignNavigation, nextStoryChapter, type OperationBrowse, type RosterBrowse } from './navigation'
 import { initializeCampaignCurve } from './progression'
 import { salvageDeployment, salvageOptions, startSalvage } from './salvage'
 import { workshopAt, workshopBlock } from './workshop'
@@ -96,6 +97,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [finaleScene, setFinaleScene] = useState<string | null>(null)
   const [sharedConsent, setSharedConsent] = useState<{ ally: CampaignAlly; quest: CampaignQuest; day: number } | null>(null)
   const [active, setActive] = useState<CampaignQuest | null>(null)
+  const [chapterReceipt, setChapterReceipt] = useState<string>()
   const [launchReview, setLaunchReview] = useState<CampaignQuest | null>(null)
   const [stationScene, setStationScene] = useState<{ scene: string; flag?: string; after?: () => void } | null>(null)
   const [invitation, setInvitation] = useState<Invitation | null>(null)
@@ -131,6 +133,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const complete = useMemo(() => new Set(save && loaded ? loaded.book.quests.filter(q => questComplete(save, q, loaded.book)).map(q => q.id) : []), [save, loaded])
   const navigation = useMemo(() => loaded && indexCampaignNavigation(loaded.book), [loaded])
   function selectView(next: CampaignView, area: HomeArea = 'Deck') {
+    setChapterReceipt(undefined)
     setNewRecruit(undefined)
     if (next === 'Recruit') setRecruitSystem(undefined)
     setView(next)
@@ -138,6 +141,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     setEveningOpen(false)
     screen.current?.scrollTo(0, 0)
   }
+  useEffect(() => { if (active) setChapterReceipt(undefined) }, [active])
   useEffect(() => {
     const previous = loadedFor.current
     if (previous && previous.owner === owner && previous.check === check
@@ -305,7 +309,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   if (loaded && groundReports[0]) {
     const { scene, squad } = groundReports[0]
     const advance = () => setGroundReports(scenes => scenes.slice(1))
-    return <CampaignScene key={scene} loaded={loaded} sceneId={scene} squad={squad} finish={advance} fail={advance} />
+    return <CampaignScene key={scene} loaded={loaded} sceneId={scene} heading={{ title: 'Crew debrief' }} squad={squad} finish={advance} fail={advance} />
   }
   if (loaded && save && mission && (training || ground) && trainee !== undefined && !sortieAshore?.has(trainee) && !groundPaused) {
     return <Suspense fallback={<div className={viewport} style={insets} role="status">Loading mission…</div>}>
@@ -360,12 +364,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
     </Suspense>
   }
   if (loaded && save && finaleScene && loaded.book.scenes.has(finaleScene)) {
-    return <CampaignScene key={finaleScene} loaded={loaded} sceneId={finaleScene}
+    return <CampaignScene key={finaleScene} loaded={loaded} sceneId={finaleScene} heading={{ title: 'Finale report', chapter: 'Act IV' }}
       fail={message => { setError(message); setFinaleScene(null) }} onExit={() => setFinaleScene(null)} exitLabel="Back"
       finish={effects => { commitScene(current => finishFinaleActivity(current, loaded.book, finaleScene, effects)); setFinaleScene(null) }} />
   }
   if (loaded && save && reportScene && loaded.book.scenes.has(reportScene)) {
-    return <CampaignScene key={reportScene} loaded={loaded} sceneId={reportScene}
+    return <CampaignScene key={reportScene} loaded={loaded} sceneId={reportScene} heading={{ title: 'Crew conversation' }}
       squad={save.expedition?.members.flatMap(member => member.role === 'uma' ? [member.outfit] : [])}
       fail={message => { setError(message); setReportScene(null) }} onExit={() => setReportScene(null)} exitLabel="Back"
       finish={() => {
@@ -417,6 +421,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const authoredOffer = invitation && invitation.outfit === loaded?.book.stationStory?.opening?.actor
     ? loaded.book.stationStory.transition.get('offer') : undefined
   if (invitation && loaded && authoredOffer && !error) return <CampaignScene key={authoredOffer} loaded={loaded} sceneId={authoredOffer}
+    heading={{ title: 'Invitation aboard', chapter: nameOf(loaded.book.story, invitation.outfit) }}
     decision={{ commit: async index => { invitationChoice.current = index } }}
     onExit={() => deferInvitation(invitation)} exitLabel="Defer invitation" fail={setError}
     finish={() => {
@@ -453,7 +458,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }
   if (loaded && active && activeScene
     && !(signOn && portArrival && active.port === portArrival.id && activeScene !== portArrival.scene)) return <CampaignScene
-    key={voice ?? activeScene} loaded={loaded} sceneId={voice ?? activeScene}
+    key={voice ?? activeScene} loaded={loaded} sceneId={voice ?? activeScene} heading={chapterHeading(loaded.book, active, navigation ?? undefined)}
     onExit={signOn ? () => {
       void updateSave(s => closeRecruitment(s, active.id))
       setActive(null)
@@ -486,11 +491,15 @@ function Campaign({ layout }: { layout: StageLayout }) {
         const next = finishCampaignDialogue(s, loaded.book, active, effects, s.campaignSupply?.port ?? supply?.port)
         return next !== s && next.station ? { ...next, station: cancelStationAppointment(next.station, { quest: active.id }) } : next
       }).then(() => {
-        const pilot = loaded.book.stationStory?.opening?.actor
         const current = useGame.getState().save
-        if (pilot && current && loaded.book.fourAct?.arcs.get(pilot)?.capture?.custody === active.id
-          && questComplete(current, active, loaded.book)) showStationStory('intake')
-      })
+        if (!current || !questComplete(current, active, loaded.book)) {
+          setError('Could not record this chapter. Open it again to continue.')
+          return
+        }
+        setChapterReceipt(active.id)
+        const pilot = loaded.book.stationStory?.opening?.actor
+        if (pilot && loaded.book.fourAct?.arcs.get(pilot)?.capture?.custody === active.id) showStationStory('intake')
+      }, () => setError('Could not save this chapter. Open it again to continue.'))
         .finally(() => { setActive(null); setSavingScene(false) })
     }}
     fail={(message) => { setError(message); setActive(null) }} />
@@ -498,7 +507,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const pairScene = pendingPair && pairs.find((pair) => pair.id === pendingPair.pair)
   if (loaded && save && pendingPair && pairScene && !error && loaded.book.scenes.has(pendingPair.scene)
     && pairSceneReady(save, loaded.book, pairScene, pendingPair.scene)) {
-    return <CampaignScene key={pendingPair.scene} loaded={loaded} sceneId={pendingPair.scene} fail={setError}
+    return <CampaignScene key={pendingPair.scene} loaded={loaded} sceneId={pendingPair.scene} heading={{ title: 'Shared quarters' }} fail={setError}
       finish={(effects) => commitScene((s) => closePairScene(s, loaded.book, pairScene, pendingPair.scene, effects))} />
   }
   if (loaded && save && pairScene && postponeLockedHomeScene(save, loaded.book, pairScene) !== save) {
@@ -535,7 +544,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
     } : undefined
     return <CampaignScene key={`${dayNumber}:${night.id}:${night.phase}:${night.scene}:${night.round}`} loaded={loaded} sceneId={night.scene}
       fail={setError} decision={decision}
-      placeLabel={night.phase === 'morning' && night.outcome === 'leave' ? 'Personal call' : night.plan.location === 'ashore' ? 'Home visit' : 'Cabin aboard'}
+      heading={{ title: night.phase === 'morning' ? 'Morning after the visit' : night.plan.location === 'ashore' ? 'Home visit' : 'Cabin visit' }}
+      placeLabel={night.phase === 'morning' && night.outcome === 'leave' ? 'Personal call' : night.plan.location === 'ashore' ? 'Ashore' : 'Homestretch'}
       onExit={night.phase === 'bed' ? () => commitScene(s => leaveCabinEarly(s, dayNumber, night)) : undefined}
       finish={(effects) => commitScene(s => finishCabinScene(s, loaded.book, dayNumber, night, effects))} />
   }
@@ -933,6 +943,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const cargo = menuReady && !activityLock
     ? () => selectView('Home', 'Cargo') : undefined
 
+  const completedChapter = chapterReceipt && complete.has(chapterReceipt) ? navigation?.quests.get(chapterReceipt) : undefined
+  const firstWatchComplete = completedChapter?.id === loaded?.book.opening
+  const nextChapter = completedChapter && !firstWatchComplete && loaded && save && navigation
+    ? nextStoryChapter(completedChapter, loaded.book, save, port?.id, complete, navigation) : undefined
   return (
     <main className="campaign-shell" style={{ ...insets, '--campaign-stage-height': `${layout.height}px` } as CSSProperties} data-campaign data-campaign-release={loaded?.release.release}
       onPointerDownCapture={() => { interacted.current = true }} onKeyDownCapture={() => { interacted.current = true }}>
@@ -942,6 +956,24 @@ function Campaign({ layout }: { layout: StageLayout }) {
         cargo={cargo} port={port?.name} />
       <div ref={screen} className="campaign-body">
       <div className="mx-auto max-w-6xl space-y-3">
+        {completedChapter && loaded && save && navigation && !activityLock && <section className="chapter-receipt" aria-label="Chapter complete">
+          <div className="chapter-receipt-heading">
+            <div><p>Chapter complete</p><h2>{completedChapter.title}</h2></div>
+            <button type="button" className={campaignControl} onClick={() => setChapterReceipt(undefined)}>Dismiss</button>
+          </div>
+          {firstWatchComplete ? <div className="chapter-receipt-next">
+            <p>Next · Meet your crew across the five systems.</p>
+            <button type="button" className={campaignPrimary} onClick={() => selectView('Recruit')}>Open recruitment</button>
+          </div> : nextChapter ? <>
+            <p className="chapter-receipt-next">Next chapter{navigation.acts.get(nextChapter.id) && navigation.acts.get(nextChapter.id) !== 'Shared'
+              ? ' · ' + navigation.acts.get(nextChapter.id) : ''}</p>
+            <ol><CampaignQuestRow quest={nextChapter} book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
+              open={openCampaignQuest} travel={openNavigation} title={nextChapter.encounter ? 'Review operation' : 'Continue story'} /></ol>
+          </> : <div className="chapter-receipt-next">
+            <p>Choose another chapter from Roster or find an operation on the Bridge.</p>
+            {currentView !== 'Roster' && <button type="button" className={campaignControl} onClick={() => browseCrew('Story')}>Open Story</button>}
+          </div>}
+        </section>}
         {!loaded && !showDirectory && <section className="mx-auto max-w-sm py-12 text-center" aria-live="polite">
           <h1 className="font-display text-2xl font-bold">Homestretch</h1>
           <p className="mt-2 text-sm text-slate-300">{loadIssue ?? 'Boarding…'}</p>

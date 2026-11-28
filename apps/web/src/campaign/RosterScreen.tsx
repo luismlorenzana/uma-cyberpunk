@@ -184,10 +184,15 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
             complete={complete} navigation={navigation} open={open} travel={travel} actions={relationshipActions} />}
           {tab === 'Story' && <>
             {nextChapter && <section className="roster-next" aria-label="Next chapter">
-              <h3 className="text-sm font-semibold text-cyan-100">Next chapter</h3>
+              <div className="flex flex-wrap items-baseline justify-between gap-1">
+                <h3 className="text-sm font-semibold text-cyan-100">Next chapter</h3>
+                <p className="story-route-progress">{finishedChapters}/{chapters.length} complete
+                  {navigation.acts.get(nextChapter.id) && navigation.acts.get(nextChapter.id) !== 'Shared' && ' · ' + navigation.acts.get(nextChapter.id)}</p>
+              </div>
               <ol><CampaignQuestRow quest={nextChapter} book={book} save={save} port={port} complete={complete}
                 navigation={navigation} open={open} travel={travel} title={nextChapter.id === signOn?.signOn ? 'Sign on' : 'Open chapter'} /></ol>
             </section>}
+            {!nextChapter && chapters.length > 0 && <p className="story-route-progress">All {chapters.length} personal chapters complete.</p>}
             {(member || entry.kind !== 'Uma') && profile(entry) && <button type="button" className={campaignControl} onClick={() => setWardrobe(entry.speaker)}>Wardrobe</button>}
             {entry.kind === 'Uma' && !member && signOn && <p className="text-sm text-slate-200">{signOn.request}</p>}
             {entry.kind !== 'Uma' && entry.lead !== undefined && <p className="text-sm text-slate-300">Home front · {names.get(entry.lead)}</p>}
