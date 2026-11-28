@@ -64,20 +64,9 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
   const connections = network.routes.filter(row => row.from === port.id || row.to === port.id)
   return <div className="nav-workspace" aria-label="Campaign navigation map">
     <aside className="nav-browser" aria-label="Systems and landing ports">
-      <div className="nav-chart" aria-label="Sector chart">
-        {linksOf(points, network.routes.map(({ from, to, flag, needs }) => ({ from, to,
-          open: (!flag || save.story.flags.includes(flag)) && (!needs || drives.includes(needs)) })))}
-        {charted.map(point => {
-          const style = { left: point.x + '%', top: point.y + '%' }
-          return frontier.has(point.id) ? <span key={point.id} className="nav-chart-beacon" title={label(point.id)} style={style} />
-            : <button type="button" key={point.id} aria-label={'Chart · ' + label(point.id)} aria-pressed={point.id === port.id}
-              className="nav-chart-point" data-state={routes.get(point.id)?.state}
-              style={style} onClick={() => here(point.id)}><span /></button>
-        })}
-      </div>
       <div className="nav-selector">
         <label>System
-          <select className="campaign-field" value={group.id} onChange={event => {
+          <select aria-label="System" className="campaign-field" value={group.id} onChange={event => {
             const selected = groups.find(row => row.id === event.currentTarget.value)
             const first = selected?.ports.find(row => reachable(row.id)) ?? selected?.ports[0]
             if (first) here(first.id)
@@ -95,6 +84,17 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
         })}
         {!landings.length && <li className="p-2 text-sm text-slate-300">No jumps available in this system.</li>}
       </ul>
+      <div className="nav-chart" aria-label="Sector chart">
+        {linksOf(points, network.routes.map(({ from, to, flag, needs }) => ({ from, to,
+          open: (!flag || save.story.flags.includes(flag)) && (!needs || drives.includes(needs)) })))}
+        {charted.map(point => {
+          const style = { left: point.x + '%', top: point.y + '%' }
+          return frontier.has(point.id) ? <span key={point.id} className="nav-chart-beacon" title={label(point.id)} style={style} />
+            : <button type="button" key={point.id} aria-label={'Chart · ' + label(point.id)} aria-pressed={point.id === port.id}
+              className="nav-chart-point" data-state={routes.get(point.id)?.state}
+              style={style} onClick={() => here(point.id)}><span /></button>
+        })}
+      </div>
     </aside>
     <article className="nav-destination" aria-label="Destination review" data-nav-port={port.id}>
       <header className="nav-destination-head">
@@ -115,7 +115,11 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
             <div><dt>Fuel aboard</dt><dd>{stock.fuel}</dd></div>
             <div><dt>Travel time</dt><dd>{route.journey.watches} {route.journey.watches === 1 ? 'watch' : 'watches'}</dd></div>
           </dl>
-          <p className="text-sm">Next jump to <strong>{label(route.stop.port)}</strong> · {route.stop.route.fuel} fuel · 1 watch</p>
+          <div className="nav-jump">
+            <p className="text-sm">Next jump to <strong>{label(route.stop.port)}</strong> · {route.stop.route.fuel} fuel · 1 watch</p>
+            <button type="button" className={campaignPrimary + ' disabled:opacity-50'} disabled={route.state !== 'open'}
+              onClick={() => travel(port.id)}>Jump to {label(route.stop.port)}</button>
+          </div>
           <TravelTiming save={save} book={book} departure={route.journey.departure} arrival={route.journey.departure + 1} destination={route.stop.port} />
           {forecast && <p className="text-sm text-slate-300">After this jump · {forecast.fuel} fuel · {forecast.provisions} provisions
             {forecast.shortfall > 0 && <span className="text-amber-200"> · Short {forecast.shortfall} provisions at dawn</span>}</p>}
@@ -124,8 +128,6 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
             <summary className="min-h-11 cursor-pointer py-2 text-sm">All stops · Final arrival {watchLabel(route.journey.arrival)} if you continue each watch</summary>
             <ol className="space-y-1 text-sm">{route.journey.stops.map(stop => <li key={stop.port}>{label(stop.port)} · {stop.route.fuel} fuel</li>)}</ol>
           </details>}
-          <button type="button" className={campaignPrimary + ' disabled:opacity-50'} disabled={route.state !== 'open'}
-            onClick={() => travel(port.id)}>Jump to {label(route.stop.port)}</button>
         </> : <p className="text-sm text-amber-200">{route.reason}</p>}
         <div className="nav-port-summary">
           {available.ready.length > 0 && <span>{available.ready.length} operations ready {local ? 'here' : 'on arrival'}</span>}
@@ -153,7 +155,7 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
               style={{ left: row.x + '%', top: row.y + '%' }} onClick={() => setDistrict({ port: port.id, id: row.id })}><span /></button>)}
           </div>
           <label className="nav-district-select">District
-            <select className="campaign-field" value={place ?? ''} onChange={event => setDistrict(event.currentTarget.value
+            <select aria-label="District" className="campaign-field" value={place ?? ''} onChange={event => setDistrict(event.currentTarget.value
               ? { port: port.id, id: event.currentTarget.value } : undefined)}>
               <option value="">All districts</option>
               {districts.map(row => <option key={row.id} value={row.id}>{mapPlaceName(row.id)}</option>)}

@@ -289,3 +289,7 @@ button.campaign-feature:hover { background: #1a3049; }
   .nav-browser .nav-chart { max-width: 280px; width: calc(100% - 18px); }
 }
 .nav-chart-beacon { position: absolute; width: 6px; height: 6px; transform: translate(-50%, -50%); border-radius: 50%; background: #a8bed1; }
+
+.nav-jump { width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; }
+.nav-jump p { flex: 1; min-width: min(100%, 120px); }
+.nav-jump button { text-align: center; }
