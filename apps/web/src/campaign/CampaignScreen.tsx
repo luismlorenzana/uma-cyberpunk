@@ -113,6 +113,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [homeArea, setHomeArea] = useState<HomeArea>('Deck')
   const [engineeringSection, setEngineeringSection] = useState<EngineeringSection>('Construction')
   const [engineeringRoom, setEngineeringRoom] = useState<StationModule>('habitat-a')
+  const [residentSelection, setResidentSelection] = useState<Speaker>()
   const [quartersSection, setQuartersSection] = useState<typeof quartersSections[number]>('Residents')
   const [hangarSection, setHangarSection] = useState<HangarSection>('Fleet')
   const [fleetSelection, setFleetSelection] = useState<string>()
@@ -1076,6 +1077,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             <ManagementTabs label="Quarters areas" sections={quartersSections} active={quartersSection} select={setQuartersSection} />
             {quartersSection === 'Residents' && <Suspense fallback={<p role="status">Opening resident directory…</p>}>
               <StationCabins cabins={cabins} book={loaded.book} assets={loaded.assets} save={save} open={openResidentProfile}
+                selected={residentSelection} select={setResidentSelection}
                 build={room => openEngineering('Construction', room)} recruit={() => selectView('Recruit')}
                 travel={openNavigation} visit={openResidentVisit} canVisit={canRest} calendar={() => selectView('Calendar')} />
             </Suspense>}

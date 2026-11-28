@@ -15,15 +15,15 @@ const filters = ['All residents', 'Umas', 'Generals', 'Lieutenants', 'Aboard', '
 const pageSize = 8
 const roomBlocks = ['quarters', 'habitat-a', 'habitat-b'] as const
 
-export default function StationCabins({ cabins, book, save, open, assets, build, recruit, travel, visit, canVisit, calendar }: {
+export default function StationCabins({ cabins, book, save, open, assets, build, recruit, travel, visit, canVisit, calendar, selected, select }: {
   cabins: ReturnType<typeof homestretchCabins>; book: CampaignBook; save: Save; assets: ReadonlyMap<string, CampaignReleaseFile>; open: (actor: Speaker) => void
   build: (room: 'habitat-a' | 'habitat-b') => void; recruit: () => void; travel: (port: string) => void
   visit: (actor: Speaker) => void; canVisit: boolean; calendar: () => void
+  selected?: Speaker; select: (actor?: Speaker) => void
 }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<typeof filters[number]>('All residents')
-  const [page, setPage] = useState(0)
-  const [selected, setSelected] = useState<Speaker>()
+  const [page, setPage] = useState<number>()
   const [moving, setMoving] = useState(false)
   const [destination, setDestination] = useState(0)
   const [message, setMessage] = useState('')
@@ -50,9 +50,10 @@ export default function StationCabins({ cabins, book, save, open, assets, build,
       default: return true
     }
   })
-  const currentPage = Math.max(0, Math.min(page, Math.ceil(visible.length / pageSize) - 1))
+  const selectedIndex = visible.findIndex(row => row.actor === selected)
+  const currentPage = Math.max(0, Math.min(page ?? Math.floor(selectedIndex / pageSize), Math.ceil(visible.length / pageSize) - 1))
   const shown = visible.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
-  const focus = visible.find(row => row.actor === selected) ?? shown[0]
+  const focus = shown.find(row => row.actor === selected) ?? shown[0]
   const reserve = cabins.filter(row => row.temporary && row.berth !== undefined).length
   const expansion = stationRoom(station, 'habitat-a') !== 'active' ? 'habitat-a'
     : stationRoom(station, 'habitat-b') !== 'active' ? 'habitat-b' : undefined
@@ -64,22 +65,22 @@ export default function StationCabins({ cabins, book, save, open, assets, build,
       <input id="resident-search" className="management-input" type="search" placeholder="Name or cabin"
         value={search} onChange={event => { setSearch(event.currentTarget.value); setPage(0); resetMove() }} />
       <label className="management-filter">Show
-        <select value={filter} onChange={event => { setFilter(event.currentTarget.value as typeof filter); setPage(0); resetMove() }}>
+        <select aria-label="Resident filter" value={filter} onChange={event => { setFilter(event.currentTarget.value as typeof filter); setPage(0); resetMove() }}>
           {filters.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>
       {shown.length === 0 && <p>{cabins.length ? 'No matching residents.' : 'Invite crew aboard to assign their quarters.'}</p>}
       {shown.map(row => <button type="button" key={row.actor} className="management-list-option resident-option"
-        aria-pressed={row.actor === focus?.actor} onClick={() => { setSelected(row.actor); resetMove() }}>
+        aria-pressed={row.actor === focus?.actor} onClick={() => { select(row.actor); resetMove() }}>
         <CampaignAvatar asset={residentPortrait(book, assets, row.actor)} name={row.name} className="size-8 rounded" />
         <span><strong className="resident-name">{row.name}</strong><span>{row.role} · {row.room}{row.away ? ' · Away' : ''}</span></span>
       </button>)}
       {visible.length > pageSize && <div className="management-actions">
         <button type="button" className={campaignControl} disabled={!currentPage} aria-label="Previous residents"
-          onClick={() => { setPage(currentPage - 1); setSelected(undefined); resetMove() }}>Previous</button>
+          onClick={() => { setPage(currentPage - 1); select(undefined); resetMove() }}>Previous</button>
         <span>{currentPage * pageSize + 1}–{Math.min(visible.length, (currentPage + 1) * pageSize)} of {visible.length}</span>
         <button type="button" className={campaignControl} disabled={(currentPage + 1) * pageSize >= visible.length} aria-label="Next residents"
-          onClick={() => { setPage(currentPage + 1); setSelected(undefined); resetMove() }}>Next</button>
+          onClick={() => { setPage(currentPage + 1); select(undefined); resetMove() }}>Next</button>
       </div>}
     </section>
     <section className="management-detail" aria-label="Cabin assignment">
@@ -108,7 +109,7 @@ export default function StationCabins({ cabins, book, save, open, assets, build,
           })
         }}>
           <label className="management-filter">Destination cabin
-            <select value={destination} onChange={event => setDestination(Number(event.currentTarget.value))}>
+            <select aria-label="Destination cabin" value={destination} onChange={event => setDestination(Number(event.currentTarget.value))}>
               <option value={0}>Choose a vacant cabin</option>
               {roomBlocks.map((room, index) => {
                 const first = 1 + roomBlocks.slice(0, index).reduce((sum, key) => sum + STATION_MODULES[key].berths, 0)
