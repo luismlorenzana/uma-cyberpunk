@@ -89,10 +89,10 @@ function StrikeLine({ state, s, title }: { state: BattleState; s: StrikeForecast
 }
 
 /** The forecast card (TC29): the attack, each Crossfire and the counter, Tech %, Charge, the timeline's shift. */
-export function ForecastCard({ state, f, onConfirm, onCancel, children }: { state: BattleState; f: Forecast; onConfirm: () => void; onCancel: () => void; children?: ReactNode }) {
+export function ForecastCard({ state, f, onConfirm, onCancel, children, confirmLabel = 'Confirm' }: { state: BattleState; f: Forecast; confirmLabel?: string; onConfirm: () => void; onCancel: () => void; children?: ReactNode }) {
   const charge = Object.entries(f.charge).filter(([, v]) => v !== 0)
   return (
-    <Panel className="pointer-events-auto max-h-[72dvh] w-64 overflow-y-auto">
+    <Panel className="pointer-events-auto ground-forecast w-64 max-w-full overflow-y-auto">
       <div data-forecast className="space-y-1">
         <div className="flex flex-wrap items-center gap-1">Forecast <BattleHelp topic="forecast" version={state.input.rulesVersion} />
           {f.cover && <BattleHelp topic="cover" version={state.input.rulesVersion} detail={`Covering unit · ${labelOf(state, f.cover)}`} />}
@@ -116,7 +116,7 @@ export function ForecastCard({ state, f, onConfirm, onCancel, children }: { stat
       {children}
       <div className="mt-2 flex gap-2">
         <button type="button" onClick={onCancel} className="min-h-11 flex-1 rounded-md bg-white/10 font-semibold">Back</button>
-        <button type="button" onClick={onConfirm} className="min-h-11 flex-1 rounded-md bg-[#2ee6ff] font-display font-bold text-[#0b0d17]">Confirm</button>
+        <button type="button" onClick={onConfirm} className="min-h-11 flex-1 rounded-md bg-[#2ee6ff] font-display font-bold text-[#0b0d17]">{confirmLabel}</button>
       </div>
     </Panel>
   )

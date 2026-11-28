@@ -9,7 +9,7 @@ import {
 } from '@cyber/battle'
 import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
 import { initialSaver, toStage, type StageLayout } from '@luismlorenzana/uma-stage'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { looksFor, type UnitLook } from '../board/looks'
 import { campaignCombatLooks, type CombatLook } from '../board/local-combat-sprites'
 import type { CampaignRelease, CampaignReleaseFile } from '@cyber/domain'
@@ -19,6 +19,8 @@ import { albumArt } from '../crew/art'
 import { useMaster } from '../master/master'
 import { CutIn, ForecastCard, labelOf, PaperDoll, SIDE_HUE, TerrainPanel, Timeline, UnitCard, type CutInView, type Doll } from './parts'
 import { BattleHelp } from './BattleHelp'
+import { groundObjective, objectiveProgress } from './ground-objective'
+import '../campaign/combat.css'
 import { actionHelpTopic, objectiveTopics } from './help'
 import { CUT_IN_MS, cutInSpeed, mendCutInKey, speedOf, stepMs, type CutInSetting } from './playback'
 import { targetsFrom, threatTiles, tileKey, turnReach } from './reach'
@@ -192,6 +194,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const [cutInSetting, setCutInSetting] = useState<CutInSetting>(expanded && !signatureSplashes?.length ? 'off' : 'auto')
   const [quickTurns, setQuickTurns] = useState(expanded)
   const [reachAll, setReachAll] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [saver, setSaver] = useState(initialSaver)
   const settingRef = useRef(cutInSetting)
@@ -604,9 +607,20 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const me = state.units.find((u) => u.id === state.active)
   const playerTurn = !!me && ui.phase !== 'watch'
   const expedition = state.input.rulesVersion === EXPEDITION_RULES_VERSION
-  const scrollActions = expedition && ui.phase === 'more'
-  const btn = (label: string, onClick: () => void, primary = false, key = label) => (
-    <button key={key} type="button" onClick={onClick}
+  const support = me && (ui.phase === 'act' || ui.phase === 'more' || ui.phase === 'target')
+    ? supportFrom(ui.dash ? { ...state, units: state.units.map(unit => unit.id === me.id ? { ...unit, charge: unit.charge - 1 } : unit) } : state,
+      me.id, ui.reach.to) : []
+  const objectiveStatus = objectiveProgress(state)
+  const phaseLabel = {
+    move: 'Move', act: 'Choose action', target: 'Choose target', more: 'Support & gear', forecast: 'Review action', face: 'Set facing',
+    bench: 'Pick a deployment tile', patch: 'Choose a rig to patch', orders: 'Choose order', 'order-target': 'Choose order target',
+    'order-tile': 'Choose order tile', duo: 'Choose a shared target', watch: 'Resolving turn',
+  }[ui.phase]
+  const phaseHint = ui.phase === 'move' ? ui.ghost ? 'Tap the tile again to move.' : 'Tap a tile or act here.'
+    : ui.phase === 'target' ? 'Tap a marked enemy.' : ui.phase === 'face' ? 'Face the threat, then confirm.'
+      : ui.phase === 'act' && me && !targetsFrom(state, me.id, ui.reach.to).length ? 'No enemies in range from here.' : undefined
+  const btn = (label: string, onClick: () => void, primary = false, key = label, pressed?: boolean) => (
+    <button key={key} type="button" onClick={onClick} aria-pressed={pressed}
       className={`pointer-events-auto min-h-11 min-w-24 rounded-full px-4 font-display text-[14px] font-bold shadow ${primary ? 'bg-[#2ee6ff] text-[#0b0d17]' : 'bg-[#141827]/90 text-[#e8ebf5] ring-1 ring-white/15'}`}>
       {label}
     </button>
@@ -614,7 +628,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const arc: React.ReactNode[] = []
   if (playerTurn && me) {
     if (ui.phase === 'move') {
-      arc.push(btn('Act here', () => { const r = ui.moves.find((m) => m.to[0] === me.x && m.to[1] === me.y)!; show({ phase: 'act', reach: r, dash: false }) }))
+      arc.push(btn('Act here', () => { const r = ui.moves.find((m) => m.to[0] === me.x && m.to[1] === me.y)!; show({ phase: 'act', reach: r, dash: false }) }, true))
       if (expanded) arc.push(btn('Auto turn', () => {
         const current = session.current.state
         const next = chooseAction(current)
@@ -635,7 +649,8 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
     } else if (training && ui.phase === 'target' && !ui.aim) {
       const targets = targetsFrom(state, me.id, ui.reach.to)
       const mounts = { right: 'Main hand', left: 'Off hand', back: 'Back unit' }
-      targets.slice(0, 4).forEach(({ target, mount }) => {
+      arc.push(btn('Back', () => show({ phase: 'act', reach: ui.reach, dash: ui.dash })))
+      targets.forEach(({ target, mount }) => {
         const name = labelOf(state, target)
         const label = mount === 'back' || targets.some((entry) => entry.target === target && entry.mount !== mount)
           ? `${name} · ${mounts[mount]}` : name
@@ -644,14 +659,11 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
           previewAction(ui.reach, ui.dash, { kind: 'attack', with: mount, target })
         }, true, `${target}:${mount}`))
       })
-      arc.push(btn('Back', () => show({ phase: 'act', reach: ui.reach, dash: ui.dash })))
     } else if (ui.phase === 'act' || ui.phase === 'target') {
       const targets = targetsFrom(state, me.id, ui.reach.to)
       if (targets.length > 0) arc.push(btn('Attack', () => show({ phase: 'target', reach: ui.reach, dash: ui.dash, aim: false }), ui.phase !== 'target'))
       const canAimHold = targets.some((t) => state.units.find((u) => u.id === t.target)?.holdHp)
       if (canAimHold) arc.push(btn('Aim at Hold', () => show({ phase: 'target', reach: ui.reach, dash: ui.dash, aim: true })))
-      const placed = ui.dash ? { ...state, units: state.units.map(unit => unit.id === me.id ? { ...unit, charge: unit.charge - 1 } : unit) } : state
-      const support = supportFrom(placed, me.id, ui.reach.to)
       const signature = state.input.units.find(unit => unit.id === me.id)?.signature
       for (const act of support) if (act.kind === 'attack' && act.signature && signature) {
         arc.push(btn(`${signature.label} · ${labelOf(state, act.target)}`,
@@ -669,27 +681,24 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         const reason = contact.actor !== me.id ? 'refused' : contact.requires === 'actorHit' && !target.talkHit ? 'notYet' : undefined
         if (reason) arc.push(btn(`Speak to ${labelOf(state, target.id)}`, () => onTalkReply(target.id, reason), false, `reply-${target.id}`))
       }
-      if (support.some((act) => act.kind !== 'talk' && act.kind !== 'attack')) arc.push(btn('More', () => show({ phase: 'more', reach: ui.reach, dash: ui.dash })))
+      if (support.some((act) => act.kind !== 'talk' && act.kind !== 'attack')) arc.push(btn('Support & gear', () => show({ phase: 'more', reach: ui.reach, dash: ui.dash })))
       arc.push(btn('Wait', () => toFace(ui.reach, ui.dash, { kind: 'wait' })))
-      arc.push(btn('Done', () => toFace(ui.reach, ui.dash, { kind: 'none' })))
+      arc.push(btn('Move only', () => toFace(ui.reach, ui.dash, { kind: 'none' })))
       arc.push(btn('Undo', undo))
     } else if (ui.phase === 'more') {
-      const placed = { ...state, units: state.units.map((u) => (u.id === me.id ? { ...u, x: ui.reach.to[0], y: ui.reach.to[1] } : u)) }
-      const actions = supportFrom(placed, me.id, ui.reach.to).filter((act) => act.kind !== 'talk' && act.kind !== 'attack')
-      const shown = expedition ? actions : actions.slice(0, 8)
-      shown.forEach((a, i) => arc.push(btn(actWords(state, a),
-        () => previewAction(ui.reach, ui.dash, a), false, `more-${i}`)))
       arc.push(btn('Back', () => show({ phase: 'act', reach: ui.reach, dash: ui.dash })))
+      support.filter(act => act.kind !== 'talk' && act.kind !== 'attack').forEach((act, index) =>
+        arc.push(btn(actWords(state, act), () => previewAction(ui.reach, ui.dash, act), false, 'support-' + index)))
     } else if (ui.phase === 'face') {
       arc.push(
-        <div key="arrows" className="pointer-events-auto grid grid-cols-3 gap-1">
-          {(['', 'N', '', 'W', '', 'E', '', 'S', ''] as const).map((d, i) => d
-            ? <button key={i} type="button" aria-label={`Face ${d}`} onClick={() => { show({ ...ui, face: d }); scene.current?.face(me.id, d) }}
-              className={`min-h-11 min-w-11 rounded-md text-[18px] font-bold ${ui.face === d ? 'bg-[#2ee6ff] text-[#0b0d17]' : 'bg-[#141827]/90 text-white ring-1 ring-white/15'}`}>{ARROW[d]}</button>
-            : <span key={i} />)}
+        <div key="arrows" className="pointer-events-auto flex flex-wrap justify-end gap-1">
+          {(['N', 'W', 'E', 'S'] as const).map(d =>
+            <button key={d} type="button" aria-label={'Face ' + d} aria-pressed={ui.face === d}
+              onClick={() => { show({ ...ui, face: d }); scene.current?.face(me.id, d) }}
+              className={`min-h-11 min-w-11 rounded-md text-[18px] font-bold ${ui.face === d ? 'bg-[#2ee6ff] text-[#0b0d17]' : 'bg-[#141827]/90 text-white ring-1 ring-white/15'}`}>{ARROW[d]}</button>)}
         </div>,
       )
-      arc.push(btn('Confirm', send, true))
+      arc.push(btn('Confirm turn', send, true))
       arc.push(btn('Undo', undo))
     } else if (ui.phase === 'patch') {
       for (const target of quickPatchTargets(state, me.id)) {
@@ -722,7 +731,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const aimTarget = (training || !!modes.length) && shot && me && canAim(state, me.id) && shot.mode !== 'area' && shot.mode !== 'suppress'
     ? state.units.find((unit) => unit.id === shot.target) : null
   return (
-    <div className="absolute inset-0 select-none overflow-hidden">
+    <div className="absolute inset-0 select-none overflow-hidden" style={{ '--ground-stage-height': layout.height + 'px' } as CSSProperties}>
       <canvas ref={canvas} className="block h-full w-full" style={{ touchAction: 'none' }} onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onPointerCancel={() => { scene.current?.pointerCancel(); press.current = null }} />
       {resonance && (
@@ -737,39 +746,46 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ top: 'calc(var(--inset-top) + 6px)' }}>
         <Timeline state={state} ids={timelineIds} ghost={ghost} onInspect={setInspect} />
       </div>
-      <div className="pointer-events-none absolute flex flex-col items-end gap-1 text-xs font-semibold text-white"
-        style={{ top: 'calc(var(--inset-top) + 55px)', right: 'calc(var(--inset-right) + 6px)' }}>
-        {objectiveLabel && <div className="flex items-center rounded bg-black/75 pl-2">{objectiveLabel}
+      <section aria-label="Battle objective" className="ground-objective-panel pointer-events-none absolute flex flex-col items-end gap-1 text-xs text-white"
+        style={{ top: 'calc(var(--inset-top) + 53px)', right: 'calc(var(--inset-right) + 6px)' }}>
+        <div className="ground-hud-panel flex items-center pl-2">
+          <div className="ground-objective-text"><strong>{objectiveLabel ?? groundObjective(state.input.objective, state.input.units)}</strong>
+            {objectiveStatus && <p>{objectiveStatus}</p>}</div>
           <BattleHelp topic={objectiveTopics[state.input.objective.kind]} version={state.input.rulesVersion} disabled={busy.current} />
           {!!state.input.protect?.length && <BattleHelp topic="protect" version={state.input.rulesVersion} disabled={busy.current} />}
-        </div>}
+        </div>
         {!state.result && state.units.filter(unit => unit.status === 'active' && unit.signatureMark).map(unit =>
           <p key={unit.id} className="rounded bg-[#58263d] px-2 py-1">
             {state.input.units.find(input => input.id === unit.id)?.signature?.label} · Tile marked
           </p>)}
-      </div>
-      <div className="pointer-events-none absolute flex flex-col gap-2" style={{ top: 'calc(var(--inset-top) + 6px)', left: 'calc(var(--inset-left) + 6px)' }}>
-        <button type="button" onClick={onQuit} className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-3 text-[13px] font-semibold text-white ring-1 ring-white/15">{quitLabel}</button>
-        <button type="button" onClick={() => setReachAll((v) => !v)} className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-3 text-[13px] font-semibold text-white ring-1 ring-white/15">Reach {reachAll ? 'on' : 'off'}</button>
-        <button type="button" onClick={() => setCutInSetting((v) => (v === 'auto' ? 'quick' : v === 'quick' ? 'off' : 'auto'))} className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-3 text-[13px] font-semibold text-white ring-1 ring-white/15">Cut-in {cutInSetting}</button>
-        <button type="button" onClick={() => setSaver((v) => !v)} className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-3 text-[13px] font-semibold text-white ring-1 ring-white/15">Saver {saver ? 'on' : 'off'}</button>
-        {!inspected && !terrain && <BattleHelp version={state.input.rulesVersion} disabled={busy.current || !isPlayer(state) && !state.result} />}
+      </section>
+      <div className="ground-board-menu pointer-events-none absolute flex flex-col items-start gap-1" style={{ top: 'calc(var(--inset-top) + 6px)', left: 'calc(var(--inset-left) + 6px)' }}>
+        <div className="flex flex-wrap gap-1">{btn(quitLabel, onQuit)}
+          <button type="button" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}
+            className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-2 text-xs font-semibold text-white ring-1 ring-white/15">Battle options</button>
+        </div>
+        {settingsOpen && <div className="ground-settings ground-hud-panel pointer-events-auto grid gap-1 p-1" aria-label="Battle options">
+          {btn(reachAll ? 'Threat range on' : 'Threat range off', () => setReachAll(!reachAll), false, 'reach', reachAll)}
+          {btn('Cut-in ' + cutInSetting, () => setCutInSetting(v => v === 'auto' ? 'quick' : v === 'quick' ? 'off' : 'auto'))}
+          {btn(saver ? 'Battery saver on' : 'Battery saver off', () => setSaver(!saver), false, 'saver', saver)}
+          {expanded && btn(quickTurns ? 'Auto face on' : 'Auto face off', () => setQuickTurns(!quickTurns), false, 'facing', quickTurns)}
+          {!inspected && !terrain && <BattleHelp version={state.input.rulesVersion} disabled={busy.current || !isPlayer(state) && !state.result} />}
+        </div>}
         {expedition && <select aria-label="Inspect squad member" value={inspected?.side === 'squad' ? inspected.id : ''}
           onChange={event => setInspect(event.currentTarget.value || null)}
           className="pointer-events-auto min-h-11 max-w-44 rounded-md bg-[#141827] px-2 text-[13px] font-semibold text-white ring-1 ring-white/15">
           <option value="">Squad · 10</option>
           {state.units.filter(unit => unit.side === 'squad').map(unit => <option key={unit.id} value={unit.id}>{labelOf(state, unit.id)}</option>)}
         </select>}
-        {expanded && <button type="button" onClick={() => setQuickTurns(!quickTurns)} aria-pressed={quickTurns}
-          className="pointer-events-auto min-h-11 rounded-md bg-[#141827]/90 px-3 text-[13px] font-semibold text-white ring-1 ring-white/15">Auto face {quickTurns ? 'on' : 'off'}</button>}
         {inspected && <UnitCard state={state} unit={inspected} onClose={() => setInspect(null)} />}
         {terrain && <TerrainPanel card={terrain} version={state.input.rulesVersion} onClose={() => setTerrain(null)} />}
       </div>
       {me && !isPlayer(state) && !state.result && (
         <div className="absolute" style={{ bottom: 'calc(var(--inset-bottom) + 10px)', right: 'calc(var(--inset-right) + 10px)' }}>{btn('Skip', skip, true)}</div>
       )}
-      <div className={`absolute flex max-w-[46%] flex-wrap items-end justify-end gap-2 ${scrollActions ? 'pointer-events-auto max-h-[66%] overflow-y-auto overscroll-contain p-1' : 'pointer-events-none'}`} style={{ bottom: 'calc(var(--inset-bottom) + 10px)', right: 'calc(var(--inset-right) + 10px)' }}>
-        {ui.phase === 'forecast' && <ForecastCard state={state} f={ui.f} onCancel={() => show({ phase: 'act', reach: ui.reach, dash: ui.dash })} onConfirm={() => toFace(ui.reach, ui.dash, ui.act)}>
+      <div className="ground-turn-controls pointer-events-none absolute flex flex-col items-end gap-1"
+        aria-label="Turn controls" style={{ bottom: 'calc(var(--inset-bottom) + 7px)', right: 'calc(var(--inset-right) + 7px)' }}>
+        {ui.phase === 'forecast' && <ForecastCard state={state} f={ui.f} confirmLabel={quickTurns ? 'Execute action' : 'Set facing'} onCancel={() => show({ phase: 'act', reach: ui.reach, dash: ui.dash })} onConfirm={() => toFace(ui.reach, ui.dash, ui.act)}>
           {actionHelpTopic(ui.act) !== 'forecast' && <BattleHelp topic={actionHelpTopic(ui.act)} version={state.input.rulesVersion} />}
           {conversation && <p className="mt-2 text-[13px] text-white/80">{conversation.hint}</p>}
           {shot && me && modes.length > 0 && <div className="mt-2 grid grid-cols-2 gap-1" aria-label="Firing mode">
@@ -795,13 +811,14 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
             ))}
           </div>}
         </ForecastCard>}
-        {arc}
+        {arc.length > 0 && <div className="ground-actions-panel flex flex-wrap justify-end gap-1 p-1">{arc}</div>}
       </div>
-      {me && playerTurn && (
-        <div className="pointer-events-none absolute text-[12px] font-semibold text-white/80 [text-shadow:0_1px_2px_#000]" style={{ bottom: 'calc(var(--inset-bottom) + 10px)', left: 'calc(var(--inset-left) + 10px)' }}>
-          {labelOf(state, me.id)} · Charge {me.charge}{ui.phase === 'move' ? (ui.ghost ? ' · tap again to move' : ' · tap a tile') : ui.phase === 'target' ? ' · tap a target' : ''}
-        </div>
-      )}
+      {me && !state.result && <div className="ground-turn-status ground-hud-panel pointer-events-none absolute px-2 py-1 text-xs text-white"
+        style={{ bottom: 'calc(var(--inset-bottom) + 7px)', left: 'calc(var(--inset-left) + 7px)' }}>
+        <p><strong>{isPlayer(state) ? phaseLabel : 'Enemy turn'}</strong> &middot; Turn {state.turn + 1}</p>
+        <p>{labelOf(state, me.id)}{playerTurn && ' · Charge ' + me.charge}</p>
+        {playerTurn && phaseHint && <p>{phaseHint}</p>}
+      </div>}
       {dolls.map((d) => <PaperDoll key={d.key} d={d} />)}
       {cutIn && <CutIn key={cutIn.key} state={state} c={cutIn} />}
       {toast && (
