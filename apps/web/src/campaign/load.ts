@@ -4,6 +4,7 @@ import {
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
 import { CONTENT } from '../content/client'
+import { readCampaignPointer, writeCampaignPointer } from '../save/db'
 
 const decode = (data: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(data))
 
@@ -13,10 +14,26 @@ export interface LoadedCampaign {
   assets: ReadonlyMap<string, CampaignReleaseFile>
 }
 
-/** The mutable index is read at entry and whenever the Captain checks for a release. Every payload is verified by hash. */
-export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTENT, owner?: string, identity: CampaignIdentity = 'current', pinned?: string): Promise<LoadedCampaign> {
+const storageKeyFor = (owner: string, identity: CampaignIdentity) => {
   const key = { current: 'cyber-campaign-release', pilot: 'cyber-pilot-release', 'four-act': 'cyber-four-act-release' }[identity]
-  const storageKey = owner ? `${key}:${owner}` : undefined
+  return `${key}:${owner}`
+}
+
+export async function loadDeviceCampaign(owner: string, identity: CampaignIdentity, pinned?: string,
+  content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<LoadedCampaign | null> {
+  const saved = await readCachedRelease(storageKeyFor(owner, identity))
+  if (!saved || (pinned && saved.release !== pinned)) return null
+  return loadRelease(content, requireCampaignIdentity(saved, identity), identity)
+}
+
+export function accessDenied(error: unknown): boolean {
+  return error instanceof Error && 'status' in error && (error.status === 401 || error.status === 403)
+}
+
+/** Refresh the selected release. Resume uses its pinned archive when the current selection differs. */
+export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTENT, owner?: string, identity: CampaignIdentity = 'current', pinned?: string,
+  device?: Promise<LoadedCampaign | null>): Promise<LoadedCampaign> {
+  const storageKey = owner ? storageKeyFor(owner, identity) : undefined
   const index = campaignPreviewIndex(identity)
   try {
     let release = requireCampaignIdentity(parseCampaignRelease(decode(await content.pack(index)), index), identity)
@@ -25,14 +42,18 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
       release = requireCampaignIdentity(parseCampaignRelease(decode(await content.pack(path)), path), identity)
       if (release.release !== pinned) throw new Error('The saved scene release does not match its archive')
     }
-    const loaded = await loadRelease(content, release, identity)
-    if (storageKey) {
+    const prior = storageKey && device ? await readCachedRelease(storageKey) : undefined
+    const cached = prior?.release === release.release ? await device : null
+    const loaded = cached?.release.release === release.release ? cached : await loadRelease(content, release, identity)
+    if (storageKey && !pinned && prior?.release !== release.release && !await writeCampaignPointer(storageKey, release)) {
       try { localStorage.setItem(storageKey, JSON.stringify(release)) } catch { /* The current session can still play. */ }
     }
     return loaded
   } catch (error) {
     if (!storageKey || !interrupted(error)) throw error
-    const saved = readCachedRelease(storageKey)
+    const cached = await device
+    if (cached && (!pinned || cached.release.release === pinned)) return cached
+    const saved = await readCachedRelease(storageKey)
     if (!saved || pinned && saved.release !== pinned) throw error
     return loadRelease(content, requireCampaignIdentity(saved, identity), identity)
   }
@@ -46,8 +67,10 @@ function interrupted(error: unknown): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false
 }
 
-function readCachedRelease(key: string): CampaignRelease | undefined {
+async function readCachedRelease(key: string): Promise<CampaignRelease | undefined> {
   try {
+    const device = await readCampaignPointer(key)
+    if (device) return parseCampaignRelease(device)
     const saved = localStorage.getItem(key)
     return saved ? parseCampaignRelease(JSON.parse(saved)) : undefined
   } catch {

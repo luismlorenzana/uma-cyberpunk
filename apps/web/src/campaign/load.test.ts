@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { campaignReleasePath, CAMPAIGN_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, STAND_IN_FILES } from '@cyber/domain'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadCampaign } from './load'
+import { loadCampaign, loadDeviceCampaign } from './load'
 
 vi.mock('../content/client', () => ({ CONTENT: {} }))
 
@@ -53,6 +53,21 @@ describe('campaign release recovery', () => {
     await expect(loadCampaign(offline, 'different-owner')).rejects.toThrow('Offline')
     await expect(loadCampaign(source('next-release'), 'owner')).resolves.toMatchObject({ release: { release: 'next-release' } })
     await expect(loadCampaign(offline, 'owner')).resolves.toMatchObject({ release: { release: 'next-release' } })
+  })
+
+  it('can open the validated device book without waiting for a mutable release pointer', async () => {
+    const cached = source('first-release', FOUR_ACT_PREVIEW_INDEX, 'four-act')
+    await loadCampaign(cached, 'owner', 'four-act')
+    const pack = vi.fn(async (path: string) => {
+      if (path === FOUR_ACT_PREVIEW_INDEX) throw new Error('Startup must not request the mutable pointer')
+      return cached.pack(path)
+    })
+    await expect(loadDeviceCampaign('owner', 'four-act', undefined, { pack })).resolves.toMatchObject({
+      release: { release: 'first-release' },
+    })
+    await expect(loadDeviceCampaign('owner', 'four-act', 'next-release', { pack })).resolves.toBeNull()
+    await expect(loadDeviceCampaign('different-owner', 'four-act', undefined, { pack })).resolves.toBeNull()
+    expect(pack.mock.calls.every(([path]) => path !== FOUR_ACT_PREVIEW_INDEX)).toBe(true)
   })
 
   it('keeps an interrupted four-act scene on its exact archived release after the active pointer advances', async () => {

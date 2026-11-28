@@ -115,8 +115,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
       : save.expedition ? assignment && duo?.id === save.expedition.duo ? 'Assigned to the active expedition' : 'On Homestretch'
         : 'Aboard Homestretch')
   const signOn = lead === undefined ? undefined : book.recruits?.find(recruit => recruit.outfit === lead)
-  return <section aria-labelledby="roster-title" className="grid min-h-[17rem] grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] gap-2.5"
-    style={{ height: 'calc(100dvh - 5.5rem - var(--inset-top, 0px) - var(--inset-bottom, 0px))' }}>
+  return <section aria-labelledby="roster-title" className="campaign-roster grid min-h-[15rem] grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] gap-2.5">
       <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101b2d]">
         <div className="space-y-1.5 border-b border-white/10 p-2">
           <h1 id="roster-title" className="font-display text-lg font-bold">Roster</h1>
