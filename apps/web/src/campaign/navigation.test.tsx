@@ -41,3 +41,26 @@ it('keeps current and completed quests distinct when browsing the Operations men
   expect(cleared).toContain('First Watch')
   expect(cleared).not.toContain('Second Watch')
 })
+
+it('offers travel only when the operation is ready at its destination and the route is open', () => {
+  const plain = campaign(), quest = { ...plain.quests[1]!, port: 'outer-dock' }
+  const empty = { fuel: 0, provisions: 0, alloy: 0 }
+  const ports = ['home-port', 'outer-dock'].map(id => ({
+    id, name: id === 'home-port' ? 'Home Port' : 'Outer Dock', scene: 'sw1-ch1-s1',
+    stock: empty, produces: empty, upkeep: empty, reserve: empty,
+  }))
+  const book = { ...plain, supply: { after: 'opening', start: 'home-port', ports,
+    routes: [{ from: 'home-port', to: 'outer-dock', fuel: 1, flag: 'route-open' }] } }
+  const blank = newSave('review', '2026-11-25T12:00:00Z')
+  const save = { ...blank, story: { ...blank.story, seen: ['sw1-ch1-s1'] } }
+  const completed = new Set(['opening']), index = indexCampaignNavigation(book)
+  expect(describeCampaignQuest(quest, book, save, 'home-port', completed, index)).toMatchObject({
+    state: 'Locked', reason: 'Open a route to Outer Dock',
+  })
+  const open = { ...save, story: { ...save.story, flags: ['route-open'] } }
+  expect(describeCampaignQuest(quest, book, open, 'home-port', completed, index)).toMatchObject({
+    state: 'Travel', nextPort: { id: 'outer-dock' },
+  })
+  expect(describeCampaignQuest(quest, book, open, 'outer-dock', completed, index).state).toBe('Ready')
+  expect(describeCampaignQuest(quest, book, open, 'home-port', new Set(), index).state).toBe('Locked')
+})

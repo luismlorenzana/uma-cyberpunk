@@ -26,6 +26,8 @@ import { expeditionCrewBands } from './training'
 
 const roles: readonly RosterKind[] = ['Uma', 'General', 'Lieutenant']
 const choices = { Uma: 'Umas', General: 'Generals', Lieutenant: 'Lieutenants' }
+const waiting = { Uma: 'Recruitment', General: 'Rival General', Lieutenant: 'Return pending' } as const
+const activeLabel = { Uma: 'Recruited', General: 'Custody & allies', Lieutenant: 'Returned' } as const
 const pageSize = 18
 
 export default function RosterScreen({ book, save, assets, complete, navigation, port, open, travel, evening, shared, report, browse, onBrowse }: {
@@ -35,7 +37,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
   shared?: (actor: Speaker) => (() => void) | undefined; report?: (scene: string) => void
   browse: RosterBrowse; onBrowse: (state: RosterBrowse) => void
 }) {
-  const { kind, search, page, selected, tab = 'Stats' } = browse
+  const { kind, search, page, selected, tab = 'Stats', activeOnly = false } = browse
   const [wardrobe, setWardrobe] = useState<Speaker>()
   const master = useMaster()
   const tabId = useId()
@@ -44,12 +46,17 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
   const detail = useRef<HTMLDivElement>(null)
   const rosterSpeakers = useMemo(() => new Set(navigation.roster.map(row => row.speaker)), [navigation])
   const names = useMemo(() => new Map(navigation.roster.map(row => [row.speaker, nameOf(book.story, row.speaker)])), [book, navigation])
-  const candidates = navigation.roster.filter(row => row.kind === kind && names.get(row.speaker)!.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+  const statuses = useMemo(() => new Map(navigation.roster.map(row => [row.speaker, rosterStatus(row, save, book, complete)])),
+    [book, complete, navigation, save])
+  const group = navigation.roster.filter(row => row.kind === kind)
+  const active = group.filter(row => statuses.get(row.speaker) !== waiting[kind])
+  const query = search.trim().toLocaleLowerCase()
+  const candidates = (activeOnly ? active : group).filter(row => names.get(row.speaker)!.toLocaleLowerCase().includes(query))
   const chosenIndex = candidates.findIndex(row => row.speaker === selected)
   const visiblePage = chosenIndex < 0 ? page : Math.floor(chosenIndex / pageSize)
   const entry = candidates[chosenIndex < 0 ? visiblePage * pageSize : chosenIndex]
   const actor = entry?.speaker
-  useEffect(() => { if (list.current) list.current.scrollTop = 0 }, [visiblePage, kind, search])
+  useEffect(() => { if (list.current) list.current.scrollTop = 0 }, [visiblePage, kind, search, activeOnly])
   useEffect(() => { if (detail.current) detail.current.scrollTop = 0 }, [actor, tab])
   const members = new Map(save.crew.map(member => [crewSpeaker(member), member]))
   const profile = (row: RosterEntry) => {
@@ -82,6 +89,8 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
   const canVisit = date && !save.expedition && dateAvailable(save, book, date)
   const sharedEvening = entry && shared?.(entry.speaker)
   const chapters = entry?.quests.flatMap(id => navigation.quests.get(id) ?? []) ?? []
+  const finishedChapters = chapters.filter(quest => complete.has(quest.id)).length
+  const nextChapter = chapters.find(quest => !complete.has(quest.id))
   const lead = entry?.lead ?? (typeof entry?.speaker === 'number' ? entry.speaker : undefined)
   const duo = lead === undefined ? undefined : [...book.fourAct?.duos.values() ?? []].find(row => row.umas.includes(lead))
   const partner = duo?.umas.find(outfit => outfit !== lead)
@@ -116,17 +125,24 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
         : 'Aboard Homestretch')
   const signOn = lead === undefined ? undefined : book.recruits?.find(recruit => recruit.outfit === lead)
   return <section aria-labelledby="roster-title" className="campaign-roster grid min-h-[15rem] grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] gap-2.5">
-      <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101b2d]">
-        <div className="space-y-1.5 border-b border-white/10 p-2">
-          <h1 id="roster-title" className="font-display text-lg font-bold">Roster</h1>
-          <select aria-label="Roster category" className="min-h-11 w-full rounded-lg border border-white/15 bg-[#17273c] px-2 text-sm text-white" value={kind}
-            onChange={event => { const next = roles.find(role => role === event.currentTarget.value); if (next) onBrowse({ kind: next, search: '', page: 0, tab }) }}>
-            {roles.map(role => <option key={role} value={role}>{choices[role]} · {navigation.roster.filter(row => row.kind === role).length}</option>)}
-          </select>
-          <input type="search" aria-label="Search roster" placeholder="Search roster" value={search}
+      <aside className="roster-directory">
+        <header className="roster-directory-head">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h1 id="roster-title" className="font-display text-lg font-bold">Roster</h1>
+            <span className="text-xs text-slate-300 tabular-nums">{candidates.length} shown</span>
+          </div>
+          <div className="roster-filters">
+            <select aria-label="Roster category" className="campaign-field" value={kind}
+              onChange={event => { const next = roles.find(role => role === event.currentTarget.value); if (next) onBrowse({ kind: next, search: '', page: 0, tab }) }}>
+              {roles.map(role => <option key={role} value={role}>{choices[role]} · {navigation.roster.filter(row => row.kind === role).length}</option>)}
+            </select>
+            <button type="button" className="roster-status-filter" aria-pressed={activeOnly}
+              onClick={() => onBrowse({ ...browse, activeOnly: !activeOnly, page: 0, selected: undefined })}>{activeLabel[kind]} {active.length}</button>
+          </div>
+          <input type="search" aria-label="Search roster" placeholder="Find a character" value={search}
             onChange={event => onBrowse({ ...browse, search: event.currentTarget.value, page: 0, selected: undefined })}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-[#17273c] px-2 text-sm text-white placeholder:text-slate-400" />
-        </div>
+            className="campaign-field" />
+        </header>
         <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
           {guestWardrobes.length > 0 && <details className="mb-1 rounded-lg border border-white/10">
             <summary className="flex min-h-11 cursor-pointer items-center px-2 text-xs font-semibold">Ally wardrobes</summary>
@@ -136,29 +152,35 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
           <ul aria-label={choices[kind]} className="space-y-1">
             {candidates.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize).map(row => <li key={row.speaker}>
               <button type="button" data-roster-actor={row.speaker} aria-pressed={entry?.speaker === row.speaker} onClick={() => select(row.speaker)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-white/8 aria-pressed:bg-[#213c58] focus-visible:outline-2 focus-visible:outline-cyan-200">
+                className="roster-person">
                 <CampaignAvatar asset={avatar(row)} name={names.get(row.speaker)!} className="size-9 rounded-md" />
                 <span className="min-w-0"><span className="block break-words text-xs font-semibold sm:text-sm">{names.get(row.speaker)}</span>
-                  <span className="block text-[11px] text-slate-300">{rosterStatus(row, save, book, complete)}</span></span>
+                  <span className="block text-[11px] text-slate-300">{statuses.get(row.speaker)}</span></span>
               </button>
             </li>)}
           </ul>
-          {candidates.length === 0 && <p className="p-2 text-sm text-slate-300">No matching crew.</p>}
+          {candidates.length === 0 && <div className="space-y-2 p-2 text-sm text-slate-300">
+            <p>{search ? 'No character matches this search.' : 'Nobody meets this roster filter yet.'}</p>
+            <button type="button" className={campaignControl} onClick={() => onBrowse({ ...browse, search: '', activeOnly: false, page: 0 })}>Show everyone</button>
+          </div>}
         </div>
         {candidates.length > pageSize && <div className="flex items-center justify-between gap-1 border-t border-white/10 p-1.5">
           <button type="button" aria-label="Previous roster page" className="min-h-11 min-w-11 rounded-lg bg-white/8 text-sm disabled:opacity-35" disabled={visiblePage === 0} onClick={() => changePage(visiblePage - 1)}>‹</button>
-          <span className="text-[11px] tabular-nums text-slate-300">{visiblePage + 1}/{Math.ceil(candidates.length / pageSize)}</span>
+          <span className="text-[11px] tabular-nums text-slate-300">{visiblePage * pageSize + 1}–{Math.min((visiblePage + 1) * pageSize, candidates.length)} of {candidates.length}</span>
           <button type="button" aria-label="Next roster page" className="min-h-11 min-w-11 rounded-lg bg-white/8 text-sm disabled:opacity-35" disabled={(visiblePage + 1) * pageSize >= candidates.length} onClick={() => changePage(visiblePage + 1)}>›</button>
         </div>}
       </aside>
-      {entry && fit ? <article className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101b2d]" data-character={entry.speaker}>
-        <header className="flex shrink-0 items-center gap-2.5 border-b border-white/10 bg-[#142239] p-2.5">
+      {entry && fit ? <article className="roster-profile" data-character={entry.speaker}>
+        <header className="roster-profile-head">
           <CampaignAvatar asset={avatar(entry)} name={names.get(entry.speaker)!} className="size-13 rounded-lg sm:size-14" />
           <div className="min-w-0 flex-1">
             <h2 className="break-words font-display text-lg leading-tight font-bold sm:text-xl">{names.get(entry.speaker)}</h2>
-            <p className="mt-1 text-xs text-slate-300">{rosterStatus(entry, save, book, complete)}{entry.system && ' · ' + systemName(entry.system)}</p>
+            <p className="mt-1 text-xs text-slate-300"><strong className="text-cyan-100">{statuses.get(entry.speaker)}</strong>{entry.system && ' · ' + systemName(entry.system)}</p>
           </div>
-          {xp !== undefined && <p className="shrink-0 rounded-md border border-cyan-200/25 bg-cyan-200/8 px-2 py-1 font-mono text-sm font-bold text-cyan-100">Lv {campaignLevel(xp, save.campaignCurve)}</p>}
+          <div className="roster-summary">
+            {xp !== undefined && <strong>Lv {campaignLevel(xp, save.campaignCurve)}</strong>}
+            {chapters.length > 0 && <span>{finishedChapters}/{chapters.length} chapters</span>}
+          </div>
         </header>
         <div role="tablist" aria-label="Character menu" className="grid shrink-0 grid-cols-4 border-b border-white/10 px-1">
           {characterTabs.map((value, index) => <button type="button" key={value} ref={button => { tabButtons.current[index] = button }}
@@ -181,6 +203,11 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
           {tab === 'Equipment' && <CharacterEquipment key={entry.speaker} book={book} save={save} context={fit} build={build} />}
           {tab === 'Progression' && <CharacterProgression save={save} actor={entry.speaker} assigned={!!assignment} />}
           {tab === 'Story' && <>
+            {nextChapter && <section className="roster-next" aria-label="Next chapter">
+              <h3 className="text-sm font-semibold text-cyan-100">Next chapter</h3>
+              <ol><CampaignQuestRow quest={nextChapter} book={book} save={save} port={port} complete={complete}
+                navigation={navigation} open={open} travel={travel} title={nextChapter.id === signOn?.signOn ? 'Sign on' : 'Open chapter'} /></ol>
+            </section>}
             {(member || entry.kind !== 'Uma') && profile(entry) && <button type="button" className={campaignControl} onClick={() => setWardrobe(entry.speaker)}>Wardrobe</button>}
             {entry.kind === 'Uma' && !member && signOn && <p className="text-sm text-slate-200">{signOn.request}</p>}
             {entry.kind !== 'Uma' && entry.lead !== undefined && <p className="text-sm text-slate-300">Home front · {names.get(entry.lead)}</p>}
@@ -189,7 +216,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
             <section aria-label="Character chapters">
               <h3 className="font-semibold">Chapters</h3>
               {campaignActs.map(act => {
-                const group = chapters.filter(quest => (navigation.acts.get(quest.id) ?? 'Shared') === act)
+                const group = chapters.filter(quest => quest !== nextChapter && (navigation.acts.get(quest.id) ?? 'Shared') === act)
                 return group.length ? <div key={act} className="mt-2">
                   <p className="px-2 text-xs font-semibold uppercase tracking-wide text-cyan-200">{act}</p>
                   <ol>{group.map(quest => <CampaignQuestRow key={quest.id} quest={quest} book={book} save={save}

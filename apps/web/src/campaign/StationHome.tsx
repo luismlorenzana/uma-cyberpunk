@@ -4,6 +4,7 @@ import {
   STARTER_CUTTER, STATION_DECKS, STATION_MODULES, STATION_ROOMS, STATION_WORK, TEMPORARY_BERTHS,
   type CampaignBook, type Save, type StationModule,
 } from '@cyber/domain'
+import { toStage, type StageLayout } from '@luismlorenzana/uma-stage'
 import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { watchLabel } from './appointments'
@@ -30,10 +31,10 @@ const deckPosition = {
 }
 const unavailable = (save: Save) => !!(save.mission || save.campaignDay.pending || save.pairScene || save.expedition)
 
-export type StationFocus = { deck?: typeof STATION_DECKS[number]; room?: StationModule; panel?: 'duties' | 'power'; zoom: number }
+export type StationFocus = { deck?: typeof STATION_DECKS[number]; room?: StationModule; panel?: 'duties' | 'build' | 'power'; zoom: number }
 
-export default function StationHome({ book, save, open, recruit, calendar, returnHome, relocation, focus, onFocus }: {
-  focus: StationFocus; onFocus: Dispatch<SetStateAction<StationFocus>>
+export default function StationHome({ book, save, open, recruit, calendar, returnHome, relocation, focus, onFocus, layout }: {
+  layout: StageLayout; focus: StationFocus; onFocus: Dispatch<SetStateAction<StationFocus>>
   book: CampaignBook; save: Save; open: (area: HomeArea) => void
   recruit: () => void; calendar: () => void; returnHome: () => void
   relocation: (delayed: boolean) => void
@@ -48,6 +49,9 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   const port = save.campaignSupply?.port ?? anchor?.id
   const power = stationPower(state)
   const capacity = stationCapacity(state)
+  const residents = stationResidentCount(save, book)
+  const queue = STATION_ROOMS.filter(id => stationRoom(state, id) === 'building')
+  const projects = STATION_ROOMS.filter(id => stationRoom(state, id) === 'empty')
   const current = room ? STATION_MODULES[room] : undefined
   const status = room ? stationRoom(state, room) : undefined
   const buildForecast = useMemo(() => room && stationBuildForecast(save, book, room), [book, room, save])
@@ -56,7 +60,7 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   const duty = room && STATION_WORK.find(key => key === room)
   const available = stationWorkers(save, book)
   const route = room && destinations[room]
-  const building = Object.values(state.rooms).filter(left => left > 0).length
+  const building = queue.length
   const missingHabitatA = room === 'habitat-b' && stationRoom(state, 'habitat-a') !== 'active'
   const settlement = book.fourAct?.systems.get('nacre')?.capital?.settlement
   const recognized = settlement && book.quests.find(quest => quest.id === settlement)
@@ -69,10 +73,11 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
     const prior = pointers.current.get(event.pointerId)
     const viewport = scroll.current
     if (!prior || !viewport) return
-    const dx = prior.x - event.clientX
-    const dy = prior.y - event.clientY
+    const point = toStage(layout, event.clientX, event.clientY)
+    const dx = prior.x - point.x
+    const dy = prior.y - point.y
     gestureDistance.current += Math.hypot(dx, dy)
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    pointers.current.set(event.pointerId, point)
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
       if (!a || !b) return
@@ -105,9 +110,12 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   }
   return <section className="station-console" aria-label="Homestretch station" data-station-home>
     <header className="station-heading">
-      <div><h1 className="font-display text-2xl font-bold">Homestretch</h1>
-        <p className="text-xs text-slate-300">{anchor?.name ?? state.anchor} · {capacity} berths + {TEMPORARY_BERTHS} reserve · Power {power.used}/{power.supply}</p>
-      </div>
+      <div><h1 className="campaign-screen-title">Homestretch</h1><p className="text-xs text-slate-300">{anchor?.name ?? state.anchor}</p></div>
+      <dl className="station-metrics">
+        <div><dt>Residents</dt><dd>{residents} / {capacity}</dd></div>
+        <div><dt>Power</dt><dd>{power.used} / {power.supply}</dd></div>
+        <div><dt>Build queue</dt><dd>{building} / 2</dd></div>
+      </dl>
       <button type="button" className={campaignPrimary} onClick={recruit}>Recruit crew</button>
     </header>
     {state.move && <div className="flex flex-wrap items-center gap-2">
@@ -122,17 +130,21 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
       <span>{STARTER_CUTTER.name} · {book.supply?.ports.find(row => row.id === port)?.name ?? port}</span>
       <button type="button" className={campaignControl} onClick={returnHome}>Plot return to Homestretch</button>
     </div>}
-    <div className="station-shortcuts" aria-label="Station management">
+    <nav className="station-shortcuts" aria-label="Station management">
+      <button type="button" className={campaignControl} aria-pressed={!panel} onClick={() => onFocus({ zoom: 1 })}>Decks</button>
       <button type="button" className={campaignControl} aria-pressed={panel === 'duties'} onClick={() => onFocus({ panel: 'duties', zoom: 1 })}>Duty assignments</button>
-      <button type="button" className={campaignControl} onClick={() => onFocus({ deck: 'Habitation', room: 'habitat-a', zoom: 1 })}>Build rooms</button>
+      <button type="button" className={campaignControl} aria-pressed={panel === 'build'} onClick={() => onFocus({ panel: 'build', zoom: 1 })}>Build rooms</button>
       <button type="button" className={campaignControl} aria-pressed={panel === 'power'} onClick={() => onFocus({ panel: 'power', zoom: 1 })}>Power allocation</button>
-    </div>
-    <div className={room || !deck ? 'station-workspace' : 'grid gap-3'}>
+      <button type="button" className={campaignControl + ' station-next-watch'} disabled={unavailable(save)}
+        onClick={() => void updateSave(s => unavailable(s) ? s : advanceStationWatches(s, book, 1))}>Advance watch</button>
+    </nav>
+    <div className="station-workspace">
+      <section className="station-map-frame" aria-label="Station map">
       <div ref={scroll} className="max-h-80 min-w-0 overflow-auto rounded-lg border border-cyan-100/20 bg-[#0a111f] p-2"
         style={{ touchAction: 'none' }} onPointerMove={handlePointer}
         onPointerDown={event => {
           if (pointers.current.size === 0) gestureDistance.current = 0
-          pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+          pointers.current.set(event.pointerId, toStage(layout, event.clientX, event.clientY))
         }}
         onPointerUp={event => { pointers.current.delete(event.pointerId); pinch.current = 0 }}
         onPointerCancel={event => { pointers.current.delete(event.pointerId); pinch.current = 0 }}
@@ -171,7 +183,46 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
           </section>)}
         </div>
       </div>
-      {!deck && !panel && <StationExterior state={state} />}
+      <div className="station-camera" aria-label="Station camera">
+        <button type="button" className={campaignControl} aria-pressed={!deck} onClick={() => onFocus({ panel, zoom: 1 })}>Overview</button>
+        {deck && <span className="station-map-caption">{deck} deck</span>}
+        <button type="button" aria-label="Zoom out" className={campaignControl} onClick={() => adjust(-.25)} disabled={zoom === 1}>−</button>
+        <output aria-label="Map zoom">{Math.round(zoom * 100)}%</output>
+        <button type="button" aria-label="Zoom in" className={campaignControl} onClick={() => adjust(.25)} disabled={zoom === 2}>+</button>
+      </div>
+      </section>
+      {!room && !panel && <section className="station-inspector" aria-label={deck ? deck + ' deck information' : 'Station overview'}>
+        {deck ? <>
+          <h2 className="font-display text-lg font-bold">{deck} deck</h2>
+          <p className="text-sm text-slate-300">Select a room to inspect its controls.</p>
+        </> : <>
+          <StationExterior state={state} />
+          <p className="text-xs text-slate-300">{capacity} permanent cabins · {TEMPORARY_BERTHS} reserve</p>
+        </>}
+      </section>}
+      {panel === 'build' && <section className="station-inspector" aria-label="Room construction">
+        <header className="flex flex-wrap items-baseline justify-between gap-1">
+          <h2 className="font-display text-lg font-bold">Construction</h2>
+          <p className="text-xs text-slate-300">{save.wallet.alloy} Ship Alloy</p>
+        </header>
+        <h3 className="text-sm font-semibold">In progress</h3>
+        {!queue.length && <p className="text-sm text-slate-300">Both construction crews are free.</p>}
+        {queue.map(id => <div key={id} className="station-inspector-row">
+          <div><strong className="text-sm">{STATION_MODULES[id].label}</strong>
+            <p className="text-xs text-amber-200">{state.rooms[id]} watches left</p></div>
+          <button type="button" className={campaignControl} onClick={() => inspect(id)}>Inspect {STATION_MODULES[id].label}</button>
+        </div>)}
+        <h3 className="mt-2 text-sm font-semibold">Available rooms</h3>
+        {!projects.length && <p className="text-sm text-slate-300">All room sockets have been assigned.</p>}
+        {projects.map(id => {
+          const module = STATION_MODULES[id]
+          return <div key={id} className="station-inspector-row">
+            <div><strong className="text-sm">{module.label}</strong>
+              <p className="text-xs text-slate-300">{module.deck} · {module.cost} Alloy · {module.watches} watches</p></div>
+            <button type="button" className={campaignControl} onClick={() => inspect(id)}>Review {module.label}</button>
+          </div>
+        })}
+      </section>}
       {panel === 'duties' && <section className="station-inspector" aria-label="Duty assignments">
         <h2 className="font-display text-lg font-bold">Duty assignments</h2>
         {!available.length && <p className="text-sm text-slate-300">{save.crew.length ? 'Eligible crew need to be aboard.' : 'Invite crew aboard to staff rooms.'}</p>}
@@ -188,7 +239,9 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
       </section>}
       {panel === 'power' && <section className="station-inspector" aria-label="Power allocation">
         <h2 className="font-display text-lg font-bold">Power allocation</h2>
-        <p className="text-sm text-slate-300">{power.used} / {power.supply} power in use</p>
+        <label className="grid gap-1 text-sm text-slate-300">{power.used} / {power.supply} power in use
+          <meter className="h-3 w-full" min={0} max={power.supply} value={power.used} aria-label="Station power in use" />
+        </label>
         <button type="button" className={campaignControl} onClick={() => inspect('reactor-bank')}>Reactor Bank</button>
         {STATION_ROOMS.filter(key => STATION_MODULES[key].draw > 0).map(key => {
           const module = STATION_MODULES[key]
@@ -198,7 +251,11 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
           </div>
         })}
       </section>}
-      {room && current && status && <section className="space-y-2 rounded-lg border border-white/15 bg-[#111e2e] p-3" aria-label={current.label}>
+      {room && current && status && <section className="station-inspector" aria-label={current.label}>
+        <div className="flex flex-wrap gap-1">
+          <button type="button" className={campaignControl} onClick={() => onFocus({ deck, zoom: 1 })}>Back to {deck}</button>
+          {current.watches > 0 && <button type="button" className={campaignControl} onClick={() => onFocus({ panel: 'build', zoom: 1 })}>Construction</button>}
+        </div>
         <header className="flex flex-wrap items-baseline justify-between gap-1">
           <h2 className="font-semibold">{current.label}</h2>
           <p className="text-xs text-slate-300">{condition[status]}{status === 'building' && ` · ${state.rooms[room]} watches left`}</p>
@@ -221,7 +278,7 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
             })}>Build {current.label}</button>
           {missingHabitatA && <p className="text-sm">Complete Habitat A to extend the residential deck.</p>}
           {building >= 2 && <p className="text-sm">Both construction crews are occupied.</p>}
-          {save.wallet.alloy < current.cost && <p className="text-sm">Assign a crew member in the Reactor to recover alloy each Duty watch.</p>}
+          {save.wallet.alloy < current.cost && <p className="text-sm text-amber-200">Need {current.cost - save.wallet.alloy} more Ship Alloy. Staff the Reactor to earn Alloy on Duty watches.</p>}
         </>}
         {status === 'building' && <button type="button" className={campaignControl} disabled={unavailable(save)}
           onClick={() => void updateSave(s => {
@@ -276,14 +333,5 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
         <StationRoomPlan room={room} status={status} cutterBerthed={room === 'cutter' && port === state.anchor} />
       </section>}
     </div>
-    <div className="station-camera" aria-label="Station camera">
-      <button type="button" className={campaignControl} aria-pressed={!deck && !panel} onClick={() => onFocus({ zoom: 1 })}>Overview</button>
-      {STATION_DECKS.map(key => <button key={key} type="button" className={campaignControl + ' aria-pressed:border-cyan-100'} aria-pressed={deck === key}
-        onClick={() => onFocus({ deck: key, zoom: 1 })}>{key}</button>)}
-      <button type="button" className={campaignControl} onClick={() => adjust(-.25)} disabled={zoom === 1}>Zoom out</button>
-      <button type="button" className={campaignControl} onClick={() => adjust(.25)} disabled={zoom === 2}>Zoom in</button>
-    </div>
-    <button type="button" className={campaignControl + ' disabled:opacity-40'} disabled={unavailable(save)}
-      onClick={() => void updateSave(s => unavailable(s) ? s : advanceStationWatches(s, book, 1))}>Advance watch</button>
   </section>
 }
