@@ -12,7 +12,7 @@ export interface CampaignActionSplash { asset: string; width: number; height: nu
 export interface CampaignSignatureSplash extends CampaignActionSplash { side: 'squad' | 'enemy'; part: string }
 export interface CampaignWardrobe {
   members: { speaker: Speaker; looks: Record<string, WardrobeLook>; default?: string; after?: string; requiresFlag?: string; visibleLooks?: string[];
-    stationSplash?: CampaignActionSplash; signatureSplashes?: CampaignSignatureSplash[] }[]
+    stationSplash?: CampaignActionSplash; mendSplash?: CampaignActionSplash; signatureSplashes?: CampaignSignatureSplash[] }[]
   scenes: { scene: string; context: LookContext; outfits?: { speaker: Speaker; look: string }[] }[]
   crops: PortraitDerivation[]
 }

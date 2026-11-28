@@ -20,7 +20,7 @@ import { useMaster } from '../master/master'
 import { CutIn, ForecastCard, labelOf, PaperDoll, SIDE_HUE, TerrainPanel, Timeline, UnitCard, type CutInView, type Doll } from './parts'
 import { BattleHelp } from './BattleHelp'
 import { actionHelpTopic, objectiveTopics } from './help'
-import { CUT_IN_MS, cutInSpeed, speedOf, stepMs, type CutInSetting } from './playback'
+import { CUT_IN_MS, cutInSpeed, mendCutIn, speedOf, stepMs, type CutInSetting } from './playback'
 import { targetsFrom, threatTiles, tileKey, turnReach } from './reach'
 import { act as applyAct, type Session } from './session'
 import { CombatVisualPlayback, type CombatTrace } from './combat-visual-playback'
@@ -181,6 +181,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const [cutIn, setCutIn] = useState<CutInView | null>(null)
   const [resonance, setResonance] = useState<{ unit: string; path: 'trust' | 'heart' | null; key: number } | null>(null)
   const expanded = first.input.units.filter(({ side }) => side === 'squad').length > 5
+  const onlyMendArt = signatureSplashes?.length && signatureSplashes.every(([key]) => key.endsWith(':mend'))
   const [cutInSetting, setCutInSetting] = useState<CutInSetting>(expanded && !signatureSplashes?.length ? 'off' : 'auto')
   const [quickTurns, setQuickTurns] = useState(expanded)
   const [reachAll, setReachAll] = useState(false)
@@ -293,7 +294,9 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         if (c.mode) popDoll(before, c.unit, FIRE_MODE_LABEL[c.mode])
         const programmed = (c.signature ? signatureArt.get(c.unit + ':' + c.signature.id) : undefined)
           ?? (c.mode === 'thermal' && c.role === 'main' ? signatureArt.get(`${c.unit}:thermal:${c.with}`) : undefined)
-        const sp = programmed && settingRef.current === 'auto' ? 'full' : cutInSpeed(settingRef.current, seen.current, c, after)
+        const setting = settingRef.current
+        const sp = programmed && setting === 'auto' ? 'full'
+          : expanded && onlyMendArt && setting === 'auto' ? 'off' : cutInSpeed(setting, seen.current, c, after)
         seen.current.add(`${c.unit}:${c.with}`)
         if (current) { await wait(CUT_IN_MS[current.speed] / speed / 2); setCutIn(null) }
         const splash = sp === 'full' ? programmed : undefined
@@ -320,7 +323,16 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       }
       else if (c.kind === 'prepared') popDoll(after, c.unit, `Preparing · ${labelOf(after, c.target)}`)
       else if (c.kind === 'suppressed') popDoll(after, c.target, c.interrupted ? 'Interrupted' : 'Suppressed')
-      else if (c.kind === 'mended' && action.kind === 'quickPatch') popDoll(after, c.target, 'Emergency patch')
+      else if (c.kind === 'mended') {
+        if (action.kind === 'quickPatch') popDoll(after, c.target, 'Emergency patch')
+        const splash = mendCutIn(settingRef.current, action, c, signatureArt)
+        if (splash) {
+          current = { attacker: c.unit, target: c.target, band: 'tech', role: 'main', signature: 'Mend',
+            splash, speed: 'full', numbers: [], key: Math.random() }
+          setCutIn(current)
+          await wait(CUT_IN_MS.full / speed / 2)
+        }
+      }
       else if (c.kind === 'faced') sc.face(c.unit, c.facing)
       else if (c.kind === 'terrain' || c.kind === 'door' || c.kind === 'heights' || c.kind === 'burst') {
         if (visual) syncTerrain(after)

@@ -1,6 +1,6 @@
 // How an action's cues play (CY8, copied in spirit from uma-quest's fight/playback.ts): which attacks get the cut-in and
 // at what speed, and how long each step takes, enemy turns at double speed. Pure.
-import type { BattleState, Cue } from '@cyber/battle'
+import type { BattleAction, BattleState, Cue } from '@cyber/battle'
 
 export type CutInSetting = 'auto' | 'quick' | 'off'
 export type CutInSpeed = 'full' | 'quick' | 'off'
@@ -12,6 +12,12 @@ export function cutInSpeed(setting: CutInSetting, seen: ReadonlySet<string>, cue
   if (setting === 'quick') return 'quick'
   const boss = state.input.units.some((u) => u.leader && (u.id === cue.unit || u.id === cue.target))
   return cue.signature || boss || !seen.has(`${cue.unit}:${cue.with}`) ? 'full' : 'quick'
+}
+
+export function mendCutIn(setting: CutInSetting, action: BattleAction, cue: Extract<Cue, { kind: 'mended' }>,
+  art: ReadonlyMap<string, string>): string | undefined {
+  if (setting !== 'auto' || action.kind !== 'turn' || action.act.kind !== 'mend' || action.unit !== cue.unit) return
+  return art.get(cue.unit + ':mend')
 }
 
 export const CUT_IN_MS: Record<CutInSpeed, number> = { full: 1600, quick: 750, off: 0 }
