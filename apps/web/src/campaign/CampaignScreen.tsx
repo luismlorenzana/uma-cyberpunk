@@ -369,7 +369,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       finish={effects => { commitScene(current => finishFinaleActivity(current, loaded.book, finaleScene, effects)); setFinaleScene(null) }} />
   }
   if (loaded && save && reportScene && loaded.book.scenes.has(reportScene)) {
-    return <CampaignScene key={reportScene} loaded={loaded} sceneId={reportScene} heading={{ title: 'Crew conversation' }}
+    return <CampaignScene key={reportScene} loaded={loaded} sceneId={reportScene}
       squad={save.expedition?.members.flatMap(member => member.role === 'uma' ? [member.outfit] : [])}
       fail={message => { setError(message); setReportScene(null) }} onExit={() => setReportScene(null)} exitLabel="Back"
       finish={() => {
@@ -458,7 +458,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }
   if (loaded && active && activeScene
     && !(signOn && portArrival && active.port === portArrival.id && activeScene !== portArrival.scene)) return <CampaignScene
-    key={voice ?? activeScene} loaded={loaded} sceneId={voice ?? activeScene} heading={chapterHeading(loaded.book, active, navigation ?? undefined)}
+    key={voice ?? activeScene} loaded={loaded} sceneId={voice ?? activeScene}
+    heading={chapterHeading(loaded.book, active, navigation ?? undefined)}
+    placeLabel={active.id === loaded.book.opening ? 'Homestretch'
+      : active.port ? loaded.book.supply?.ports.find(row => row.id === active.port)?.name ?? '' : ''}
     onExit={signOn ? () => {
       void updateSave(s => closeRecruitment(s, active.id))
       setActive(null)

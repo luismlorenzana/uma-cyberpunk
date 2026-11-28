@@ -8,7 +8,7 @@ import { LookPortrait } from '../looks/looks'
 import { DEFAULT_CAPTAIN, fillCaptain, type BondPath, type Call, type CampaignComposition, type CaptainOption, type ChoiceOption, type Scene, type Speaker, type Step, type StoryPack } from '@cyber/domain'
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../save/game'
-import { nameOf, playScene, type BondEffect, type SceneUi } from './runner'
+import { nameOf, playScene, slotLine, type BondEffect, type SceneUi } from './runner'
 import { ScenePortrait, selectScenePortrait, type ScenePortraitImage } from './ScenePortrait'
 import './scene-player.css'
 
@@ -89,7 +89,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
   const [illustration, setIllustration] = useState<string | null>(null)
   const [splash, setSplash] = useState<NonNullable<ScenePresentation['backdropCues']>[number]>()
   const [log, setLog] = useState<Extract<Prompt, { kind: 'line' }>[]>([])
-  const said = log.at(-1)
+  const [said, setSaid] = useState<Extract<Prompt, { kind: 'line' }>>()
   const speakerName = (speaker: Speaker | null) => speaker === null ? 'Narration' : speaker === 'captain' ? captain.name : nameOf(pack, speaker)
   const saidLine = said && <div className="scene-previous" data-said>
     <strong>{speakerName(said.speaker)}{said.style === 'thought' && ' · Thought'}</strong>
@@ -136,7 +136,12 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
     const cuts = new Map(presentation?.backdropCues?.filter(cue => !cue.timing).map(cue => [cue.step, cue]))
     const closings = new Map(presentation?.backdropCues?.filter(cue => cue.timing === 'after').map(cue => [cue.step, cue]))
     let lastLine: Extract<Prompt, { kind: 'line' }> | undefined
-    const ask = (p: Prompt) => new Promise<number>((r) => { if (!live) return; resolve.current = r; setPrompt({ ...p }) })
+    const ask = (p: Prompt) => new Promise<number>(r => {
+      if (!live) return
+      resolve.current = r
+      if (p.kind !== 'line') setSaid(lastLine)
+      setPrompt({ ...p })
+    })
     const choose = async (kind: 'choice' | 'path', prompt: Prompt) => {
       const decision = () => {
         const current = decisionRef.current
@@ -161,6 +166,14 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       beforeStep: (step) => {
         const cue = cuts.get(step)
         if (live && cue) setSplash(cue.url ? cue : undefined)
+        // A fast-forwarded line can still be the question the player is about to answer.
+        if (!skipping.current) return
+        if (step.kind === 'line' || step.kind === 'thought') lastLine = { ...step, kind: 'line', style: step.kind }
+        if (step.kind === 'narrate') lastLine = { kind: 'line', speaker: null, text: step.text, style: 'narrate' }
+        if (step.kind === 'slot') {
+          const line = slotLine(step, squad)
+          lastLine = { ...line, kind: 'line', style: line.speaker === null ? 'narrate' : 'line' }
+        }
       },
       afterStep: step => {
         const cue = closings.get(step)
@@ -289,7 +302,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
                 Heart<span>Choose romance</span>
               </button>
             </div>
-            {pathFooter && <p>{pathFooter}</p>}
+            <p>{pathFooter ?? 'Both are equal in battle, and a later scene can change it.'}</p>
             {choiceError && <p role="alert">{choiceError}</p>}
           </section>}
         </div>
