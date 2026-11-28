@@ -21,7 +21,7 @@ export type PortProject = ProjectTerms & (
   { sector?: never; base: { quest: string; port: string; scenes: Record<BaseProjectScene, string> } }
 )
 
-function projectPort(book: CampaignBook, project: PortProject) {
+export function projectPort(book: CampaignBook, project: PortProject) {
   return project.base?.port ?? book.sectors?.find(({ id }) => id === project.sector)?.port
 }
 

@@ -127,11 +127,21 @@ export function stationPower(state: StationState) {
   return { supply, used }
 }
 
+export const STATION_BUILD_SLOTS = 2
+
+export function stationBuildBlocks(state: StationState, wallet: Wallet, room: StationModule) {
+  const blocks: string[] = []
+  const module = STATION_MODULES[room]
+  if (stationRoom(state, room) !== 'empty') return ['Room already assigned']
+  if (room === 'habitat-b' && stationRoom(state, 'habitat-a') !== 'active') blocks.push('Complete Habitat A first.')
+  if (Object.values(state.rooms).filter(left => left > 0).length >= STATION_BUILD_SLOTS) blocks.push('Both construction crews are busy.')
+  if (wallet.alloy < module.cost) blocks.push('Need ' + (module.cost - wallet.alloy) + ' more Ship Alloy.')
+  return blocks
+}
+
 export function buildStationRoom(state: StationState, wallet: Wallet, room: StationModule) {
   const module = STATION_MODULES[room]
-  if (stationRoom(state, room) !== 'empty' || wallet.alloy < module.cost) return null
-  if (room === 'habitat-b' && stationRoom(state, 'habitat-a') !== 'active') return null
-  if (Object.values(state.rooms).filter(left => left > 0).length >= 2) return null
+  if (stationBuildBlocks(state, wallet, room).length) return null
   return { station: { ...state, rooms: { ...state.rooms, [room]: module.watches } },
     wallet: { ...wallet, alloy: wallet.alloy - module.cost } }
 }

@@ -51,8 +51,15 @@ export function expeditionQuestBlock(save: Save, book: CampaignBook, quest: stri
   const stock = save.campaignSupply ?? startSupply(book.supply)
   const port = book.quests.find(entry => entry.id === plan.launch)?.port
   if (port && stock.port !== port) return 'Return to the launch berth'
-  if (stock.fuel < plan.cargo.fuel || stock.provisions < plan.cargo.provisions) return 'Load more expedition supplies'
+  const shortage = campaignCargoShortfall(stock, plan.cargo)
+  if (shortage) return 'Load ' + shortage + ' at the launch berth'
   return null
+}
+
+export function campaignCargoShortfall(stock: { fuel: number; provisions: number }, required: { fuel: number; provisions: number }) {
+  const fuel = Math.max(0, required.fuel - stock.fuel)
+  const provisions = Math.max(0, required.provisions - stock.provisions)
+  return [fuel && fuel + ' more fuel', provisions && provisions + (provisions === 1 ? ' more provision' : ' more provisions')].filter(Boolean).join(' and ')
 }
 
 export function expeditionWatchScene(save: Save, book: CampaignBook, complete: ReadonlySet<string>) {
@@ -106,20 +113,33 @@ export function commitExpedition(save: Save, book: CampaignBook, quest: string, 
 }
 
 export const COMMISSIONING_BERTHS = 2
+export const COMMISSIONING_WATCHES = 2
 
 export function commissioningBerthsUsed(save: Save) {
   return Object.values(save.fleet ?? {}).filter(hull => hull.condition === 'commissioning').length
 }
 
-export function commissionCutter(save: Save, book: CampaignBook, duo: FixedDuo, complete: ReadonlySet<string>, reinforced = false): Save {
-  if (!book.fourAct || !duo.expedition || save.fleet?.[duo.id] || save.expedition || save.mission || save.campaignDay.pending || save.pairScene
-    || stationRoom(stationOf(save, book), 'shipyard') !== 'active' || commissioningBerthsUsed(save) >= COMMISSIONING_BERTHS
-    || reinforced && save.wallet.alloy < TENDER_ARMOR_ALLOY) return save
-  if (save.campaignSupply?.port !== stationOf(save, book).anchor) return save
+export function commissioningBlocks(save: Save, book: CampaignBook, duo: FixedDuo, complete: ReadonlySet<string>) {
+  if (!book.fourAct || !duo.expedition) return ['This duo has no expedition formation.']
+  if (save.fleet?.[duo.id]) return ['This cutter has already been commissioned or queued.']
+  const station = stationOf(save, book)
+  const yard = stationRoom(station, 'shipyard')
   const ready = expeditionReadiness(book.fourAct, duo.id, complete)
-  if (!ready || ready.capitals < 5 || ready.returned < 6 || ready.cleared < 2) return save
+  const blocks: string[] = []
+  if ((ready?.capitals ?? 0) < 5) blocks.push('Liberate all five capitals.')
+  if ((ready?.returned ?? 0) < 6) blocks.push('Bring back this duo’s six Lieutenants.')
+  if ((ready?.cleared ?? 0) < 2) blocks.push('Clear both Generals through rehabilitation.')
+  if (yard !== 'active') blocks.push(yard === 'off' ? 'Restore Shipyard power.' : yard === 'building' ? 'Wait for Shipyard construction.' : 'Build the Shipyard.')
+  if (commissioningBerthsUsed(save) >= COMMISSIONING_BERTHS) blocks.push('Both commissioning berths are occupied.')
+  if (save.campaignSupply?.port !== station.anchor) blocks.push('Dock at Homestretch to start commissioning.')
+  if (save.expedition || save.mission || save.campaignDay.pending || save.pairScene) blocks.push('Finish the current activity or park the expedition.')
+  return blocks
+}
+
+export function commissionCutter(save: Save, book: CampaignBook, duo: FixedDuo, complete: ReadonlySet<string>, reinforced = false): Save {
+  if (!duo.expedition || commissioningBlocks(save, book, duo, complete).length || reinforced && save.wallet.alloy < TENDER_ARMOR_ALLOY) return save
   const wallet = reinforced ? { ...save.wallet, alloy: save.wallet.alloy - TENDER_ARMOR_ALLOY } : save.wallet
-  return { ...save, wallet, fleet: { ...save.fleet, [duo.id]: { ship: duo.expedition.ship, condition: 'commissioning', watches: 2,
+  return { ...save, wallet, fleet: { ...save.fleet, [duo.id]: { ship: duo.expedition.ship, condition: 'commissioning', watches: COMMISSIONING_WATCHES,
     ...(reinforced ? { reinforced: true } : {}) } } }
 }
 

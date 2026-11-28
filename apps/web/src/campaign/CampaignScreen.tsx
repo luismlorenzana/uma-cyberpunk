@@ -4,7 +4,7 @@ import { CampaignAvatar } from './CampaignThumbnail'
 import { menuPortrait, residentPortrait } from './menu-portraits'
 import {
   awayMembers, campaignCaptures, campaignSpeaker, campaignSupport, campaignUpkeep, CORE_CAPTURES, crewSpeaker, developedPort, expeditionReadiness, finaleAllies, finishCampaignNightScene, fleetMobilized, homeOutcome, moduleAt, pairProgress, pairVisit, reactorPips, rehabilitationQuestIds, seeScene, SIGNAL_CAPTURES,
-  cancelStationAppointment, sectorNightId, sectorVisit, setFlag, startCampaignNight, startSupply, stationDate, stationPower, stationRoom, STATION_MODULES,
+  cancelStationAppointment, sectorNightId, sectorVisit, setFlag, startCampaignNight, startSupply, stationDate, stationRoom, STATION_MODULES,
   type CabinEvening, type CampaignAlly, type CampaignDate, type CampaignDay, type CampaignQuest, type CampaignReleaseFile, type CampaignVisit, type EffectStep, type Save, type Speaker, type StationModule,
 } from '@cyber/domain'
 import { ContentError } from '@luismlorenzana/uma-kit/content'
@@ -38,6 +38,7 @@ import { salvageDeployment, salvageOptions, startSalvage } from './salvage'
 import { workshopAt } from './workshop'
 import { SectorPanel } from './SectorPanel'
 import { ProjectsPanel } from './ProjectsPanel'
+import { EngineeringPanel, hangarSections, ManagementTabs, type EngineeringSection, type HangarSection } from './EngineeringPanel'
 import { SupplyPanel } from './SupplyPanel'
 import { advanceStationWatches, cutterArrival, settleCampaignDay, stationOf, voyageCrew } from './watch'
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, recordDateScene } from './dates'
@@ -108,6 +109,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [portTarget, setPortTarget] = useState<string>()
   const [recruitSystem, setRecruitSystem] = useState<string>()
   const [homeArea, setHomeArea] = useState<HomeArea>('Deck')
+  const [engineeringSection, setEngineeringSection] = useState<EngineeringSection>('Construction')
+  const [engineeringRoom, setEngineeringRoom] = useState<StationModule>('habitat-a')
+  const [hangarSection, setHangarSection] = useState<HangarSection>('Fleet')
+  const [fleetSelection, setFleetSelection] = useState<string>()
   const [stationFocus, setStationFocus] = useState<StationFocus>({ zoom: 1 })
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
   const [operationBrowse, setOperationBrowse] = useState<OperationBrowse>({ type: 'All', act: 'All acts', state: 'Ready', search: '', page: 0 })
@@ -431,6 +436,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       <ExpeditionLaunchReview book={loaded.book} save={save} duo={launchDuo} complete={complete} block={block}
         launch={() => { if (ready) { setLaunchReview(null); setActive(launchReview) } }}
         cargo={() => { setLaunchReview(null); selectView('Home', 'Cargo') }}
+        travel={launchReview.port && launchReview.port !== port?.id ? () => { setLaunchReview(null); openNavigation(launchReview.port) } : undefined}
         back={() => setLaunchReview(null)} />
     </main>
   }
@@ -617,7 +623,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       locate={() => setLocation(port.id)} destination={portTarget} selectDestination={setPortTarget}
       browse={name => browseOperations('All', 'All acts', name)}
       recruit={system => { selectView('Recruit'); setRecruitSystem(system) }}
-      projects={() => selectView('Home', 'Engineering')} watch={canRest ? () => {
+      projects={() => openEngineering('Port projects')} watch={canRest ? () => {
         if (loaded.book.stationStory) void updateSave(s => s.mission || s.expedition || s.campaignDay.pending || s.pairScene
           || nightActive(s) ? s : advanceStationWatches(s, loaded.book, 1))
         else chooseEvening(null)
@@ -636,9 +642,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
   )) : []
   const datePanel = !expedition && loaded && save && dates.length > 0 && !night && !pendingPair && !missionState && !eveningOpen
     ? <DatePanel save={save} book={loaded.book} dates={dates} /> : null
-  const workshopPanel = !expedition && loaded && save && support && !night && !pendingPair && !missionState && !eveningOpen
-    && workshopAt(save, loaded.book)
-    ? <Suspense fallback={null}><WorkshopPanel save={save} loaded={loaded} ashore={support.ashore} /></Suspense> : null
   const visitOptions = canRest ? evening?.visits.filter((v) => !support?.ashore.has(v.companion) && save?.crew.some((crew) => crew.outfit === v.companion)) ?? [] : []
   const dateOptions = loaded && save && canRest ? dates.filter(date =>
     canBookNightContact(save, loaded.book, [campaignSpeaker(loaded.book.allies, date.companion)]))
@@ -734,14 +737,29 @@ function Campaign({ layout }: { layout: StageLayout }) {
     setStationFocus({ panel, zoom: 1 })
     selectView('Home')
   }
+  function openEngineering(section: EngineeringSection, room?: StationModule) {
+    setEngineeringSection(section)
+    if (room) setEngineeringRoom(room)
+    selectView('Home', 'Engineering')
+  }
+  function openHangar(section: HangarSection) {
+    setHangarSection(section)
+    selectView('Home', 'Hangar')
+  }
+  function openShipyard() {
+    if (station && stationRoom(station, 'shipyard') === 'off') focusStationRoom('shipyard')
+    else openEngineering('Construction', 'shipyard')
+  }
   function focusStationRoom(room: StationModule) {
     setStationFocus({ room, deck: STATION_MODULES[room].deck, zoom: 1 })
     selectView('Home')
   }
   function openCampaignQuest(quest: CampaignQuest) {
     const duo = loaded && expeditionForQuest(loaded.book, quest.id)
-    if (duo?.expedition?.route?.launch === quest.id) setLaunchReview(quest)
-    else if (loaded && isCareSession(loaded.book, quest.id)) openCare(quest)
+    if (duo?.expedition?.route?.launch === quest.id) {
+      setFleetSelection(duo.id)
+      setLaunchReview(quest)
+    } else if (loaded && isCareSession(loaded.book, quest.id)) openCare(quest)
     else setActive(quest)
   }
   function reviewExpeditionLaunch(id: string) {
@@ -804,7 +822,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const shownDate = station && stationDate(station.absoluteWatch)
   const hasCrew = !!save?.crew.some(row => !row.expeditionOnly)
   const hasCapturedGeneral = [...catalog?.arcs.values() ?? []].some(arc => arc.capture && complete.has(arc.capture.custody))
-  const power = station && stationPower(station)
   const crewLock = !hasCrew ? 'Invite your first recruit aboard.' : undefined
   const awayLock = expedition ? 'Return to Homestretch or park the expedition at its launch berth.' : undefined
   const featureLocks: Partial<Record<CampaignFeature, string>> = {}
@@ -843,18 +860,18 @@ function Campaign({ layout }: { layout: StageLayout }) {
         setStationFocus({ zoom: 1 })
         return selectView('Home')
       case 'duties': return openStationPanel('duties')
-      case 'construction': return openStationPanel('build')
+      case 'construction': return openEngineering('Construction')
       case 'power': return openStationPanel('power')
       case 'cargo': return selectView('Home', 'Cargo')
-      case 'workshop':
-      case 'squads':
-      case 'yard': return selectView('Home', 'Hangar')
+      case 'workshop': return openHangar('Workshop')
+      case 'squads': return openHangar('Squads')
+      case 'yard': return openHangar('Fleet')
       case 'quarters':
       case 'care':
       case 'night': return selectView('Home', 'Quarters')
       case 'calendar': return selectView('Calendar')
       case 'navigation': return openNavigation()
-      case 'planets': return selectView('Home', 'Engineering')
+      case 'planets': return openEngineering('Port projects')
       case 'operations': return browseOperations()
       case 'shipCombat': return browseOperations('Ship')
       case 'groundCombat': return browseOperations('Ground')
@@ -893,10 +910,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
         </div>}
         {showDirectory && <CampaignDirectory locks={featureLocks} allLocked={navLock} blocked={blocked} open={openFeature} />}
         {menuReady && currentView === 'Home' && !insideEvening && !missionState && <nav aria-label="Ship areas" className="campaign-ship-nav">
-          {homeAreas.filter(area => !expedition || !['Quarters', 'Hangar', 'Cargo'].includes(area)).map(area => <button key={area} type="button" className={campaignControl}
+          {homeAreas.filter(area => !expedition || !['Quarters', 'Cargo'].includes(area)).map(area => <button key={area} type="button" className={campaignControl}
             aria-pressed={area === homeArea} onClick={() => {
               if (area === 'Navigation') openNavigation()
-              else { if (area === 'Deck') setStationFocus({ zoom: 1 }); selectView('Home', area) }
+              else {
+                if (area === 'Deck') setStationFocus({ zoom: 1 })
+                selectView('Home', area)
+              }
             }}>{area === 'Deck' ? expedition ? 'Cutter' : 'Ship map' : area}</button>)}
         </nav>}
         {deck && loaded && save && loaded.book.fourAct && <Suspense fallback={<p role="status">Opening Homestretch…</p>}>
@@ -958,7 +978,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
           {loaded.book.stationStory && <details ref={fleetPanel} className="operations-planning-panel rounded-xl border border-white/15 p-2">
             <summary className="flex min-h-11 cursor-pointer items-center px-2 font-semibold">Fleet and shipyard</summary>
             <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch} operations
-              yardRoom={() => focusStationRoom('shipyard')} inspect={() => showStationStory('errand-commission')} />
+              yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
+              selection={fleetSelection} select={setFleetSelection} />
           </details>}
         </Suspense>}
         <div className="space-y-3">
@@ -1106,17 +1127,17 @@ function Campaign({ layout }: { layout: StageLayout }) {
           </section>}
         </div>
         <div className="space-y-3">
-          {systems && save && <section aria-label="Engineering" className="rounded-xl border border-white/15 p-3">
-            <h2 className="font-display text-lg font-bold">Engineering</h2>
-            <p className="text-sm text-cyan-200">Reactor · {power ? `${power.used}/${power.supply}` : reactorPips(save.ship)} power</p>
-            {station && !expedition && <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={campaignControl} onClick={() => openStationPanel('duties')}>Duty assignments</button>
-              <button type="button" className={campaignControl} onClick={() => openStationPanel('power')}>Power allocation</button>
-            </div>}
-          </section>}
-          {systems && loaded && save && port && <SectorPanel book={loaded.book} save={save} />}
-          {systems && loaded && save && port && !expedition
-            ? <ProjectsPanel book={loaded.book} save={save} port={port} showReport={setReportScene} expanded /> : null}
+          {systems && loaded && save && <EngineeringPanel
+            book={loaded.book} save={save} section={engineeringSection} choose={setEngineeringSection}
+            selectedRoom={engineeringRoom} chooseRoom={setEngineeringRoom} roomControls={focusStationRoom}
+            duties={() => openStationPanel('duties')} power={() => openStationPanel('power')} schedule={() => selectView('Calendar')}>
+            {port && <ProjectsPanel key={engineeringSection} book={loaded.book} save={save} port={port} showReport={setReportScene}
+              mode={engineeringSection === 'Port projects' ? 'projects' : 'refits'} />}
+            {engineeringSection === 'Port projects' && !expedition && <>
+              <SectorPanel book={loaded.book} save={save} />
+              {basePanels}
+            </>}
+          </EngineeringPanel>}
           {showOperationsProgress && loaded && save && readiness && readiness.capitals > 0 && !night && !pendingPair && !eveningOpen &&
             <section aria-label="Act IV · The final operation" className="space-y-2 rounded-lg border border-white/15 p-3 text-sm">
               <h2 className="font-semibold">Act IV · The final operation</h2>
@@ -1167,29 +1188,37 @@ function Campaign({ layout }: { layout: StageLayout }) {
           {bridge && loaded?.book.finale && save && supply && !night && !pendingPair && !missionState && !eveningOpen &&
             <FinalePanel book={loaded.book} story={save.story} complete={complete.has(loaded.book.finale.lastWatch ?? loaded.book.finale.ending)} />}
           {quarters && !eveningOpen && datePanel}
-          {hangar && loaded && save && !expedition && <section aria-label="Hangar" className="space-y-3 rounded-xl border border-white/15 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">Hangar</h2>
-              <button type="button" className={button} onClick={() => {
-                setRosterBrowse(current => ({ ...current, tab: 'Equipment' }))
-                selectView('Roster')
-              }}>Crew rigs</button>
-            </div>
-            {save.crew.some(member => !member.expeditionOnly)
-              ? <Suspense fallback={<p role="status">Opening squads…</p>}><Squads save={{ ...save, crew: save.crew.filter(member => !member.expeditionOnly) }}
-                  nameOf={outfit => { const member = save.crew.find(row => row.outfit === outfit); return nameOf(loaded.book.story, member ? crewSpeaker(member) : outfit) }} /></Suspense>
-              : <button type="button" className={campaignPrimary} onClick={() => selectView('Recruit')}>Recruit crew</button>}
+          {hangar && loaded && save && <section aria-label="Hangar" className="management-console">
+            <header className="management-header">
+              <h1 className="campaign-screen-title">Hangar</h1>
+              {!expedition && <button type="button" className={campaignControl} onClick={() => browseCrew('Equipment')}>Crew rigs</button>}
+            </header>
+            <ManagementTabs label="Hangar areas" sections={hangarSections} active={hangarSection} select={setHangarSection} />
+            {hangarSection === 'Fleet' && (loaded.book.fourAct ? <Suspense fallback={<p role="status">Opening cutter berth…</p>}>
+              <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch}
+                yardRoom={openShipyard} inspect={() => showStationStory('errand-commission')}
+                selection={fleetSelection} select={setFleetSelection} browseShip={() => browseOperations('Ship')} openSortie={openCampaignQuest} cargo={() => selectView('Home', 'Cargo')} />
+            </Suspense> : <button type="button" className={campaignPrimary} onClick={() => openNavigation()}>Plot cutter route</button>)}
+            {hangarSection === 'Workshop' && support && <Suspense fallback={<p role="status">Opening Workshop…</p>}>
+              <WorkshopPanel save={save} loaded={loaded} ashore={support.ashore} operations={kind => browseOperations(kind)} travel={openNavigation} />
+            </Suspense>}
+            {hangarSection === 'Squads' && <section className="management-detail" aria-label="Squads">
+              {expedition ? <>
+                <p>The expedition deploys its own ten-person formation.</p>
+                <button type="button" className={campaignControl} onClick={() => openNavigation()}>Open expedition route</button>
+              </> : hasCrew ? <Suspense fallback={<p role="status">Opening squads…</p>}>
+                <Squads save={{ ...save, crew: save.crew.filter(member => !member.expeditionOnly) }}
+                  nameOf={outfit => { const member = save.crew.find(row => row.outfit === outfit); return nameOf(loaded.book.story, member ? crewSpeaker(member) : outfit) }} />
+              </Suspense> : <>
+                <p>Invite your first recruit aboard to build a squad.</p>
+                <button type="button" className={campaignPrimary} onClick={() => selectView('Recruit')}>Recruit crew</button>
+              </>}
+            </section>}
           </section>}
-          {hangar && workshopPanel}
-          {hangar && loaded && save && loaded.book.fourAct && <Suspense fallback={<p role="status">Opening cutter berth…</p>}>
-            <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch}
-              yardRoom={() => focusStationRoom('shipyard')} inspect={() => showStationStory('errand-commission')} />
-          </Suspense>}
           {quarters && pairPanels}
           {quarters && loaded && save && !eveningOpen && <Suspense fallback={null}>
             <StationCare book={loaded.book} assets={loaded.assets} save={save} port={port?.id} open={openCare} travel={openNavigation} />
           </Suspense>}
-          {systems && basePanels}
           {currentView === 'Home' && !bridge && (homeArea === 'Navigation' || cargoRoom) && supplyPanel}
           {menuReady && currentView === 'Operations' && loaded && save && Object.keys(save.story.files).length > 0 && <section aria-label="Evidence" className="space-y-2 rounded-xl border border-white/15 p-3">
             <h2 className="font-display text-lg font-bold">Evidence</h2>

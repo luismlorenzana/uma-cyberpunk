@@ -11,9 +11,9 @@ import { nextStationDawn } from './station-forecast'
 import { BattleHelp } from '../battle/BattleHelp'
 import { CutterVisual } from './VesselVisuals'
 
-export function ExpeditionLaunchReview({ book, save, duo, complete, block, launch, cargo, back }: {
+export function ExpeditionLaunchReview({ book, save, duo, complete, block, launch, cargo, travel, back }: {
   book: CampaignBook; save: Save; duo: FixedDuo; complete: ReadonlySet<string>; block?: string
-  launch: () => void; cargo: () => void; back: () => void
+  launch: () => void; cargo: () => void; travel?: () => void; back: () => void
 }) {
   const budget = expeditionLaunchBudget(save, book, duo, complete)
   if (!budget) return <button type="button" className={campaignControl} onClick={back}>Back</button>
@@ -27,12 +27,13 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, block, launc
       {expedition?.route && <CutterVisual id={expedition.ship} name={expedition.route.name} state="berthed"
         integrity={hull?.integrity} reinforced={hull?.reinforced} compact />}
     </header>
-    <div className="space-y-1 text-sm" aria-label="Formation at launch">
+    <details className="space-y-1 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Formation at launch</summary>
+    <div aria-label="Formation at launch">
       {duo.umas.map(outfit => <p key={outfit}>{nameOf(book.story, outfit)} · Laser Rank {Math.max(6, save.combatTraining?.[outfit]?.rank ?? 1)} · Laser-only</p>)}
       <div className="flex items-center">The Umas retire subclasses at launch. The eight allies use full kits at Lv 6 or higher.<BattleHelp topic="roles" /></div>
-    </div>
+    </div></details>
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-      <dt>Available at berth</dt><dd>{stock?.fuel ?? 0} fuel · {stock?.provisions ?? 0} provisions</dd>
+      <dt>Available on shared cutter</dt><dd>{stock?.fuel ?? 0} fuel · {stock?.provisions ?? 0} provisions</dd>
       <dt>Load at departure</dt><dd>{budget.departure.fuel} fuel · {budget.departure.provisions} provisions</dd>
       <dt>Required battles</dt><dd>{budget.fuel} fuel · {budget.provisions} provisions</dd>
       <dt>Earliest return · {budget.watches} watches</dt><dd>{watchLabel(budget.at)}</dd>
@@ -43,7 +44,8 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, block, launc
     {block && <p className="text-sm text-amber-200" role="status">{block}</p>}
     <div className="flex flex-wrap gap-2">
       <button type="button" className={campaignPrimary + ' disabled:opacity-50'} disabled={!!block} onClick={launch}>Continue to launch</button>
-      <button type="button" className={campaignControl} onClick={cargo}>Open Cargo</button>
+      {travel ? <button type="button" className={campaignControl} onClick={travel}>Plot launch berth</button>
+        : <button type="button" className={campaignControl} onClick={cargo}>Open Cargo</button>}
       <button type="button" className={campaignControl} onClick={back}>Back</button>
     </div>
   </section>
