@@ -293,3 +293,10 @@ button.campaign-feature:hover { background: #1a3049; }
 .nav-jump { width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; }
 .nav-jump p { flex: 1; min-width: min(100%, 120px); }
 .nav-jump button { text-align: center; }
+
+.nav-planet-grid { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 7px; align-items: start; }
+.nav-world-points { display: grid; min-width: 0; gap: 6px; }
+.nav-world-points .local-chart { background: radial-gradient(ellipse, #233c50 0%, #0b1d2c 65%, #091625 88%); }
+@container (max-width: 485px) {
+  .nav-planet-grid { grid-template-columns: 1fr; }
+}

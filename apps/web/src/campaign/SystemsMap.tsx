@@ -145,9 +145,9 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
           })}</ul>
         </details>}
       </div> : <div className="nav-detail-body" aria-label="Planetary map">
-        {art && <CampaignThumbnail asset={art} className="nav-landing-art" />}
         {capital && <p className="text-sm text-slate-200">{questComplete(save, capital, book) ? 'Capital liberated' : 'Capital contested'}</p>}
-        {districts.length > 0 && <>
+        <div className={districts.length ? 'nav-planet-grid' : 'w-full'}>
+        {districts.length > 0 && <div className="nav-world-points">
           <div className="nav-chart local-chart" aria-label="District chart">
             {linksOf(districts, districts.flatMap(row => row.links.filter(to => row.id < to).map(to => ({ from: row.id, to, open: true }))))}
             {districts.filter(row => row.x !== undefined && row.y !== undefined).map(row => <button type="button" key={row.id}
@@ -161,7 +161,7 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
               {districts.map(row => <option key={row.id} value={row.id}>{mapPlaceName(row.id)}</option>)}
             </select>
           </label>
-        </>}
+        </div>}
         <section className="nav-activity" aria-label="Destination activities">
           <h4>{local ? 'Available here' : 'Available on arrival'}</h4>
           {nearby.length > 0 ? <ul>{nearby.slice(0, 8).map(quest => <li key={quest.id}>
@@ -182,8 +182,10 @@ export function SystemsMap({ book, assets, save, stock, drives, travel, open, lo
             {local && projects && <button type="button" className={campaignControl} onClick={projects}>Manage projects</button>}
           </div>}
         </section>
+        </div>
         <p className="text-sm text-slate-300">Port stock · {stocked.fuel} fuel · {stocked.provisions} provisions · {stocked.alloy} alloy</p>
         {local && locate && <button type="button" className={campaignControl} onClick={locate}>Inspect landing</button>}
+        {art && <CampaignThumbnail asset={art} className="nav-landing-art" />}
       </div>}
     </article>
   </div>
