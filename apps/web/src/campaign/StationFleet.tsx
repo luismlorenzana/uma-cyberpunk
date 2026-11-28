@@ -53,8 +53,8 @@ export function StationFleet({ book, save, complete, navigation, yardRoom, inspe
     void updateSave(current => current.expedition || current.mission || current.campaignDay.pending || current.pairScene
       ? current : advanceStationWatches(current, book, 1))
   }
-  return <section className="space-y-2" aria-label="Station fleet">
-    {!operations && <div className="management-card-grid">
+  return <section className={operations ? "space-y-2" : "fleet-workspace"} aria-label="Station fleet">
+    {!operations && <div className="space-y-2">
       <section className="management-detail" aria-label="Shared cutter">
         <div className="management-heading">
           <div><h2>{STARTER_CUTTER.name}</h2><p>{anchored ? 'Docked at Homestretch' : port ? 'Docked at ' + port.name : 'Shared cutter'}</p></div>

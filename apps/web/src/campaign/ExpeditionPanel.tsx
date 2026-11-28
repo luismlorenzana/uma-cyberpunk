@@ -22,17 +22,12 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, ready, block
   const stock = save.campaignSupply
   const hull = save.fleet?.[duo.id]
   const expedition = duo.expedition
-  return <section className="mx-auto max-w-lg space-y-3 rounded-xl border border-cyan-200/20 bg-[#101e32] p-4" aria-label="Expedition launch review">
+  return <section className="mx-auto max-w-lg space-y-2 rounded-xl border border-cyan-200/20 bg-[#101e32] p-3" aria-label="Expedition launch review">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="font-display text-xl font-bold">{expedition?.route?.name}</h1>
       {expedition?.route && <CutterVisual id={expedition.ship} name={expedition.route.name} state="berthed"
         integrity={hull?.integrity} reinforced={hull?.reinforced} compact />}
     </header>
-    <details className="space-y-1 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Formation at launch</summary>
-    <div aria-label="Formation at launch">
-      {duo.umas.map(outfit => <p key={outfit}>{nameOf(book.story, outfit)} · Laser Rank {Math.max(6, save.combatTraining?.[outfit]?.rank ?? 1)} · Laser-only</p>)}
-      <div className="flex items-center">The Umas retire subclasses at launch. The eight allies use full kits at Lv 6 or higher.<BattleHelp topic="roles" /></div>
-    </div></details>
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
       <dt>Available on shared cutter</dt><dd>{stock?.fuel ?? 0} fuel · {stock?.provisions ?? 0} provisions</dd>
       <dt>Load at departure</dt><dd>{budget.departure.fuel} fuel · {budget.departure.provisions} provisions</dd>
@@ -41,7 +36,6 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, ready, block
     </dl>
     {sufficient ? <p className="text-sm">Projected return cargo · {budget.fuelMargin} fuel · {budget.provisionMargin} provisions</p>
       : <p className="text-sm text-amber-200">Plan to resupply · {Math.max(0, -budget.fuelMargin)} fuel · {Math.max(0, -budget.provisionMargin)} provisions</p>}
-    <p className="text-xs text-slate-300">A withdrawal to berth uses 1 fuel. Repairs and supply stops add time.</p>
     {block && <p className="text-sm text-amber-200" role="status">{block}</p>}
     {prerequisite && <p className="text-sm text-amber-200">Before launching · Finish {prerequisite.title}</p>}
     <div className="flex flex-wrap gap-2">
@@ -51,6 +45,12 @@ export function ExpeditionLaunchReview({ book, save, duo, complete, ready, block
       {requiredOperation && <button type="button" className={campaignControl} onClick={requiredOperation}>View required operation</button>}
       <button type="button" className={campaignControl} onClick={back}>Back</button>
     </div>
+    <details className="space-y-1 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Formation at launch</summary>
+    <div aria-label="Formation at launch">
+      {duo.umas.map(outfit => <p key={outfit}>{nameOf(book.story, outfit)} · Laser Rank {Math.max(6, save.combatTraining?.[outfit]?.rank ?? 1)} · Laser-only</p>)}
+      <div className="flex items-center">The Umas retire subclasses at launch. The eight allies use full kits at Lv 6 or higher.<BattleHelp topic="roles" /></div>
+    </div></details>
+    <p className="text-xs text-slate-300">A withdrawal to berth uses 1 fuel. Repairs and supply stops add time.</p>
   </section>
 }
 

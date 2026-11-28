@@ -1042,15 +1042,6 @@ function Campaign({ layout }: { layout: StageLayout }) {
             s.mission === missionState ? { ...s, mission: null } : s
           )}>Leave Training</button>}
           {missionState && loaded && !training && !ground && <p role="alert" className="text-[#ffa7b7]">This release is missing the saved encounter.</p>}
-          {systems && loaded && save && !expedition && !eveningOpen && managementAt(save, loaded.book) && <section aria-label="Ship and port" className="space-y-2">
-            <h2 className="font-display text-lg font-bold">Ship and port</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {loaded.book.management?.locations.filter(room => locationAvailable(save, loaded.book, room)).map(room =>
-                <button key={room.id} type="button" className={button} onClick={() => setLocation(room.id)}>
-                  {room.title}<span className="ml-2 text-xs capitalize text-white/60">{locationState(save, loaded.book, room)}</span>
-                </button>)}
-            </div>
-          </section>}
           {quarters && loaded && !showingEvening && <section aria-label="Crew cabins" className="space-y-2 rounded-xl border border-white/15 p-3">
             <h2 className="font-display text-lg font-bold">Quarters</h2>
             {cabins.length > 0 && save ? <Suspense fallback={<p role="status">Opening cabin directory…</p>}>
@@ -1144,6 +1135,15 @@ function Campaign({ layout }: { layout: StageLayout }) {
               {basePanels}
             </>}
           </EngineeringPanel>}
+          {systems && loaded && save && !expedition && !eveningOpen && managementAt(save, loaded.book) && <details className="rounded-xl border border-white/15 p-2">
+            <summary className="min-h-11 cursor-pointer px-2 py-2 font-semibold">Ship and port locations</summary>
+            <div className="grid grid-cols-2 gap-2">
+              {loaded.book.management?.locations.filter(room => locationAvailable(save, loaded.book, room)).map(room =>
+                <button key={room.id} type="button" className={button} onClick={() => setLocation(room.id)}>
+                  {room.title}<span className="ml-2 text-xs capitalize text-white/60">{locationState(save, loaded.book, room)}</span>
+                </button>)}
+            </div>
+          </details>}
           {showOperationsProgress && loaded && save && readiness && readiness.capitals > 0 && !night && !pendingPair && !eveningOpen &&
             <section aria-label="Act IV · The final operation" className="space-y-2 rounded-lg border border-white/15 p-3 text-sm">
               <h2 className="font-semibold">Act IV · The final operation</h2>
