@@ -129,12 +129,12 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
         <header className="roster-directory-head">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <h1 id="roster-title" className="font-display text-lg font-bold">Roster</h1>
-            <span className="text-xs text-slate-300 tabular-nums">{candidates.length} shown</span>
+            <span className="text-xs text-slate-300 tabular-nums">{candidates.length} of {group.length}</span>
           </div>
           <div className="roster-filters">
             <select aria-label="Roster category" className="campaign-field" value={kind}
               onChange={event => { const next = roles.find(role => role === event.currentTarget.value); if (next) onBrowse({ kind: next, search: '', page: 0, tab }) }}>
-              {roles.map(role => <option key={role} value={role}>{choices[role]} · {navigation.roster.filter(row => row.kind === role).length}</option>)}
+              {roles.map(role => <option key={role} value={role}>{choices[role]}</option>)}
             </select>
             <button type="button" className="roster-status-filter" aria-pressed={activeOnly}
               onClick={() => onBrowse({ ...browse, activeOnly: !activeOnly, page: 0, selected: undefined })}>{activeLabel[kind]} {active.length}</button>
