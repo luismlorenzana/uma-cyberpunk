@@ -8,11 +8,12 @@ import { campaignControl, campaignPrimary } from './CampaignQuestRow'
 import { homeQuestTravel } from './homestretch'
 import { TravelTiming } from './TravelTiming'
 
-export default function RecruitCrew({ book, save, assets, meet, cargo }: {
+export default function RecruitCrew({ book, save, assets, meet, cargo, initialSystem }: {
   book: CampaignBook; save: Save; assets: ReadonlyMap<string, CampaignReleaseFile>
+  initialSystem?: string
   meet: (quest: CampaignQuest) => void; cargo: () => void
 }) {
-  const [system, setSystem] = useState<string>()
+  const [system, setSystem] = useState<string | undefined>(initialSystem)
   const [search, setSearch] = useState('')
   const [choice, setChoice] = useState<number>()
   const aboard = new Set(save.crew.map(member => member.outfit))

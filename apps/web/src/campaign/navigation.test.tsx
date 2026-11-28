@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { describeCampaignQuest, indexCampaignNavigation } from './navigation'
 import OperationsScreen from './OperationsScreen'
+import { portRoute } from './map-navigation'
 
 function campaign() {
   return parseCampaignBook({ ...STAND_IN_FILES, 'campaign.json': {
@@ -63,4 +64,28 @@ it('offers travel only when the operation is ready at its destination and the ro
   })
   expect(describeCampaignQuest(quest, book, open, 'outer-dock', completed, index).state).toBe('Ready')
   expect(describeCampaignQuest(quest, book, open, 'home-port', new Set(), index).state).toBe('Locked')
+})
+
+
+it('distinguishes clearance, first-leg affordability and the cost of the whole itinerary', () => {
+  const plain = campaign(), empty = { fuel: 0, provisions: 0, alloy: 0 }
+  const ports = ['home-port', 'relay', 'outer-dock'].map(id => ({
+    id, name: id, scene: 'sw1-ch1-s1', stock: empty, produces: empty, upkeep: empty, reserve: empty,
+  }))
+  const book = { ...plain, supply: { after: 'opening', start: 'home-port', ports, routes: [
+    { from: 'home-port', to: 'relay', fuel: 2 },
+    { from: 'relay', to: 'outer-dock', fuel: 3, flag: 'fa-return-to-play' },
+  ] } }
+  const blank = newSave('review', '2026-11-25T12:00:00Z'), target = ports[2]!
+  expect(portRoute(book, blank, target, 'home-port', 6, [])).toMatchObject({
+    state: 'locked', reason: 'Complete the homecoming to reopen civilian routes.',
+  })
+  const cleared = { ...blank, story: { ...blank.story, flags: ['fa-return-to-play'] } }
+  const stock = { port: 'home-port', stores: {}, fuel: 1, provisions: 4, shortfall: 0, reliefDay: null }
+  expect(portRoute(book, { ...cleared, campaignSupply: stock }, target, 'home-port', 1, [])).toMatchObject({
+    state: 'short', text: 'Need 1 fuel to depart',
+  })
+  expect(portRoute(book, { ...cleared, campaignSupply: { ...stock, fuel: 2 } }, target, 'home-port', 2, [])).toMatchObject({
+    state: 'open', stop: { port: 'relay' }, journey: { fuel: 5, watches: 2, affordable: false },
+  })
 })
