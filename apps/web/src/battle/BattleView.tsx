@@ -91,6 +91,7 @@ export interface BattleViewProps {
   debug: boolean
   training?: boolean
   objectiveLabel?: string
+  fitBoard?: boolean
   portrait?: { unit: string; url: string }
   campaignPortraits?: ReadonlyMap<string, CampaignReleaseFile>
   signatureSplashes?: readonly (readonly [string, CampaignReleaseFile])[]
@@ -167,7 +168,7 @@ export function BattleView(props: BattleViewProps) {
   return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} mendSources={mendSources.current} /></AlbumArtProvider>
 }
 
-function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, mendSources }: BattleViewProps & {
+function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, mendSources }: BattleViewProps & {
   looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string>
   mendSources: ReadonlyMap<string, Promise<string | undefined>>
 }) {
@@ -416,7 +417,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   useEffect(() => {
     const el = canvas.current
     if (!el) return
-    const sc = new BoardScene(el, { saver: initialSaver(), standInKit })
+    const sc = new BoardScene(el, { saver: initialSaver(), standInKit, fitBoard })
     scene.current = sc
     sc.resize(layout.width, layout.height, window.devicePixelRatio || 1)
     const s = session.current.state
@@ -743,7 +744,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
           </div>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ top: 'calc(var(--inset-top) + 6px)' }}>
+      <div className="ground-timeline pointer-events-none absolute flex justify-center" style={{ top: 'calc(var(--inset-top) + 6px)' }}>
         <Timeline state={state} ids={timelineIds} ghost={ghost} onInspect={setInspect} />
       </div>
       <section aria-label="Battle objective" className="ground-objective-panel pointer-events-none absolute flex flex-col items-end gap-1 text-xs text-white"
@@ -773,7 +774,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         </div>}
         {expedition && <select aria-label="Inspect squad member" value={inspected?.side === 'squad' ? inspected.id : ''}
           onChange={event => setInspect(event.currentTarget.value || null)}
-          className="pointer-events-auto min-h-11 max-w-44 rounded-md bg-[#141827] px-2 text-[13px] font-semibold text-white ring-1 ring-white/15">
+          className="ground-squad-select pointer-events-auto min-h-11 max-w-44 rounded-md px-2 text-[13px] font-semibold">
           <option value="">Squad · 10</option>
           {state.units.filter(unit => unit.side === 'squad').map(unit => <option key={unit.id} value={unit.id}>{labelOf(state, unit.id)}</option>)}
         </select>}

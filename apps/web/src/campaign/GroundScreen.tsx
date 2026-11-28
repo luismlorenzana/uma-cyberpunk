@@ -536,7 +536,7 @@ function GroundBattle({ layout, input, actions, close, mission, portrait, interi
       : preserve?.label ? goal + '. Keep ' + preserve.label + ' alive.' : undefined
     : undefined
   const objectiveLabel = expeditionObjective ?? goal
-  return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }} debug={false} training combatSprites={combatSprites ?? []} portrait={portrait} campaignPortraits={campaignPortraits} objectiveLabel={objectiveLabel}
+  return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }} debug={false} training fitBoard combatSprites={combatSprites ?? []} portrait={portrait} campaignPortraits={campaignPortraits} objectiveLabel={objectiveLabel}
     onStoryCues={onStoryCues} onTalkReply={onTalkReply} signatureSplashes={signatureSplashes}
     standInKit={interior ? 'town' : undefined}
     onCommit={(next) => {

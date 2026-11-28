@@ -12,7 +12,7 @@
   padding: clamp(7px, 1.6vw, 15px);
 }
 .sortie-frame { display: grid; gap: 8px; max-width: 64rem; margin-inline: auto; }
-.sortie-header, .sortie-actions, .sortie-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.sortie-header, .sortie-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .sortie-header, .sortie-card-heading { justify-content: space-between; }
 .sortie-header {
   border: 1px solid var(--combat-line);
@@ -39,7 +39,7 @@
 .sortie-card summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; }
 .sortie-card summary::before { content: '▸'; margin-inline-end: .4rem; }
 .sortie-card details[open] > summary::before, details.sortie-card[open] > summary::before { content: '▾'; }
-.sortie-card select {
+.sortie-card select, .ground-squad-select {
   appearance: none;
   min-width: 0;
   max-width: 100%;
@@ -90,6 +90,12 @@
 .command-threat { padding: 5px 8px; border: 1px solid #96516b; border-radius: 6px; color: #ffe3ea; background: #57293d; }
 .ground-hud-panel { background: #101c2ded; border: 1px solid #38526b; border-radius: 7px; }
 .ground-board-menu { z-index: 2; }
+.ground-timeline {
+  left: calc(var(--inset-left) + 209px);
+  right: calc(var(--inset-right) + 6px);
+}
+.ground-timeline [data-timeline] { max-width: 100%; align-items: stretch; overflow-x: auto; scrollbar-width: none; }
+.ground-squad-select { min-width: 9rem; }
 .ground-objective-panel { max-width: min(46%, 27rem); overflow-wrap: anywhere; }
 .ground-objective-text { padding: 3px 0; }
 .ground-objective-text p, .ground-turn-status p + p { color: #c0d7e6; }

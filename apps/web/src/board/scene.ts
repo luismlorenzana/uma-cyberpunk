@@ -152,10 +152,12 @@ export class BoardScene {
   private readonly grade = NIGHT_GRADE
   private readonly reducedMotion: MediaQueryList | null
   private readonly standInKit: 'biome' | 'town'
+  private readonly fitBoard: boolean
 
-  constructor(canvas: HTMLCanvasElement, options: { saver: boolean; onFirstFrame?: () => void; standInKit?: 'biome' | 'town' }) {
+  constructor(canvas: HTMLCanvasElement, options: { saver: boolean; onFirstFrame?: () => void; standInKit?: 'biome' | 'town'; fitBoard?: boolean }) {
     this.saver = options.saver
     this.standInKit = options.standInKit ?? 'biome'
+    this.fitBoard = !!options.fitBoard
     this.pacer = new FramePacer(options.saver ? SAVER_FPS : null)
     this.firstFrame = options.onFirstFrame ?? null
     this.reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -208,7 +210,7 @@ export class BoardScene {
     }
     this.world = { page, shared: split.shared, parts, occluders, lights: geo.lights.map((l) => ({ x: l.at.x, y: l.at.y, z: l.at.z, color: l.color, radius: l.radius })) }
     if (!same) this.look = { x: map.width / 2, z: map.depth / 2 }
-    if (map.schemaVersion === 2) this.frameMap()
+    this.frameMap()
     for (const f of this.figures.values()) this.stand(f)
     this.wake()
   }
@@ -236,7 +238,7 @@ export class BoardScene {
 
   private frameMap(): void {
     const map = this.map
-    if (map?.schemaVersion === 2) {
+    if (map && (map.schemaVersion === 2 || this.fitBoard)) {
       const top = Math.max(...map.heights.flatMap(row => Array.from(row, Number))) + FIGURE_HEAD
       const depth = map.depth * Math.sin(CAMERA_PITCH) + top * Math.cos(CAMERA_PITCH)
       this.overviewHeight = top / 2
