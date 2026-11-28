@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { appointmentFor, cancelStationAppointment, stationDate, stationRoom, STATION_MONTHS, STATION_MODULES, STATION_ROOMS, STATION_WORK, WATCHES_PER_DAY,
-  type CampaignBook, type Save, type StationAppointmentTarget, type StationModule } from '@cyber/domain'
+  type CampaignBook, type Save, type Speaker, type StationAppointmentTarget, type StationModule } from '@cyber/domain'
 import { nameOf } from '../story/runner'
 import { updateSave } from '../save/game'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
@@ -15,7 +15,7 @@ const statusText = {
 }
 
 export default function StationCalendar({ book, save, quarters, openVisit, openCare, travel, room, observance }: {
-  book: CampaignBook; save: Save; quarters: () => void; openVisit: (actor: number) => void
+  book: CampaignBook; save: Save; quarters: () => void; openVisit: (actor: Speaker) => void
   openCare: (quest: string, missed: boolean) => void
   travel: (port: string) => void
   room: (module: StationModule) => void
@@ -23,7 +23,7 @@ export default function StationCalendar({ book, save, quarters, openVisit, openC
 }) {
   const [range, setRange] = useState<typeof ranges[number]>('Today')
   const [displayMonth, setDisplayMonth] = useState<number>()
-  const [actor, setActor] = useState<number>()
+  const [actor, setActor] = useState<Speaker>()
   const station = stationOf(save, book)
   const now = station.absoluteWatch
   const date = stationDate(now)
@@ -40,7 +40,8 @@ export default function StationCalendar({ book, save, quarters, openVisit, openC
   const dawn = forecast?.dawns.values().next().value
   const busy = !!save.campaignDay.pending || !!save.pairScene || !!save.mission || !!save.expedition
   const bookings = station.appointments ?? []
-  const available = new Set(book.dates?.filter(row => dateEligible(save, book, row)).map(row => row.companion))
+  const available: Speaker[] = [...book.dates?.filter(row => dateEligible(save, book, row)).map(row => row.companion) ?? [],
+    ...station.lieutenantResidents ?? []]
   const booked = actor === undefined ? undefined : appointmentFor(station, { actor })
   const port = save.campaignSupply?.port ?? book.supply?.start
   const visibleYears = new Set([date.year - 1, date.year, period.year, stationDate(slots.at(-1) ?? start).year])
@@ -125,9 +126,9 @@ export default function StationCalendar({ book, save, quarters, openVisit, openC
         })}
         <div className="flex flex-wrap gap-2">
           <select className="min-h-11 rounded bg-[#24344b] p-2" aria-label="Crew member" value={actor ?? ''}
-            onChange={event => setActor(event.currentTarget.value ? Number(event.currentTarget.value) : undefined)}>
+            onChange={event => setActor(available.find(key => String(key) === event.currentTarget.value))}>
             <option value="">Choose resident</option>
-            {[...available].map(key => <option value={key} key={key}>{appointmentTitle(book, save, { at: 0, actor: key })}</option>)}
+            {available.map(key => <option value={key} key={key}>{appointmentTitle(book, save, { at: 0, actor: key })}</option>)}
           </select>
           <button type="button" className={campaignControl} disabled={busy || actor === undefined}
             onClick={() => { if (actor !== undefined) modify({ actor }, 'book') }}>

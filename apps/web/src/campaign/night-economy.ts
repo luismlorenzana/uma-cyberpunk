@@ -1,4 +1,4 @@
-import { campaignSpeaker, NIGHT_VISIT_LIMIT, stationDate, WATCHES_PER_DAY,
+import { campaignSpeaker, cancelStationAppointment, NIGHT_VISIT_LIMIT, stationDate, WATCHES_PER_DAY,
   type CabinEvening, type CampaignBook, type CampaignNight, type CampaignVisit, type Save, type Speaker } from '@cyber/domain'
 import { advanceStationWatches, settleCampaignDay, stationOf, voyageCrew } from './watch'
 
@@ -92,13 +92,16 @@ export function visitActors(book: CampaignBook, visit: CampaignVisit, sectorActo
   return sectorActors ?? book.pairs.find(row => row.id === visit.pair)?.members.map(row => row.outfit) ?? []
 }
 
+export function lieutenantCanVisit(save: Save, book: CampaignBook, actor: string) {
+  return !!book.stationStory && !!save.station?.lieutenantResidents?.includes(actor) && !voyageCrew(save).has(actor)
+}
+
 export function checkInWithLieutenant(save: Save, book: CampaignBook, actor: string): Save {
-  if (!book.stationStory || save.mission || save.expedition || save.pairScene || save.campaignDay.pending
-    || !save.station?.lieutenantResidents?.includes(actor) || voyageCrew(save).has(actor)
+  if (!lieutenantCanVisit(save, book, actor) || save.mission || save.expedition || save.pairScene || save.campaignDay.pending
     || save.campaignSupply?.port !== stationOf(save, book).anchor
     || !canBookNightContact(save, book, [actor])) return save
   const entered = spendNightContact(save, book, [actor])
-  if (stationDate(stationOf(entered, book).absoluteWatch).phase !== 'Night'
-    || entered.campaignSupply?.port !== stationOf(entered, book).anchor) return save
-  return finishNightContact(entered, book, [actor], null)
+  const station = stationOf(entered, book)
+  if (stationDate(station.absoluteWatch).phase !== 'Night' || entered.campaignSupply?.port !== station.anchor) return save
+  return finishNightContact({ ...entered, station: cancelStationAppointment(station, { actor }) }, book, [actor], null)
 }

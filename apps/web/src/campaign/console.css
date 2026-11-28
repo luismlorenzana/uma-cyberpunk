@@ -383,3 +383,40 @@ ul.management-block { list-style: disc; padding-inline-start: 1rem; }
 @container (max-width: 560px) {
   .management-workspace, .management-card-grid, .fleet-workspace { grid-template-columns: minmax(0, 1fr); }
 }
+
+.cargo-workspace, .quarters-workspace {
+  display: grid;
+  align-items: start;
+  gap: 8px;
+}
+.cargo-workspace { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.quarters-workspace { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+.cargo-stock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 7px;
+  border-top: 1px solid var(--command-line);
+}
+.cargo-stock-row > .management-actions { justify-content: flex-end; }
+.management-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--command-line);
+  border-radius: 7px;
+  color: var(--command-ink);
+  background: #182a42;
+}
+.resident-option { display: flex; align-items: center; gap: 8px; }
+.resident-option > span { min-width: 0; overflow-wrap: anywhere; }
+.resident-option > span > span { display: block; color: var(--command-muted); }
+.resident-name { font-size: .875rem; }
+.quarters-workspace .management-filter select { max-width: 100%; }
+@container (max-width: 560px) {
+  .cargo-workspace, .quarters-workspace { grid-template-columns: minmax(0, 1fr); }
+  .cargo-stock-row { grid-template-columns: minmax(0, 1fr); }
+  .cargo-stock-row > .management-actions { justify-content: flex-start; }
+}

@@ -1,4 +1,5 @@
 import type { CampaignNight } from './campaign-day'
+import type { Speaker } from './story/types'
 import type { Wallet } from './ship/hull'
 
 export const STATION_MODULES = {
@@ -48,7 +49,7 @@ export interface StationDelivery {
   at: number
 }
 
-export type StationAppointmentTarget = { actor: number } | { quest: string }
+export type StationAppointmentTarget = { actor: Speaker } | { quest: string }
 export type StationAppointment = StationAppointmentTarget & { at: number; port?: string }
 export interface StationState {
   absoluteWatch: number
@@ -99,6 +100,7 @@ export function bookStationAppointment(state: StationState, target: StationAppoi
   const phase = available % WATCHES_PER_DAY
   let next = available + (WATCHES_PER_DAY + (relationship ? 2 : 1) - phase) % WATCHES_PER_DAY
   const occupied = (watch: number) => appointments.filter(row => row.at === watch).length
+    + (relationship && state.night?.day === Math.floor(watch / WATCHES_PER_DAY) + 1 ? state.night.used : 0)
   while (occupied(next) >= (relationship ? NIGHT_VISIT_LIMIT : 1)) next += WATCHES_PER_DAY
   const activity = 'actor' in target ? { actor: target.actor } : { quest: target.quest }
   const appointment = { ...activity, at: next, ...(port === undefined ? {} : { port }) }

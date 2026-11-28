@@ -1,10 +1,11 @@
-import { appointmentFor, awayMembers, bookStationAppointment, WATCHES_PER_DAY, stationDate, type CampaignBook, type Save,
+import { appointmentFor, awayMembers, campaignSpeaker, bookStationAppointment, WATCHES_PER_DAY, stationDate, type CampaignBook, type Save,
   type StationAppointment, type StationAppointmentTarget } from '@cyber/domain'
 import { nameOf } from '../story/runner'
 import { dateAvailable, dateEligible, dateMeetingPort } from './dates'
 import { questAvailable, questComplete } from './quests'
 import { stationCustody } from './station-custody'
-import { stationOf } from './watch'
+import { stationOf, voyageCrew } from './watch'
+import { canBookNightContact, contactDay, lieutenantCanVisit } from './night-economy'
 
 function careLead(book: CampaignBook, quest: string) {
   const owner = book.fourAct?.personalQuestOwners.get(quest)
@@ -51,30 +52,40 @@ export function appointmentTitle(book: CampaignBook, save: Save, row: StationApp
 
 export function reserveAppointment(save: Save, book: CampaignBook, target: StationAppointmentTarget): Save {
   if (save.campaignDay.pending || save.pairScene || save.mission || save.expedition) return save
+  const station = stationOf(save, book)
   let venue: string | undefined
   let participant: number | undefined
+  let alreadyVisited = false
   if ('actor' in target) {
-    const date = book.dates?.find(row => row.companion === target.actor)
-    if (!date || !dateEligible(save, book, date)) return save
-    participant = date.companion
-    venue = dateMeetingPort(save, book, date)
+    if (typeof target.actor === 'string') {
+      if (!lieutenantCanVisit(save, book, target.actor)) return save
+      alreadyVisited = contactDay(save, target.actor) === save.campaignDay.day
+    } else {
+      const date = book.dates?.find(row => row.companion === target.actor)
+      if (!date || !dateEligible(save, book, date)) return save
+      const speaker = campaignSpeaker(book.allies, date.companion)
+      if (voyageCrew(save).has(speaker)) return save
+      alreadyVisited = contactDay(save, speaker) === save.campaignDay.day
+      participant = date.companion
+      venue = dateMeetingPort(save, book, date)
+    }
   } else {
     const quest = book.quests.find(row => row.id === target.quest)
     if (!quest || !isCareSession(book, target.quest) || questComplete(save, quest, book)
-      || !questAvailable(save, book, quest, quest.port ?? stationOf(save, book).anchor)) return save
+      || !questAvailable(save, book, quest, quest.port ?? station.anchor)) return save
     participant = careLead(book, target.quest)
     venue = quest.port
   }
-  const station = stationOf(save, book)
   const previous = appointmentFor(station, target)
-  const earliest = Math.max(actorReturns(save, station.absoluteWatch, participant), previous ? previous.at + 1 : 0)
+  const tomorrow = (Math.floor(station.absoluteWatch / WATCHES_PER_DAY) + 1) * WATCHES_PER_DAY
+  const earliest = Math.max(actorReturns(save, station.absoluteWatch, participant), previous ? previous.at + 1 : 0, alreadyVisited ? tomorrow : 0)
   const next = bookStationAppointment(station, target, venue, earliest)
   return next === station ? save : { ...save, station: next }
 }
 
 export function appointmentStatus(book: CampaignBook, save: Save, row: StationAppointment) {
   const station = stationOf(save, book)
-  const venue = appointmentVenue(book, save, row, station.absoluteWatch)
+  const venue = appointmentVenue(book, save, row)
   const port = save.campaignSupply?.port ?? book.supply?.start
   const quest = 'quest' in row ? book.quests.find(quest => quest.id === row.quest) : undefined
   const date = 'actor' in row ? book.dates?.find(date => date.companion === row.actor) : undefined
@@ -82,7 +93,9 @@ export function appointmentStatus(book: CampaignBook, save: Save, row: StationAp
   if (row.at > station.absoluteWatch) return { venue, state: 'future' as const }
   if (row.at < station.absoluteWatch) return { venue, state: 'missed' as const }
   if (port !== venue) return { venue, state: 'travel' as const }
-  const ready = date ? dateAvailable(save, book, date)
+  const ready = 'actor' in row ? typeof row.actor === 'string'
+    ? lieutenantCanVisit(save, book, row.actor) && canBookNightContact(save, book, [row.actor])
+    : !!date && dateAvailable(save, book, date) && canBookNightContact(save, book, [campaignSpeaker(book.allies, row.actor)])
     : quest && !careLeadAway(save, book, quest.id) && questAvailable(save, book, quest, port)
   return { venue, state: ready ? 'ready' as const : 'unavailable' as const }
 }
