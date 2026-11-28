@@ -627,7 +627,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }
 
   const opened = !!loaded && complete.has(loaded.book.opening)
-  const insideEvening = !!save && nightActive(save)
+  const insideEvening = !!save && !expedition && nightActive(save)
   const showingEvening = eveningOpen || insideEvening
   const menuReady = opened && !night && !pendingPair
   const activityLock = !!(night || pendingPair || missionState || insideEvening)
