@@ -26,6 +26,7 @@ import { parseCampaignSectors } from './campaign-sectors'
 import { BASE_PROJECT_SCENES, type PortProject } from '../campaign-projects'
 import type { CabinEvening } from '../campaign-cabins'
 import { FORMATION_ROLES, type FormationMember, type FormationRole, type GroundCombat } from '../combat-training'
+import { parseCutterVisits, type CutterVisit } from './cutter-visits'
 import { parseCabinEvenings } from './campaign-cabins'
 import type { GroundRules } from './ground-rules'
 import { parseGroundFormation } from './ground-formation'
@@ -109,6 +110,7 @@ export interface CampaignBook {
   pairs: CampaignPair[]
   dates?: CampaignDate[]
   cabinEvenings?: CabinEvening[]
+  cutterVisits?: ReadonlyMap<string, CutterVisit>
   workshop?: CampaignWorkshop
   finale?: CampaignFinale
 }
@@ -400,7 +402,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
   const { 'campaign.json': config, ...storyFiles } = files
   const p = new P('campaign.json')
   const fields = ['schemaVersion', 'opening', 'draft', 'quests', 'assets', 'art']
-  const o = p.object(config, 'campaign', [...fields, 'evening', 'supply', 'commands', 'commandArt', 'ground', 'pairs', 'finale', 'dates', 'workshop', 'recruits', 'allies', 'tiers', 'sectors', 'projects', 'portraitFaces', 'cabinEvenings', 'management', 'commandCinematics', 'wardrobe', 'previewEnd', 'fourAct', 'combatShift', 'fourActFinale', 'stationStory', 'combatReadiness'], fields)
+  const o = p.object(config, 'campaign', [...fields, 'evening', 'supply', 'commands', 'commandArt', 'ground', 'pairs', 'finale', 'dates', 'workshop', 'recruits', 'allies', 'tiers', 'sectors', 'projects', 'portraitFaces', 'cabinEvenings', 'cutterVisits', 'management', 'commandCinematics', 'wardrobe', 'previewEnd', 'fourAct', 'combatShift', 'fourActFinale', 'stationStory', 'combatReadiness'], fields)
   const combatShift = o.combatShift === undefined ? undefined : p.slug(o.combatShift, 'combatShift')
   p.version(o)
   if ((identity === 'four-act' || o.fourAct !== undefined) && o.tiers !== undefined) p.fail('tiers', 'four-act books cannot use tier progression')
@@ -783,6 +785,9 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
     ? parseStationStory(o.stationStory, scenes, new Set(supply?.ports.map(port => port.id)), new Set(commands.keys()),
       new Set([...fourAct.duos.values()].flatMap(duo => duo.expedition ? [duo.expedition.ship] : [])))
     : p.fail('stationStory', 'requires the four-act campaign')
+  const cutterVisits = o.cutterVisits === undefined ? undefined : fourAct && stationStory
+    ? parseCutterVisits(p, o.cutterVisits, byQuest, scenes, fourAct, new Set(commands.keys()))
+    : p.fail('cutterVisits', 'requires the station and four-act campaign')
   const readiness = o.combatReadiness === undefined ? undefined : unique(p, 'combatReadiness',
     p.list(o.combatReadiness, 'combatReadiness', (value, path) => {
       const row = p.object(value, path, ['id', 'minimum', 'maximum', 'support', 'bridge'])
@@ -804,6 +809,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
     ...(commandArt ? { commandArt } : {}),
     ...(portraitFaces ? { portraitFaces } : {}),
     ...(cabinEvenings ? { cabinEvenings } : {}),
+    ...(cutterVisits ? { cutterVisits } : {}),
     ...(evening ? { evening } : {}), ...(supply ? { supply } : {}), ...(finale ? { finale } : {}), ...(dates ? { dates } : {}),
     ...(workshop ? { workshop } : {}), ...(recruits ? { recruits } : {}), ...(allies ? { allies } : {}), ...(sectors ? { sectors } : {}), ...(projects ? { projects } : {}) }
 }

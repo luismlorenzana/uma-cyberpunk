@@ -162,7 +162,10 @@ function validateGround(book: CampaignBook): void {
   }
 }
 
-async function source(dir: string, pins?: unknown, identity: CampaignIdentity = 'current') {
+type InheritedAssets = { manifest: CampaignRelease; bytes: Buffer }
+const INHERITED_ASSET_PIN = 'inherited-assets.json'
+
+async function source(dir: string, pins?: unknown, identity: CampaignIdentity = 'current', inherited?: InheritedAssets) {
   const story = readStoryFiles(dir)
   if (!story) throw new Error(`${dir}: no story source`)
   if (story.problems.length) throw new Error(story.problems.map((p) => `${p.file}: ${p.message}`).join('\n'))
@@ -171,15 +174,23 @@ async function source(dir: string, pins?: unknown, identity: CampaignIdentity = 
   const book = parseCampaignBook(files, identity)
   if (identity !== 'current') validateRoute(book)
   validateGround(book)
-  const assets = book.assets.map(({ id, file }) => {
-    const bytes = verifiedArt(join(dir, 'art', file))
-    return { id, file, bytes, extension: extname(file) }
+  const previous = new Map(inherited?.manifest.assets.map(asset => [asset.id, asset]))
+  const assets = book.assets.flatMap(({ id, file }) => {
+    const extension = extname(file)
+    const prior = previous.get(id)
+    if (prior) {
+      if (!prior.path.endsWith(extension)) throw new Error(`${id}: inherited asset format changed`)
+      return []
+    }
+    return [{ id, file, bytes: verifiedArt(join(dir, 'art', file)), extension }]
   })
   const cropPlan = join(dir, 'portrait-crops.json')
   const crops = existsSync(cropPlan) ? readFileSync(cropPlan) : null
   if (pins !== undefined) validatePins(pins, { ...story.raw, 'campaign.json': config,
-    ...Object.fromEntries(assets.map(({ file, bytes }) => [`art/${file}`, bytes])), ...(crops ? { 'portrait-crops.json': crops } : {}) })
+    ...Object.fromEntries(assets.map(({ file, bytes }) => [`art/${file}`, bytes])),
+    ...(inherited ? { [INHERITED_ASSET_PIN]: inherited.bytes } : {}), ...(crops ? { 'portrait-crops.json': crops } : {}) })
   if (!crops) return { files, assets }
+  if (inherited) throw new Error('Apply new portrait crops before packing with inherited assets')
   const derived = await derivePortraitCrops(files['campaign.json'] as object, book, assets, JSON.parse(crops.toString('utf8')))
   const packedFiles = { ...files, 'campaign.json': derived.config }
   parseCampaignBook(packedFiles, identity)
@@ -204,19 +215,20 @@ function campaignDocuments(values: Record<string, unknown>, identity: CampaignId
 }
 
 /** Assemble an immutable release in the private preview directory. Selecting it is a separate operation. */
-export async function packCampaign(dir: string, out: string, release: string, identity: CampaignIdentity = 'current', pins?: unknown): Promise<CampaignRelease> {
+export async function packCampaign(dir: string, out: string, release: string, identity: CampaignIdentity = 'current', pins?: unknown,
+  inherited?: InheritedAssets): Promise<CampaignRelease> {
   if (identity !== 'current' && pins === undefined) throw new Error(`${identity} packing requires source pins`)
   const path = campaignReleasePath(release, identity)
   if (!CAMPAIGN_RELEASE_PATH.test(path)) throw new Error('Release must be a lowercase slug')
-  const input = await source(dir, pins, identity)
+  const input = await source(dir, pins, identity, inherited)
   const { files, storyPages } = campaignDocuments(input.files, identity)
   const assets = input.assets.map(({ id, bytes, extension }) => ({ bytes, ref: { id, ...packed(bytes, extension) } }))
   const selected = join(out, campaignPreviewIndex(identity))
-  const combatSprites = existsSync(selected)
+  const combatSprites = inherited ? inherited.manifest.combatSprites : existsSync(selected)
     ? requireCampaignIdentity(parseCampaignRelease(readJson(selected)), identity).combatSprites : undefined
   const index = parseCampaignRelease({ schemaVersion: 1, release,
     ...(identity === 'four-act' ? { campaign: identity } : {}),
-    files: files.map((f) => f.ref), assets: assets.map((a) => a.ref), combatSprites,
+    files: files.map((f) => f.ref), assets: [...inherited?.manifest.assets ?? [], ...assets.map((a) => a.ref)], combatSprites,
     ...(storyPages.length ? { storyPages: storyPages.map(page => page.ref) } : {}) })
   for (const { ref, bytes } of [...files, ...storyPages, ...assets]) writeAtomic(join(out, ref.path), bytes)
   writeRelease(join(out, path), Buffer.from(`${JSON.stringify(index, null, 2)}\n`))
@@ -248,13 +260,13 @@ export function stageCampaignRevision(out: string, release: string, base: Campai
 }
 
 /** Publish or roll back the preview pointer once all referenced files pass verification. */
-export function selectCampaign(out: string, release: string, identity: CampaignIdentity = 'current'): CampaignRelease {
-  const { index, bytes } = readCandidate(out, identity, release)
+export function selectCampaign(out: string, release: string, identity: CampaignIdentity = 'current', inherited?: InheritedAssets): CampaignRelease {
+  const { index, bytes } = readCandidate(out, identity, release, inherited)
   writeAtomic(join(out, campaignPreviewIndex(identity)), bytes)
   return index
 }
 
-function readCandidate(out: string, identity: CampaignIdentity, release?: string) {
+function readCandidate(out: string, identity: CampaignIdentity, release?: string, inherited?: InheritedAssets) {
   const path = release ? campaignReleasePath(release, identity) : campaignPreviewIndex(identity)
   if (release && !CAMPAIGN_RELEASE_PATH.test(path)) throw new Error('Release must be a lowercase slug')
   const bytes = readFileSync(join(out, path))
@@ -286,13 +298,18 @@ function readCandidate(out: string, identity: CampaignIdentity, release?: string
     if (!ref || !ref.path.endsWith(extname(asset.file))) throw new Error(`${asset.id}: missing image or mismatched format`)
   }
   const combat = (index.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])
+  const verified = new Map([
+    ...inherited?.manifest.assets ?? [],
+    ...(inherited?.manifest.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages]),
+  ].map(ref => [ref.path, ref]))
   const graphics = new Map<string, CampaignReleaseFile>()
   for (const file of [...index.assets, ...combat]) {
     const previous = graphics.get(file.path)
     if (previous) {
       if (previous.bytes !== file.bytes || previous.sha256 !== file.sha256) throw new Error(`${file.path}: conflicting payload pins`)
     } else {
-      readReleasePayload(out, file)
+      const prior = verified.get(file.path)
+      if (!prior || prior.bytes !== file.bytes || prior.sha256 !== file.sha256) readReleasePayload(out, file)
       graphics.set(file.path, file)
     }
   }
@@ -346,13 +363,21 @@ async function main() {
     if (fourAct && pilot) throw new Error('Select one campaign identity')
     const pinsPath = arg('--pins')
     const pins = pinsPath ? readJson(resolve(pinsPath)) : undefined
+    const inheritedPath = arg('--inherit-assets')
+    const inherited = inheritedPath ? (() => {
+      const bytes = readFileSync(resolve(inheritedPath))
+      if (identity !== 'four-act' || pins?.[INHERITED_ASSET_PIN] !== sha(bytes)) {
+        throw new Error('Inherited art requires a pinned four-act manifest')
+      }
+      return { bytes, manifest: requireCampaignIdentity(parseCampaignRelease(JSON.parse(bytes.toString('utf8'))), identity) }
+    })() : undefined
     if (command === 'check') {
       if (identity !== 'current' && pins === undefined) throw new Error(`${identity} checking requires source pins`)
-      await source(dir, pins, identity)
+      await source(dir, pins, identity, inherited)
       console.log('Campaign source and art are valid')
     }
-    else if (command === 'pack' && release) { const index = await packCampaign(dir, out, release, identity, pins); console.log(`Packed ${index.release} with ${index.files.length} story files and ${index.assets.length} images`) }
-    else if (command === 'select' && release) { selectCampaign(out, release, identity); console.log(`${identity === 'current' ? 'Preview' : identity} now serves ${release}`) }
+    else if (command === 'pack' && release) { const index = await packCampaign(dir, out, release, identity, pins, inherited); console.log(`Packed ${index.release} with ${index.files.length} story files and ${index.assets.length} images`) }
+    else if (command === 'select' && release) { selectCampaign(out, release, identity, inherited); console.log(`${identity === 'current' ? 'Preview' : identity} now serves ${release}`) }
     else if (command === 'inspect') console.log(JSON.stringify(inspectCampaign(out, identity, release?.startsWith('--') ? undefined : release), null, 2))
     else throw new Error('Use pnpm campaign check, pack <release>, select <release>, or inspect [release]')
   } catch (error) {

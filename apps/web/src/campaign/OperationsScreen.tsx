@@ -23,6 +23,7 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
   const ports = useMemo(() => new Map(book.supply?.ports.map(row => [row.id, row.name])), [book])
   const exclude = useMemo(() => new Set([
     ...book.recruits?.map(recruit => recruit.signOn) ?? [],
+    ...book.cutterVisits?.keys() ?? [],
     ...book.allies?.flatMap(ally => ally.pairConsent ?? []) ?? [],
   ]), [book])
   const inventory = useMemo(() => book.quests.filter(quest => !exclude.has(quest.id)).map(quest => {

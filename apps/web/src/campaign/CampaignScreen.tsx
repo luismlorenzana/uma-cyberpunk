@@ -53,6 +53,8 @@ import { finaleActivities, finaleBridgeAllies, finaleRepairOptions, finaleRun,
   finishFinaleActivity, selectFinaleFormation, selectFinaleVoice, workFinaleRepair } from './cy90'
 import { cabinVisitors, canBookNightContact, checkInWithLieutenant, closeNight, contactDay, enterNight, finishNightContact,
   nextQueuedMorning, nightActive, nightVisitsLeft, spendNightContact, visitActors, watchesUntilNight } from './night-economy'
+import { CutterQuarters } from './CutterQuarters'
+import { finishCutterVisit, startCutterVisit } from './cutter-visits'
 import { cabinAvailable, chooseCabinOutcome, finishCabinScene, finishSharedConsent, leaveCabinEarly, sharedConsentOffer, startCabinEvening } from './cabins'
 
 const button = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-white/10 px-4 text-sm font-semibold text-white'
@@ -538,6 +540,17 @@ function Campaign({ layout }: { layout: StageLayout }) {
   function settleDay(s: Save, campaignDay: CampaignDay): Save {
     return pinEvening(supply && loaded ? settleCampaignDay(s, campaignDay, loaded.book) : { ...s, campaignDay })
   }
+  if (loaded && save && night?.kind === 'cutter-visit' && !error && loaded.book.scenes.has(night.scene)) {
+    const dayNumber = save.campaignDay.day
+    const visit = loaded.book.cutterVisits?.get(night.scene)
+    const route = visit && loaded.book.fourAct?.duos.get(visit.duo)?.expedition?.route
+    return <CampaignScene key={night.scene} loaded={loaded} sceneId={night.scene} fail={setError}
+      heading={{ title: 'Night visit', chapter: 'Act III' }} placeLabel={route?.name}
+      finish={effects => {
+        commitScene(s => finishCutterVisit(s, loaded.book, night.scene, dayNumber, effects))
+        openQuarters('Visits')
+      }} />
+  }
   if (loaded && save && night?.kind === 'cabin' && !error && loaded.book.scenes.has(night.scene)) {
     const invite = night.plan.invitation, dayNumber = save.campaignDay.day
     const decision: SceneDecision | undefined = night.phase === 'invitation' && invite ? {
@@ -566,7 +579,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     && (sector.shared?.visit === night.scene || sector.shared?.morning === night.scene)) : undefined
   const nightDate = night && 'companion' in night
     ? loaded?.book.dates?.find((date) => date.companion === night.companion && dateScene(date, night.scene)) : undefined
-  if (loaded && day && night && night.kind !== 'cabin' && !error && loaded.book.scenes.has(night.scene) && (!('pair' in night) || nightPair || nightSector)) {
+  if (loaded && day && night && night.kind !== 'cabin' && night.kind !== 'cutter-visit' && !error && loaded.book.scenes.has(night.scene) && (!('pair' in night) || nightPair || nightSector)) {
     const dateDecision: SceneDecision | undefined = nightDate && night.kind === 'visit' ? { kind: 'path',
       selected: night.pathChoice === undefined ? undefined : night.pathChoice === 'heart' ? 1 : 0,
       commit: async (index) => {
@@ -887,8 +900,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
   if (showDirectory && !navLock && loaded && save) {
     Object.assign(featureLocks, {
       recruit: awayLock, map: awayLock, duties: awayLock ?? crewLock, construction: awayLock, power: awayLock,
-      cargo: awayLock, quarters: awayLock ?? crewLock, squads: awayLock ?? crewLock,
-      night: awayLock ?? crewLock ?? (!canRest ? 'Open an eligible relationship and return at Night.' : undefined),
+      cargo: awayLock, quarters: expedition && loaded.book.cutterVisits ? undefined : awayLock ?? crewLock, squads: awayLock ?? crewLock,
+      night: expedition && loaded.book.cutterVisits ? undefined : awayLock ?? crewLock ?? (!canRest ? 'Open an eligible relationship and return at Night.' : undefined),
       workshop: awayLock ?? (!workshopAt(save, loaded.book) ? workshopBlock(save, loaded.book).reason : undefined),
       care: awayLock ?? (!hasCapturedGeneral
         ? 'Bring a General into custody in Act I.' : undefined),
@@ -1135,7 +1148,17 @@ function Campaign({ layout }: { layout: StageLayout }) {
             s.mission === missionState ? { ...s, mission: null } : s
           )}>Leave Training</button>}
           {missionState && loaded && !training && !ground && <p role="alert" className="text-[#ffa7b7]">This release is missing the saved encounter.</p>}
-          {quarters && loaded && save && !showingEvening && <section className="management-console" aria-label="Quarters">
+          {quarters && loaded && save && expedition && loaded.book.cutterVisits &&
+            <CutterQuarters key={expedition.ship} book={loaded.book} save={save} complete={complete} route={() => openNavigation()}
+              accept={(id, day) => {
+                setError(null)
+                commitScene(s => {
+                  const done = new Set(loaded.book.quests.filter(quest => questComplete(s, quest, loaded.book)).map(quest => quest.id))
+                  const started = startCutterVisit(s, loaded.book, id, day, done)
+                  return started === s ? s : pinEvening(started)
+                })
+              }} />}
+          {quarters && loaded && save && !showingEvening && (!expedition || !loaded.book.cutterVisits) && <section className="management-console" aria-label="Quarters">
             <div className="management-header">
               <h1 className="campaign-screen-title">Quarters</h1>
               <button type="button" className={campaignControl} onClick={() => selectView('Calendar')}>View calendar</button>

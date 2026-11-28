@@ -1028,7 +1028,7 @@ function parseStation(raw: unknown, path: string): StationState {
       const field = path + '.night.mornings[' + index + ']'
       const kind = (value as { kind?: unknown } | null)?.kind
       const pending = kind === 'cabin' ? parseCabinNight(value) : parseCampaignDay({ day, pending: value }, field, true).pending
-      if (!pending || pending.kind === 'cabin' && pending.phase !== 'morning'
+      if (!pending || pending.kind === 'cutter-visit' || pending.kind === 'cabin' && pending.phase !== 'morning'
         || pending.kind !== 'cabin' && pending.kind !== 'morning' && pending.kind !== 'pair-morning') {
         throw new SaveParseError(field, 'expected a queued morning')
       }
@@ -1189,6 +1189,12 @@ function parseSaveV17(value: unknown, path: string): SaveV17 {
   if ((day.pending as { kind?: unknown } | null)?.kind === 'cabin') {
     try { pending = parseCabinNight(day.pending) } catch (error) { throw new SaveParseError(`${path}.campaignDay`, error instanceof Error ? error.message : 'invalid cabin night') }
     if (raw.pairScene !== null || raw.mission !== null) throw new SaveParseError(`${path}.campaignDay`, 'another activity is already pending')
+  }
+  if ((day.pending as { kind?: unknown } | null)?.kind === 'cutter-visit') {
+    const where = `${path}.campaignDay.pending`
+    const visit = object(day.pending, where, ['kind', 'scene'])
+    if (raw.pairScene !== null || raw.mission !== null || !raw.expedition) throw new SaveParseError(where, 'expected an idle expedition')
+    pending = { kind: 'cutter-visit' as const, scene: id(visit.scene, `${where}.scene`) }
   }
   const base = parseSaveV16({ ...older, version: 16, ...(pending ? { campaignDay: { day: day.day, pending: null } } : {}) }, path)
   const counts = object(cabinVisits, `${path}.cabinVisits`, Object.keys((cabinVisits ?? {}) as Obj))
