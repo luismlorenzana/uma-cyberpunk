@@ -1,6 +1,6 @@
 import { BOND_TUNING, campaignSpeaker, type CampaignBook, type CampaignDate, type Save } from '@cyber/domain'
 import { nameOf } from '../story/runner'
-import { dateProgress } from './dates'
+import { dateProgress, dateVisitTitle } from './dates'
 
 export function DatePanel({ save, book, dates, compact = false }: {
   save: Save; book: CampaignBook; dates: readonly CampaignDate[]; compact?: boolean
@@ -20,10 +20,10 @@ export function DatePanel({ save, book, dates, compact = false }: {
           {!milestone && <p className="text-white/75">All authored milestones completed</p>}
           {compact && date.milestones.some(row => save.story.seen.includes(row.scene)) && <details>
             <summary className="flex min-h-11 cursor-pointer items-center">Completed milestones</summary>
-            <ul className="space-y-1">{date.milestones.filter(row => save.story.seen.includes(row.scene)).map(row => <li key={row.scene}>{row.title}</li>)}</ul>
+            <ul className="space-y-1">{date.milestones.filter(row => save.story.seen.includes(row.scene)).map(row => <li key={row.scene}>{dateVisitTitle(row)}</li>)}</ul>
           </details>}
-          {milestone && <p className="text-white/75">{milestone === visit ? `${milestone.title} this evening`
-            : `${milestone.title} · Rank ${milestone.rank}${milestone.port ? ' · ' + book.supply?.ports.find(({ id }) => id === milestone.port)?.name : ''}${milestone.after ? ' · ' + book.quests.find(({ id }) => id === milestone.after)?.title : ''}`}</p>}
+          {milestone && <p className="text-white/75">{milestone === visit ? `${dateVisitTitle(milestone)} this evening`
+            : `${dateVisitTitle(milestone)} · Rank ${milestone.rank}${milestone.port ? ' · ' + book.supply?.ports.find(({ id }) => id === milestone.port)?.name : ''}${milestone.after ? ' · ' + book.quests.find(({ id }) => id === milestone.after)?.title : ''}`}</p>}
         </li>
       })}
     </ul>

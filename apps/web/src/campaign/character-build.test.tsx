@@ -7,7 +7,7 @@ import { campaignSquadInput, groundInput } from './training'
 import { indexCampaignNavigation, type CharacterTab } from './navigation'
 import RosterScreen from './RosterScreen'
 import { CharacterProgression } from './CharacterProgression'
-import { rapportToRank } from './dates'
+import { dateVisitTitle, rapportToRank } from './dates'
 
 const ada = 9000771, bea = 9000772
 const base = parseCampaignBook({ ...STAND_IN_FILES, 'campaign.json': {
@@ -118,4 +118,11 @@ it('counts rapport through intermediates and credits rapport stored behind a sto
   expect(rapportToRank(bond, 4)).toBe(175)
   expect(rapportToRank(bond, 3)).toBe(0)
   expect(rapportToRank(bond, 2)).toBe(0)
+})
+
+it('preserves authored visit titles and renders generated relationship titles as player-facing labels', () => {
+  const visit = { scene: 'meet-at-berth', morning: null, title: 'Lunch at the berth' }
+  expect(dateVisitTitle(visit)).toBe('Lunch at the berth')
+  expect(dateVisitTitle({ ...visit, title: 'Rs 900077 captain 8', rank: 8, rapport: 0 })).toBe('Choose your relationship')
+  expect(dateVisitTitle({ ...visit, title: 'Rs 900077 ca the exchange', rank: 4, rapport: 100 })).toBe('The exchange')
 })

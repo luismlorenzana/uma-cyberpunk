@@ -5,7 +5,7 @@ import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { appointmentStatus, appointmentTitle, appointmentVenue, reserveAppointment, watchLabel } from './appointments'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
-import { dateAvailable, dateEligible, dateEntryRequirements, dateMeetingPort, dateProgress } from './dates'
+import { dateAvailable, dateEligible, dateEntryRequirements, dateMeetingPort, dateProgress, dateVisitTitle } from './dates'
 import { canBookNightContact, contactDay, lieutenantCanVisit, nightVisitsLeft, watchesUntilNight } from './night-economy'
 import { questComplete } from './quests'
 import { stationOf, voyageCrew } from './watch'
@@ -62,7 +62,7 @@ export function ResidentVisit({ book, save, actor, outfit, canVisit, visit, trav
   return <section className="management-note" aria-label="Visit booking">
     <div className="management-heading"><h3>{lieutenant ? 'Lieutenant check-in' : 'Captain’s visit'}</h3>
       {last > 0 && <span>{last === save.campaignDay.day ? 'Visited tonight' : 'Last visited ' + (save.campaignDay.day - last) + ' nights ago'}</span>}</div>
-    {date && access && <p>{dateProgress(save, book, date).visit.title}</p>}
+    {date && access && <p>{dateVisitTitle(dateProgress(save, book, date).visit)}</p>}
     {direct && advance > 0 && <p>Starting this visit advances {advance} {advance === 1 ? 'watch' : 'watches'} to Night.</p>}
     {direct && <p>{nightVisitsLeft(save)} {nightVisitsLeft(save) === 1 ? 'visit' : 'visits'} left tonight</p>}
     {booked && status && <p>{statusLabels[status.state]} · {watchLabel(booked.at)} · {locationLabel(book, save, status.venue)}</p>}

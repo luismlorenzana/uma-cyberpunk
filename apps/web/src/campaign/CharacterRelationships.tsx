@@ -4,7 +4,7 @@ import { updateSave } from '../save/game'
 import { nameOf } from '../story/runner'
 import { cabinChatRapport, canStay, sharedConsentOffer } from './cabins'
 import { campaignControl, campaignPrimary, CampaignQuestRow } from './CampaignQuestRow'
-import { dateAvailable, dateEntryRequirements, dateProgress, rapportToRank } from './dates'
+import { dateAvailable, dateEntryRequirements, dateVisitTitle, rapportToRank } from './dates'
 import { expeditionWatchScene } from './expedition'
 import { homestretchCabins, setLieutenantResidence } from './homestretch'
 import { canBookNightContact } from './night-economy'
@@ -138,7 +138,7 @@ export function CharacterRelationships({ book, save, entry, port, complete, navi
       </section>
       <section className="relationship-card relationship-next" aria-label="Next milestone">
         <p className="relationship-muted">Next milestone</p>
-        <h3>{required ? entry.kind === 'General' ? 'Unlock personal visits' : 'Start the relationship' : upcoming?.title ?? (date ? 'Milestones complete' : 'Personal visits pending')}</h3>
+        <h3>{required ? entry.kind === 'General' ? 'Unlock personal visits' : 'Start the relationship' : upcoming ? dateVisitTitle(upcoming) : date ? 'Milestones complete' : 'Personal visits pending'}</h3>
         {quest && <p>Complete “{quest.title}”.</p>}
         {progressQuest && guide(progressQuest)}
         {!required && upcoming && <>
@@ -165,7 +165,7 @@ export function CharacterRelationships({ book, save, entry, port, complete, navi
         {!!chat && threshold && <p>Cabin chats grant {chat} rapport at the current rank.</p>}
         {creditQuest && credit && threshold && <p>“{creditQuest.title}” grants {credit.rapport} base rapport.</p>}
         {completed.length > 0 && <ul className="relationship-history">
-          {completed.map(row => <li key={row.scene}>{row.title}</li>)}
+          {completed.map(row => <li key={row.scene}>{dateVisitTitle(row)}</li>)}
         </ul>}
       </details>
     </section>}

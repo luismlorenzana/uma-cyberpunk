@@ -42,7 +42,7 @@ import { ProjectsPanel } from './ProjectsPanel'
 import { EngineeringPanel, hangarSections, ManagementTabs, type EngineeringSection, type HangarSection } from './EngineeringPanel'
 import { SupplyPanel } from './SupplyPanel'
 import { advanceStationWatches, cutterArrival, settleCampaignDay, stationOf, voyageCrew } from './watch'
-import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, recordDateScene } from './dates'
+import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, dateVisitTitle, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
 import { expeditionForQuest, expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock } from './expedition'
@@ -662,7 +662,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       - contactDay(save, campaignSpeaker(loaded.book.allies, b.companion))).map((date) => {
     const visit = dateProgress(save, loaded.book, date).visit
     const cabin = visit === date.regular ? loaded.book.cabinEvenings?.find(c => 'companion' in c.source && c.source.companion === date.companion) : undefined
-    return { visit: { kind: 'visit' as const, companion: date.companion, scene: visit.scene, morning: visit.morning }, title: visit.title, cabin,
+    return { visit: { kind: 'visit' as const, companion: date.companion, scene: visit.scene, morning: visit.morning }, title: dateVisitTitle(visit), cabin,
       established: !!save.crew.find(row => row.outfit === date.companion)?.bond.path }
   }) : []
   const sharedCabins = loaded && save && canRest ? loaded.book.cabinEvenings?.filter(c => !('companion' in c.source) && cabinAvailable(save, loaded.book, c) && canBookNightContact(save, loaded.book, cabinVisitors(loaded.book, c))) ?? [] : []
