@@ -63,7 +63,7 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
   const run = save.expedition
   const plan = expeditionPlan(save, book, complete)
   if (!run || !plan) return null
-  const { route, remaining, current, watch, fuel, provisions, watches } = plan
+  const { route, next, current, ordered, finished, total, watch, fuel, provisions, watches } = plan
   const berth = expeditionBerth(save, book)
   const portStock = berth && storesAt(berth.main, berth.port)
   const station = stationOf(save, book)
@@ -86,13 +86,15 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
     {(run.fuel < fuel || run.provisions < provisions) && <p className="text-sm text-amber-200">
       Resupply needed · {Math.max(0, fuel - run.fuel)} fuel · {Math.max(0, provisions - run.provisions)} provisions
     </p>}
-    {!cargoMode && remaining[0] && <section className="nav-port-summary" aria-label="Next expedition stop">
-      <span>Next · {remaining[0].title}</span>
-      {remaining[0].encounter && (() => {
-        const battle = book.commands.get(remaining[0].encounter)
-        return battle && <span>{battle.cost.fuel} fuel · {battle.cost.provisions} provisions</span>
-      })()}
-    </section>}
+    {!cargoMode && <div aria-label="Expedition progress" className="route-progress">
+      <div className="management-heading"><strong>{finished}/{total} route steps</strong><span>{run.berthed ? 'At launch berth' : 'Underway'}</span></div>
+      <progress aria-label="Route steps completed" value={finished} max={total} />
+      {next && <section aria-label="Next expedition operation">
+        <h3>Next operation</h3>
+        <ol><CampaignQuestRow quest={next} book={book} save={save} port={port} complete={complete}
+          navigation={navigation} open={open} travel={travel} title={next.encounter ? 'Review operation' : 'Continue route'} /></ol>
+      </section>}
+    </div>}
     {watch && <button type="button" className={campaignControl} onClick={() => report(watch.scene)}>{watch.shortfall ? 'Supply report' : 'Off duty'}</button>}
     {!cargoMode && run.berthed && portStock && <p className="text-sm">Berth stock · {portStock.fuel} fuel · {portStock.provisions} provisions{run.towFuelDue && ' · 1 fuel tow charge due at departure'}</p>}
     {book.stationStory && run.berthed && <p className="text-sm">Port restocks at dawn · {untilDawn} {untilDawn === 1 ? 'watch' : 'watches'}</p>}
@@ -156,9 +158,10 @@ export function ExpeditionPanel({ book, save, port, complete, navigation, open, 
       <div className="contents"><dt className="text-slate-300">Escort</dt><dd>{run.reinforced ? '+1 integrity from refit' : 'Standard hull'}</dd></div>
     </dl>}
     {!cargoMode && <details open={routeOpen || undefined}>
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Route and return · {remaining.length} remaining</summary>
-      <ol className="space-y-1">{remaining.map(quest => <CampaignQuestRow key={quest.id} quest={quest}
-        book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} />)}</ol>
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Route log and return</summary>
+      <ol className="campaign-route-log">{ordered.map(quest => <li key={quest.id}>
+        <span>{quest.title}</span><strong>{complete.has(quest.id) ? 'Complete' : quest.id === next?.id ? 'Next' : 'Ahead'}</strong>
+      </li>)}</ol>
     </details>}
     {!cargoMode && <details>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">Formation · {run.members.length} aboard</summary>
