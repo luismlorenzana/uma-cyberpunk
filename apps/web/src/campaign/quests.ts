@@ -73,6 +73,7 @@ export function questComplete(save: Save, quest: CampaignQuest, book?: CampaignB
 }
 
 export function questAvailable(save: Save, book: CampaignBook, quest: CampaignQuest, port?: string, context?: 'quarters'): boolean {
+  if (book.cutterVisits?.has(quest.id)) return false // Only the cutter's quarters can open this invitation.
   if (context !== 'quarters' && book.allies?.some(row => row.pairConsent === quest.id)) return false
   if ((quest.port && quest.port !== port) || quest.flags?.some(flag => !save.story.flags.includes(flag))
     || questComplete(save, quest, book) || !homeQuestReady(save, book, quest.id) || !finaleQuestReady(save, book, quest)) return false
