@@ -1,10 +1,16 @@
 import { awayMembers, canTakeOrdinaryAssignment, resting, seeScene, type CampaignBook, type CampaignQuest, type Chapter, type EffectStep, type Mission, type Save } from '@cyber/domain'
-import { applyStep, setSquad, startMission } from '../mission/director'
+import { applyStep, finishMission, setSquad, startMission } from '../mission/director'
 import { capitalLeads, optionalCampaignTraining, personalMissionLead, questAvailable } from './quests'
 import { campaignCallUp, missionAshore } from './call-up'
 import { expeditionForQuest, expeditionSquad } from './expedition'
 import { groundSquadCapacity } from './training'
 import { finaleRun, recordFinaleOutcome } from './cy90'
+
+export function closeCampaignBriefing(save: Save, encounter: string) {
+  const mission = save.mission
+  return mission?.id === encounter && (mission.step === 'briefing' || mission.step === 'deploy') && !mission.battle
+    ? finishMission(save) : save
+}
 
 function startedExpedition(opening: Save, expedition: Save['expedition']): Save {
   if (!expedition || !opening.mission) return opening

@@ -25,14 +25,17 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
     ...book.recruits?.map(recruit => recruit.signOn) ?? [],
     ...book.allies?.flatMap(ally => ally.pairConsent ?? []) ?? [],
   ]), [book])
-  const inventory = useMemo(() => book.quests.filter(quest => !exclude.has(quest.id)).map(quest => ({
-    quest,
-    kind: quest.encounter ? book.commands.has(quest.encounter) ? 'Ship' : 'Ground' : 'Story',
-    act: navigation.acts.get(quest.id) ?? 'Shared',
-    search: [quest.title, quest.port && ports.get(quest.port), navigation.acts.get(quest.id)]
-      .filter(Boolean).join(' ').toLocaleLowerCase(),
-    access: campaignQuestAccess(quest, book, save, port, complete),
-  })), [book, complete, exclude, navigation, port, ports, save])
+  const inventory = useMemo(() => book.quests.filter(quest => !exclude.has(quest.id)).map(quest => {
+    const actor = navigation.operationActors.get(quest.id)
+    const subject = actor === undefined ? undefined : nameOf(book.story, actor)
+    const access = campaignQuestAccess(quest, book, save, port, complete)
+    const act = navigation.acts.get(quest.id) ?? 'Shared'
+    return {
+      quest, subject, access, act,
+      kind: quest.encounter ? book.commands.has(quest.encounter) ? 'Ship' : 'Ground' : 'Story',
+      search: [quest.title, subject, access.destination?.name, act].filter(Boolean).join(' ').toLocaleLowerCase(),
+    }
+  }), [book, complete, exclude, navigation, port, save])
   const query = search.trim().toLocaleLowerCase()
   const scope = inventory.filter(row => (type === 'All' || type === row.kind) && (act === 'All acts' || act === row.act) && row.search.includes(query))
   const counts = { Ready: 0, Travel: 0, Completed: 0, Locked: 0, All: scope.length }
@@ -66,7 +69,7 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
       <label className="grid gap-1 text-xs"><span id="operation-status">Status</span><select aria-labelledby="operation-status" className={option} value={state} onChange={e => onBrowse({ ...browse, state: e.currentTarget.value as typeof state, page: 0 })}>
         {operationStates.map(value => <option key={value} value={value}>{stateNames[value]} · {counts[value]}</option>)}</select></label></>}
       <label className="operations-search grid gap-1 text-xs">Search
-        <input className={option} placeholder="Operation or port" aria-label="Search operations"
+        <input className={option} placeholder="Operation, character or port" aria-label="Search operations"
           type="search" value={search} onChange={e => onBrowse({ ...browse, search: e.currentTarget.value, page: 0 })} />
       </label>
     </div>
@@ -89,8 +92,8 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
       </article>)}
     </> : <>
     <ol className="operations-list" aria-label="Matching operations">
-      {matching.slice(current * pageSize, (current + 1) * pageSize).map(({ quest, access }) => <CampaignQuestRow key={quest.id}
-        quest={quest} book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} access={access} />)}
+      {matching.slice(current * pageSize, (current + 1) * pageSize).map(({ quest, access, subject }) => <CampaignQuestRow key={quest.id}
+        quest={quest} book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} access={access} subject={subject} />)}
       {matching.length === 0 && <li className="flex flex-wrap items-center gap-2 p-3 text-sm text-slate-300">
         <p>{state === 'Ready' && !query ? 'No operations are ready at this port.' : 'No operations match these filters.'}</p>
         {state === 'Ready' && counts.Travel > 0 && <button type="button" className={campaignControl}

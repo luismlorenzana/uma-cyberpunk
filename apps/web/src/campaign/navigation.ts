@@ -4,7 +4,8 @@ import {
   type CampaignBook, type CampaignQuest, type CombatAct, type Save, type Speaker,
 } from '@cyber/domain'
 import { SCENARIOS } from '../mission/battleInput'
-import { expeditionForQuest, expeditionQuestBlock } from './expedition'
+import { careLeadAway, careVenue, isCareSession } from './appointments'
+import { expeditionForQuest, expeditionPlan, expeditionQuestBlock } from './expedition'
 import { generalPhase, personalMissionBlock, questAvailable } from './quests'
 
 export const campaignActs = ['Act I', 'Act II', 'Act III', 'Act IV', 'Shared'] as const
@@ -45,6 +46,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
   const byEncounter = new Map(book.quests.flatMap(quest => quest.encounter ? [[quest.encounter, quest] as const] : []))
   const acts = new Map<string, CampaignAct>()
   const roster: RosterEntry[] = []
+  const operationActors = new Map<string, Speaker>()
   const tag = (id: string | undefined, act: CampaignAct) => {
     if (id && !acts.has(id)) acts.set(id, act)
   }
@@ -59,12 +61,18 @@ export function indexCampaignNavigation(book: CampaignBook) {
   for (const recruit of book.recruits ?? []) {
     const arc = catalog?.arcs.get(recruit.outfit)
     roster.push({ speaker: recruit.outfit, kind: 'Uma', system: arc?.system, quests: [recruit.signOn, ...recruit.story, ...rehabilitationQuestIds(arc)] })
-    for (const id of [recruit.signOn, ...recruit.story]) tag(id, 'Act I')
+    for (const id of [recruit.signOn, ...recruit.story]) {
+      tag(id, 'Act I')
+      operationActors.set(id, recruit.outfit)
+    }
     if (arc) {
       const rehabilitation = rehabilitationQuestIds(arc)
       roster.push({ speaker: arc.general, kind: 'General', system: arc.system, lead: recruit.outfit,
         quests: [...[arc.capture?.operation, arc.capture?.custody].filter((id): id is string => !!id), ...rehabilitation] })
-      for (const id of rehabilitation) tag(id, 'Act II')
+      for (const id of rehabilitation) {
+        tag(id, 'Act II')
+        operationActors.set(id, arc.general)
+      }
     }
   }
   for (const duo of catalog?.duos.values() ?? []) {
@@ -74,6 +82,8 @@ export function indexCampaignNavigation(book: CampaignBook) {
         quests: entry.operation ? [entry.operation, entry.quest] : [entry.quest] })
       tagChain(entry.quest, 'Act II')
       tagChain(entry.operation, 'Act II')
+      operationActors.set(entry.quest, entry.heroine)
+      if (entry.operation) operationActors.set(entry.operation, entry.heroine)
     }
     tagChain(duo.local?.base, 'Act II')
     tagChain(duo.local?.evidence, 'Act II')
@@ -82,6 +92,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
     tagChain(system.capital?.settlement, 'Act II')
     tagChain(system.capital?.operation, 'Act II')
   }
+  for (const id of catalog?.capitalRoutes?.keys() ?? []) tagChain(id, 'Act II')
   for (const id of catalog?.transit?.quests ?? []) tag(id, 'Act III')
   for (const duo of catalog?.duos.values() ?? []) {
     const route = duo.expedition?.route
@@ -101,7 +112,7 @@ export function indexCampaignNavigation(book: CampaignBook) {
   }
   const missions = new Map(Object.values(book.story.chapters).flatMap(chapter =>
     chapter.missions.map(mission => [mission.id, { mission, chapter }] as const)))
-  return { quests, acts, roster, missions }
+  return { quests, acts, roster, missions, operationActors }
 }
 
 export type CampaignNavigation = ReturnType<typeof indexCampaignNavigation>
@@ -164,13 +175,15 @@ export function rosterStatus(entry: RosterEntry, save: Save, book: CampaignBook,
 
 export function campaignQuestAccess(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
   complete: ReadonlySet<string>) {
-  const destination = book.supply?.ports.find(entry => entry.id === quest.port)
+  const care = isCareSession(book, quest.id)
+  const venue = care ? careVenue(book, save, quest.id) : quest.port
+  const destination = book.supply?.ports.find(entry => entry.id === venue)
   const done = complete.has(quest.id)
   const clear = !save.mission && !save.campaignDay.pending && !save.pairScene
   const met = (!quest.after || complete.has(quest.after)) && !quest.requires?.some(id => !complete.has(id))
     && (!quest.requiresAny || quest.requiresAny.some(id => complete.has(id)))
-  const check = clear && !done && met
-  const ready = check && questAvailable(save, book, quest, port)
+  const check = clear && !done && met && (!care || !careLeadAway(save, book, quest.id))
+  const ready = check && (!venue || venue === port) && questAvailable(save, book, quest, port)
   const remote = check && !ready && !!destination && !!port && port !== destination.id && !save.expedition
     && questAvailable(save, book, quest, destination.id)
   const via = remote && book.supply
@@ -189,9 +202,11 @@ export function describeCampaignQuest(quest: CampaignQuest, book: CampaignBook, 
     const required = [quest.after, ...quest.requires ?? []].find(id => id && !complete.has(id))
     const branch = quest.requiresAny?.some(id => complete.has(id)) ? [] : quest.requiresAny?.flatMap(id => byTitle(id) ?? [])
     const duo = expeditionForQuest(book, quest.id, save.expedition?.duo)
-    reason = access.remote ? 'Open a route to ' + access.destination?.name
+    reason = !access.done && (save.mission || save.campaignDay.pending || save.pairScene) ? 'Finish the current activity'
+      : access.remote ? 'Check passage to ' + access.destination?.name + ' in Navigation'
       : required ? 'Finish ' + (byTitle(required) ?? 'the prior chapter') : branch?.length ? 'Complete one of the required operations'
         : expeditionQuestBlock(save, book, quest.id, duo, row => complete.has(row.id))
+          ?? (careLeadAway(save, book, quest.id) ? 'Recall the lead Uma for rehabilitation' : undefined)
           ?? personalMissionBlock(save, book, quest) ?? 'Continue the campaign to unlock this'
   }
   return { ...access, reason }
@@ -201,9 +216,10 @@ export function describeCampaignQuest(quest: CampaignQuest, book: CampaignBook, 
 /** Continue the current personal route or expedition before considering other chapters it unlocked. */
 export function nextStoryChapter(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
   complete: ReadonlySet<string>, navigation: CampaignNavigation) {
-  const personal = book.recruits?.find(row => row.story.includes(quest.id))
-  const route = expeditionForQuest(book, quest.id, save.expedition?.duo)?.expedition?.route
-  const track = personal?.story ?? (route ? [route.launch, ...route.stops, route.return] : undefined)
+  const duo = expeditionForQuest(book, quest.id, save.expedition?.duo)
+  if (save.expedition && duo?.id === save.expedition.duo) return expeditionPlan(save, book, complete)?.next
+
+  const track = book.recruits?.find(row => row.story.includes(quest.id))?.story
   const index = track?.indexOf(quest.id) ?? -1
   if (track && index >= 0) {
     const next = track.slice(index + 1).find(id => !complete.has(id))
