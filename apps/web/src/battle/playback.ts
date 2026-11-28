@@ -14,10 +14,9 @@ export function cutInSpeed(setting: CutInSetting, seen: ReadonlySet<string>, cue
   return cue.signature || boss || !seen.has(`${cue.unit}:${cue.with}`) ? 'full' : 'quick'
 }
 
-export function mendCutIn(setting: CutInSetting, action: BattleAction, cue: Extract<Cue, { kind: 'mended' }>,
-  art: ReadonlyMap<string, string>): string | undefined {
+export function mendCutInKey(setting: CutInSetting, action: BattleAction, cue: Extract<Cue, { kind: 'mended' }>): string | undefined {
   if (setting !== 'auto' || action.kind !== 'turn' || action.act.kind !== 'mend' || action.unit !== cue.unit) return
-  return art.get(cue.unit + ':mend')
+  return cue.unit + ':mend'
 }
 
 export const CUT_IN_MS: Record<CutInSpeed, number> = { full: 1600, quick: 750, off: 0 }

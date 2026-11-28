@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { battleStateHash, chooseTurn, parseScenario, scenarioInput, type BattleMap } from '@cyber/battle'
 import { describe, expect, it } from 'vitest'
 import { clearBattle, readBattle, writeBattle } from '../sandbox/store'
-import { cutInSpeed, mendCutIn } from './playback'
+import { cutInSpeed, mendCutInKey } from './playback'
 import { act, resume, startSession } from './session'
 
 const root = resolve(__dirname, '../../../..')
@@ -52,12 +52,11 @@ describe('the cut-in', () => {
 })
 
 it('shows the medic splash on her completed Mend in Auto only', () => {
-  const art = new Map([['medic:mend', 'approved-image']])
   const cue = { kind: 'mended', unit: 'medic', target: 'ally', part: 'core', hp: 30 } as const
   const action = { kind: 'turn', unit: 'medic', act: { kind: 'mend', target: 'ally', part: 'core' }, face: 'N' } as const
-  expect(mendCutIn('auto', action, cue, art)).toBe('approved-image')
-  expect(mendCutIn('quick', action, cue, art)).toBeUndefined()
-  expect(mendCutIn('off', action, cue, art)).toBeUndefined()
-  expect(mendCutIn('auto', { kind: 'quickPatch', unit: 'medic', target: 'ally' }, cue, art)).toBeUndefined()
-  expect(mendCutIn('auto', action, { ...cue, unit: 'other' }, art)).toBeUndefined()
+  expect(mendCutInKey('auto', action, cue)).toBe('medic:mend')
+  expect(mendCutInKey('quick', action, cue)).toBeUndefined()
+  expect(mendCutInKey('off', action, cue)).toBeUndefined()
+  expect(mendCutInKey('auto', { kind: 'quickPatch', unit: 'medic', target: 'ally' }, cue)).toBeUndefined()
+  expect(mendCutInKey('auto', action, { ...cue, unit: 'other' })).toBeUndefined()
 })
