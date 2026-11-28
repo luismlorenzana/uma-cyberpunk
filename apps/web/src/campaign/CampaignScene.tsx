@@ -1,14 +1,15 @@
 import { battleTitle } from './player-labels'
 import { wardrobeSceneArt, walkSteps, type EffectStep } from '@cyber/domain'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScenePlayer, type SceneDecision, type ScenePresentation } from '../story/ScenePlayer'
+import { ScenePlayer, type SceneDecision, type SceneHeading, type ScenePresentation } from '../story/ScenePlayer'
 import type { BondEffect } from '../story/runner'
 import { campaignImage, type LoadedCampaign } from './load'
 import { loadScenePortraits } from './portraits'
+import { campaignScenePlace, sceneHeading } from './story-labels'
 const viewport = 'absolute inset-0 overflow-y-auto bg-[#0b0d17] px-4 py-3 text-[#e8ebf5]'
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
 
-export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, squad = [] }: {
+export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, squad = [] }: {
   loaded: LoadedCampaign; sceneId: string; finish: (effects: readonly EffectStep[], bondEffects: readonly BondEffect[]) => void; fail: (message: string) => void
   captainDate?: boolean
   decision?: SceneDecision
@@ -16,10 +17,13 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   exitLabel?: string
   squad?: readonly number[]
   placeLabel?: string
+  heading?: SceneHeading
   battle?: (id: string, effects: readonly EffectStep[]) => Promise<void>
 }) {
   const scene = loaded.book.scenes.get(sceneId)!
   const art = useMemo(() => wardrobeSceneArt(loaded.book, sceneId), [loaded, sceneId])
+  const context = useMemo(() => sceneHeading(loaded.book, scene, heading), [loaded.book, scene, heading])
+  const place = useMemo(() => placeLabel ?? campaignScenePlace(loaded.book, scene), [loaded.book, scene, placeLabel])
   const [presentation, setPresentation] = useState<ScenePresentation | null>(null)
   const steps = useRef<EffectStep[]>([])
   const bonds = useRef<BondEffect[]>([])
@@ -44,7 +48,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
       step.kind === 'illustration' && step.asset ? [step.asset] : []))
     const sceneSteps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step]))
     void Promise.all([
-      art?.backdrop ? read(art.backdrop) : undefined,
+      art?.backdrop ? read(art.backdrop).catch(() => undefined) : undefined,
       loadScenePortraits(art?.portraits ?? [], loaded.book.portraitFaces ?? [], read, (speaker, asset) => {
         const native = loaded.book.wardrobe?.crops.find(row => row.dialogue.asset === asset)?.base
         const member = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
@@ -52,7 +56,9 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
         const previous = loaded.book.art.find(row => row.scene === sceneId)?.portraits.find(row => row.speaker === speaker && row.emote === undefined)?.asset
         return [...new Set([look?.dialogue, look?.asset, native, previous].filter((id): id is string => !!id && id !== asset))]
       }),
-      Promise.all([...illustrated].map(async (id) => [id, await read(id)] as const)),
+      Promise.all([...illustrated].map(async (id) => {
+        try { return [[id, await read(id)] as const] } catch { return [] }
+      })),
       art?.composition ? Promise.all(art.composition.layers.map(async (layer) => {
         try { return { ...layer, url: await read(layer.asset) } } catch { return null }
       })) : undefined,
@@ -62,15 +68,17 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
         try { return { step, timing: cue.timing, url: await read(cue.asset), location: cue.location, portraits: cue.portraits } } catch { return { step } }
       })) : undefined,
     ]).then(([backdrop, portraits, illustrations, layers, backdropCues]) => {
-      if (live) setPresentation({ ...(backdrop ? { backdrop } : {}), portraits, illustrations: Object.fromEntries(illustrations),
+      if (live) setPresentation({ ...(backdrop ? { backdrop } : {}), portraits, illustrations: Object.fromEntries(illustrations.flat()),
         ...(backdropCues ? { backdropCues } : {}),
         ...(art?.composition && layers ? { composition: { ...art.composition, layers: layers.filter((layer) => layer !== null) } } : {}) })
     }, (err: unknown) => { if (live) { console.warn('Campaign scene artwork:', err); fail('Could not open this scene. Try again.') } })
     return () => { live = false; urls.forEach((url) => URL.revokeObjectURL(url)) }
   }, [loaded, art, scene])
 
-  if (!presentation) return <div className={viewport} style={insets} role="status">Loading the scene…</div>
-  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} presentation={{ ...presentation, location: placeLabel }}
+  if (!presentation) return <div className={viewport} style={insets} role="status">
+    <strong>{context.title}</strong><p>Loading dialogue…</p>
+  </div>
+  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, location: place }}
     battleTitle={id => battleTitle(loaded.book, id)} decision={decision} onExit={onExit} exitLabel={exitLabel}
     pathFooter={captainDate ? 'Either choice keeps the campaign open.' : undefined}
     onEffect={(step) => { steps.current.push(step) }}

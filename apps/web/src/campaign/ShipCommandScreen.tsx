@@ -93,15 +93,17 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
     const scene = commandContextScene(save, loaded.book, kind)
     return scene ? [<button key={kind} type="button" className={button} onClick={() => setContext(scene)}>{kind === 'alarm' ? 'Initial alarm' : kind === 'preparation' ? 'Mission context' : kind === 'retry' ? 'Retry briefing' : kind === 'disabled' ? 'Emitter report' : 'Crew report'}</button>] : []
   })
+  const heading = loaded.book.quests.find(quest => quest.encounter === encounter.id)?.title
+    ?? (assault ? finale ? 'Gate approach' : 'Station approach' : homeDefense ? 'Defend ' + homeDefense.name : 'Convoy defense')
   const signal = pendingEnemySignal(save, loaded.book)
   if (signal && signalError) return <main className="absolute inset-0 bg-[#0b1020] p-4 text-white" style={insets}>
     <p role="alert">{signalError}</p>
     <button type="button" className={button} onClick={() => setSignalError(null)}>Retry enemy channel</button>
   </main>
-  if (signal) return <CampaignScene key={loaded.release.release + ':' + signal.scene} loaded={loaded} sceneId={signal.scene} squad={state.squad}
+  if (signal) return <CampaignScene key={loaded.release.release + ':' + signal.scene} loaded={loaded} sceneId={signal.scene} heading={{ title: heading, chapter: 'Ship combat' }} squad={state.squad}
     finish={() => void updateSave(s => acknowledgeEnemySignal(s, loaded.book, encounter.id, signal)).catch(() => setSignalError('Could not save the enemy transmission.'))}
     fail={setSignalError} />
-  if (context && loaded.book.scenes.has(context)) return <CampaignScene key={loaded.release.release + ':' + context} loaded={loaded} sceneId={context} squad={state.squad}
+  if (context && loaded.book.scenes.has(context)) return <CampaignScene key={loaded.release.release + ':' + context} loaded={loaded} sceneId={context} heading={{ title: heading, chapter: 'Ship combat' }} squad={state.squad}
     finish={() => setContext(null)} fail={message => { setError(message); setContext(null) }} onExit={() => setContext(null)} exitLabel="Back to bridge" />
   const shortage = campaignCargoShortfall(cargo, prepared.cost)
   const missingLead = requiredLead !== undefined && (!names.has(requiredLead) || state.squad[0] !== requiredLead)
@@ -112,8 +114,6 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
       : 'Protect the ' + objective.toLowerCase() + ' through the last wave, or defeat the raider.'
   const outcome = assault ? state.won ? 'Approach secured' : 'Approach withdrawn'
     : homeDefense ? state.won ? 'Relay secured' : 'Defense lost' : state.won ? 'Convoy secured' : 'Defense lost'
-  const heading = loaded.book.quests.find(quest => quest.encounter === encounter.id)?.title
-    ?? (assault ? finale ? 'Gate approach' : 'Station approach' : homeDefense ? 'Defend ' + homeDefense.name : 'Convoy defense')
   const progression = loaded.book.fourAct ? { requiredLead, book: loaded.book, act: readiness?.act } : undefined
   const settled = state.step === 'results' && state.won && !save.commandCinema.pending ? settleCommand(save, encounter.id, progression) : undefined
   const debrief = settled && settled !== save ? campaignDebrief(loaded.book, save, settled, encounter.id) : undefined

@@ -2,7 +2,7 @@
 import { newSave, parseCampaignBook, STAND_IN_FILES, type CampaignQuest } from '@cyber/domain'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { describeCampaignQuest, indexCampaignNavigation } from './navigation'
+import { describeCampaignQuest, indexCampaignNavigation, nextStoryChapter } from './navigation'
 import OperationsScreen from './OperationsScreen'
 import { portRoute } from './map-navigation'
 
@@ -88,4 +88,17 @@ it('distinguishes clearance, first-leg affordability and the cost of the whole i
   expect(portRoute(book, { ...cleared, campaignSupply: { ...stock, fuel: 2 } }, target, 'home-port', 2, [])).toMatchObject({
     state: 'open', stop: { port: 'relay' }, journey: { fuel: 5, watches: 2, affordable: false },
   })
+})
+
+it('keeps a completed chapter’s continuation on its own route', () => {
+  const plain = campaign(), save = newSave('review', '2026-11-25T12:00:00Z')
+  const opening = plain.quests[0]!
+  const connected = { ...plain.quests[1]!, id: 'follow-up' }
+  const unrelated = { ...plain.quests[1]!, id: 'other-story', after: undefined }
+  const side = { ...connected, id: 'side', flags: ['post-visit'] }
+  const book = { ...plain, quests: [opening, unrelated, side, connected] }
+  const completed = new Set([opening.id]), navigation = indexCampaignNavigation(book)
+  const state = { ...save, story: { ...save.story, seen: [opening.scene] } }
+  expect(nextStoryChapter(opening, book, state, undefined, completed, navigation)).toBe(connected)
+  expect(nextStoryChapter(unrelated, book, state, undefined, completed, navigation)).toBeUndefined()
 })

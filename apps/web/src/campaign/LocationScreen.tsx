@@ -71,7 +71,7 @@ export default function LocationScreen({ save, loaded, location, back, error }: 
   const context = `location:${contextScene}`
   // A pack swap may retire a context scene. Its read-only conversation can always be left.
   if (scene && loaded.book.scenes.has(scene.id)) return <CampaignScene key={`${loaded.release.release}:${scene.id}`} loaded={loaded} sceneId={scene.id}
-    placeLabel={location.title} exitLabel="Back to room" fail={message => { setFailure(message); setScene(null) }} onExit={() => setScene(null)} finish={() => {
+    heading={{ title: location.title }} placeLabel={location.title} exitLabel="Back to room" fail={message => { setFailure(message); setScene(null) }} onExit={() => setScene(null)} finish={() => {
       void updateSave(current => scene.key.startsWith('location:') || managementReports(current, loaded.book, location).some(report => report.key === scene.key)
         ? acknowledgeManagement(current, scene.key) : current).then(() => setScene(null), error => { console.warn('Management report:', error); setFailure('Could not save the report. Try again.'); setScene(null) })
     }} />

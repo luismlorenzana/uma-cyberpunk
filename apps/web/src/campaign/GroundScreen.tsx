@@ -86,7 +86,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
     else { setDialogue(null); dialogue.done() }
   }
   const overlay = dialogue && loaded && <div role="dialog" aria-label="Battle dialogue" className="absolute inset-0 z-50 bg-[#0b0d17]">
-    <CampaignScene key={dialogue.scenes[0]} loaded={loaded} sceneId={dialogue.scenes[0]!} squad={state?.squad} fail={advanceDialogue} finish={advanceDialogue} />
+    <CampaignScene key={dialogue.scenes[0]} loaded={loaded} sceneId={dialogue.scenes[0]!} heading={{ title: ground?.title ?? 'Training', chapter: 'Ground tactics' }} squad={state?.squad} fail={advanceDialogue} finish={advanceDialogue} />
   </div>
   useEffect(() => {
     if (!bossArt) return
