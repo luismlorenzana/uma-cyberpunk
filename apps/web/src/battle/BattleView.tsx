@@ -20,7 +20,7 @@ import { useMaster } from '../master/master'
 import { CutIn, ForecastCard, labelOf, PaperDoll, SIDE_HUE, TerrainPanel, Timeline, UnitCard, type CutInView, type Doll } from './parts'
 import { BattleHelp } from './BattleHelp'
 import { actionHelpTopic, objectiveTopics } from './help'
-import { CUT_IN_MS, cutInSpeed, mendCutIn, speedOf, stepMs, type CutInSetting } from './playback'
+import { CUT_IN_MS, cutInSpeed, mendCutInKey, speedOf, stepMs, type CutInSetting } from './playback'
 import { targetsFrom, threatTiles, tileKey, turnReach } from './reach'
 import { act as applyAct, type Session } from './session'
 import { CombatVisualPlayback, type CombatTrace } from './combat-visual-playback'
@@ -110,6 +110,7 @@ export function BattleView(props: BattleViewProps) {
   const [looks, setLooks] = useState<Map<string, UnitLook | CombatLook> | null>(null)
   const [loaded, setLoaded] = useState<[number, number]>([0, 0])
   const [signatureArt, setSignatureArt] = useState<ReadonlyMap<string, string>>(new Map())
+  const mendSources = useRef(new Map<string, Promise<string | undefined>>())
   useEffect(() => {
     let live = true
     const campaignUrls: string[] = []
@@ -133,13 +134,16 @@ export function BattleView(props: BattleViewProps) {
           return []
         }
       })
-      void Promise.all((props.signatureSplashes ?? []).map(async ([key, asset]) => {
-        const url = await campaignImage(asset).catch(() => undefined)
-        if (!url) return []
-        if (!live) { URL.revokeObjectURL(url); return [] }
-        campaignUrls.push(url)
-        return [[key, url] as const]
-      })).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
+      const splashes = (props.signatureSplashes ?? []).map(([key, asset]) => {
+        const image = campaignImage(asset).then(url => {
+          if (!live) { URL.revokeObjectURL(url); return }
+          campaignUrls.push(url)
+          return url
+        }, () => undefined)
+        if (key.endsWith(':mend')) mendSources.current.set(key, image)
+        return image.then(url => url ? [[key, url] as const] : [])
+      })
+      void Promise.all(splashes).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
       void Promise.all([
         looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined),
         face ? face.decode().then(() => face, () => null) : undefined,
@@ -158,10 +162,13 @@ export function BattleView(props: BattleViewProps) {
   }, [])
   const albums = useMemo(() => albumArt((id) => props.session.input.units.find((u) => u.ref?.id === id)?.label ?? `Uma ${id}`), [props.session.input])
   if (!looks) return <div data-loading-squad className="flex h-full items-center justify-center bg-[#0b0d17] font-display text-[15px] text-white/60">Bringing the squad aboard…{loaded[1] ? ` ${loaded[0]} of ${loaded[1]}` : ''}</div>
-  return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} /></AlbumArtProvider>
+  return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} mendSources={mendSources.current} /></AlbumArtProvider>
 }
 
-function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes }: BattleViewProps & { looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string> }) {
+function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, mendSources }: BattleViewProps & {
+  looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string>
+  mendSources: ReadonlyMap<string, Promise<string | undefined>>
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<BoardScene | null>(null)
   const session = useRef(first)
@@ -325,7 +332,12 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       else if (c.kind === 'suppressed') popDoll(after, c.target, c.interrupted ? 'Interrupted' : 'Suppressed')
       else if (c.kind === 'mended') {
         if (action.kind === 'quickPatch') popDoll(after, c.target, 'Emergency patch')
-        const splash = mendCutIn(settingRef.current, action, c, signatureArt)
+        const key = mendCutInKey(settingRef.current, action, c)
+        const pending = key && mendSources.get(key)
+        // Give the exact splash a short chance to finish downloading on the medic's first turn.
+        const splash = key && (signatureArt.get(key) ?? (pending
+          ? await Promise.race([pending, wait(CUT_IN_MS.full).then(() => undefined)]) : undefined))
+        if (interrupted()) break
         if (splash) {
           current = { attacker: c.unit, target: c.target, band: 'tech', role: 'main', signature: 'Mend',
             splash, speed: 'full', numbers: [], key: Math.random() }
