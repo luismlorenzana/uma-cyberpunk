@@ -94,7 +94,7 @@ export function appointmentStatus(book: CampaignBook, save: Save, row: StationAp
   if (row.at < station.absoluteWatch) return { venue, state: 'missed' as const }
   if (port !== venue) return { venue, state: 'travel' as const }
   const ready = 'actor' in row ? typeof row.actor === 'string'
-    ? lieutenantCanVisit(save, book, row.actor) && canBookNightContact(save, book, [row.actor])
+    ? !save.expedition && lieutenantCanVisit(save, book, row.actor) && canBookNightContact(save, book, [row.actor])
     : !!date && dateAvailable(save, book, date) && canBookNightContact(save, book, [campaignSpeaker(book.allies, row.actor)])
     : quest && !careLeadAway(save, book, quest.id) && questAvailable(save, book, quest, port)
   return { venue, state: ready ? 'ready' as const : 'unavailable' as const }

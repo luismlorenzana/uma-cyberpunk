@@ -65,6 +65,7 @@ const RosterScreen = lazy(() => import('./RosterScreen'))
 const OperationsScreen = lazy(() => import('./OperationsScreen'))
 const RecruitCrew = lazy(() => import('./RecruitCrew'))
 const StationHome = lazy(() => import('./StationHome'))
+const BridgePanel = lazy(() => import('./BridgePanel'))
 const StationCalendar = lazy(() => import('./StationCalendar'))
 const StationCabins = lazy(() => import('./StationCabins'))
 const StationFleet = lazy(() => import('./StationFleet').then(module => ({ default: module.StationFleet })))
@@ -597,6 +598,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const activityLock = !!(night || pendingPair || missionState || insideEvening)
   const currentView = activityLock && view !== 'Features' ? 'Home' : view
   const bridge = currentView === 'Home' && !insideEvening && (!menuReady || homeArea === 'Deck' || homeArea === 'Bridge' || !!missionState)
+  const commandBridge = bridge && menuReady && homeArea === 'Bridge' && !missionState && !!loaded?.book.fourAct
   const deck = menuReady && currentView === 'Home' && homeArea === 'Deck' && !insideEvening && !expedition && !missionState
   const systems = currentView === 'Home' && !bridge && !insideEvening && homeArea === 'Engineering'
   const hangar = currentView === 'Home' && !bridge && !insideEvening && homeArea === 'Hangar'
@@ -612,7 +614,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const readiness = loaded && save && !expedition && !missionState ? finaleReadiness(save, loaded.book) : undefined
   const finalActivities = loaded && save ? finaleActivities(save, loaded.book) : []
   const repairs = loaded && save ? finaleRepairOptions(save, loaded.book) : []
-  const available = bridge && loaded && save && !night && !pendingPair && !missionState
+  const available = bridge && !commandBridge && loaded && save && !night && !pendingPair && !missionState
     ? loaded.book.quests.filter(q => !managedQuests.has(q.id) && questAvailable(save, loaded.book, q, supply?.port)).slice(0, 3) : []
   const evening = loaded?.book.evening
   const canRest = !expedition && !!(day && !night && !pendingPair && !missionState && evening && complete.has(evening.after))
@@ -966,7 +968,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             onClick={() => setStationScene({ scene })}>{key === 'first-home' ? 'Report to the berth' : key === 'yard-open' ? 'Inspect the new shipyard'
               : key === 'lark-home' ? 'Report to Homestretch' : 'Open Habitat A'}</button>)}
         </section>}
-        {bridge && loaded && save && (!deck || !loaded.book.fourAct) && <ShipHome ship={activeShip}
+        {bridge && !commandBridge && loaded && save && (!deck || !loaded.book.fourAct) && <ShipHome ship={activeShip}
           location={expedition?.berthed ? 'Expedition at launch berth' : expedition ? activePlan?.current?.title ?? 'Expedition underway' : port?.name} day={day?.day}
           cargo={(expedition && !expedition.berthed ? expedition : undefined) ?? (supply && { fuel: supply.fuel, provisions: supply.provisions, alloy: save.wallet.alloy })}
           backdrop={expedition && !expedition.berthed ? undefined : loaded.assets.get('homestretch-bridge')}
@@ -976,6 +978,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
           navigation={deck ? () => openNavigation() : undefined}
           roster={menuReady && !missionState ? () => selectView('Roster') : undefined}
           operations={menuReady && !missionState ? () => selectView('Operations') : undefined} />}
+        {commandBridge && loaded && save && navigation && <Suspense fallback={<p role="status">Opening bridge…</p>}>
+          <BridgePanel book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
+            open={expedition ? openExpeditionQuest : openCampaignQuest} travel={openNavigation} navigate={() => openNavigation()}
+            operations={(type, state) => { setOperationBrowse({ type, act: 'All acts', state, search: '', page: 0 }); selectView('Operations') }}
+            cargo={() => selectView('Home', 'Cargo')} roster={() => selectView('Roster')}
+            calendar={() => selectView('Calendar')} recruit={() => selectView('Recruit')} />
+        </Suspense>}
         {menuReady && currentView === 'Recruit' && loaded && save && <Suspense fallback={<p role="status">Opening recruitment…</p>}>
           <RecruitCrew initialSystem={recruitSystem} book={loaded.book} save={save} assets={loaded.assets}
             meet={startRecruitTrip} cargo={() => selectView('Home', 'Cargo')} />
@@ -1029,7 +1038,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
               {tier.core && <p className="text-white/75">{complete.has(tier.core.settles) ? 'Core cleared' : `Core at ${CORE_CAPTURES} captures`}</p>}
             </section>
           })}
-          {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && !quarters && !showDirectory && <ExpeditionPanel
+          {expedition && loaded && save && navigation && !missionState && currentView !== 'Roster' && currentView !== 'Calendar' && !commandBridge && !quarters && !showDirectory && <ExpeditionPanel
             book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation} open={openExpeditionQuest}
             report={setReportScene} travel={openNavigation} systems={systems} cargoMode={cargoRoom}
             routeOpen={currentView === 'Home' && homeArea === 'Navigation'} parked={ship => {

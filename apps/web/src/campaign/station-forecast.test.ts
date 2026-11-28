@@ -3,6 +3,7 @@ import { COMMAND_HULL, firstStation, newSave, parseCampaignBook, requestRelief, 
 import { expect, it } from 'vitest'
 import { expeditionLaunchBudget, requestTenderRelief, resumeVoyage, tendAtBerth } from './expedition'
 import { forecastStation, stationBuildForecast } from './station-forecast'
+import { advanceAgendaWatch, reviewNextWatch } from './watch-agenda'
 import { advanceStationWatches, repairStarterCutter } from './watch'
 
 const supply: SupplyNetwork = {
@@ -100,4 +101,31 @@ it('shares the daily relief limit and adds emergency supplies only to the strand
   expect(requestRelief(supplied.campaignSupply!, save.campaignDay.day)).toBe(supplied.campaignSupply)
   expect(requestTenderRelief(supplied, book)).toBe(supplied)
   expect(resumeVoyage(supplied, book).expedition?.fuel).toBe(2)
+})
+
+it('distinguishes the booking being skipped from the booking at the next watch', () => {
+  const initial = start()
+  const save = { ...initial, station: { ...initial.station, absoluteWatch: 1,
+    appointments: [{ quest: 'care-review', at: 1 }, { actor: 'resident-officer', at: 2 }] } }
+  const charter = { id: 'charter', label: 'Charter review', scene: 'charter-scene', day: 1, month: 0, earliestYear: 1, makeupDays: 0 }
+  const calendarBook = { ...book, stationStory: { ...book.stationStory!, observances: [charter] } }
+  const preview = reviewNextWatch(save, calendarBook)
+  expect(preview.due.map(row => row.row)).toEqual([{ quest: 'care-review', at: 1 }])
+  expect(preview.coming.map(row => row.row)).toEqual([{ actor: 'resident-officer', at: 2 }])
+  expect(preview.notices).toContain('Charter review · Last window this year')
+  expect(save.station.absoluteWatch).toBe(1)
+  const next = advanceAgendaWatch(save, calendarBook)
+  expect(next.station?.absoluteWatch).toBe(2)
+  expect(reviewNextWatch(next, calendarBook).due.map(row => row.row)).toEqual([{ actor: 'resident-officer', at: 2 }])
+})
+
+it('quotes the actual dawn shortage and completed construction for the next watch', () => {
+  const initial = start()
+  const save = { ...initial, station: { ...initial.station, absoluteWatch: 2, automaticRations: false,
+    rooms: { 'habitat-a': 1 }, reserves: { fuel: 0, provisions: 1 } } }
+  const preview = reviewNextWatch(save, book)
+  expect(preview.dawn).toMatchObject({ short: 1, reserves: 0 })
+  expect(preview.completions).toContain('Habitat A opens')
+  const result = advanceAgendaWatch(save, book)
+  expect(result.station).toMatchObject({ absoluteWatch: 3, rationShortfall: 1, rooms: { 'habitat-a': 0 } })
 })
