@@ -39,9 +39,20 @@
 .sortie-card summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 650; }
 .sortie-card summary::before { content: '▸'; margin-inline-end: .4rem; }
 .sortie-card details[open] > summary::before, details.sortie-card[open] > summary::before { content: '▾'; }
-.sortie-card select { min-width: 0; max-width: 100%; min-height: 44px; }
+.sortie-card select {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid #43617b;
+  background: linear-gradient(45deg, transparent 50%, #b7d7ec 50%) right 12px center / 5px 6px no-repeat,
+    linear-gradient(135deg, #b7d7ec 50%, transparent 50%) right 7px center / 5px 6px no-repeat #182c43;
+  color: #eff6fb;
+  color-scheme: dark;
+  padding-inline-end: 22px;
+}
 .sortie-grid, .command-deck { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px; }
-.command-deck { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.command-deck { grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); }
 .ship-deployment-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
 .command-order-note { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #d0dcea; font-size: .8rem; }
 [data-ship-phase="battle"] .sortie-header > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
@@ -65,9 +76,11 @@
 }
 .sortie-frame button:disabled { opacity: .5; }
 .command-stations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.command-station { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 6px; border: 1px solid var(--combat-line); border-radius: 6px; }
+.command-station { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 5px; border: 1px solid var(--combat-line); border-radius: 6px; }
 .command-station label { display: grid; min-width: 0; font-weight: 650; }
-.command-station select { width: 100%; padding-inline: 5px; }
+.command-station select { width: 100%; padding-inline-start: 5px; text-overflow: ellipsis; }
+.command-drill-value { position: absolute; top: 6px; right: 6px; color: var(--combat-muted); font-size: .7rem; }
+.command-power-panel { display: grid; gap: 3px; padding-block: 3px; }
 .command-orders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .command-orders button { min-width: 0; padding-inline: 5px; line-height: 1.12; }
 .command-power { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }

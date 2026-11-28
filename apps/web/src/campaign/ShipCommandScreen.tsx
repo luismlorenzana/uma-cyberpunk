@@ -161,7 +161,7 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
             <select aria-label={stations[station]} className="min-h-11 rounded-lg bg-[#182238] px-2 text-sm" value={expeditionStations(expedition)[station]}
               onChange={event => { const member = Number(event.currentTarget.value); void updateSave(s => setExpeditionOfficer(s, station, member)) }}>
               {expedition.members.map((member, i) => <option key={i} value={i}>{nameOf(loaded.book.story, member.role === 'uma' ? member.outfit : member.heroine)}</option>)}
-            </select><span className="text-sm">Drill {expeditionOfficer(expedition, station).drills}</span>
+            </select><span className="command-drill-value">Drill {expeditionOfficer(expedition, station).drills}</span>
           </label>)}
           {expedition.reinforced && <p className="text-sm text-cyan-200">Escort refit · +1 integrity</p>}
         </div>}
@@ -178,7 +178,7 @@ export default function ShipCommandScreen({ save, mission, encounter, supply, na
                   {[...names].map(([id, name]) => <option key={id} value={id}>{name}{qualifications?.get(id) === station ? ' · Qualified' : ''}</option>)}
                 </select>
               </label>
-              <p className="text-xs">Drill {assigned ? Math.min(MAX_DRILLS, assigned.drills + Number(qualifications?.get(assigned.outfit) === station)) : 0}</p>
+              <p className="command-drill-value">Drill {assigned ? Math.min(MAX_DRILLS, assigned.drills + Number(qualifications?.get(assigned.outfit) === station)) : 0}</p>
               {assigned && !state.callUp && <button type="button" className={`${button} mt-2`} disabled={!canDrill} onClick={() => void updateSave((s) => drillOfficer(s, station, ashore))}>
                 Drill {stations[station].toLowerCase()} · {assigned.drills}/{MAX_DRILLS}
               </button>}
@@ -304,6 +304,20 @@ function CommandBoard({ encounter, input, state, relay, actions, portraits, obje
         ] as const).map(([label, value, max]) => <div key={label}><span>{label} {value}/{max}</span>
           <progress className="block h-1.5 w-full accent-cyan-300" aria-label={label} value={value} max={max} /></div>)}
       </div>
+      {!resolved && !cinema.pending && <div className="command-power-panel">
+        <h2>Allocate power</h2>
+        <div className="command-power" role="group" aria-label="Reactor allocation">
+          {(['shields', 'guns', 'fighters'] as const).map(system => <div key={system}>
+            <p>{powerLabels[system]} {action[system]}</p>
+            <div className="command-power-controls">
+              <button type="button" className={button} aria-label={'Less ' + powerLabels[system].toLowerCase()} disabled={action[system] === 0}
+                onClick={() => setAction(a => ({ ...a, [system]: a[system] - 1 }))}>−</button>
+              <button type="button" className={button} aria-label={'More ' + powerLabels[system].toLowerCase()} disabled={spent >= state.power}
+                onClick={() => setAction(a => ({ ...a, [system]: a[system] + 1 }))}>+</button>
+            </div>
+          </div>)}
+        </div>
+      </div>}
       {state.last && <div role="status" className="text-sm" key={state.turn}>
         <CampaignThumbnail asset={officer ? portraits?.get(officer.speaker) : undefined}
           className="float-right h-16 w-14 rounded-md object-cover object-top" />
@@ -332,19 +346,7 @@ function CommandBoard({ encounter, input, state, relay, actions, portraits, obje
           </button>}
         </div>
         <div className="command-order-note"><p>{battleHelp[action.target === 'emitter' ? 'emitter' : orderTopics[action.order]][1]}</p>
-          <BattleHelp topic={action.target === 'emitter' ? 'emitter' : orderTopics[action.order]} /></div>
-        <div className="sortie-card-heading"><h2>Reactor allocation · {spent}/{state.power}</h2><BattleHelp topic="shipPower" /></div>
-        <div className="command-power">
-          {(['shields', 'guns', 'fighters'] as const).map(system => <div key={system}>
-            <p>{powerLabels[system]} {action[system]}</p>
-            <div className="command-power-controls">
-              <button type="button" className={button} aria-label={'Less ' + powerLabels[system].toLowerCase()} disabled={action[system] === 0}
-                onClick={() => setAction(a => ({ ...a, [system]: a[system] - 1 }))}>−</button>
-              <button type="button" className={button} aria-label={'More ' + powerLabels[system].toLowerCase()} disabled={spent >= state.power}
-                onClick={() => setAction(a => ({ ...a, [system]: a[system] + 1 }))}>+</button>
-            </div>
-          </div>)}
-        </div>
+          <div className="flex"><BattleHelp topic={action.target === 'emitter' ? 'emitter' : orderTopics[action.order]} /><BattleHelp topic="shipPower" /></div></div>
         {forecast && <section className="sortie-card" aria-label="Order forecast">
           <h2>Order forecast</h2>
           <SortieFacts label="Projected readings" rows={[
