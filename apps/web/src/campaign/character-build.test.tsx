@@ -1,4 +1,4 @@
-import { STAND_IN_BANDS, issuedCampaignRig, newMember, newSave, parseCampaignBook, parseSave, startSupply, STAND_IN_FILES,
+import { CAMPAIGN_XP_THRESHOLDS, STAND_IN_BANDS, issuedCampaignRig, newMember, newSave, parseCampaignBook, parseSave, startSupply, STAND_IN_FILES,
   type CampaignBook, type Save } from '@cyber/domain'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
@@ -6,6 +6,7 @@ import { characterBuild, characterRigProblem, fitCharacterRig, saveCharacterLoad
 import { campaignSquadInput, groundInput } from './training'
 import { indexCampaignNavigation, type CharacterTab } from './navigation'
 import RosterScreen from './RosterScreen'
+import { CharacterProgression } from './CharacterProgression'
 
 const ada = 9000771, bea = 9000772
 const base = parseCampaignBook({ ...STAND_IN_FILES, 'campaign.json': {
@@ -82,4 +83,30 @@ it('retains the selected identity across the four character panels and marks cur
   expect(output[2]).toContain('aria-label="Experience to next level"')
   expect(output[2]).toContain('aria-current="step"')
   expect(output[3]).toContain('First Watch')
+})
+
+it('distinguishes immediate level rewards, later armor milestones and the expedition Laser gate', () => {
+  const progress = (xp: number, rank: number) => {
+    const save = prepared()
+    return renderToStaticMarkup(<CharacterProgression save={{ ...save,
+      crew: [{ ...save.crew[0]!, xp }],
+      combatTraining: { [ada]: { rank, subclass: 'heal' } },
+    }} actor={ada} assigned />)
+  }
+  const beforeArms = progress(740, 4)
+  expect(beforeArms).toContain('10 XP to Level 8')
+  expect(beforeArms).toContain('class="progression-reward">+1 HP per arm')
+  expect(beforeArms).toContain('Rank 5 · Area')
+
+  const afterArms = progress(750, 5)
+  expect(afterArms).toContain('125 XP to Level 9')
+  expect(afterArms).toContain('Next armor upgrade at Level 10')
+  expect(afterArms).toContain('Rank 6 · Laser-only kit')
+
+  const cap = progress(CAMPAIGN_XP_THRESHOLDS.at(-1)!, 5)
+  expect(cap).toContain('Maximum level')
+  expect(cap).not.toContain('Experience to next level')
+  const guest = renderToStaticMarkup(<CharacterProgression save={prepared()} actor="guest-specialist" assigned />)
+  expect(guest).toContain('Starts at Level 6')
+  expect(guest).not.toContain('Laser mastery')
 })

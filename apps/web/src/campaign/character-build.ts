@@ -4,7 +4,7 @@ import { awayMembers, campaignSupport, crewSpeaker, issuedCampaignRig, laserFitt
 import { campaignActorXp, campaignArmorForXp, reinforceCampaignArmor } from './progression'
 import { CAMPAIGN_ARMOR_SLOTS, applyCampaignArmor, campaignLaserTraining, expeditionRoleKit, fitCampaignChassis } from './training'
 import { voyageCrew } from './watch'
-import { workshopAt } from './workshop'
+import { workshopAt, workshopBlock } from './workshop'
 
 export interface CharacterBuildContext {
   actor: Speaker
@@ -53,7 +53,7 @@ export function characterFitBlock(save: Save, book: CampaignBook, actor: Speaker
   if (!member) return 'Recruit this Uma to save and fit equipment.'
   if (voyageCrew(save).has(actor) || awayMembers(save.operations, save.squads).includes(member.outfit)
     || campaignSupport(book, save).ashore.has(member.outfit)) return 'This Uma is away from the Hangar.'
-  if (!workshopAt(save, book)) return 'Dock at an available Workshop to change equipment.'
+  if (!workshopAt(save, book)) return workshopBlock(save, book).reason
 }
 
 /** Check the complete desired fit before changing any slot. Reservations only belong to equipped rigs. */
