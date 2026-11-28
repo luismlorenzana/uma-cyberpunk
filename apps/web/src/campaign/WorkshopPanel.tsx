@@ -4,10 +4,9 @@ import { updateSave } from '../save/game'
 import { RigSheet } from './RigSheet'
 import { nameOf } from '../story/runner'
 import { campaignImage, type LoadedCampaign } from './load'
-import { craftCampaignPart, fitCampaignPart, fittedSummary, partFittingBlock, sendWorkshopAlloy, workshopAt } from './workshop'
+import { craftCampaignPart, fitCampaignPart, fittedSummary, partFittingBlock, sendWorkshopAlloy, workshopAt, workshopBlock } from './workshop'
 import { BattleHelp } from '../battle/BattleHelp'
 import { campaignControl } from './CampaignQuestRow'
-import { stationOf } from './watch'
 import { salvageRecipes, salvageTitle } from './salvage'
 
 const button = 'min-h-11 rounded-lg bg-white/10 px-3 text-sm font-semibold text-white disabled:opacity-50'
@@ -45,23 +44,22 @@ export default function WorkshopPanel({ save, loaded, ashore, operations, travel
   const [selection, setSelection] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const at = workshopAt(save, loaded.book)
-  const station = stationOf(save, loaded.book)
   if (!at) {
     if (!operations) return null
-    const cleared = save.worlds.missions.some(id => loaded.book.ground.has(id))
+    const { reason, destination, ground } = workshopBlock(save, loaded.book)
     return <section className="management-detail" aria-label="Workshop">
       <div className="management-heading"><h2>Workshop</h2><strong className="management-status" data-state="blocked">Closed</strong></div>
       <p>{save.campaignGear.alloy} Hangar Alloy</p>
-      <p className="management-block">{save.expedition ? 'Park or complete the expedition to use the Workshop.'
-        : !cleared ? 'Clear a campaign ground battle to unlock the Workshop.' : 'Dock at Homestretch or an operating liberation base.'}</p>
+      <p className="management-block">{reason}</p>
       <div className="management-actions">
-        {!cleared && !save.expedition && <button type="button" className={campaignControl} onClick={() => operations('Ground')}>Browse ground operations</button>}
-        {cleared && !save.expedition && travel && <button type="button" className={campaignControl} onClick={() => travel(station.anchor)}>Plot return to Homestretch</button>}
+        {ground && <button type="button" className={campaignControl} onClick={() => operations('Ground')}>Browse ground operations</button>}
+        {destination && travel && <button type="button" className={campaignControl} onClick={() => travel(destination)}>Plot route to the Workshop</button>}
       </div>
       {loaded.book.fourAct && <LockedRecipes recipes={salvageRecipes.filter(recipe => !save.salvage?.clears[recipe.contract] && !save.campaignGear.parts.includes(recipe.part))} />}
     </section>
   }
-  const crew = save.crew.filter(({ outfit, expeditionOnly }) => !expeditionOnly && !ashore.has(outfit) && !awayMembers(save.operations, save.squads).includes(outfit))
+  const away = new Set(awayMembers(save.operations, save.squads))
+  const crew = save.crew.filter(({ outfit, expeditionOnly }) => !expeditionOnly && !ashore.has(outfit) && !away.has(outfit))
   const member = crew.find(({ outfit }) => outfit === selection) ?? crew[0]
   const rig = member?.rig ?? issuedCampaignRig()
   const currentStats = rigStats(rig, STAND_IN_BANDS)
@@ -78,7 +76,7 @@ export default function WorkshopPanel({ save, loaded, ashore, operations, travel
       <span>Hangar Alloy {gear.alloy} · Ship Alloy {save.wallet.alloy}{at.legacy ? ` · Port Alloy ${storesAt(at.cargo, at.port).alloy}` : ''}</span>
       <BattleHelp topic="salvage" />
       {at.legacy && <button type="button" className={button} disabled={busy || sendWorkshopAlloy(save, loaded.book) === save}
-        onClick={() => change((s) => sendWorkshopAlloy(s, loaded.book))}>Send {shipment} Alloy to Hangar</button>}
+        onClick={() => change((s) => sendWorkshopAlloy(s, loaded.book))}>Send {shipment} Port Alloy to Hangar</button>}
     </div>
     {member && <label className="flex flex-wrap items-center gap-2 text-sm">
       Crew
@@ -87,6 +85,7 @@ export default function WorkshopPanel({ save, loaded, ashore, operations, travel
       </select>
       <span>{fittedSummary(rig)}</span>
     </label>}
+    {!member && <p className="text-sm text-slate-300">An available crew member is needed to fit a part.</p>}
     {member && <details><summary className="min-h-11 cursor-pointer py-2 font-semibold">Current rig stats</summary>
       <RigSheet rig={rig} xp={member.xp} curve={save.campaignCurve} />
     </details>}
@@ -110,7 +109,7 @@ export default function WorkshopPanel({ save, loaded, ashore, operations, travel
           </div>
           <p className="text-white/75">{fitted ? 'Installed' : 'Replaces ' + installed} · Load {preview.load}/{preview.capacity} · Move {preview.move} · HP {preview.hp.core}/{preview.hp.leftArm}/{preview.hp.rightArm}/{preview.hp.legs} · Guard {preview.guard}</p>
           {preview.weapons.filter(weapon => weapon.name === name).map(weapon => <p key={weapon.mount}>{weapon.band} range · {weapon.hit}% base hit · {weapon.hits} × {weapon.damage} damage</p>)}
-          {!owned && gear.alloy < recipe.alloy && <p className="management-block">Need {recipe.alloy - gear.alloy} more Hangar Alloy. Earn it in salvage operations.</p>}
+          {!owned && gear.alloy < recipe.alloy && <p className="management-block">Need {recipe.alloy - gear.alloy} more Hangar Alloy. {at.legacy ? 'Send Port Alloy to the Hangar or earn it in salvage.' : 'Earn it in salvage operations.'}</p>}
           {blocked && <p className="management-block">{blocked}</p>}
           {!owned ? <button type="button" className={button} disabled={busy || gear.alloy < recipe.alloy}
             onClick={() => change((s) => craftCampaignPart(s, loaded.book, recipe.part))}>Build {name} · {recipe.alloy} Hangar Alloy</button>

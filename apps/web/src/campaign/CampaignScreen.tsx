@@ -35,7 +35,7 @@ import { closeRecruitment, homestretchCabins, homeQuestTravel, travelForHomeQues
 import { combatReadiness, indexCampaignNavigation, type OperationBrowse, type RosterBrowse } from './navigation'
 import { initializeCampaignCurve } from './progression'
 import { salvageDeployment, salvageOptions, startSalvage } from './salvage'
-import { workshopAt } from './workshop'
+import { workshopAt, workshopBlock } from './workshop'
 import { SectorPanel } from './SectorPanel'
 import { ProjectsPanel } from './ProjectsPanel'
 import { EngineeringPanel, hangarSections, ManagementTabs, type EngineeringSection, type HangarSection } from './EngineeringPanel'
@@ -830,7 +830,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       recruit: awayLock, map: awayLock, duties: awayLock ?? crewLock, construction: awayLock, power: awayLock,
       cargo: awayLock, quarters: awayLock ?? crewLock, squads: awayLock ?? crewLock,
       night: awayLock ?? crewLock ?? (!canRest ? 'Open an eligible relationship and return at Night.' : undefined),
-      workshop: awayLock ?? (!workshopAt(save, loaded.book) ? 'Dock at Homestretch or an operating liberation base.' : undefined),
+      workshop: awayLock ?? (!workshopAt(save, loaded.book) ? workshopBlock(save, loaded.book).reason : undefined),
       care: awayLock ?? (!hasCapturedGeneral
         ? 'Bring a General into custody in Act I.' : undefined),
       yard: awayLock, planets: awayLock ?? (!port ? 'Reach a landing port.' : undefined),

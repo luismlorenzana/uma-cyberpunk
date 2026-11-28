@@ -6,6 +6,7 @@ import {
 import { SCENARIOS } from '../mission/battleInput'
 import { questComplete } from './quests'
 import { salvageRecipes, salvageSite } from './salvage'
+import { stationOf } from './watch'
 
 export function workshopAt(save: Save, book: CampaignBook) {
   const { workshop, supply } = book
@@ -19,6 +20,23 @@ export function workshopAt(save: Save, book: CampaignBook) {
   const recipes = [...legacy?.recipes ?? [], ...salvageRecipes.filter(recipe => !!save.salvage?.clears[recipe.contract]
     || save.campaignGear.parts.includes(recipe.part))]
   return { recipes, cargo, port: developedPort(book, save, port), legacy: !!legacy }
+}
+
+export function workshopBlock(save: Save, book: CampaignBook): { reason: string; destination?: string; ground?: boolean } {
+  if (save.expedition) return { reason: 'Park or complete the expedition to use the Workshop.' }
+  if (save.mission || save.campaignDay.pending || save.pairScene) return { reason: 'Finish the current activity to use the Workshop.' }
+  const stock = save.campaignSupply ?? (book.supply && startSupply(book.supply))
+  const anchor = stationOf(save, book).anchor
+  const destination = stock && [anchor, book.workshop?.port].find(port => port && port !== stock.port
+    && workshopAt({ ...save, campaignSupply: { ...stock, port } }, book))
+  if (destination) {
+    const name = destination === anchor ? 'Homestretch' : book.supply?.ports.find(port => port.id === destination)?.name
+    return { reason: name ? 'Dock at ' + name + ' to use the Workshop.' : 'Dock at an open Workshop.', destination }
+  }
+  if (book.fourAct && !save.worlds.missions.some(id => book.ground.has(id))) {
+    return { reason: 'Win a campaign ground battle to unlock salvage and its Workshop recipes.', ground: true }
+  }
+  return { reason: 'Dock at Homestretch or an operating liberation base.' }
 }
 
 export function sendWorkshopAlloy(save: Save, book: CampaignBook): Save {
