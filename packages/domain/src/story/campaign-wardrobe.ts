@@ -9,7 +9,7 @@ export function parseCampaignWardrobe(value: unknown, book: Pick<CampaignBook, '
   const assets = new Set(book.assets.map(row => row.id)), cast = new Set<number | string>([...book.story.casting.crewOrder, ...book.story.casting.leads.map(row => row.outfit), ...book.story.casting.heroines.map(row => row.board)])
   const asset = (value: unknown, field: string) => { const id = p.slug(value, field); if (!assets.has(id)) p.fail(field, 'unknown image'); return id }
   const members = p.list(root.members, 'wardrobe.members', (value, field) => {
-    const row = p.object(value, field, ['speaker', 'looks', 'default', 'after', 'requiresFlag', 'visibleLooks', 'stationSplash', 'signatureSplashes'], ['speaker', 'looks']), speaker = p.speaker(row.speaker, field + '.speaker')
+    const row = p.object(value, field, ['speaker', 'looks', 'default', 'after', 'requiresFlag', 'visibleLooks', 'stationSplash', 'mendSplash', 'signatureSplashes'], ['speaker', 'looks']), speaker = p.speaker(row.speaker, field + '.speaker')
     if (!cast.has(speaker)) p.fail(field, 'unknown cast identity')
     const looks = p.object(row.looks, field + '.looks', Object.keys((row.looks ?? {}) as object), typeof speaker === 'number' ? [...LOOKS] : [])
     if (!Object.keys(looks).length || Object.keys(looks).length > 32) p.fail(field, 'expected 1–32 outfits')
@@ -30,6 +30,8 @@ export function parseCampaignWardrobe(value: unknown, book: Pick<CampaignBook, '
     })
     const stationSplash = row.stationSplash === undefined ? undefined : splash(
       p.object(row.stationSplash, field + '.stationSplash', ['asset', 'width', 'height']), field + '.stationSplash')
+    const mendSplash = row.mendSplash === undefined ? undefined : splash(
+      p.object(row.mendSplash, field + '.mendSplash', ['asset', 'width', 'height']), field + '.mendSplash')
     const signatureSplashes = row.signatureSplashes === undefined ? undefined : p.list(row.signatureSplashes, field + '.signatureSplashes', (value, path) => {
       const spec = p.object(value, path, ['side', 'part', 'asset', 'width', 'height'])
       const side = spec.side === 'enemy' ? 'enemy' as const : spec.side === 'squad' ? 'squad' as const : p.fail(path, 'unknown signature side')
@@ -39,7 +41,7 @@ export function parseCampaignWardrobe(value: unknown, book: Pick<CampaignBook, '
     }, 4)
     if (signatureSplashes && new Set(signatureSplashes.map(row => row.side + '/' + row.part)).size !== signatureSplashes.length)
       p.fail(field, 'duplicate signature splash for this side and weapon')
-    return { speaker, ...(stationSplash ? { stationSplash } : {}), ...(signatureSplashes ? { signatureSplashes } : {}), ...(fallback ? { default: fallback } : {}), ...(after ? { after } : {}), ...(requiresFlag ? { requiresFlag } : {}),
+    return { speaker, ...(stationSplash ? { stationSplash } : {}), ...(mendSplash ? { mendSplash } : {}), ...(signatureSplashes ? { signatureSplashes } : {}), ...(fallback ? { default: fallback } : {}), ...(after ? { after } : {}), ...(requiresFlag ? { requiresFlag } : {}),
       ...(visibleLooks ? { visibleLooks } : {}), looks: Object.fromEntries(Object.keys(looks).map(role => {
       p.slug(role, field + '.look')
       const look = p.object(looks[role], field + '.' + role, ['asset', 'dialogue', 'profile', 'portrait', 'label'], ['asset'])

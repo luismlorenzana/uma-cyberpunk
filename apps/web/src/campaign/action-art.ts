@@ -11,12 +11,16 @@ export function signatureSplashFiles(loaded: LoadedCampaign, input: BattleInput,
     if (!unit.ref) continue
     const speaker = unit.ref.kind === 'uma' ? Number(unit.ref.id) : unit.ref.kind === 'heroine' ? unit.ref.id : undefined
     if (speaker === undefined) continue
+    const look = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
+    if (unit.side === 'squad' && unit.specialty?.kind === 'medic' && unit.loadout.back.kind === 'med' && look?.mendSplash) {
+      const asset = loaded.assets.get(look.mendSplash.asset)
+      if (asset) files.set(unit.id + ':mend', asset)
+    }
     const mount = unit.signature?.mount ?? 'right'
     if (mount === 'back') continue
     const slot = mount === 'left' ? 'leftHand' : 'rightHand'
     const equipped = unit.loadout[slot]
     if (!equipped || equipped.kind !== 'weapon') continue
-    const look = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
     const splash = look?.signatureSplashes?.find(row => {
       if (row.side !== unit.side) return false
       if (unit.frozenRig) return unit.frozenRig[slot] === row.part
