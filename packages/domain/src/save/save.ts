@@ -805,7 +805,9 @@ export function parseSave(value: unknown, path = 'save'): Save {
   if (version > SAVE_VERSION) throw new SaveParseError(`${path}.version`, `version ${version} is newer than this app (${SAVE_VERSION})`)
   if (version < 20) {
     if (value && typeof value === 'object' && ('expedition' in value || 'combatTraining' in value)) throw new SaveParseError(path, 'unknown version 20 keys')
-    return { ...parseSaveV19(value, path), version: SAVE_VERSION, expedition: null }
+    const base = parseSaveV19(value, path)
+    if (base.campaignDay.pending?.kind === 'cutter-visit') throw new SaveParseError(path + '.campaignDay.pending', 'expected an active expedition')
+    return { ...base, version: SAVE_VERSION, expedition: null }
   }
   const { expedition, combatTraining, finaleProgress, station, fleet, campaignCurve, expeditionXp, salvage, ...rest } = object(value, path, Object.keys(value as Obj))
   if ((station !== undefined || fleet !== undefined) && version < 22) throw new SaveParseError(path + '.station', 'requires version 22')
@@ -818,6 +820,9 @@ export function parseSave(value: unknown, path = 'save'): Save {
     ...(finale ? { finaleProgress: finale } : {}), ...(station === undefined ? {} : { station: parseStation(station, path + '.station') }) }
   const parsedFleet = fleet === undefined ? undefined : parseFleet(fleet, path + '.fleet', base.crew)
   const active = expedition == null ? null : parseExpeditionRun(expedition, path + '.expedition', base.crew, version)
+  if (base.campaignDay.pending?.kind === 'cutter-visit' && !active) {
+    throw new SaveParseError(path + '.campaignDay.pending', 'expected an active expedition')
+  }
   if (active && parsedFleet?.[active.duo]?.condition === 'parked') throw new SaveParseError(path + '.fleet', 'active expedition also parked')
   const work = salvage === undefined ? undefined : parseSalvage(salvage, path + '.salvage', base.mission)
   const xp = expeditionXp === undefined ? undefined : parseExpeditionXp(expeditionXp, path + '.expeditionXp')
@@ -1193,7 +1198,7 @@ function parseSaveV17(value: unknown, path: string): SaveV17 {
   if ((day.pending as { kind?: unknown } | null)?.kind === 'cutter-visit') {
     const where = `${path}.campaignDay.pending`
     const visit = object(day.pending, where, ['kind', 'scene'])
-    if (raw.pairScene !== null || raw.mission !== null || !raw.expedition) throw new SaveParseError(where, 'expected an idle expedition')
+    if (raw.pairScene !== null || raw.mission !== null) throw new SaveParseError(where, 'expected an idle expedition')
     pending = { kind: 'cutter-visit' as const, scene: id(visit.scene, `${where}.scene`) }
   }
   const base = parseSaveV16({ ...older, version: 16, ...(pending ? { campaignDay: { day: day.day, pending: null } } : {}) }, path)

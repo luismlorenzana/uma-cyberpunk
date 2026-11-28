@@ -35,6 +35,11 @@ describe('the save', () => {
     expect(migrated.expedition).toEqual(expedition)
     const prepared = { ...expedition, berthed: true, reinforced: true, stations: { pilot: 0, shields: 4, gunnery: 8, engineering: 6 } }
     expect(parseSave({ ...migrated, expedition: prepared }).expedition).toEqual(prepared)
+    const campaignDay = { day: 1, pending: { kind: 'cutter-visit', scene: 'quarters-visit' } }
+    const visit = { ...migrated, expedition: prepared, campaignDay }
+    expect(parseSavePut({ baseRevision: 1, save: visit }).save.campaignDay).toEqual(campaignDay)
+    expect(parseSaveEnvelope({ revision: 2, save: visit }).save?.campaignDay).toEqual(campaignDay)
+    expect(() => parseSave({ ...visit, expedition: null })).toThrow('expected an active expedition')
     const bad = { ...prepared, stations: { ...prepared.stations, shields: 0 } }
     expect(() => parseSave({ ...migrated, expedition: bad })).toThrow('each station needs a different crew member')
   })
