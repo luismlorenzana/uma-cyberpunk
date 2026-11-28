@@ -104,7 +104,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
       {(dawn ? dawn.cutterShort : shipUpkeep > supply.provisions) ? ' · Short ' + (dawn ? dawn.cutterShort : shipUpkeep - supply.provisions) : ''}</p>
     <p className="text-sm text-slate-300">Net port output at dawn · {port.produces.fuel - port.upkeep.fuel} fuel · {port.produces.provisions - port.upkeep.provisions} provisions · {port.produces.alloy - port.upkeep.alloy + (liberated?.alloy ?? 0) + (port.liberations ?? []).reduce((n, row) => n + (flags.includes(row.flag) ? row.alloy : 0), 0)} alloy</p>
     {supply.shortfall > 0 && <p className="text-sm text-[#ffa7b7]">Last night’s shortfall {supply.shortfall} provisions</p>}
-    {book && station?.anchor === port.id && <section className="space-y-1" aria-label="Homestretch reserves">
+    {book && station?.anchor === port.id && <section className="cargo-section space-y-1" aria-label="Homestretch reserves">
       <h3 className="font-semibold">Homestretch reserves</h3>
       <p className="text-sm">Station upkeep · {stationUpkeep} provisions at dawn</p>
       {dawn && <p className={dawn.short ? 'text-sm text-amber-200' : 'text-sm text-slate-300'}>
@@ -126,7 +126,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
           onClick={() => change(current => transferStationStock(current, book, kind, false))}>Store {kind} aboard station</button>
       </div>)}
     </section>}
-    {book && (outgoing.length > 0 || !!station?.deliveries?.length) && <section className="space-y-1" aria-label="Station deliveries">
+    {book && (outgoing.length > 0 || !!station?.deliveries?.length) && <section className="cargo-section space-y-1" aria-label="Station deliveries">
       <h3 className="font-semibold">Station deliveries</h3>
       {station?.deliveries?.map((order, index) => <p key={index} className="text-sm">
         {order.amount} {order.kind} from {network.ports.find(row => row.id === order.from)?.name ?? order.from}
@@ -139,12 +139,12 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
         <span>Arrives {watchLabel(order.at)}</span>
       </p>)}
     </section>}
-    <div>
+    <section className="cargo-section" aria-label="Port stock">
       <h3 className="font-semibold">Port stock</h3>
       <div className="grid grid-cols-3 gap-2">
         {SUPPLY_KINDS.map((kind) => {
           const count = shipmentAt(supply, port, kind, batch)
-          return <div key={kind} className="space-y-1">
+          return <div key={kind} className="cargo-stock space-y-1">
             <p className="text-sm">{label[kind]} {storesAt(supply, port)[kind]}</p>
             <button type="button" className={action} disabled={count === 0}
               onClick={() => supplyOrder(kind, batch)}>Load {count} {label[kind].toLowerCase()}</button>
@@ -155,7 +155,7 @@ export function SupplyPanel({ save, network, supply, port, worlds, upkeep, book,
           </div>
         })}
       </div>
-    </div>
+    </section>
     <div className="flex flex-wrap items-center gap-2">
       {book && repair !== undefined && <button type="button" className={action} disabled={save.wallet.alloy < repair}
         onClick={() => change(current => repairStarterCutter(current, book))}>

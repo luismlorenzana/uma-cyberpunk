@@ -111,6 +111,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
   const [operationBrowse, setOperationBrowse] = useState<OperationBrowse>({ type: 'All', act: 'All acts', state: 'Ready', search: '', page: 0 })
   const screen = useRef<HTMLDivElement>(null)
+  const fleetPanel = useRef<HTMLDetailsElement>(null)
+  const expeditionReadinessPanel = useRef<HTMLDetailsElement>(null)
   const restoredRecruit = useRef(false)
   const interacted = useRef(false)
   const loadedFor = useRef<{ owner: typeof owner; check: number; pinned?: string; release: string } | undefined>(undefined)
@@ -596,6 +598,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
     ? loaded.book.quests.filter(q => !managedQuests.has(q.id) && questAvailable(save, loaded.book, q, supply?.port)).slice(0, 3) : []
   const evening = loaded?.book.evening
   const canRest = !expedition && !!(day && !night && !pendingPair && !missionState && evening && complete.has(evening.after))
+  function focusOperationsPanel(panel: HTMLDetailsElement | null) {
+    if (!panel) return
+    panel.open = true
+    panel.scrollIntoView({ block: 'start' })
+    panel.querySelector('summary')?.focus({ preventScroll: true })
+  }
   function openNavigation(destination?: string) {
     setPortTarget(destination)
     selectView('Home', 'Navigation')
@@ -717,7 +725,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       && showStationStory('free-watch', visit)) return
     visit()
   }
-  function openStationPanel(panel: 'duties' | 'power') {
+  function openStationPanel(panel: NonNullable<StationFocus['panel']>) {
     setStationFocus({ panel, zoom: 1 })
     selectView('Home')
   }
@@ -830,7 +838,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
         setStationFocus({ zoom: 1 })
         return selectView('Home')
       case 'duties': return openStationPanel('duties')
-      case 'construction': return focusStationRoom('habitat-a')
+      case 'construction': return openStationPanel('build')
       case 'power': return openStationPanel('power')
       case 'cargo': return selectView('Home', 'Cargo')
       case 'workshop':
@@ -887,7 +895,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             }}>{area === 'Deck' ? expedition ? 'Cutter' : 'Ship map' : area}</button>)}
         </nav>}
         {deck && loaded && save && loaded.book.fourAct && <Suspense fallback={<p role="status">Opening Homestretch…</p>}>
-          <StationHome book={loaded.book} save={save} focus={stationFocus} onFocus={setStationFocus} open={area => selectView('Home', area)}
+          <StationHome layout={layout} book={loaded.book} save={save} focus={stationFocus} onFocus={setStationFocus} open={area => selectView('Home', area)}
             recruit={() => selectView('Recruit')} calendar={() => selectView('Calendar')}
             relocation={delayed => { showStationStory(delayed ? 'translation-delayed' : 'translation', undefined, delayed) }}
             returnHome={() => openNavigation(stationOf(save, loaded.book).anchor)} />
@@ -936,11 +944,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
         {menuReady && currentView === 'Operations' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening operations…</p>}>
           <OperationsScreen book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
             open={openCampaignQuest} travel={openNavigation} browse={operationBrowse} onBrowse={setOperationBrowse}
+            readiness={expeditions?.length ? () => focusOperationsPanel(expeditionReadinessPanel.current) : undefined}
+            fleet={loaded.book.stationStory ? () => focusOperationsPanel(fleetPanel.current) : undefined}
             startSalvage={(contract, outfit) => {
               setGroundPaused(false)
               void updateSave(current => startSalvage(current, loaded.book, loaded.release.release, contract, outfit))
             }} />
-          {loaded.book.stationStory && <details className="rounded-xl border border-white/15 p-2">
+          {loaded.book.stationStory && <details ref={fleetPanel} className="operations-planning-panel rounded-xl border border-white/15 p-2">
             <summary className="flex min-h-11 cursor-pointer items-center px-2 font-semibold">Fleet and shipyard</summary>
             <StationFleet book={loaded.book} save={save} complete={complete} navigation={openNavigation} reviewLaunch={reviewExpeditionLaunch} operations
               yardRoom={() => focusStationRoom('shipyard')} inspect={() => showStationStory('errand-commission')} />
@@ -965,8 +975,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
             report={setReportScene} travel={openNavigation} systems={systems} parked={ship => {
               if (ship === stationStory?.pilotShip) showStationStory('errand-park', undefined, true)
             }} />}
-          {menuReady && currentView === 'Operations' && loaded && expeditions && expeditions.length > 0 && complete.has(loaded.book.opening) && <details
-            className="space-y-2 rounded-lg border border-white/15 p-2 text-sm" aria-label="Expedition readiness">
+          {menuReady && currentView === 'Operations' && loaded && expeditions && expeditions.length > 0 && complete.has(loaded.book.opening) && <details ref={expeditionReadinessPanel}
+            className="operations-planning-panel space-y-2 rounded-lg border border-white/15 p-2 text-sm" aria-label="Expedition readiness">
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">Expedition readiness</summary>
             <p>Capitals · {expeditions[0]!.readiness.capitals}/5</p>
             <ul>{expeditions.map(({ duo, readiness }) => <li key={duo.id}>

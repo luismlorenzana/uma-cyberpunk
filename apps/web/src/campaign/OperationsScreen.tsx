@@ -2,58 +2,73 @@
 import { useMemo, useState } from 'react'
 import { PARTS_BY_ID, type CampaignBook, type CampaignQuest, type Save } from '@cyber/domain'
 import { campaignControl, CampaignQuestRow } from './CampaignQuestRow'
-import { campaignActs, operationTypes, operationStates, type CampaignNavigation, type OperationBrowse } from './navigation'
-import { questAvailable } from './quests'
+import { campaignActs, campaignQuestAccess, operationTypes, operationStates, type CampaignNavigation, type OperationBrowse } from './navigation'
 import { salvageBlock, salvageCrew, salvageOptions, type SalvageContract } from './salvage'
 import { nameOf } from '../story/runner'
 
-const option = 'min-h-11 rounded-lg border border-white/15 bg-[#17253b] px-3 text-sm'
+const option = 'campaign-field'
+const stateNames = { Ready: 'Ready here', Travel: 'Travel required', All: 'All statuses', Completed: 'Completed', Locked: 'Locked' } as const
+const stateOrder = { Ready: 0, Travel: 1, Locked: 2, Completed: 3 } as const
 const pageSize = 16
 
-export default function OperationsScreen({ book, save, port, complete, navigation, open, travel, browse, onBrowse, startSalvage }: {
+export default function OperationsScreen({ book, save, port, complete, navigation, open, travel, browse, onBrowse, startSalvage, readiness, fleet }: {
   book: CampaignBook; save: Save; port?: string; complete: ReadonlySet<string>; navigation: CampaignNavigation
   open: (quest: CampaignQuest) => void; travel: (destination?: string) => void
   browse: OperationBrowse; onBrowse: (state: OperationBrowse) => void
   startSalvage?: (contract: SalvageContract, outfit: number) => void
+  readiness?: () => void; fleet?: () => void
 }) {
   const [selectedLead, setSelectedLead] = useState<number>()
   const { type, act, state, search, page } = browse
-  const local = useMemo(() => new Set((state === 'Ready' || state === 'Locked') && !save.mission
-    ? book.quests.filter(quest => questAvailable(save, book, quest, port)).map(quest => quest.id) : []),
-    [state, save, book, port])
   const ports = useMemo(() => new Map(book.supply?.ports.map(row => [row.id, row.name])), [book])
   const exclude = useMemo(() => new Set([
     ...book.recruits?.map(recruit => recruit.signOn) ?? [],
     ...book.allies?.flatMap(ally => ally.pairConsent ?? []) ?? [],
   ]), [book])
+  const inventory = useMemo(() => book.quests.filter(quest => !exclude.has(quest.id)).map(quest => ({
+    quest,
+    kind: quest.encounter ? book.commands.has(quest.encounter) ? 'Ship' : 'Ground' : 'Story',
+    act: navigation.acts.get(quest.id) ?? 'Shared',
+    search: [quest.title, quest.port && ports.get(quest.port), navigation.acts.get(quest.id)]
+      .filter(Boolean).join(' ').toLocaleLowerCase(),
+    access: campaignQuestAccess(quest, book, save, port, complete),
+  })), [book, complete, exclude, navigation, port, ports, save])
   const query = search.trim().toLocaleLowerCase()
-  const matching = book.quests.filter(quest => {
-    if (exclude.has(quest.id)) return false
-    const kind = quest.encounter ? book.commands.has(quest.encounter) ? 'Ship' : 'Ground' : 'Story'
-    const group = navigation.acts.get(quest.id) ?? 'Shared'
-    if (type !== 'All' && type !== kind || act !== 'All acts' && act !== group) return false
-    const completeHere = complete.has(quest.id)
-    if (state === 'Completed' && !completeHere || state === 'Ready' && !local.has(quest.id)
-      || state === 'Locked' && (completeHere || local.has(quest.id))) return false
-    return (quest.title + ' ' + (quest.port ? ports.get(quest.port) ?? '' : '')).toLocaleLowerCase().includes(query)
-      || !!query && !!quest.encounter && (navigation.missions.get(quest.encounter)?.chapter.id ?? '').toLocaleLowerCase().includes(query)
-  })
+  const scope = inventory.filter(row => (type === 'All' || type === row.kind) && (act === 'All acts' || act === row.act) && row.search.includes(query))
+  const counts = { Ready: 0, Travel: 0, Completed: 0, Locked: 0, All: scope.length }
+  for (const row of scope) counts[row.access.state]++
+  const matching = state === 'All' ? [...scope].sort((a, b) => stateOrder[a.access.state] - stateOrder[b.access.state])
+    : scope.filter(row => row.access.state === state)
   const current = Math.min(page, Math.max(Math.ceil(matching.length / pageSize) - 1, 0))
   const leads = type === 'Salvage' ? salvageCrew(save, book) : []
   const lead = selectedLead !== undefined && leads.includes(selectedLead) ? selectedLead : leads[0]
   const contracts = type === 'Salvage' ? salvageOptions(save, book).filter(row => row.title.toLocaleLowerCase().includes(query)) : []
   const blocker = contracts.length ? salvageBlock(save, book, lead) : undefined
   return <section aria-labelledby="operations-title" className="space-y-3">
-    <h1 id="operations-title" className="campaign-screen-title">Operations</h1>
-    <div className="campaign-filters flex flex-wrap items-end gap-2">
+    <header className="operations-head">
+      <div><h1 id="operations-title" className="campaign-screen-title">Operations</h1>
+        {port && ports.has(port) && <p className="text-xs text-slate-300">{ports.get(port)}</p>}</div>
+      {type !== 'Salvage' && <div className="operations-summary" aria-label="Operation status counts">
+        <span><strong>{counts.Ready}</strong> ready here</span>
+        <span><strong>{counts.Travel}</strong> reachable by travel</span>
+        <span><strong>{counts.Completed}</strong> completed</span>
+      </div>}
+    </header>
+    {(readiness || fleet) && <div className="operations-links" aria-label="Expedition planning">
+      {readiness && <button type="button" className={campaignControl} onClick={readiness}>Review expedition readiness</button>}
+      {fleet && <button type="button" className={campaignControl} onClick={fleet}>Open fleet planning</button>}
+    </div>}
+    <div className="campaign-filters operations-filters">
       <label className="grid gap-1 text-xs"><span id="operation-type">Type</span><select aria-labelledby="operation-type" className={option} value={type} onChange={e => onBrowse({ ...browse, type: e.currentTarget.value as typeof type, page: 0 })}>
         {operationTypes.filter(value => value !== 'Salvage' || book.fourAct).map(value => <option key={value}>{value}</option>)}</select></label>
       {type !== 'Salvage' && <><label className="grid gap-1 text-xs"><span id="operation-act">Act</span><select aria-labelledby="operation-act" className={option} value={act} onChange={e => onBrowse({ ...browse, act: e.currentTarget.value as typeof act, page: 0 })}>
         {['All acts', ...campaignActs].map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="grid gap-1 text-xs"><span id="operation-status">Status</span><select aria-labelledby="operation-status" className={option} value={state} onChange={e => onBrowse({ ...browse, state: e.currentTarget.value as typeof state, page: 0 })}>
-        {operationStates.map(value => <option key={value}>{value}</option>)}</select></label></>}
-      <input className={option + ' min-w-40 flex-1'} placeholder="Search missions or ports" aria-label="Search operations"
-        type="search" value={search} onChange={e => onBrowse({ ...browse, search: e.currentTarget.value, page: 0 })} />
+        {operationStates.map(value => <option key={value} value={value}>{stateNames[value]} · {counts[value]}</option>)}</select></label></>}
+      <label className="operations-search grid gap-1 text-xs">Search
+        <input className={option} placeholder="Operation or port" aria-label="Search operations"
+          type="search" value={search} onChange={e => onBrowse({ ...browse, search: e.currentTarget.value, page: 0 })} />
+      </label>
     </div>
     {type === 'Salvage' ? <>
       {lead !== undefined && <label className="flex flex-wrap items-center gap-2 text-sm">Sortie lead
@@ -72,17 +87,21 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
           disabled={!!blocker || !row.reward}
           onClick={() => { if (lead !== undefined) startSalvage?.(row.key, lead) }}>Launch salvage</button>
       </article>)}
-    </> : <><p className="text-sm text-slate-300">{matching.length} {matching.length === 1 ? 'operation' : 'operations'}</p>
-    <ol className="rounded-xl border border-white/10 bg-[#101b2d]">
-      {matching.slice(current * pageSize, (current + 1) * pageSize).map(quest => <CampaignQuestRow key={quest.id}
-        quest={quest} book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} />)}
-      {matching.length === 0 && <li className="flex flex-wrap items-center gap-2 p-3 text-sm text-slate-300">No matching operations.
-        {query && (state !== 'All' || act !== 'All acts' || type !== 'All') && <button type="button" className={campaignControl}
-          onClick={() => onBrowse({ ...browse, type: 'All', act: 'All acts', state: 'All', page: 0 })}>Search all operations</button>}
+    </> : <>
+    <ol className="operations-list" aria-label="Matching operations">
+      {matching.slice(current * pageSize, (current + 1) * pageSize).map(({ quest, access }) => <CampaignQuestRow key={quest.id}
+        quest={quest} book={book} save={save} port={port} complete={complete} navigation={navigation} open={open} travel={travel} access={access} />)}
+      {matching.length === 0 && <li className="flex flex-wrap items-center gap-2 p-3 text-sm text-slate-300">
+        <p>{state === 'Ready' && !query ? 'No operations are ready at this port.' : 'No operations match these filters.'}</p>
+        {state === 'Ready' && counts.Travel > 0 && <button type="button" className={campaignControl}
+          onClick={() => onBrowse({ ...browse, state: 'Travel', page: 0 })}>Show operations requiring travel</button>}
+        {(state !== 'All' || act !== 'All acts' || type !== 'All' || query) && <button type="button" className={campaignControl}
+          onClick={() => onBrowse({ type: 'All', act: 'All acts', state: 'All', search: '', page: 0 })}>Reset filters</button>}
       </li>}
     </ol>
     {matching.length > pageSize && <div className="flex gap-2">
       <button type="button" className={campaignControl + ' disabled:opacity-35'} disabled={current === 0} onClick={() => onBrowse({ ...browse, page: current - 1 })}>Previous</button>
+      <p className="self-center text-xs text-slate-300">{current * pageSize + 1}–{Math.min((current + 1) * pageSize, matching.length)} of {matching.length}</p>
       <button type="button" className={campaignControl + ' disabled:opacity-35'} disabled={(current + 1) * pageSize >= matching.length}
         onClick={() => onBrowse({ ...browse, page: current + 1 })}>Next</button>
     </div>}</>}

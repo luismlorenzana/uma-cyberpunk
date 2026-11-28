@@ -19,10 +19,11 @@ export interface RosterBrowse {
   page: number
   selected?: Speaker
   tab?: CharacterTab
+  activeOnly?: boolean
 }
 
 export const operationTypes = ['All', 'Ship', 'Ground', 'Story', 'Salvage'] as const
-export const operationStates = ['Ready', 'All', 'Completed', 'Locked'] as const
+export const operationStates = ['Ready', 'Travel', 'All', 'Completed', 'Locked'] as const
 export interface OperationBrowse {
   type: typeof operationTypes[number]
   state: typeof operationStates[number]
@@ -161,25 +162,37 @@ export function rosterStatus(entry: RosterEntry, save: Save, book: CampaignBook,
   return entry.quests.every(id => complete.has(id)) ? 'Returned' : 'Return pending'
 }
 
-export function describeCampaignQuest(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
-  complete: ReadonlySet<string>, navigation: CampaignNavigation) {
+export function campaignQuestAccess(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
+  complete: ReadonlySet<string>) {
   const destination = book.supply?.ports.find(entry => entry.id === quest.port)
   const done = complete.has(quest.id)
-  const ready = !done && questAvailable(save, book, quest, port)
   const clear = !save.mission && !save.campaignDay.pending && !save.pairScene
-  const travels = clear && !done && !ready && !!destination && !!port && port !== destination.id && !save.expedition
+  const met = (!quest.after || complete.has(quest.after)) && !quest.requires?.some(id => !complete.has(id))
+    && (!quest.requiresAny || quest.requiresAny.some(id => complete.has(id)))
+  const check = clear && !done && met
+  const ready = check && questAvailable(save, book, quest, port)
+  const remote = check && !ready && !!destination && !!port && port !== destination.id && !save.expedition
     && questAvailable(save, book, quest, destination.id)
-  const via = travels && book.supply ? nextCampaignStop(book.supply, port!, destination.id, shipCapabilities(save.ship), save.story.flags) : null
+  const via = remote && book.supply
+    ? nextCampaignStop(book.supply, port!, destination.id, shipCapabilities(save.ship), save.story.flags) : null
+  const travels = !!via
   const nextPort = book.supply?.ports.find(entry => entry.id === via)
+  return { done, ready, destination, travels, nextPort, remote,
+    state: done ? 'Completed' as const : ready ? 'Ready' as const : travels ? 'Travel' as const : 'Locked' as const }
+}
+
+export function describeCampaignQuest(quest: CampaignQuest, book: CampaignBook, save: Save, port: string | undefined,
+  complete: ReadonlySet<string>, navigation: CampaignNavigation, access = campaignQuestAccess(quest, book, save, port, complete)) {
   const byTitle = (id: string) => navigation.quests.get(id)?.title
   let reason: string | undefined
-  if (!done && !ready && !travels) {
+  if (access.state === 'Locked') {
     const required = [quest.after, ...quest.requires ?? []].find(id => id && !complete.has(id))
     const branch = quest.requiresAny?.some(id => complete.has(id)) ? [] : quest.requiresAny?.flatMap(id => byTitle(id) ?? [])
     const duo = expeditionForQuest(book, quest.id, save.expedition?.duo)
-    reason = required ? 'Finish ' + (byTitle(required) ?? 'the prior chapter') : branch?.length ? 'Complete one of the required operations'
-      : expeditionQuestBlock(save, book, quest.id, duo, row => complete.has(row.id))
-        ?? personalMissionBlock(save, book, quest) ?? 'Continue the campaign to unlock this'
+    reason = access.remote ? 'Open a route to ' + access.destination?.name
+      : required ? 'Finish ' + (byTitle(required) ?? 'the prior chapter') : branch?.length ? 'Complete one of the required operations'
+        : expeditionQuestBlock(save, book, quest.id, duo, row => complete.has(row.id))
+          ?? personalMissionBlock(save, book, quest) ?? 'Continue the campaign to unlock this'
   }
-  return { done, ready: ready && clear, destination, travels, nextPort, reason }
+  return { ...access, reason }
 }
