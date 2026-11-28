@@ -64,13 +64,14 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
   const stock = voyage ?? save.campaignSupply ?? (book.supply && startSupply(book.supply))
   const dock = book.supply?.ports.find(row => row.id === port)?.name
   const rows = useMemo(() => launchRows(book, save, complete, navigation, port), [book, save, complete, navigation, port])
-  const ready = rows.filter(row => row.access.ready && !row.shortage && !row.noSquad).length
-  const short = rows.filter(row => row.access.ready && !!row.shortage).length
-  const away = rows.filter(row => row.access.travels).length
-  const selected = rows.filter(row => (type === 'All' || row.kind === type) && (area === 'Here' ? row.access.ready : row.access.travels))
+  const matching = rows.filter(row => type === 'All' || row.kind === type)
+  const ready = matching.filter(row => row.access.ready && !row.shortage && !row.noSquad).length
+  const short = matching.filter(row => row.access.ready && !!row.shortage).length
+  const away = matching.filter(row => row.access.travels).length
+  const selected = matching.filter(row => area === 'Here' ? row.access.ready : row.access.travels)
     .sort((a, b) => Number(!!a.shortage || a.noSquad) - Number(!!b.shortage || b.noSquad))
-  const days = Math.max(0, Math.ceil(selected.length / pageSize) - 1)
-  const current = Math.min(page, days)
+  const lastPage = Math.max(0, Math.ceil(selected.length / pageSize) - 1)
+  const current = Math.min(page, lastPage)
   const appointments = useMemo(() => agendaBookings(save, book), [book, save])
   const later = appointments.find(row => row.row.at > station.absoluteWatch + 1 && row.state !== 'completed')
 
@@ -90,12 +91,19 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
       <button type="button" className={campaignControl} onClick={navigate}>{voyage ? 'Expedition route' : 'Plot a route'}</button>
       <button type="button" className={campaignControl} onClick={cargo}>Open Cargo</button>
       <button type="button" className={campaignControl} onClick={calendar}>Captain’s Calendar</button>
-      {!voyage && !save.crew.length && <button type="button" className={campaignControl} onClick={recruit}>Recruit crew</button>}
+      {!!book.recruits?.length && !voyage && <button type="button" className={campaignControl} onClick={recruit}>Recruit crew</button>}
     </nav>
     <div className="bridge-workspace">
       <section className="management-detail" aria-label="Launch board">
         <div className="management-heading">
-          <div><h2>Launch board</h2><p>{ready} ready{short > 0 && ' · ' + short + ' need supplies'}</p></div>
+          <h2>Launch board</h2><p>{ready} ready here{short > 0 && ' · ' + short + ' need supplies'}</p>
+        </div>
+        <div className="bridge-filters">
+          {!voyage && <div className="management-tabs">
+            <button type="button" className={campaignControl} aria-pressed={area === 'Here'} onClick={() => { setArea('Here'); setPage(0) }}>Here</button>
+            <button type="button" className={campaignControl} aria-pressed={area === 'Elsewhere'}
+              onClick={() => { setArea('Elsewhere'); setPage(0) }}>Elsewhere · {away}</button>
+          </div>}
           <label className="management-filter"><span className="sr-only">Operation type</span>
             <select aria-label="Operation type" value={type} onChange={event => { setType(event.currentTarget.value as typeof type); setPage(0) }}>
               {types.map(option => <option key={option} value={option}>{typeNames[option]}</option>)}
@@ -103,11 +111,6 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
           </label>
         </div>
         {voyage?.berthed && <p className="management-block">Resume the expedition from its berth to launch the next operation.</p>}
-        {!voyage && <div className="management-tabs">
-          <button type="button" className={campaignControl} aria-pressed={area === 'Here'} onClick={() => { setArea('Here'); setPage(0) }}>Here</button>
-          <button type="button" className={campaignControl} aria-pressed={area === 'Elsewhere'}
-            onClick={() => { setArea('Elsewhere'); setPage(0) }}>Elsewhere · {away}</button>
-        </div>}
         {!selected.length && !voyage?.berthed && <p className="text-slate-300">
           {area === 'Here' ? 'No matching operations are ready here.' : 'No matching operations can be reached by travel.'}
         </p>}
@@ -143,7 +146,7 @@ export default function BridgePanel({ book, save, port, complete, navigation, op
         })}
         <div className="management-actions">
           {current > 0 && <button type="button" className={campaignControl} onClick={() => setPage(current - 1)}>Previous operations</button>}
-          {current < days && <button type="button" className={campaignControl} onClick={() => setPage(current + 1)}>More operations</button>}
+          {current < lastPage && <button type="button" className={campaignControl} onClick={() => setPage(current + 1)}>More operations</button>}
           <button type="button" className={campaignControl} onClick={() => operations(type, area === 'Here' ? 'Ready' : 'Travel')}>Browse Operations</button>
         </div>
       </section>
