@@ -1,6 +1,6 @@
 import { useMemo, useRef, type Dispatch, type SetStateAction, type PointerEvent } from 'react'
 import {
-  assignStationShift, buildStationRoom, cancelStationRoom, rerouteStationPower, setStationPower, stationCapacity, stationDate, stationPower, stationPowerDonors, stationPowerShortfall, stationRoom,
+  assignStationShift, buildStationRoom, cancelStationRoom, rerouteStationPower, setStationPower, stationCapacity, stationPower, stationPowerDonors, stationPowerShortfall, stationRoom,
   STARTER_CUTTER, STATION_DECKS, STATION_MODULES, STATION_ROOMS, STATION_WORK, TEMPORARY_BERTHS,
   type CampaignBook, type Save, type StationModule,
 } from '@cyber/domain'
@@ -30,7 +30,7 @@ const deckPosition = {
 }
 const unavailable = (save: Save) => !!(save.mission || save.campaignDay.pending || save.pairScene || save.expedition)
 
-type StationFocus = { deck?: typeof STATION_DECKS[number]; room?: StationModule; zoom: number }
+export type StationFocus = { deck?: typeof STATION_DECKS[number]; room?: StationModule; panel?: 'duties' | 'power'; zoom: number }
 
 export default function StationHome({ book, save, open, recruit, calendar, returnHome, relocation, focus, onFocus }: {
   focus: StationFocus; onFocus: Dispatch<SetStateAction<StationFocus>>
@@ -38,13 +38,12 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   recruit: () => void; calendar: () => void; returnHome: () => void
   relocation: (delayed: boolean) => void
 }) {
-  const { deck, room, zoom } = focus
+  const { deck, room, panel, zoom } = focus
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef(0)
   const gestureDistance = useRef(0)
   const scroll = useRef<HTMLDivElement>(null)
   const state = stationOf(save, book)
-  const date = stationDate(state.absoluteWatch)
   const anchor = book.supply?.ports.find(port => port.id === state.anchor)
   const port = save.campaignSupply?.port ?? anchor?.id
   const power = stationPower(state)
@@ -55,7 +54,6 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
   const shortfall = room && status === 'off' ? stationPowerShortfall(state, room) : 0
   const protectedJump = room === 'jump-ring' && state.move
   const duty = room && STATION_WORK.find(key => key === room)
-  const assigned = duty ? state.shifts[duty] : undefined
   const available = stationWorkers(save, book)
   const route = room && destinations[room]
   const building = Object.values(state.rooms).filter(left => left > 0).length
@@ -86,15 +84,31 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
       viewport.scrollTop += dy
     }
   }
-  return <section className="space-y-3 rounded-xl border border-cyan-200/25 bg-[#0b1727] p-3" aria-label="Homestretch station" data-station-home>
-    <header className="flex flex-wrap items-start justify-between gap-2">
+  function inspect(id: StationModule) {
+    onFocus({ deck: STATION_MODULES[id].deck, room: id, zoom: 1 })
+  }
+  function assignment(key: typeof STATION_WORK[number], label: string) {
+    const assigned = state.shifts[key]
+    return <label className="grid min-w-0 gap-1 text-xs text-slate-200">{label}
+      <select aria-label={label} className="min-h-11 min-w-0 rounded-lg border border-white/15 bg-[#182a42] p-2 text-sm"
+        value={assigned ?? ''} disabled={unavailable(save) || (!available.length && assigned === undefined)}
+        onChange={event => {
+          const actor = event.currentTarget.value ? Number(event.currentTarget.value) : null
+          void updateSave(s => unavailable(s) || (actor !== null && !stationWorkers(s, book).includes(actor)) ? s
+            : { ...s, station: assignStationShift(stationOf(s, book), key, actor) })
+        }}>
+        <option value="">Unassigned</option>
+        {assigned !== undefined && !available.includes(assigned) && <option value={assigned}>{nameOf(book.story, assigned)} · Away</option>}
+        {available.map(actor => <option key={actor} value={actor}>{nameOf(book.story, actor)}</option>)}
+      </select>
+    </label>
+  }
+  return <section className="station-console" aria-label="Homestretch station" data-station-home>
+    <header className="station-heading">
       <div><h1 className="font-display text-2xl font-bold">Homestretch</h1>
-        <p className="text-sm text-cyan-100">Anchor · {anchor?.name ?? state.anchor}</p>
-        <p className="text-sm">{capacity} permanent berths · {TEMPORARY_BERTHS} reserve · Power {power.used}/{power.supply}</p></div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={campaignPrimary} onClick={recruit}>Recruit crew</button>
-        <button type="button" className={campaignControl} onClick={calendar}>{date.month} {date.day} · {date.phase} {date.hour}</button>
+        <p className="text-xs text-slate-300">{anchor?.name ?? state.anchor} · {capacity} berths + {TEMPORARY_BERTHS} reserve · Power {power.used}/{power.supply}</p>
       </div>
+      <button type="button" className={campaignPrimary} onClick={recruit}>Recruit crew</button>
     </header>
     {state.move && <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-cyan-100">Relocation to {book.supply?.ports.find(row => row.id === state.move?.to)?.name} · {state.move.at - state.absoluteWatch} watches</p>
@@ -108,14 +122,12 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
       <span>{STARTER_CUTTER.name} · {book.supply?.ports.find(row => row.id === port)?.name ?? port}</span>
       <button type="button" className={campaignControl} onClick={returnHome}>Plot return to Homestretch</button>
     </div>}
-    <div className="flex flex-wrap gap-1 [&>button]:px-2" aria-label="Station camera">
-      <button type="button" className={campaignControl} onClick={() => onFocus({ zoom: 1 })}>Overview</button>
-      {STATION_DECKS.map(key => <button key={key} type="button" className={campaignControl + ' aria-pressed:border-cyan-100'} aria-pressed={deck === key}
-        onClick={() => onFocus({ deck: key, zoom: 1 })}>{key}</button>)}
-      <button type="button" className={campaignControl} onClick={() => adjust(-.25)} disabled={zoom === 1}>Zoom out</button>
-      <button type="button" className={campaignControl} onClick={() => adjust(.25)} disabled={zoom === 2}>Zoom in</button>
+    <div className="station-shortcuts" aria-label="Station management">
+      <button type="button" className={campaignControl} aria-pressed={panel === 'duties'} onClick={() => onFocus({ panel: 'duties', zoom: 1 })}>Duty assignments</button>
+      <button type="button" className={campaignControl} onClick={() => onFocus({ deck: 'Habitation', room: 'habitat-a', zoom: 1 })}>Build rooms</button>
+      <button type="button" className={campaignControl} aria-pressed={panel === 'power'} onClick={() => onFocus({ panel: 'power', zoom: 1 })}>Power allocation</button>
     </div>
-    <div className={'grid gap-3 ' + (room || !deck ? 'sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : '')}>
+    <div className={room || !deck ? 'station-workspace' : 'grid gap-3'}>
       <div ref={scroll} className="max-h-80 min-w-0 overflow-auto rounded-lg border border-cyan-100/20 bg-[#0a111f] p-2"
         style={{ touchAction: 'none' }} onPointerMove={handlePointer}
         onPointerDown={event => {
@@ -159,11 +171,38 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
           </section>)}
         </div>
       </div>
-      {!deck && <StationExterior state={state} />}
+      {!deck && !panel && <StationExterior state={state} />}
+      {panel === 'duties' && <section className="station-inspector" aria-label="Duty assignments">
+        <h2 className="font-display text-lg font-bold">Duty assignments</h2>
+        {!available.length && <p className="text-sm text-slate-300">{save.crew.length ? 'Eligible crew need to be aboard.' : 'Invite crew aboard to staff rooms.'}</p>}
+        {STATION_WORK.map(key => {
+          const mode = stationRoom(state, key)
+          const label = STATION_MODULES[key].label
+          return <div key={key} className="station-inspector-row">
+            {mode === 'active' ? assignment(key, label) : <>
+              <div><strong className="text-sm">{label}</strong><p className="text-xs text-slate-300">{condition[mode]}</p></div>
+              <button type="button" className={campaignControl} onClick={() => inspect(key)}>{mode === 'empty' ? 'Build' : 'Inspect'} {label}</button>
+            </>}
+          </div>
+        })}
+      </section>}
+      {panel === 'power' && <section className="station-inspector" aria-label="Power allocation">
+        <h2 className="font-display text-lg font-bold">Power allocation</h2>
+        <p className="text-sm text-slate-300">{power.used} / {power.supply} power in use</p>
+        <button type="button" className={campaignControl} onClick={() => inspect('reactor-bank')}>Reactor Bank</button>
+        {STATION_ROOMS.filter(key => STATION_MODULES[key].draw > 0).map(key => {
+          const module = STATION_MODULES[key]
+          return <div key={key} className="station-inspector-row">
+            <div><strong className="text-sm">{module.label}</strong><p className="text-xs text-slate-300">{condition[stationRoom(state, key)]} · {module.draw} power</p></div>
+            <button type="button" className={campaignControl} onClick={() => inspect(key)}>Inspect {module.label}</button>
+          </div>
+        })}
+      </section>}
       {room && current && status && <section className="space-y-2 rounded-lg border border-white/15 bg-[#111e2e] p-3" aria-label={current.label}>
-        <h2 className="font-semibold">{current.label}</h2>
-        <StationRoomPlan room={room} status={status} cutterBerthed={room === 'cutter' && port === state.anchor} />
-        <p className="text-sm">{condition[status]}{status === 'building' && ` · ${state.rooms[room]} watches left`}</p>
+        <header className="flex flex-wrap items-baseline justify-between gap-1">
+          <h2 className="font-semibold">{current.label}</h2>
+          <p className="text-xs text-slate-300">{condition[status]}{status === 'building' && ` · ${state.rooms[room]} watches left`}</p>
+        </header>
         {!!current.berths && <p className="text-sm">{current.berths} permanent cabins</p>}
         {buildForecast && <div className="space-y-1 text-sm" aria-label="Build forecast">
           <p>Completes {watchLabel(buildForecast.at)} · Power {buildForecast.power.used}/{buildForecast.power.supply}</p>
@@ -212,18 +251,7 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
         {!!state.rationShortfall && (room === 'fabrication' || room === 'shipyard') &&
           <p className="text-sm text-amber-200">Optional duty output paused after a ration shortfall.</p>}
         {room === 'infirmary' && <p className="text-sm text-cyan-100">A staffed Duty watch treats the most strained resident aboard.</p>}
-        {status === 'active' && duty && <label className="flex flex-wrap items-center gap-2 text-sm">Duty assignment
-          <select className="min-h-11 rounded bg-[#24344b] p-2" value={assigned ?? ''} disabled={unavailable(save)}
-            onChange={event => {
-              const actor = event.currentTarget.value ? Number(event.currentTarget.value) : null
-              void updateSave(s => unavailable(s) || (actor !== null && !stationWorkers(s, book).includes(actor)) ? s
-                : { ...s, station: assignStationShift(stationOf(s, book), duty, actor) })
-            }}>
-            <option value="">Unassigned</option>
-            {assigned !== undefined && !available.includes(assigned) && <option value={assigned}>{nameOf(book.story, assigned)} · Away</option>}
-            {available.map(actor => <option key={actor} value={actor}>{nameOf(book.story, actor)}</option>)}
-          </select>
-        </label>}
+        {status === 'active' && duty && assignment(duty, 'Duty assignment')}
         {status === 'active' && route && <button type="button" className={campaignControl} onClick={() => open(route)}>
           {room === 'cutter' ? `Board ${STARTER_CUTTER.name}` : `Open ${route}`}
         </button>}
@@ -245,7 +273,15 @@ export default function StationHome({ book, save, open, recruit, calendar, retur
             return { ...s, station: { ...now, move: { to: 'orla', at: now.absoluteWatch + 2 } } }
           }).then(() => relocation(false))}>Schedule Orla relocation · 2 watches</button>}
         <button type="button" className={campaignControl} onClick={calendar}>View schedule</button>
+        <StationRoomPlan room={room} status={status} cutterBerthed={room === 'cutter' && port === state.anchor} />
       </section>}
+    </div>
+    <div className="station-camera" aria-label="Station camera">
+      <button type="button" className={campaignControl} aria-pressed={!deck && !panel} onClick={() => onFocus({ zoom: 1 })}>Overview</button>
+      {STATION_DECKS.map(key => <button key={key} type="button" className={campaignControl + ' aria-pressed:border-cyan-100'} aria-pressed={deck === key}
+        onClick={() => onFocus({ deck: key, zoom: 1 })}>{key}</button>)}
+      <button type="button" className={campaignControl} onClick={() => adjust(-.25)} disabled={zoom === 1}>Zoom out</button>
+      <button type="button" className={campaignControl} onClick={() => adjust(.25)} disabled={zoom === 2}>Zoom in</button>
     </div>
     <button type="button" className={campaignControl + ' disabled:opacity-40'} disabled={unavailable(save)}
       onClick={() => void updateSave(s => unavailable(s) ? s : advanceStationWatches(s, book, 1))}>Advance watch</button>

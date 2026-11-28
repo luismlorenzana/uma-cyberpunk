@@ -39,6 +39,7 @@ function database(): Promise<Dexie> {
     const name = { legacy: 'uma-cyberpunk', current: 'uma-cyberpunk-campaign', pilot: 'uma-cyberpunk-campaign-pilot', 'four-act': 'uma-cyberpunk-campaign-four-act' }[saveScope]
     const opened = new DexieDb(name)
     opened.version(1).stores({ save: 'id', safety: '++id, uid' })
+    opened.version(2).stores({ campaign: 'id' })
     return opened
   })().catch((error: unknown) => {
     databasePromise = null
@@ -111,8 +112,28 @@ export async function writeSaveRow(row: SaveRow): Promise<void> {
   }
 }
 
-/** For tests: empties both tables. */
+interface CampaignPointerRow { id: string; release: unknown }
+
+export async function readCampaignPointer(id: string): Promise<unknown> {
+  try {
+    return (await (await database()).table<CampaignPointerRow, string>('campaign').get(id))?.release
+  } catch {
+    return undefined
+  }
+}
+
+export async function writeCampaignPointer(id: string, release: unknown): Promise<boolean> {
+  try {
+    await (await database()).table<CampaignPointerRow, string>('campaign').put({ id, release })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** For tests: empties device data. */
 export async function clearDevice(): Promise<void> {
   await (await saveTable()).clear()
   await (await safetyTable()).clear()
+  await (await database()).table('campaign').clear()
 }

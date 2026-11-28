@@ -75,11 +75,11 @@ export default function LocationScreen({ save, loaded, location, back, error }: 
       void updateSave(current => scene.key.startsWith('location:') || managementReports(current, loaded.book, location).some(report => report.key === scene.key)
         ? acknowledgeManagement(current, scene.key) : current).then(() => setScene(null), error => { console.warn('Management report:', error); setFailure('Could not save the report. Try again.'); setScene(null) })
     }} />
-  return <main className="absolute inset-0 overflow-hidden bg-[#0b0d17] text-[#e8ebf5]" style={{ margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }}>
+  return <main data-campaign-release={loaded.release.release} className="absolute inset-0 overflow-hidden bg-[#0b0d17] text-[#e8ebf5]" style={{ margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }}>
     <LocationArt loaded={loaded} location={location} state={state} props={visibleLocationProps(save, loaded.book, location)} />
     <div className="relative grid h-full grid-rows-[auto_1fr] gap-2 p-2">
       <header className="flex min-w-0 items-center gap-2">
-        <button type="button" className={button} onClick={back}>Campaign</button>
+        <button type="button" className={button} onClick={back}>Back to ship</button>
         <h1 className="min-w-0 flex-1 rounded-lg bg-[#0b0d17]/85 px-2 font-display text-lg font-bold">{location.title}</h1>
       </header>
       <div className="grid min-h-0 grid-cols-[0.9fr_1fr] gap-3">
@@ -95,7 +95,6 @@ export default function LocationScreen({ save, loaded, location, back, error }: 
           </div>
           <div className="space-y-1 rounded-lg bg-[#0b0d17]/90 p-2 text-xs">
             {locationLedger(save, loaded.book, location).map(line => <p key={line}>{line}</p>)}
-            <p className="text-white/60" data-campaign-release>{loaded.release.release}</p>
             {(error || failure) && <p role="alert" className="text-[#ffa7b7]">{error || failure}</p>}
           </div>
         </section>

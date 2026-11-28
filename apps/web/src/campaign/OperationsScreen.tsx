@@ -44,8 +44,8 @@ export default function OperationsScreen({ book, save, port, complete, navigatio
   const contracts = type === 'Salvage' ? salvageOptions(save, book).filter(row => row.title.toLocaleLowerCase().includes(query)) : []
   const blocker = contracts.length ? salvageBlock(save, book, lead) : undefined
   return <section aria-labelledby="operations-title" className="space-y-3">
-    <h1 id="operations-title" className="font-display text-2xl font-bold">Operations</h1>
-    <div className="flex flex-wrap items-end gap-2">
+    <h1 id="operations-title" className="campaign-screen-title">Operations</h1>
+    <div className="campaign-filters flex flex-wrap items-end gap-2">
       <label className="grid gap-1 text-xs"><span id="operation-type">Type</span><select aria-labelledby="operation-type" className={option} value={type} onChange={e => onBrowse({ ...browse, type: e.currentTarget.value as typeof type, page: 0 })}>
         {operationTypes.filter(value => value !== 'Salvage' || book.fourAct).map(value => <option key={value}>{value}</option>)}</select></label>
       {type !== 'Salvage' && <><label className="grid gap-1 text-xs"><span id="operation-act">Act</span><select aria-labelledby="operation-act" className={option} value={act} onChange={e => onBrowse({ ...browse, act: e.currentTarget.value as typeof act, page: 0 })}>

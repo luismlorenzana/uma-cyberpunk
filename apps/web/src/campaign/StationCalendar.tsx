@@ -64,7 +64,7 @@ export default function StationCalendar({ book, save, quarters, openVisit, openC
   }
   return <section className="space-y-3 rounded-xl border border-cyan-200/20 bg-[#0b1727] p-3" aria-label="Captain’s Calendar">
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <div><h1 className="font-display text-xl font-bold">Captain’s Calendar</h1>
+      <div><h1 className="campaign-screen-title">Captain’s Calendar</h1>
         <p className="text-sm">{watchLabel(now)} · Charter Year {date.year}</p>
         {book.stationStory && <p className="text-sm">Dawn rations · Homestretch {stationRations(save, book)} · Cutter {cutterRations(save, book)}</p>}</div>
       <button type="button" className={campaignPrimary + ' disabled:opacity-40'} disabled={busy}

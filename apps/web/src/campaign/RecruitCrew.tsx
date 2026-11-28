@@ -31,7 +31,7 @@ export default function RecruitCrew({ book, save, assets, meet, cargo }: {
   return <section className="space-y-3" aria-labelledby="recruit-title">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 id="recruit-title" className="font-display text-2xl font-bold">Recruit crew</h1>
+        <h1 id="recruit-title" className="campaign-screen-title">Recruit crew</h1>
         <p className="text-sm text-slate-300">{recruits.length - remaining.length} / {recruits.length} aboard</p>
       </div>
       <input type="search" aria-label="Find a recruit" placeholder="Find a recruit" value={search}
