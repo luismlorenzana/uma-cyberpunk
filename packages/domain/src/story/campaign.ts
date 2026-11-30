@@ -457,7 +457,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
       ...(q.after === undefined ? {} : { after: p.slug(q.after, `${path}.after`) }), ...(encounter ? { encounter } : {}),
       ...(q.requires === undefined ? {} : { requires: p.list(q.requires, `${path}.requires`, (id, field) => p.slug(id, field), 24) }),
       ...(alternatives ? { requiresAny: alternatives } : {}),
-      ...(q.flags === undefined ? {} : { flags: p.list(q.flags, `${path}.flags`, (id, field) => p.slug(id, field), 12) }),
+      ...(q.flags === undefined ? {} : { flags: p.list(q.flags, `${path}.flags`, (id, field) => p.slug(id, field), fourActCatalog ? 16 : 12) }),
       ...(q.callUp === undefined ? {} : { callUp: p.list(q.callUp, path + '.callUp', (outfit, field) => p.outfit(outfit, field), 50) }),
       ...(q.port === undefined ? {} : { port: p.slug(q.port, `${path}.port`) }) }
   }, fourActCatalog ? 4096 : 1024)

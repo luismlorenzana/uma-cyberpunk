@@ -6,6 +6,7 @@ import { recruitPortrait } from './menu-portraits'
 import { systemName } from './player-labels'
 import { campaignControl, campaignPrimary } from './CampaignQuestRow'
 import { homeQuestTravel } from './homestretch'
+import { recruitProgress } from './quests'
 import { TravelTiming } from './TravelTiming'
 
 export default function RecruitCrew({ book, save, assets, meet, cargo, initialSystem }: {
@@ -25,7 +26,7 @@ export default function RecruitCrew({ book, save, assets, meet, cargo, initialSy
   const remaining = recruits.filter(row => !aboard.has(row.recruit.outfit))
   const shown = remaining.filter(row => (!system || row.system === system) && row.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   const selected = shown.find(row => row.recruit.outfit === choice)
-  const quest = selected && quests.get(selected.recruit.signOn)
+  const quest = selected && recruitProgress(save, book, selected.recruit).next
   const travel = quest && homeQuestTravel(save, book, quest)
   const port = book.supply?.ports.find(row => row.id === quest?.port)
   const portrait = selected && recruitPortrait(book, assets, selected.recruit.outfit, quest?.scene)

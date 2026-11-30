@@ -8,6 +8,7 @@ export interface CampaignRecruit {
   outfit: number
   request: string
   signOn: string
+  origin?: string
   story: string[]
 }
 
@@ -41,7 +42,7 @@ export function parseCampaignRecruits(p: P, value: unknown, context: {
   const outfits = new Set<number>()
   const usedQuests = new Set<string>()
   return p.list(value, 'recruits', (raw, path) => {
-    const row = p.object(raw, path, ['outfit', 'request', 'signOn', 'story'])
+    const row = p.object(raw, path, ['outfit', 'request', 'signOn', 'story', 'origin'], ['outfit', 'request', 'signOn', 'story'])
     const outfit = p.outfit(row.outfit, `${path}.outfit`)
     if (!cast.has(outfit) || outfits.has(outfit)) p.fail(`${path}.outfit`, 'expected a unique crew outfit in the casting')
     outfits.add(outfit)
@@ -50,7 +51,18 @@ export function parseCampaignRecruits(p: P, value: unknown, context: {
     if (!quest?.port || !ports.has(quest.port) || !quest.after || quest.encounter || quest.sceneWhen || usedQuests.has(signOn)) {
       return p.fail(`${path}.signOn`, 'expected a unique dialogue quest at a civilian port with a campaign prerequisite')
     }
-    if (quest.after === opening && (!reachable.has(quest.port) || quest.requires?.length || quest.requiresAny?.length || quest.flags?.length)) {
+    const origin = row.origin === undefined ? undefined : p.slug(row.origin, `${path}.origin`)
+    if (origin) {
+      const entry = byQuest.get(origin), scene = entry && scenes.get(entry.scene)
+      if (!entry || !scene || entry.port !== quest.port || entry.after !== opening || quest.after !== origin
+        || entry.encounter || entry.sceneWhen || entry.requires?.length || entry.requiresAny?.length || entry.flags?.length
+        || [...walkSteps(scene.steps, '')].some(({ step }) => step.kind === 'join' || step.kind === 'aboard')
+        || usedQuests.has(origin)) {
+        p.fail(`${path}.origin`, 'expected an independent origin scene at the sign-on port')
+      }
+      usedQuests.add(origin)
+    }
+    if ((quest.after === opening || origin) && (!reachable.has(quest.port) || quest.requires?.length || quest.requiresAny?.length || quest.flags?.length)) {
       return p.fail(`${path}.signOn`, 'opening sign-ons must be available on starting fuel after the shared opening')
     }
     usedQuests.add(signOn)
@@ -68,6 +80,6 @@ export function parseCampaignRecruits(p: P, value: unknown, context: {
       return id
     }, 32)
     if (!objectives.length) p.fail(`${path}.story`, 'give the recruit a separate first objective')
-    return { outfit, signOn, request: p.text(row.request, `${path}.request`, 180), story: objectives }
+    return { outfit, signOn, request: p.text(row.request, `${path}.request`, 180), story: objectives, ...(origin ? { origin } : {}) }
   }, 60)
 }

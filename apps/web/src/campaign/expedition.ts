@@ -1,7 +1,7 @@
 import { hash32 } from '@cyber/battle'
 import { advanceStationWatches, settleCampaignDay, stationOf } from './watch'
 import { awayMembers, COMMAND_STATIONS, developedPort, managementReceipt, requestRelief, shipmentAt, loadShipment, type CommandStation, type Speaker, expeditionReadiness, SHIP_CARGO_MAX, startSupply, type CampaignBook, type CampaignQuest, type ExpeditionFormation, type ExpeditionRun, type FixedDuo, type Save } from '@cyber/domain'
-import { COMMAND_HULL, stationRoom } from '@cyber/domain'
+import { COMMAND_HULL, lieutenantCombatProfile, stationRoom } from '@cyber/domain'
 import { focusExpeditionCrew, initializeCampaignCurve } from './progression'
 
 export function expeditionForQuest(book: CampaignBook, quest: string, activeDuo?: string): FixedDuo | undefined {
@@ -307,7 +307,7 @@ const specialties = { uma: 'pilot', 'boss-ally': 'gunnery', 'melee-shield': 'shi
 export function expeditionOfficer(run: ExpeditionRun, station: CommandStation): { speaker: Speaker; drills: number } {
   const member = run.members[expeditionStations(run)[station]]!
   return { speaker: member.role === 'uma' ? member.outfit : member.heroine,
-    drills: 1 + Number(specialties[member.role] === station) }
+    drills: 1 + Number(specialties[member.role === 'uma' || member.role === 'boss-ally' ? member.role : lieutenantCombatProfile(member.role)] === station) }
 }
 
 export function setExpeditionOfficer(save: Save, station: CommandStation, index: number): Save {

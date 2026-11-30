@@ -4,6 +4,8 @@
 
 [D94 station, cutter and calendar design](homestretch-station.md) extends these acts. Homestretch grows as a mobile station. A shared cutter flies the early campaign and each fixed duo can commission its own in Act III. One campaign calendar tracks work, relationships and travel.
 
+The [ranked roster roadmap](../handoff/ranked-roster-roadmap.md) describes the next roster and relationship revision. Story will confirm its placements and relationship details before the game integrates them.
+
 ## Campaign rules
 
 | Decision | Game rule |

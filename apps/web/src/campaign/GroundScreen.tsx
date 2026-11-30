@@ -1,6 +1,6 @@
 import { signatureSplashFiles } from './action-art'
 import { capacityOf, EXPEDITION_RULES_VERSION, loadOf, maxHpOf, moveOf, type BattleAction, type BattleInput, type Loadout } from '@cyber/battle'
-import { awayMembers, bandsOf, campaignLevel, chooseSubclass, COMBAT_SUBCLASSES, FORMATION_NAME, SUBCLASS_NAME, trainingOf, crewSpeaker, groundCueScenes, groundOpponentScenes, PARTS_BY_ID, resting, seeScene, type CampaignRelease, type CampaignReleaseFile, type GroundEncounter, type Mission, type Save, type StoryPack } from '@cyber/domain'
+import { awayMembers, bandsOf, campaignLevel, chooseSubclass, COMBAT_SUBCLASSES, FORMATION_NAME, SUBCLASS_NAME, trainingOf, crewSpeaker, groundCueScenes, groundOpponentScenes, lieutenantCombatProfile, lieutenantRole, PARTS_BY_ID, resting, seeScene, type CampaignRelease, type CampaignReleaseFile, type GroundEncounter, type Mission, type Save, type StoryPack } from '@cyber/domain'
 import type { StageLayout } from '@luismlorenzana/uma-stage'
 import { useEffect, useRef, useState } from 'react'
 import { BattleView } from '../battle/BattleView'
@@ -158,11 +158,13 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
           const line = speaker === undefined ? undefined : hushCrew?.roster.get(speaker)
           const voice = speaker === undefined ? undefined : voices?.get(speaker)
           if (!line && !voice) continue
+          const role = lieutenantRole(line?.role)
+          const profile = role && lieutenantCombatProfile(role)
           const reported = line?.role === 'officer' ? cue.kind === 'attack' && cue.band === 'short' || cue.kind === 'cover'
             : line?.role === 'general' ? cue.kind === 'attack' && cue.band === 'melee'
-            : line?.role === 'melee-shield' ? cue.kind === 'guard' || cue.kind === 'barrier' || cue.kind === 'cover'
-            : line?.role === 'ranged-medic' ? cue.kind === 'mended' || cue.kind === 'rebooted'
-            : line?.role === 'long-range' && cue.kind === 'attack' && cue.with === 'back'
+            : profile === 'melee-shield' ? cue.kind === 'guard' || cue.kind === 'barrier' || cue.kind === 'cover'
+            : profile === 'ranged-medic' ? cue.kind === 'mended' || cue.kind === 'rebooted'
+            : profile === 'long-range' && cue.kind === 'attack' && cue.with === 'back'
           if (line && reported && !save.story.seen.includes(line.ground)) {
             scenes.push(line.ground); savedHush.push(line.ground); continue
           }

@@ -22,7 +22,7 @@ import { HULL_TUNING, shipWith, type PlacedModule, type Ship, type Wallet } from
 import type { ShipLog } from '../ship/watch'
 import { MODULE_IDS, MODULES_BY_ID, PROJECTS_BY_ID, SYSTEM_IDS, type ModuleId, type SystemId } from '../ship/modules'
 import { OPEN_FROM_START, ROOM_IDS, type RoomId } from '../ship/rooms'
-import type { ExpeditionMember } from '../story/four-act'
+import { lieutenantRole, validLieutenantFormation, type ExpeditionMember } from '../story/four-act'
 import { emptyStory, type StoryState } from '../story/state'
 import { firstCampaignDay, type CampaignDay, type SoloNight } from '../campaign-day'
 import { parseCabinNight } from '../story/campaign-cabins'
@@ -866,10 +866,8 @@ function parseExpeditionRun(expedition: unknown, field: string, crew: readonly C
       return { role: 'uma', outfit }
     }
     const row = object(raw, item, ['role', 'heroine'])
-    const role = row.role
-    if (role !== 'boss-ally' && role !== 'melee-shield' && role !== 'ranged-medic' && role !== 'long-range') {
-      throw new SaveParseError(item, 'invalid expedition role')
-    }
+    const role = row.role === 'boss-ally' ? row.role : lieutenantRole(row.role)
+    if (!role) throw new SaveParseError(item, 'invalid expedition role')
     const heroine = id(row.heroine, item + '.heroine')
     if (role === 'boss-ally' && !crew.some(member => member.heroine === heroine && member.expeditionOnly)) {
       throw new SaveParseError(item, 'expected a resident Boss Ally')
@@ -877,7 +875,9 @@ function parseExpeditionRun(expedition: unknown, field: string, crew: readonly C
     return { role, heroine }
   })
   if (new Set(members.map(member => member.role === 'uma' ? member.outfit : member.heroine)).size !== EXPEDITION_SQUAD_SIZE
-    || ['uma', 'boss-ally', 'melee-shield', 'ranged-medic', 'long-range'].some(role => members.filter(member => member.role === role).length !== 2)) {
+    || members.filter(member => member.role === 'uma').length !== 2
+    || members.filter(member => member.role === 'boss-ally').length !== 2
+    || !validLieutenantFormation(members.filter(member => member.role !== 'uma' && member.role !== 'boss-ally'))) {
     throw new SaveParseError(field + '.members', 'expected two distinct members in each role')
   }
   for (const key of ['berthed', 'towFuelDue', 'reinforced'] as const) {

@@ -4,14 +4,15 @@ import { applyStep } from '../mission/director'
 import { canBookNightContact, finishNightContact, spendNightContact, watchesUntilNight } from './night-economy'
 import { advanceStationWatches } from './watch'
 
-const visitors = ({ uma, general, lieutenant }: CutterVisit) => [uma, general, lieutenant]
+const visitors = ({ uma, general, lieutenant, friendship }: CutterVisit) => friendship ? [lieutenant] : [uma, general, lieutenant]
 const idle = (save: Save) => !save.mission && !save.pairScene && !save.campaignDay.pending
 
 export function cutterVisitUnlocked(save: Save, book: CampaignBook, visit: CutterVisit, complete: ReadonlySet<string>) {
   const run = save.expedition
-  if (run?.duo !== visit.duo || run.ship !== visit.ship || save.captain.romance === 'friends' || complete.has(visit.quest)) return false
+  if (run?.duo !== visit.duo || run.ship !== visit.ship || (!visit.friendship && save.captain.romance === 'friends') || complete.has(visit.quest)
+    || (visit.completionFlag && save.story.flags.includes(visit.completionFlag))) return false
   const quest = book.quests.find(row => row.id === visit.quest)
-  return !!quest?.after && complete.has(quest.after) && !!quest.requires?.every(id => complete.has(id))
+  return !!quest?.after && complete.has(quest.after) && (quest.requires ?? []).every(id => complete.has(id))
     && !!quest.flags?.every(flag => save.story.flags.includes(flag)) && visit.seen.every(scene => save.story.seen.includes(scene))
 }
 
@@ -46,5 +47,7 @@ export function finishCutterVisit(save: Save, book: CampaignBook, scene: string,
   if (!visit || save.expedition?.ship !== visit.ship || save.expedition.duo !== visit.duo || save.campaignDay.day !== day
     || pending?.kind !== 'cutter-visit' || pending.scene !== scene || save.story.seen.includes(scene)) return save
   const recorded = effects.reduce((s, step) => applyStep(s, book.story, step), save)
-  return finishNightContact({ ...recorded, story: seeScene(recorded.story, scene) }, book, visitors(visit), null)
+  const committed = visit.completionFlag && !recorded.story.flags.includes(visit.completionFlag)
+    ? recorded : { ...recorded, story: seeScene(recorded.story, scene) }
+  return finishNightContact(committed, book, visitors(visit), null)
 }

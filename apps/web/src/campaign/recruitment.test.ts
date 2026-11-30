@@ -40,6 +40,26 @@ it('reveals a later recruit on Last Watch completion without restarting the camp
   expect(finishCampaignDialogue(next, book, signOn, [], 'sw1')).toBe(next)
 })
 
+it('opens an authored origin on the recruitment route before sign-on', () => {
+  const origin = { ...ending, port: 'sw1' }
+  const originRecruit = { ...recruit, origin: origin.id }
+  const book = parseCampaignBook({ ...STAND_IN_FILES, [chapterFile]: { ...chapter,
+    scenes: [...chapter.scenes.slice(0, -1), ...scenes, chapter.scenes.at(-1)] },
+    'campaign.json': { schemaVersion: 1, draft: true, opening: opening.id,
+      quests: [opening, origin, signOn, firstStory], recruits: [originRecruit], assets: [], art: [],
+      supply: { after: opening.id, start: 'sw1', routes: [], ports: [{ id: 'sw1', name: 'Docks', scene: opening.scene,
+        stock, upkeep: stock, reserve: stock, produces: stock }] } } })
+  const started = finishCampaignDialogue(newSave('test', '2026-11-18T00:00:00Z'), book, opening, [])
+  expect(recruitProgress(started, book, originRecruit).next).toEqual(origin)
+  expect(recruitOnBoard(started, book, originRecruit)).toBe(true)
+  expect(homeQuestTravel(started, book, origin)?.affordable).toBe(true)
+  expect(homeQuestTravel(started, book, signOn)).toBeNull()
+  const met = finishCampaignDialogue(started, book, origin, [], 'sw1')
+  expect(met.crew).toEqual(started.crew)
+  expect(recruitProgress(met, book, originRecruit).next).toEqual(signOn)
+  expect(homeQuestTravel(met, book, signOn)?.affordable).toBe(true)
+})
+
 it('records the dialogue selected by a settled outcome and unlocks its following quest after reload', () => {
   const branch = { ...ending, sceneWhen: { flag: 'crew-used-alternate', scene: firstStory.scene } }
   const follow = { id: 'after-debrief', title: 'Sign on', scene: signOn.scene, after: branch.id }

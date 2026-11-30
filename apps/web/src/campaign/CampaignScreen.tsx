@@ -510,6 +510,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
           setError('Could not record this chapter. Open it again to continue.')
           return
         }
+        const origin = loaded.book.recruits?.find(row => row.origin === active.id)
+        const nextMeeting = origin && loaded.book.quests.find(row => row.id === origin.signOn)
+        if (nextMeeting) {
+          void meetQuest(nextMeeting)
+          return
+        }
         setChapterReceipt(active.id)
         const pilot = loaded.book.stationStory?.opening?.actor
         if (pilot && loaded.book.fourAct?.arcs.get(pilot)?.capture?.custody === active.id) showStationStory('intake')

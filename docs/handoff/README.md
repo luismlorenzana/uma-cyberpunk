@@ -2,6 +2,8 @@
 
 ## Current packets
 
+The [ranked roster roadmap](ranked-roster-roadmap.md) tracks CY131–CY143 for the next campaign revision. It covers the revised groups and relationships, 22 removals, and implementation from First Watch through Act IV. Story's approved source and the game intake results are recorded there. Campaign integration and hosted acceptance remain in progress.
+
 **D94 · Homestretch station, cutter fleet and calendar.** The [roadmap](homestretch-station-roadmap.md) tracks the implementation through all four acts and records what is live and what remains for acceptance. [CY126](tasks/CY126.md) supplies the Story transitions. [CY127](tasks/CY127.md) and [CY128](tasks/CY128.md) track the remaining General Art, Character Art and Sprite Art acceptance.
 
 **D87 · Four-act campaign.** Build a fresh campaign profile in the existing app and tactics engine. All 50 leads are available from the opening, each Uma can finish Act I on her own, and Story supplies the fixed planetary duos. Five liberated capitals and that duo's own six returned lieutenants open its ten-person expedition. The Queens and soft ending belong to Act IV.

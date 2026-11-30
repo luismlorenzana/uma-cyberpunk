@@ -9,6 +9,7 @@ export interface PersonalArc {
   home: { world: string; place: string }
   general: string
   lieutenants: readonly string[]
+  lieutenantRoles?: ReadonlyMap<string, RankedLieutenantRole>
   capture?: { operation: string; custody: string }
   rehabilitation?: { sessions: readonly string[]; release: string; quarters: string; clearance?: string }
 }
@@ -36,9 +37,31 @@ export interface CapitalRoute {
 interface Capital { operation: string; settlement: string; route?: CapitalRoute }
 interface HomeSystem { id: string; capital?: Capital }
 interface LieutenantReturn { heroine: string; quest: string; operation?: string }
-const LIEUTENANT_ROLES = ['melee-shield', 'ranged-medic', 'long-range'] as const
-export type LieutenantRole = typeof LIEUTENANT_ROLES[number]
-export type ExpeditionMember = { role: 'uma'; outfit: number } | { role: 'boss-ally' | LieutenantRole; heroine: string }
+const LIEUTENANT_PROFILES = ['melee-shield', 'ranged-medic', 'long-range'] as const
+export const RANKED_LIEUTENANT_ROLES = ['tank', 'debuffer', 'medic'] as const
+type LieutenantCombatProfile = typeof LIEUTENANT_PROFILES[number]
+type RankedLieutenantRole = typeof RANKED_LIEUTENANT_ROLES[number]
+export type LieutenantRole = LieutenantCombatProfile | RankedLieutenantRole
+const rankedCombatProfile = {
+  tank: 'melee-shield', debuffer: 'long-range', medic: 'ranged-medic',
+} as const satisfies Record<RankedLieutenantRole, LieutenantCombatProfile>
+const rankedPeople = { tank: 'elf', debuffer: 'tiefling', medic: 'aasimar' } as const
+
+export type ExpeditionMember = { role: 'uma'; outfit: number } | { role: 'boss-ally'; heroine: string }
+  | { role: LieutenantRole; heroine: string }
+
+export function lieutenantRole(value: unknown): LieutenantRole | undefined {
+  return [...LIEUTENANT_PROFILES, ...RANKED_LIEUTENANT_ROLES].find(role => role === value)
+}
+
+export function lieutenantCombatProfile(role: LieutenantRole): LieutenantCombatProfile {
+  return role === 'tank' || role === 'debuffer' || role === 'medic' ? rankedCombatProfile[role] : role
+}
+
+export function validLieutenantFormation(members: readonly { role: LieutenantRole }[]): boolean {
+  return members.length === 6 && [LIEUTENANT_PROFILES, RANKED_LIEUTENANT_ROLES].some(roles =>
+    roles.every(role => members.filter(member => member.role === role).length === 2))
+}
 export interface ExpeditionRoute {
   name: string
   launch: string
@@ -217,12 +240,34 @@ export function parseFourActCampaign(p: P, value: unknown, book: Book): FourActC
     }
     usedHomes.add(homeKey)
     const general = heroine(row.general, field + '.general')
-    const lieutenants = p.list(row.lieutenants, field + '.lieutenants', heroine, 3)
+    const lieutenantRoles = new Map<string, RankedLieutenantRole>()
+    const lieutenants = p.list(row.lieutenants, field + '.lieutenants', (value, path) => {
+      if (typeof value === 'string') return heroine(value, path)
+      const entry = p.object(value, path, ['heroine', 'role', 'people', 'combatProfile'])
+      const actor = heroine(entry.heroine, path + '.heroine')
+      const role = RANKED_LIEUTENANT_ROLES.find(role => role === entry.role)
+        ?? p.fail(path + '.role', 'expected tank, debuffer or medic')
+      if (entry.people !== rankedPeople[role] || entry.combatProfile !== rankedCombatProfile[role]) {
+        p.fail(path, 'expected the approved people and combat profile for this role')
+      }
+      lieutenantRoles.set(actor, role)
+      return actor
+    }, 3)
     if (lieutenants.length !== 3) p.fail(field + '.lieutenants', 'expected three named lieutenants')
+    if (lieutenantRoles.size && new Set(lieutenantRoles.values()).size !== RANKED_LIEUTENANT_ROLES.length) {
+      p.fail(field + '.lieutenants', 'expected one lieutenant of each ranked role')
+    }
 
     const signOn = quests.get(recruit.signOn)!
-    if (signOn.after !== book.opening) p.fail(field + '.outfit', 'sign-on must open directly after the shared premise')
+    const origin = recruit.origin && quests.get(recruit.origin)
+    if (signOn.after !== (origin ? origin.id : book.opening) || (origin && origin.after !== book.opening)) {
+      p.fail(field + '.outfit', 'sign-on or its origin must open directly after the shared premise')
+    }
     const upstream = new Set([book.opening, signOn.id])
+    if (origin) {
+      upstream.add(origin.id)
+      personalQuestOwners.set(origin.id, outfit)
+    }
     const guaranteedFlags = new Set<string>()
     personalQuestOwners.set(signOn.id, outfit)
     for (const id of recruit.story) {
@@ -302,7 +347,7 @@ export function parseFourActCampaign(p: P, value: unknown, book: Book): FourActC
       rehabilitation = { sessions, release, quarters, ...(clearance ? { clearance: clearance.id } : {}) }
     }
     arcs.set(outfit, { outfit, system, home: { world, place }, general, lieutenants,
-      ...(capture ? { capture } : {}), ...(rehabilitation ? { rehabilitation } : {}) })
+      ...(lieutenantRoles.size ? { lieutenantRoles } : {}), ...(capture ? { capture } : {}), ...(rehabilitation ? { rehabilitation } : {}) })
   }, 50)
   if (!arcs.size || arcs.size !== recruits.size) p.fail('fourAct.arcs', 'expected one personal arc for every release recruit')
 
@@ -426,8 +471,10 @@ export function parseFourActCampaign(p: P, value: unknown, book: Book): FourActC
     const arc = arcs.get(outfit)!
     const duo = [...duos.values()].find(duo => duo.umas.includes(outfit))
     const prior = ancestors(clearance)
-    if (!duo?.local || !prior.has(duo.local.base) || !prior.has(arc.rehabilitation!.quarters)) {
-      p.fail(`quests.${clearance.id}`, 'expedition clearance requires the General’s residence and the duo base')
+    const residence = arc.rehabilitation!.quarters
+    const rankedClearance = arc.lieutenantRoles && clearance.after === residence
+    if (!duo?.local || !prior.has(residence) || (!rankedClearance && !prior.has(duo.local.base))) {
+      p.fail(`quests.${clearance.id}`, 'expedition clearance requires the General’s residence and the correct local route')
     }
   }
 
@@ -465,11 +512,14 @@ export function parseExpeditionFormation(p: P, raw: unknown, path: string, arcs:
     const entry = p.object(raw, key, ['heroine', 'role'])
     const heroine = p.slug(entry.heroine, key + '.heroine')
     if (!eligible.delete(heroine)) p.fail(key + '.heroine', 'expected a unique lieutenant from this duo’s returns')
-    const role = LIEUTENANT_ROLES.find(role => role === entry.role)
-      ?? p.fail(key + '.role', 'expected melee-shield, ranged-medic or long-range')
-    return { heroine, role }
+    const role = lieutenantRole(entry.role) ?? p.fail(key + '.role', 'expected a known lieutenant role')
+    const assignment = arcs.find(arc => arc.lieutenants.includes(heroine))?.lieutenantRoles?.get(heroine)
+    if (assignment !== undefined && role !== assignment && role !== rankedCombatProfile[assignment]) {
+      p.fail(key + '.role', 'expected this lieutenant’s ranked role or its approved combat profile')
+    }
+    return { heroine, role: assignment ?? role }
   }, 6)
-  if (lieutenants.length !== 6 || LIEUTENANT_ROLES.some(role => lieutenants.filter(entry => entry.role === role).length !== 2)) {
+  if (!validLieutenantFormation(lieutenants)) {
     p.fail(path + '.lieutenants', 'expected two lieutenants per expedition role')
   }
   const [a, b] = arcs
