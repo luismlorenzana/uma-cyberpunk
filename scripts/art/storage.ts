@@ -15,8 +15,9 @@ export const COMBAT_SPRITE_PREFIX = 'art/universes/cyberpunk/combat-sprites/'
 export const ORIGINAL_ART_PREFIX = 'art/universes/cyberpunk/originals/'
 export const SOURCE_PREFIXES = ['art/universes/cyberpunk/', 'enemy-art/cyberpunk/'] as const
 const SOURCE_LAYOUT = 'character-art/uma-cyberpunk/source-layout.json'
-const sourceKey = /^(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
+const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))|art\/universes\/cyberpunk\/scene-splashes\/images\/([a-f0-9]{64}\.png))$/
 const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
+const sceneTarget = /^character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/splash-art\/images\/([a-f0-9]{64}\.png)$/
 interface SourceRelocation { from: string; to: string; sha256: string; bytes: number }
 
 function readSourceLayout(bytes: Buffer) {
@@ -26,9 +27,12 @@ function readSourceLayout(bytes: Buffer) {
   }
   const relocations = new Map<string, SourceRelocation>(), targets = new Set<string>()
   for (const entry of value.moves as Partial<SourceRelocation>[]) {
-    const file = typeof entry?.from === 'string' ? sourceKey.exec(entry.from)?.[1] : undefined
-    if (!file || typeof entry.from !== 'string' || typeof entry.to !== 'string' || targetKey.exec(entry.to)?.[1] !== file ||
-        typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256) || file.split('.')[1] !== entry.sha256.slice(0, 16) ||
+    const source = typeof entry?.from === 'string' ? sourceKey.exec(entry.from) : null
+    const scene = source?.[2]
+    const file = source?.[1] ?? scene
+    if (!file || typeof entry.from !== 'string' || typeof entry.to !== 'string' || (scene ? sceneTarget : targetKey).exec(entry.to)?.[1] !== file ||
+        typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256) ||
+        (scene ? scene !== entry.sha256 + '.png' : file.split('.')[1] !== entry.sha256.slice(0, 16)) ||
         typeof entry.bytes !== 'number' || !Number.isSafeInteger(entry.bytes) || entry.bytes < 1 ||
         relocations.has(entry.from) || targets.has(entry.to)) {
       throw new Error('Invalid Cyberpunk art relocation')
