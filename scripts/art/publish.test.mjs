@@ -49,6 +49,9 @@ test('reads moved wardrobe sources through the pinned Cyberpunk source layout', 
   await assert.rejects(client(new Map([[key, layout(invalid)]])).read(from), /Invalid Cyberpunk art relocation/)
   assert.deepEqual(calls.splice(0), [key])
   await assert.rejects(client(new Map([[key, layout(entry)], [to, Buffer.alloc(image.length)]])).read(from), /failed its approved hash or size/)
+  const scene = { ...entry, from: 'art/universes/cyberpunk/scene-splashes/images/' + hash + '.png',
+    to: 'character-art/uma-cyberpunk/elf/splash-art/images/' + hash + '.png' }
+  assert.deepEqual((await client(new Map([[key, layout(scene)], [scene.to, image]])).read(scene.from)).bytes, image)
 })
 
 class MemoryStorage {
