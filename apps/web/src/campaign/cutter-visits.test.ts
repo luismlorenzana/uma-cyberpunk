@@ -12,7 +12,7 @@ function setup() {
   const parsed = parseCampaignBook({ ...STAND_IN_FILES, 'campaign.json': { schemaVersion: 1,
     draft: true, opening: opening.id, quests: [opening], assets: [], art: [] } })
   const book: CampaignBook = { ...parsed, cutterVisits: new Map([[shared.quest, shared], [friendship.quest, friendship]]),
-    stationStory: { transition: new Map(), observances: new Map(), commandWatches: new Map() },
+    stationStory: { transition: new Map(), observances: [], commandWatches: new Map() },
     quests: [opening, { id: shared.quest, title: 'Shared evening', scene: shared.quest, after: 'secured',
       requires: ['returned', 'ride'], flags: ['residence', 'consent'] },
     { id: friendship.quest, title: 'Check in', scene: friendship.quest, after: 'secured', flags: ['returned-flag'] }] }
