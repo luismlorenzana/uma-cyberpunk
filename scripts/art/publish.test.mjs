@@ -23,6 +23,34 @@ const { STAND_IN_FILES } = loadTs('../../packages/domain/src/story/stand-in.ts',
 const encode = value => Buffer.from(JSON.stringify(value))
 const runFile = promisify(execFile)
 
+test('reads moved wardrobe sources through the pinned Cyberpunk source layout', async () => {
+  const image = Buffer.from('approved fixture')
+  const hash = sha(image)
+  const name = `look.${hash.slice(0, 16)}.png`
+  const from = 'enemy-art/cyberpunk/images/' + name
+  const to = 'character-art/uma-cyberpunk/human/base-art/images/' + name
+  const key = 'character-art/uma-cyberpunk/source-layout.json'
+  const entry = { from, to, sha256: hash, bytes: image.length }
+  const layout = value => encode({ schemaVersion: 1, kind: 'uma-art-source-layout', world: 'uma-cyberpunk', moves: [value] })
+  const calls = []
+  const client = objects => new GcsArtStorage(async url => {
+    const path = decodeURIComponent(new URL(url).pathname.split('/').at(-1))
+    calls.push(path)
+    return objects.has(path)
+      ? new Response(objects.get(path), { headers: { 'x-goog-generation': '5' } })
+      : new Response(null, { status: 404 })
+  }, async () => 'synthetic-token')
+
+  assert.deepEqual(await client(new Map([[key, layout(entry)], [to, image]])).read(from), { bytes: image, generation: '5' })
+  assert.deepEqual(calls.splice(0), [key, to])
+  assert.deepEqual((await client(new Map([[key, layout(entry)], [from, image]])).read(from)).bytes, image)
+  assert.deepEqual(calls.splice(0), [key, to, from])
+  const invalid = { ...entry, to: to.replace('/human/', '/owner-private/') }
+  await assert.rejects(client(new Map([[key, layout(invalid)]])).read(from), /Invalid Cyberpunk art relocation/)
+  assert.deepEqual(calls.splice(0), [key])
+  await assert.rejects(client(new Map([[key, layout(entry)], [to, Buffer.alloc(image.length)]])).read(from), /failed its approved hash or size/)
+})
+
 class MemoryStorage {
   objects = new Map()
   writes = []

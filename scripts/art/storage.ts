@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 export interface StoredObject { bytes: Buffer; generation: string }
 export interface ArtStorage {
@@ -14,6 +14,30 @@ export const SCENE_SPLASH_PREFIX = 'art/universes/cyberpunk/scene-splashes/'
 export const COMBAT_SPRITE_PREFIX = 'art/universes/cyberpunk/combat-sprites/'
 export const ORIGINAL_ART_PREFIX = 'art/universes/cyberpunk/originals/'
 export const SOURCE_PREFIXES = ['art/universes/cyberpunk/', 'enemy-art/cyberpunk/'] as const
+const SOURCE_LAYOUT = 'character-art/uma-cyberpunk/source-layout.json'
+const sourceKey = /^(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
+const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
+interface SourceRelocation { from: string; to: string; sha256: string; bytes: number }
+
+function readSourceLayout(bytes: Buffer) {
+  const value = JSON.parse(bytes.toString('utf8')) as { schemaVersion?: unknown; kind?: unknown; world?: unknown; moves?: unknown } | null
+  if (value?.schemaVersion !== 1 || value.kind !== 'uma-art-source-layout' || value.world !== 'uma-cyberpunk' || !Array.isArray(value.moves)) {
+    throw new Error('Invalid Cyberpunk art source layout')
+  }
+  const relocations = new Map<string, SourceRelocation>(), targets = new Set<string>()
+  for (const entry of value.moves as Partial<SourceRelocation>[]) {
+    const file = typeof entry?.from === 'string' ? sourceKey.exec(entry.from)?.[1] : undefined
+    if (!file || typeof entry.from !== 'string' || typeof entry.to !== 'string' || targetKey.exec(entry.to)?.[1] !== file ||
+        typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256) || file.split('.')[1] !== entry.sha256.slice(0, 16) ||
+        typeof entry.bytes !== 'number' || !Number.isSafeInteger(entry.bytes) || entry.bytes < 1 ||
+        relocations.has(entry.from) || targets.has(entry.to)) {
+      throw new Error('Invalid Cyberpunk art relocation')
+    }
+    relocations.set(entry.from, { from: entry.from, to: entry.to, sha256: entry.sha256, bytes: entry.bytes })
+    targets.add(entry.to)
+  }
+  return relocations
+}
 
 export function safeObject(path: string): string {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(path) || path.split('/').some(s => !s || s === '.' || s === '..')) {
@@ -25,6 +49,7 @@ export function safeObject(path: string): string {
 /** Cyberpunk write scopes are selected explicitly for campaign or Platform combat sprites. */
 export class GcsArtStorage implements ArtStorage {
   private token: Promise<string> | undefined
+  private sourceLayout: Promise<ReturnType<typeof readSourceLayout> | null> | undefined
   constructor(private readonly request: typeof fetch = fetch, private readonly accessToken = async () => {
     const run = promisify(execFile)
     const args = ['auth', 'print-access-token']
@@ -52,6 +77,20 @@ export class GcsArtStorage implements ArtStorage {
   async read(path: string): Promise<StoredObject | null> {
     safeObject(path)
     if (![CAMPAIGN_PREFIX, ...SOURCE_PREFIXES].some(prefix => path.startsWith(prefix))) throw new Error('Read outside Cyberpunk content')
+    if (sourceKey.test(path)) {
+      this.sourceLayout ??= this.readObject(SOURCE_LAYOUT).then(file => file && readSourceLayout(file.bytes))
+      const move = (await this.sourceLayout)?.get(path)
+      if (move) {
+        const file = await this.readObject(move.to) ?? await this.readObject(path) ?? await this.readObject(move.to)
+        if (file && (file.bytes.length !== move.bytes || createHash('sha256').update(file.bytes).digest('hex') !== move.sha256)) {
+          throw new Error('A relocated Cyberpunk art file failed its approved hash or size')
+        }
+        return file
+      }
+    }
+    return this.readObject(path)
+  }
+  private async readObject(path: string): Promise<StoredObject | null> {
     const response = await this.authenticated(`https://storage.googleapis.com/storage/v1/b/${ART_BUCKET}/o/${encodeURIComponent(path)}?alt=media`, {
       cache: 'no-store',
     })
