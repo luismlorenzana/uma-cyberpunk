@@ -169,13 +169,13 @@ async function syncPass(): Promise<void> {
 
 /** A change of the player's own (CY10: the ship, the crew, the worlds, the mission): it moves `account.updatedAt` and
  * syncs. `quiet` waits a few seconds before the sync, for a battle's action after action. */
-export async function updateSave(change: (save: Save) => Save, opts: { quiet?: boolean } = {}): Promise<void> {
+export async function updateSave(change: (save: Save) => Save, opts: { quiet?: boolean; preserveForMigration?: boolean } = {}): Promise<void> {
   const { save, uid, revision } = useGame.getState()
   if (!save) return
   const next = change(save)
   if (next === save) return
   useGame.setState({ save: touched(next, nowIso()), dirty: true })
-  if (uid && save.crew.length && !save.campaignCurve && next.campaignCurve) {
+  if (uid && (save.crew.length || save.story.seen.length) && (opts.preserveForMigration || !save.campaignCurve && next.campaignCurve)) {
     await addSafetyCopy({ uid, revision, save, reason: 'migration', at: nowIso() })
   }
   await persist()

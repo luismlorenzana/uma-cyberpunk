@@ -64,7 +64,7 @@ export function CompositionLayer({ layer }: { layer: NonNullable<ScenePresentati
 
 export interface SceneDecision { kind?: 'choice' | 'path'; selected?: number; commit: (index: number) => Promise<void> }
 
-export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, onExit, exitLabel, lookContext, battleTitle, heading }: {
+export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag }: {
   pack: StoryPack
   scene: Scene | { id: string; place: string; steps: Step[]; look?: Look }
   squad: readonly number[]
@@ -78,6 +78,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
   presentation?: ScenePresentation
   lookContext?: LookContext
   pathFooter?: string
+  friendsOnlyFlag?: string
   decision?: SceneDecision
   onExit?: () => void
   exitLabel?: string
@@ -199,7 +200,14 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       call: (call) => ask({ kind: 'call', call }),
       battle: async (mission) => { await ask({ kind: 'battle', mission }); await onBattle(mission) },
       effect: (step) => { if (live) onEffect(step) },
-      captain: (options) => ask({ kind: 'captain', options }),
+      captain: async options => {
+        if (captain.romance !== 'friends' || !friendsOnlyFlag) return ask({ kind: 'captain', options })
+        const available = options.flatMap((option, index) => option.then.some(step =>
+          step.kind === 'flag' && step.set && step.flag === friendsOnlyFlag) ? [] : [{ option, index }])
+        if (!available.length) return ask({ kind: 'captain', options })
+        if (available.length === 1) return available[0]!.index
+        return available[await ask({ kind: 'captain', options: available.map(row => row.option) })]!.index
+      },
       path: async () => ((await choose('path', { kind: 'path' })) === 1 ? 'heart' : 'trust') as BondPath,
       bond: (e) => { if (live) onBond?.(e) },
     }

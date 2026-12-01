@@ -10,7 +10,7 @@ import { updateSave } from '../save/game'
 import { closeCampaignBriefing } from './sortie'
 import { lifeAboardInput, SCENARIOS } from '../mission/battleInput'
 import { moveToSquad } from '../crew/squads'
-import { settleGround } from './ground'
+import { groundCleared, settleGround } from './ground'
 import { retryCampaignAttempt, withdrawCampaignAttempt } from './cy90'
 import { campaignImage, type LoadedCampaign } from './load'
 import { CampaignScene } from './CampaignScene'
@@ -188,7 +188,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
         const scene = ground.cues?.talk?.find(row => row.target === target)?.[reason] ?? (refusal?.target === target ? refusal.scene : undefined)
         if (scene) void present([scene])
       } : undefined}
-      mission={mission.id} interior={!!ground} portrait={portrait && ground?.boss ? { url: portrait, unit: ground.boss.unit } : undefined} />{overlay}</>
+      mission={mission.id} contactRequired={ground?.contactRequired} interior={!!ground} portrait={portrait && ground?.boss ? { url: portrait, unit: ground.boss.unit } : undefined} />{overlay}</>
   }
   if (state.step === 'deploy' && !readyFormation(save)) return <main className={panel} style={insets}>
     <p role="alert">This sortie needs its named pair.</p><button type="button" className={action} onClick={leaveBriefing}>Back to campaign</button>
@@ -473,7 +473,9 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
           ]} />}
           {state.won ? <p>{awarded ? 'Debrief records this clear and returns you to the campaign.' : 'This clear could not be verified.'}
             {awarded && (projected.station?.absoluteWatch ?? 0) > (save.station?.absoluteWatch ?? 0) && ' Debrief advances one watch.'}</p>
-            : <p>No victory rewards earned. Retry keeps this operation open. Campaign returns you to the ship.</p>}
+            : <p>{ground?.contactRequired && final?.result?.winner === 'squad'
+              ? 'The lieutenant hasn’t agreed to return. Retry and reach her with Talk.'
+              : 'Retry keeps this operation open. Campaign returns you to the ship.'}</p>}
           {!!alloy && <p>Recovered · +{alloy} Hangar Alloy</p>}
           {!!evidence && <p>Evidence added to the Captain’s files.</p>}
           {awarded && ground?.win.reward && !save.worlds.missions.includes(mission.id) && <SortieFacts label="Mission rewards"
@@ -522,12 +524,13 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
   )
 }
 
-function GroundBattle({ layout, input, actions, close, mission, portrait, interior, combatSprites, campaignPortraits, signatureSplashes, onStoryCues, onTalkReply, withdraw }: {
+function GroundBattle({ layout, input, actions, close, mission, portrait, interior, combatSprites, campaignPortraits, signatureSplashes, onStoryCues, onTalkReply, withdraw, contactRequired }: {
   layout: StageLayout; input: BattleInput; actions: BattleAction[]; close: () => void; mission: string; portrait?: { url: string; unit: string }; interior: boolean
   combatSprites?: CampaignRelease['combatSprites']
   onStoryCues?: import('../battle/BattleView').BattleViewProps['onStoryCues']
   onTalkReply?: import('../battle/BattleView').BattleViewProps['onTalkReply']
   withdraw?: () => void
+  contactRequired?: string
   campaignPortraits?: ReadonlyMap<string, CampaignReleaseFile>
   signatureSplashes?: readonly (readonly [string, CampaignReleaseFile])[]
 }) {
@@ -551,6 +554,6 @@ function GroundBattle({ layout, input, actions, close, mission, portrait, interi
       const action = next.actions.at(-1)
       if (action) void updateSave((save) => save.mission?.step === 'battle' && save.mission.id === mission ? recordAction(save, action) : save, { quiet: true })
     }}
-    onEnd={(next) => void updateSave((save) => save.mission?.step === 'battle' && save.mission.id === mission ? finishBattle(save, next.state.result?.winner === 'squad') : save)}
+    onEnd={(next) => void updateSave((save) => save.mission?.step === 'battle' && save.mission.id === mission ? finishBattle(save, groundCleared(next.state.result, contactRequired)) : save)}
     quitLabel={withdraw ? 'Withdraw' : 'Pause'} onQuit={withdraw ?? close} />
 }

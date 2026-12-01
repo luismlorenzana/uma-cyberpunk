@@ -89,3 +89,11 @@ Stage the local candidate with `pnpm exec tsx scripts/story/hosted-campaign.ts s
 This checks the story graph and every local payload pin, writes immutable private objects, and verifies
 readback. Select the exact staged ID with `pnpm exec tsx scripts/story/hosted-campaign.ts select <release-id> <current-id|empty>`.
 The expected current ID guards against concurrent releases. Deploy the player entry through the normal PR and CI workflow.
+
+### Ranked timeline
+
+The ranked release uses the existing four-act save scope and campaign entry. Its private continuity table lists which scene, mission and flag records carry across the revision. The game validates each destination against the loaded book. On the first ranked launch, it records the timeline marker, keeps a safety copy of the older save, preserves active crew and compatible history, and clears outdated assignments. Reopen an unmatched encounter or cabin activity through its ranked route. For rollback, restore the previous save copy and release together.
+
+A General’s rank-eight milestone uses her authored Captain responses for friendship and relationship consent. A postponement keeps the milestone open. The Friends Only preference filters romantic responses. A Lieutenant return that requires Talk credits the objective only when the named contact agrees. A refusal or broken rig leaves the mission available to retry.
+
+A capital accepts one of its five local evidence routes. Either Lark crossing can lead to the same homecoming and unlock postgame activity. Navigation uses the enclosing supply port for the berth. Dialogue uses the authored location.

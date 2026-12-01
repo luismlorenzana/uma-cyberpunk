@@ -484,8 +484,8 @@ export function parseFourActCampaign(p: P, value: unknown, book: Book): FourActC
     if (!route) continue
     if (new Set(route.branches.map(branch => branch.duo)).size !== 5 || route.branches.some(branch => {
       const duo = duos.get(branch.duo)
-      return duo?.system !== system.id || duo.local?.base !== branch.base
-    })) p.fail('fourAct.systems', 'capital branches must use the five matching local bases')
+      return duo?.system !== system.id || (duo.local?.base !== branch.base && duo.local?.evidence !== branch.base)
+    })) p.fail('fourAct.systems', 'capital branches must use the five matching local routes')
     for (const id of [route.entry, route.proof, route.ready, route.escort, route.operation, route.settlement, route.glyph]) {
       if (capitalRoutes.has(id)) p.fail('fourAct.systems', 'each capital quest belongs to one capital')
       capitalRoutes.set(id, route)
