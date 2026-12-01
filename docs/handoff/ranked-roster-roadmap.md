@@ -29,7 +29,7 @@ The selected release is `ranked-17aff12627a0-41ef6b1629ee`. The normal deploymen
 | CY139 | Completed all 25 voyages, verified interleaving two different cutters, and returned a low-stock cutter after a tow, repairs and resupply. |
 | CY140 | Verified both Lark crossings, the True Ending and renewed access to the postgame. The 25 repair surveys and their operations retain separate quest IDs. |
 | CY141 | Bound the approved outfits and fixed sprites for the active roster. The timed cutter cuts and portrait restores passed at both landscape sizes. |
-| CY142 | Ran the full campaign and economy checks on the selected pack. The largest measured save in the progression runs remained under 220 KB. |
+| CY142 | Ran the full campaign and economy checks on the selected pack. The largest serialized save measured 231,126 bytes. The final progression save measured 218,585 bytes. |
 | CY143 | Verified the selected manifest and representative art bytes after the automatic deployment. Physical iPhone review is tracked in [CY91](tasks/CY91.md). |
 
 The private release receipt is under `content/roster-rework-2026-11-28/implementation/`. It records the Story pin, manifest digest, art payloads, migration checks and browser results. It also records the previous release for rollback.
