@@ -15,6 +15,7 @@ export interface DateMilestone extends DateVisit {
   rapport: number
   after?: string
   legacyFlag?: string
+  relationship?: { heart: string; trust: string }
   /** A shore milestone is offered at this port; ordinary ship evenings stay available. */
   port?: string
 }
@@ -64,13 +65,29 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
     let priorRank = 0, paths = 0
     const milestones = p.list(d.milestones, `${path}.milestones`, (value, field): DateMilestone => {
       const fields = ['scene', 'title', 'rank', 'rapport']
-      const m = p.object(value, field, [...fields, 'morning', 'after', 'legacyFlag', 'port'], fields)
+      const m = p.object(value, field, [...fields, 'morning', 'after', 'legacyFlag', 'port', 'relationship'], fields)
       const rank = p.int(m.rank, `${field}.rank`, 1, 10)
       if (rank <= priorRank) p.fail(`${field}.rank`, 'milestone ranks must increase')
       priorRank = rank
       const entry = visit(m, field, true)
       const steps = scenes.get(entry.scene)!.steps
       const pathSteps = [...walkSteps(steps, field)].filter(({ step }) => step.kind === 'path')
+      const relationship = m.relationship === undefined ? undefined : (() => {
+        const key = field + '.relationship'
+        const row = p.object(m.relationship, key, ['heart', 'trust'])
+        const heart = p.slug(row.heart, key + '.heart'), trust = p.slug(row.trust, key + '.trust')
+        const choices = steps.filter(step => step.kind === 'captain' && step.options.some(option =>
+          option.then.some(effect => effect.kind === 'flag' && effect.set && (effect.flag === heart || effect.flag === trust))))
+        const decision = choices[0]
+        if (!related || paths || pathSteps.length || rank !== BOND_TUNING.pathRank || heart === trust || choices.length !== 1 ||
+          decision?.kind !== 'captain' || ![heart, trust].every(flag => decision.options.some(option => option.then.some(effect =>
+            effect.kind === 'flag' && effect.set && effect.flag === flag))) || decision.options.some(option =>
+            option.then.filter(effect => effect.kind === 'flag' && effect.set && (effect.flag === heart || effect.flag === trust)).length > 1)) {
+          p.fail(key, 'expected one Captain choice with distinct friendship and consent results at rank 8')
+        }
+        paths++
+        return { heart, trust }
+      })()
       if (pathSteps.length) {
         const choice = steps.find((step) => step.kind === 'path')
         if (paths || rank !== BOND_TUNING.pathRank || pathSteps.length !== 1 || !choice || !choice.trust.length || !choice.heart.length) {
@@ -83,6 +100,7 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
       if (port !== undefined && !ports.has(port)) p.fail(`${field}.port`, 'unknown shore port')
       return { ...entry, rank, rapport: p.int(m.rapport, `${field}.rapport`, 0, 1000),
         ...(port === undefined ? {} : { port }),
+        ...(relationship ? { relationship } : {}),
         ...(m.after === undefined ? {} : { after: quest(m.after, `${field}.after`) }),
         ...(m.legacyFlag === undefined ? {} : { legacyFlag: p.slug(m.legacyFlag, `${field}.legacyFlag`) }) }
     }, 10)

@@ -60,8 +60,9 @@ export function indexCampaignNavigation(book: CampaignBook) {
   const catalog = book.fourAct
   for (const recruit of book.recruits ?? []) {
     const arc = catalog?.arcs.get(recruit.outfit)
-    roster.push({ speaker: recruit.outfit, kind: 'Uma', system: arc?.system, quests: [recruit.signOn, ...recruit.story, ...rehabilitationQuestIds(arc)] })
-    for (const id of [recruit.signOn, ...recruit.story]) {
+    const personal = [...(recruit.origin ? [recruit.origin] : []), recruit.signOn, ...recruit.story]
+    roster.push({ speaker: recruit.outfit, kind: 'Uma', system: arc?.system, quests: [...personal, ...rehabilitationQuestIds(arc)] })
+    for (const id of personal) {
       tag(id, 'Act I')
       operationActors.set(id, recruit.outfit)
     }

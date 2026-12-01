@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expeditionReadiness, parseExpeditionFormation, parseFourActCampaign, type FourActCampaign } from './four-act'
+import { expeditionReadiness, lieutenantCombatProfile, parseExpeditionFormation, parseFourActCampaign, type FourActCampaign } from './four-act'
 import { parseCampaignBook, type CampaignQuest } from './campaign'
 import { P } from './parse'
 import { STAND_IN_FILES } from './stand-in'
@@ -75,6 +75,29 @@ describe('the four-act campaign graph', () => {
     expect(compile).toThrow(/two lieutenants per expedition role/)
     lieutenants[0]!.heroine = b!.general
     expect(compile).toThrow(/unique lieutenant from this duo/)
+  })
+
+  it('keeps ranked lieutenant assignments while using their approved fittings in old-profile formation rows', () => {
+    const { book, catalog } = fixture()
+    const roles = ['tank', 'debuffer', 'medic'] as const
+    const people = ['elf', 'tiefling', 'aasimar'] as const
+    const ranked = { ...catalog, arcs: catalog.arcs.map(arc => ({ ...arc,
+      lieutenants: roles.map((role, index) => ({ heroine: arc.lieutenants[index]!, role,
+        people: people[index]!, combatProfile: lieutenantCombatProfile(role) })),
+    })) }
+    const parse = () => parseFourActCampaign(new P('campaign.json'), ranked, book)
+    const [a, b] = [...parse().arcs.values()]
+    const lieutenants = ranked.arcs.flatMap(arc => arc.lieutenants.map(row => ({
+      heroine: row.heroine, role: row.combatProfile,
+    })))
+    const returns = lieutenants.map(({ heroine }) => ({ heroine, quest: 'return-' + heroine }))
+    const formation = { ship: 'cutter', lieutenants }
+    const compile = () => parseExpeditionFormation(new P('campaign.json'), formation, 'duo.expedition', [a!, b!], returns)
+    expect(compile().members.slice(4).map(({ role }) => role)).toEqual([...roles, ...roles])
+    lieutenants[0]!.role = 'long-range'
+    expect(compile).toThrow(/approved combat profile/)
+    ranked.arcs[0]!.lieutenants[0]!.combatProfile = 'long-range'
+    expect(parse).toThrow(/approved people and combat profile/)
   })
 
   it('requires five capital victories and settlements, and all six returns for the launching duo', () => {

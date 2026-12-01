@@ -100,6 +100,21 @@ describe('Captain evenings in the campaign', () => {
     expect(save.story.seen).toContain('choice-morning')
   })
 
+  it('keeps a deferred authored relationship available and commits the explicit choice once', () => {
+    const scene = 'choice-date'
+    const consent = 'general-consent'
+    const friendship = 'general-friendship'
+    const relationship = { ...date, milestones: [{ ...date.milestones.at(-1)!, relationship: { heart: consent, trust: friendship } }] }
+    const save = recruited()
+    const deferred = recordDateScene(save, book, relationship, scene, [], [])
+    expect(deferred.story.seen).not.toContain(scene)
+    expect(deferred.crew[0]?.bond.path).toBeNull()
+    const accepted = recordDateScene(deferred, book, relationship, scene, [{ kind: 'flag', flag: consent, set: true }], [])
+    expect(accepted.story.seen).toContain(scene)
+    expect(accepted.crew[0]?.bond.path).toBe('heart')
+    expect(recordDateScene(accepted, book, relationship, scene, [{ kind: 'flag', flag: friendship, set: true }], [])).toBe(accepted)
+  })
+
   it('credits an earlier campaign visit once while keeping a saved pending morning', () => {
     const { expedition: _expedition, commandCinema: _cinema1, management: _management, cabinVisits: _cabinVisits, campaignGear: _gear, campaignProjects: _projects, commandTraining: _training, ...old } = recruited()
     const before = parseSave({ ...old, version: 14, story: setFlag(old.story, 'legacy-visit'),

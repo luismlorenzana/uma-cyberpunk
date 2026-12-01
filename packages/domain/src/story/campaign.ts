@@ -1,3 +1,4 @@
+import { parseCampaignContinuity, type CampaignContinuity } from './campaign-continuity'
 import type { HeroineSpriteRole, TalkContact, WeaponBand } from '@cyber/battle'
 import type { CampaignWardrobe } from '../campaign-wardrobe'
 import { parseCampaignWardrobe } from './campaign-wardrobe'
@@ -80,6 +81,7 @@ import { parseFourActFinale, type FourActFinale } from './cy90'
 import { parseStationStory, type StationStory } from './station'
 
 export interface CampaignBook {
+  continuity?: CampaignContinuity
   combatReadiness?: ReadonlyMap<string, CampaignBattleReadiness>
   stationStory?: StationStory
   fourActFinale?: FourActFinale
@@ -125,6 +127,7 @@ export interface GroundEncounter extends GroundRules {
   expansion?: string
   kit?: { weapons: string[]; expansions: string[] }
   boss?: { unit: string; name: string; portrait: string }
+  contactRequired?: string
   cues?: GroundCues
   signatureSplashes?: { unit: string; signature: string; asset: string }[]
   win: { flag?: string; file?: string; reward?: Wallet }
@@ -402,7 +405,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
   const { 'campaign.json': config, ...storyFiles } = files
   const p = new P('campaign.json')
   const fields = ['schemaVersion', 'opening', 'draft', 'quests', 'assets', 'art']
-  const o = p.object(config, 'campaign', [...fields, 'evening', 'supply', 'commands', 'commandArt', 'ground', 'pairs', 'finale', 'dates', 'workshop', 'recruits', 'allies', 'tiers', 'sectors', 'projects', 'portraitFaces', 'cabinEvenings', 'cutterVisits', 'management', 'commandCinematics', 'wardrobe', 'previewEnd', 'fourAct', 'combatShift', 'fourActFinale', 'stationStory', 'combatReadiness'], fields)
+  const o = p.object(config, 'campaign', [...fields, 'evening', 'supply', 'commands', 'commandArt', 'ground', 'pairs', 'finale', 'dates', 'workshop', 'recruits', 'allies', 'tiers', 'sectors', 'projects', 'portraitFaces', 'cabinEvenings', 'cutterVisits', 'management', 'commandCinematics', 'wardrobe', 'previewEnd', 'fourAct', 'combatShift', 'fourActFinale', 'stationStory', 'combatReadiness', 'continuity'], fields)
   const combatShift = o.combatShift === undefined ? undefined : p.slug(o.combatShift, 'combatShift')
   p.version(o)
   if ((identity === 'four-act' || o.fourAct !== undefined) && o.tiers !== undefined) p.fail('tiers', 'four-act books cannot use tier progression')
@@ -457,7 +460,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
       ...(q.after === undefined ? {} : { after: p.slug(q.after, `${path}.after`) }), ...(encounter ? { encounter } : {}),
       ...(q.requires === undefined ? {} : { requires: p.list(q.requires, `${path}.requires`, (id, field) => p.slug(id, field), 24) }),
       ...(alternatives ? { requiresAny: alternatives } : {}),
-      ...(q.flags === undefined ? {} : { flags: p.list(q.flags, `${path}.flags`, (id, field) => p.slug(id, field), 12) }),
+      ...(q.flags === undefined ? {} : { flags: p.list(q.flags, `${path}.flags`, (id, field) => p.slug(id, field), fourActCatalog ? 16 : 12) }),
       ...(q.callUp === undefined ? {} : { callUp: p.list(q.callUp, path + '.callUp', (outfit, field) => p.outfit(outfit, field), 50) }),
       ...(q.port === undefined ? {} : { port: p.slug(q.port, `${path}.port`) }) }
   }, fourActCatalog ? 4096 : 1024)
@@ -579,7 +582,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
     }
   }
   const ground = unique(p, 'ground', o.ground === undefined ? [] : p.list(o.ground, 'ground', (v, path): GroundEncounter => {
-    const g = p.object(v, path, ['id', 'title', 'alternate', 'expansion', 'kit', 'boss', 'win', 'rescue', 'talk', 'formation', 'cues', 'signatures', 'signatureSplashes', 'combat'], ['id', 'title', 'win'])
+    const g = p.object(v, path, ['id', 'title', 'alternate', 'expansion', 'kit', 'boss', 'win', 'rescue', 'talk', 'contactRequired', 'formation', 'cues', 'signatures', 'signatureSplashes', 'combat'], ['id', 'title', 'win'])
     const id = p.slug(g.id, `${path}.id`)
     const mission = encounters.get(id)
     if (!mission?.scenario || mission.scenario === 'training' || commands.has(id) || !quests.some((q) => q.encounter === id)) {
@@ -640,6 +643,10 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
         requires: contact.requires, hint: p.text(contact.hint, `${field}.hint`, 160), outcome: p.slug(contact.outcome, `${field}.outcome`),
         ...(contact.brokenOutcome === undefined ? {} : { brokenOutcome: p.slug(contact.brokenOutcome, `${field}.brokenOutcome`) }) }
     }, 8)
+    const contactRequired = g.contactRequired === undefined ? undefined : p.slug(g.contactRequired, `${path}.contactRequired`)
+    if (contactRequired && !talk?.some(contact => contact.outcome === contactRequired)) {
+      p.fail(`${path}.contactRequired`, 'expected the successful outcome of a Talk contact')
+    }
     const formation = g.formation === undefined ? undefined : parseGroundFormation(p, g.formation, `${path}.formation`, story.casting,
       mission?.fixedSquad?.[0] ?? chapters.find((chapter) => chapter.missions.some((m) => m.id === id))?.leads[0])
     if (formation && o.fourAct !== undefined && !formation.advisory) p.fail(`${path}.formation`, 'four-act Boss Allies advise during planetary battles')
@@ -668,7 +675,7 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
     if (signatureSplashes) unique(p, path + '.signatureSplashes', signatureSplashes, splash => splash.unit)
     return { id, title: p.text(g.title, `${path}.title`, 64), ...(alternate ? { alternate } : {}), ...(expansion ? { expansion } : {}),
       ...(combat ? { combat } : {}), ...(boss ? { boss } : {}), ...(kit ? { kit } : {}), ...(rescue ? { rescue } : {}), ...(talk ? { talk } : {}),
-      ...(formation ? { formation } : {}), ...(cues ? { cues } : {}), ...(signatures ? { signatures } : {}), ...(signatureSplashes ? { signatureSplashes } : {}), win: { flag, file, reward } }
+      ...(formation ? { formation } : {}), ...(contactRequired ? { contactRequired } : {}), ...(cues ? { cues } : {}), ...(signatures ? { signatures } : {}), ...(signatureSplashes ? { signatureSplashes } : {}), win: { flag, file, reward } }
   }, fourActCatalog ? 512 : 64), (g) => g.id)
   const liberationFlags = new Set([...ground.values()].map(encounter => encounter.win.flag))
   if (o.fourAct !== undefined) {
@@ -799,7 +806,10 @@ export function parseCampaignBook(files: Record<string, unknown>, identity?: Cam
         ...(row.support === undefined ? {} : { support: p.int(row.support, path + '.support', 1, 50) }),
         ...(row.bridge === undefined ? {} : { bridge: p.int(row.bridge, path + '.bridge', 0, 3) }) }
     }, 768), row => row.id)
-  return { opening, draft: o.draft as boolean, ...(stationStory ? { stationStory } : {}), ...(fourAct ? { fourAct } : {}), ...(fourActFinale ? { fourActFinale } : {}), ...(previewEnd ? { previewEnd } : {}), quests, assets, art, story, scenes, commands, ground, pairs,
+  const continuity = o.continuity === undefined ? undefined : fourAct && !o.draft
+    ? parseCampaignContinuity(p, o.continuity, { scenes, allies, recruits, story, ground, commands, supply })
+    : p.fail('continuity', 'requires a playable four-act campaign')
+  return { ...(continuity ? { continuity } : {}), opening, draft: o.draft as boolean, ...(stationStory ? { stationStory } : {}), ...(fourAct ? { fourAct } : {}), ...(fourActFinale ? { fourActFinale } : {}), ...(previewEnd ? { previewEnd } : {}), quests, assets, art, story, scenes, commands, ground, pairs,
     ...(readiness ? { combatReadiness: readiness } : {}),
     ...(combatShift ? { combatShift } : {}),
     ...(wardrobe ? { wardrobe } : {}),

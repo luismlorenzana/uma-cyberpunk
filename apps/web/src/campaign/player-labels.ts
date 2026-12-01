@@ -8,6 +8,7 @@ export const systemName = (id: string) => systems[id] ?? 'Other systems'
 export const formationRoleName = {
   uma: 'Rifle officer', 'boss-ally': 'Melee officer', 'melee-shield': 'Shield specialist',
   'ranged-medic': 'Combat medic', 'long-range': 'Long-range specialist',
+  tank: 'Tank', debuffer: 'Debuffer', medic: 'Medic',
 } as const
 
 export function battleTitle(book: CampaignBook, mission: string) {

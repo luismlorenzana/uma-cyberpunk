@@ -105,8 +105,13 @@ export function recordDateScene(save: Save, book: CampaignBook, date: CampaignDa
   if (save.story.seen.includes(scene) || !dateScene(date, scene)) return save
   const milestone = date.milestones.find((visit) => visit.scene === scene)
   const next = effects.reduce((state, step) => applyStep(state, book.story, step), save)
+  const relationship = milestone?.relationship
+  const selected = relationship && effects.find(step => step.kind === 'flag' && step.set && (step.flag === relationship.heart || step.flag === relationship.trust))
+  if (relationship && !selected) return next
   const marked = { ...next, story: seeScene(next.story, scene) }
   if (!milestone) return marked
   const rapport = giveRapport(marked, book.story, date.companion, milestone.rapport)
-  return bonds.reduce((state, effect) => applyBondEffect(state, book.story, date.companion, effect), rapport)
+  const authoredPath: BondEffect[] = relationship && selected?.kind === 'flag'
+    ? [{ kind: 'path', path: selected.flag === relationship.heart ? 'heart' : 'trust' }] : []
+  return [...bonds, ...authoredPath].reduce((state, effect) => applyBondEffect(state, book.story, date.companion, effect), rapport)
 }

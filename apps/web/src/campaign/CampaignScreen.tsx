@@ -44,6 +44,7 @@ import { ProjectsPanel } from './ProjectsPanel'
 import { EngineeringPanel, hangarSections, ManagementTabs, type EngineeringSection, type HangarSection } from './EngineeringPanel'
 import { SupplyPanel } from './SupplyPanel'
 import { advanceStationWatches, cutterArrival, settleCampaignDay, stationOf, voyageCrew } from './watch'
+import { applyCampaignContinuity } from './continuity'
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, dateVisitTitle, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
@@ -192,7 +193,11 @@ function Campaign({ layout }: { layout: StageLayout }) {
     return () => { live = false }
   }, [check, owner, sceneRelease])
   useEffect(() => {
-    if (loaded && save) void updateSave((current) => creditCampaignDates(initializeCampaignCurve(current, loaded.book), loaded.book))
+    if (loaded && save) {
+      const { book } = loaded
+      void updateSave(current => creditCampaignDates(initializeCampaignCurve(applyCampaignContinuity(current, book), book), book),
+        { preserveForMigration: !!book.continuity && !save.story.flags.includes(book.continuity.marker) })
+    }
   }, [loaded, save])
   useEffect(() => {
     if (restoredRecruit.current || !loaded || !save || sceneRelease && loaded.release.release !== sceneRelease) return
@@ -510,6 +515,12 @@ function Campaign({ layout }: { layout: StageLayout }) {
           setError('Could not record this chapter. Open it again to continue.')
           return
         }
+        const origin = loaded.book.recruits?.find(row => row.origin === active.id)
+        const nextMeeting = origin && loaded.book.quests.find(row => row.id === origin.signOn)
+        if (nextMeeting) {
+          void meetQuest(nextMeeting)
+          return
+        }
         setChapterReceipt(active.id)
         const pilot = loaded.book.stationStory?.opening?.actor
         if (pilot && loaded.book.fourAct?.arcs.get(pilot)?.capture?.custody === active.id) showStationStory('intake')
@@ -596,6 +607,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
       } } : undefined
     return <CampaignScene key={`${day.day}:${night.kind}:${night.scene}`} loaded={loaded} sceneId={night.scene}
       fail={setError} captainDate={!!nightDate} decision={dateDecision}
+      friendsOnlyFlag={nightDate?.milestones.find(visit => visit.scene === night.scene)?.relationship?.heart}
       finish={(effects, bondEffects) => (nightPair || nightDate || nightSector ? commitScene : updateSave)((s) => {
         const campaignDay = finishCampaignNightScene(s.campaignDay, day.day, night)
         if (campaignDay === s.campaignDay) return s

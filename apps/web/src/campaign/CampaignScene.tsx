@@ -9,9 +9,10 @@ import { campaignScenePlace, sceneHeading } from './story-labels'
 const viewport = 'absolute inset-0 overflow-y-auto bg-[#0b0d17] px-4 py-3 text-[#e8ebf5]'
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
 
-export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, squad = [] }: {
+export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, friendsOnlyFlag, squad = [] }: {
   loaded: LoadedCampaign; sceneId: string; finish: (effects: readonly EffectStep[], bondEffects: readonly BondEffect[]) => void; fail: (message: string) => void
   captainDate?: boolean
+  friendsOnlyFlag?: string
   decision?: SceneDecision
   onExit?: () => void
   exitLabel?: string
@@ -79,7 +80,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
     <strong>{context.title}</strong><p>Loading dialogue…</p>
   </div>
   return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, location: place }}
-    battleTitle={id => battleTitle(loaded.book, id)} decision={decision} onExit={onExit} exitLabel={exitLabel}
+    battleTitle={id => battleTitle(loaded.book, id)} decision={decision} friendsOnlyFlag={friendsOnlyFlag} onExit={onExit} exitLabel={exitLabel}
     pathFooter={captainDate ? 'Either choice keeps the campaign open.' : undefined}
     onEffect={(step) => { steps.current.push(step) }}
     onBond={(effect) => { bonds.current.push(effect) }}

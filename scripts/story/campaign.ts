@@ -95,6 +95,16 @@ function validateRoute(book: CampaignBook) {
     const quest = byScene.get(scene.id)
     return quest ? [quest.id] : []
   }))]]))
+  const finale = book.fourActFinale
+  if (finale) {
+    const harbor = chapters.find(chapter => finale.harbor.crossings.every(id =>
+      chapter.scenes.some(scene => scene.id === quests.get(id)?.scene)))
+    const closing = harbor?.scenes.find(scene => scene.steps.some(step =>
+      step.kind === 'flag' && step.set && step.flag === finale.returnToPlay))
+    const receipt = closing && byScene.get(closing.id)
+    // The shared closing proves that either valid crossing brought the crew home.
+    if (harbor && receipt) routes.set(harbor.id, [receipt.id])
+  }
   for (const chapter of chapters) for (const scene of chapter.scenes) {
     const quest = byScene.get(scene.id)
     if (!quest) continue

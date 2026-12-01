@@ -1,5 +1,5 @@
 import { capacityOf, createBattle, hash32, loadOf, type Band, type Bands, type BattleInput, type UnitInput } from '@cyber/battle'
-import { advanceCombatTraining, applyGroundRules, issuedCampaignRig, laserFitting, loadoutOf, rigProblem, specialistFitting, trainingOf,
+import { advanceCombatTraining, applyGroundRules, issuedCampaignRig, laserFitting, lieutenantCombatProfile, loadoutOf, rigProblem, specialistFitting, trainingOf,
   type ExpeditionRun, type GroundRules, type Mission, type Rig, type Save, type Speaker, type StoryPack } from '@cyber/domain'
 import { missionInput, SCENARIOS, type SquadUnit } from '../mission/battleInput'
 import { finishMission } from '../mission/director'
@@ -85,10 +85,12 @@ export function campaignLaserTraining(save: Pick<Save, 'combatTraining'>, outfit
   return save.combatTraining?.[outfit] ? trainingOf(save, outfit) : { rank: 1, subclass: 'heal' as const }
 }
 
+const lieutenantFitting = { 'melee-shield': 'shield', 'ranged-medic': 'medic', 'long-range': 'sniper' } as const
+
 export function expeditionRoleKit(member: ExpeditionRun['members'][number], variant: number, save?: Save, expansion?: string) {
-  const role = member.role
-  return role === 'uma' ? laserFitting(trainingOf(save ?? {}, member.outfit, true), false, expansion)
-    : specialistFitting(role === 'boss-ally' ? 'wing' : role === 'melee-shield' ? 'shield' : role === 'ranged-medic' ? 'medic' : 'sniper', variant)
+  if (member.role === 'uma') return laserFitting(trainingOf(save ?? {}, member.outfit, true), false, expansion)
+  if (member.role === 'boss-ally') return specialistFitting('wing', variant)
+  return specialistFitting(lieutenantFitting[lieutenantCombatProfile(member.role)], variant)
 }
 
 export function campaignRefitParts(save?: Save) {

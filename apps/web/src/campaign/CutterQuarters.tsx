@@ -35,11 +35,11 @@ export function CutterQuarters({ book, save, complete, accept, route }: {
         const lieutenant = nameOf(book.story, visit.lieutenant)
         const ready = !untilNight && cutterVisitFree(save, book, visit)
         return <li key={visit.quest} className="management-row">
-          <div className="management-heading"><h3>{general} and {lieutenant}</h3>
+          <div className="management-heading"><h3>{visit.friendship ? `Check in with ${lieutenant}` : `${general} and ${lieutenant}`}</h3>
             <span className="management-status" data-state={ready ? 'ready' : 'blocked'}>{ready ? 'Invitation' : untilNight ? 'Available at Night' : 'Crew unavailable tonight'}</span>
           </div>
           {offer === visit.quest && ready ? <div>
-            <p>Join them in {general}’s berth?</p>
+            <p>{visit.friendship ? `Check in with ${lieutenant}?` : `Join them in ${general}’s berth?`}</p>
             <div className="management-actions">
               <button type="button" className={campaignPrimary} onClick={() => { setOffer(undefined); accept(visit.quest, save.campaignDay.day) }}>Accept</button>
               <button type="button" className={campaignControl} onClick={() => setOffer(undefined)}>Defer</button>

@@ -75,10 +75,11 @@ export function questComplete(save: Save, quest: CampaignQuest, book?: CampaignB
 export function questAvailable(save: Save, book: CampaignBook, quest: CampaignQuest, port?: string, context?: 'quarters'): boolean {
   if (book.cutterVisits?.has(quest.id)) return false // Only the cutter's quarters can open this invitation.
   if (context !== 'quarters' && book.allies?.some(row => row.pairConsent === quest.id)) return false
-  if ((quest.port && quest.port !== port) || quest.flags?.some(flag => !save.story.flags.includes(flag))
+  const expedition = expeditionForQuest(book, quest.id, save.expedition?.duo)
+  const underway = save.expedition && !save.expedition.berthed && expedition?.id === save.expedition.duo
+  if ((quest.port && quest.port !== port && !underway) || quest.flags?.some(flag => !save.story.flags.includes(flag))
     || questComplete(save, quest, book) || !homeQuestReady(save, book, quest.id) || !finaleQuestReady(save, book, quest)) return false
   if (book.fourAct?.capitalRoutes?.has(quest.id) && !capitalBranch(save, book, quest.id)) return false
-  const expedition = expeditionForQuest(book, quest.id, save.expedition?.duo)
   if (expeditionQuestBlock(save, book, quest.id, expedition, q => questComplete(save, q, book))) return false
   if (!captureGate(save, book, quest) || (!expedition && personalMissionBlock(save, book, quest))) return false
   const recruit = book.recruits?.find(({ signOn }) => signOn === quest.id)
@@ -171,7 +172,8 @@ export function generalPhase(save: Save, book: CampaignBook, outfit: number) {
 
 export function recruitProgress(save: Save, book: CampaignBook, recruit: CampaignRecruit) {
   const joined = save.crew.some(({ outfit }) => outfit === recruit.outfit)
-  const ids = joined ? [...recruit.story, ...rehabilitationQuestIds(book.fourAct?.arcs.get(recruit.outfit))] : [recruit.signOn]
+  const ids = joined ? [...recruit.story, ...rehabilitationQuestIds(book.fourAct?.arcs.get(recruit.outfit))]
+    : [...(recruit.origin ? [recruit.origin] : []), recruit.signOn]
   const next = ids.map((id) => book.quests.find((quest) => quest.id === id))
     .find((quest) => quest && !questComplete(save, quest, book))
   const first = book.quests.find(({ id }) => id === recruit.story[0])
@@ -180,6 +182,6 @@ export function recruitProgress(save: Save, book: CampaignBook, recruit: Campaig
 }
 
 export function recruitOnBoard(save: Save, book: CampaignBook, recruit: CampaignRecruit): boolean {
-  const signOn = book.quests.find(({ id }) => id === recruit.signOn)
-  return !!signOn && (questComplete(save, signOn, book) || questAvailable(save, book, signOn, signOn.port))
+  const progress = recruitProgress(save, book, recruit)
+  return progress.joined || (!!progress.next && questAvailable(save, book, progress.next, progress.next.port))
 }

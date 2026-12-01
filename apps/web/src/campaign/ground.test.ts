@@ -7,10 +7,19 @@ import { describe, expect, it } from 'vitest'
 import { act, resume, startSession } from '../battle/session'
 import { deploy, finishBattle, recordAction, retry } from '../mission/director'
 import { issueCommand, launchCommand, settleCommand } from './command'
-import { settleGround } from './ground'
+import { groundCleared, settleGround } from './ground'
 import { campaignBattleProgression } from './progression'
 import { groundInput } from './training'
 
+it('credits a Lieutenant return only when the named contact accepted', () => {
+  const won = { winner: 'squad', reason: 'objective' } as const
+  expect(groundCleared(won)).toBe(true)
+  expect(groundCleared(won, 'accepted')).toBe(false)
+  expect(groundCleared({ ...won, enemies: [{ id: 'contact', fate: 'broken', salvage: [], home: 'held' }] }, 'accepted')).toBe(false)
+  const result = { ...won, enemies: [{ id: 'contact', fate: 'standing' as const, salvage: [], talk: 'accepted' }] }
+  expect(groundCleared(result, 'accepted')).toBe(true)
+  expect(groundCleared({ ...result, winner: 'enemy' }, 'accepted')).toBe(false)
+})
 it('freezes bounded veteran armor in a new campaign deployment', () => {
   const input = groundInput('training', 9000771, 'Lead', 'hand-rifle', 'back-bulwark')
   const incoming = input.units.find(unit => unit.side === 'squad')!

@@ -8,6 +8,8 @@ The [Homestretch station roadmap](homestretch-station-roadmap.md) is the current
 
 Deliver through the real campaign. Each milestone has a playable entry, exit, defined production coverage and one acceptance pass. Technical experiments belong to the milestone they answer. Keep a single release manifest and cross-workstream status so the working chapter remains part of the full campaign.
 
+The [ranked roster roadmap](ranked-roster-roadmap.md) owns the next cast and relationship revision. Use this four-act roadmap and its receipts as the shipped comparison for the new packet sequence.
+
 ## Scope and starting point
 
 | Area | Starting evidence | Production target |
