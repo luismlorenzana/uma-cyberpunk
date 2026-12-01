@@ -2,7 +2,7 @@
 
 ## Current packets
 
-The [ranked roster roadmap](ranked-roster-roadmap.md) tracks CY131–CY143 for the next campaign revision. It covers the revised groups and relationships, 22 removals, and implementation from First Watch through Act IV. Story's approved source and the game intake results are recorded there. Campaign integration and hosted acceptance remain in progress.
+The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.
 
 **D94 · Homestretch station, cutter fleet and calendar.** The [roadmap](homestretch-station-roadmap.md) tracks the implementation through all four acts and records what is live and what remains for acceptance. [CY126](tasks/CY126.md) supplies the Story transitions. [CY127](tasks/CY127.md) and [CY128](tasks/CY128.md) track the remaining General Art, Character Art and Sprite Art acceptance.
 
@@ -56,6 +56,7 @@ Keep the packet's implementation, script, art, release IDs and acceptance aligne
 
 | Delivery | Date | Result |
 | --- | --- | --- |
+| [CY131–CY143 · Ranked roster campaign](ranked-roster-roadmap.md#release-verification) | 2026-11-30 | Selected the ranked campaign after the checked deployment. Verified both Lark crossings, the True Ending, 25 expeditions, all 50 solo paths and the 250-person roster. |
 | [CY109 · Ordered splash playback](archive/CY109.md) | 2026-11-28 | Verified timed cuts, Captain choices, Skip, missing-image fallback and replay in the four-act campaign at both landscape phone sizes. |
 | CY98–CY100 · Home, Roster and Operations | 2026-11-25 | Open and resume from the real ship, browse all 250 roster entries, and find authored chapters, objectives, operation costs and status by act. |
 | CY101 · Advancement and equipment | 2026-11-25 | New formations use earned armor reinforcement. Hangar slot comparisons and effective equipment are visible on real sortie preparation. |
