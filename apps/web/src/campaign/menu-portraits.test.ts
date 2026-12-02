@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { CampaignReleaseFile, CampaignWardrobe } from '@cyber/domain'
+import { newSave, type CampaignReleaseFile, type CampaignWardrobe } from '@cyber/domain'
 import { lieutenantPortrait, menuPortrait } from './menu-portraits'
 
 function pin(path: string): CampaignReleaseFile {
@@ -25,7 +25,7 @@ it('shows a listed lieutenant portrait before her return, while honoring an expl
   const portrait = pin('portrait.png')
   const assets = new Map([['portrait', portrait]])
   const book = { wardrobe: { members: [{ speaker: 'lieutenant', looks: { 'quarters-front': { asset: 'portrait' } } }], scenes: [], crops: [] } }
-  const save = { story: { seen: [], flags: [], files: {}, ribbons: {} } }
+  const save = newSave('review', '2026-12-02T00:00:00Z')
   expect(lieutenantPortrait(book, assets, 'lieutenant', save)).toBe(portrait)
   const reveal = { ...book, wardrobe: { ...book.wardrobe, members: [{ ...book.wardrobe.members[0]!, requiresFlag: 'identity-revealed' }] } }
   expect(lieutenantPortrait(reveal, assets, 'lieutenant', save)).toBeUndefined()
