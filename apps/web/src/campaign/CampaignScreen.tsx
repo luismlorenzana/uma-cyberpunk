@@ -12,6 +12,8 @@ import { TurnedStage, type StageLayout } from '@luismlorenzana/uma-stage'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { campaignAccount, campaignEntry, campaignIdentity } from '../app/campaign'
+import { APP_BUILD_ID } from '../app/build'
+import { onAppForeground } from '../app/foreground'
 import { Account } from '../home/Account'
 import { applyStep } from '../mission/director'
 import { updateSave, useGame } from '../save/game'
@@ -86,6 +88,7 @@ export function CampaignAccount() {
   return <TurnedStage>{() => <div className={viewport} style={insets}>
     <Link className={button} to={campaignEntry}>Campaign</Link>
     <Account />
+    <p className="mt-4 text-center text-xs text-slate-300">Build {APP_BUILD_ID}</p>
   </div>}</TurnedStage>
 }
 
@@ -95,6 +98,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const sceneRelease = save?.salvage?.active?.release ?? (save?.station?.recruit || save?.campaignDay.pending || save?.station?.night?.mornings.length
     ? save.station?.sceneRelease : undefined)
   const [loaded, setLoaded] = useState<LoadedCampaign | null>(null)
+  const [readyRelease, setReadyRelease] = useState<LoadedCampaign | null>(null)
   const [location, setLocation] = useState<string | null>(null)
   const [groundReports, setGroundReports] = useState<{ scene: string; squad: readonly number[] }[]>([])
   const [reportScene, setReportScene] = useState<string | null>(null)
@@ -132,7 +136,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const debriefMission = useRef<string | undefined>(undefined)
   const restoredRecruit = useRef(false)
   const interacted = useRef(false)
-  const loadedFor = useRef<{ owner: typeof owner; check: number; pinned?: string; release: string } | undefined>(undefined)
+  const loadedFor = useRef<{ owner: typeof owner; check: number; pinned?: string; value: LoadedCampaign } | undefined>(undefined)
   const invitationChoice = useRef<number | undefined>(undefined)
   const complete = useMemo(() => new Set(save && loaded ? loaded.book.quests.filter(q => questComplete(save, q, loaded.book)).map(q => q.id) : []), [save, loaded])
   const navigation = useMemo(() => loaded && indexCampaignNavigation(loaded.book), [loaded])
@@ -156,42 +160,51 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }, [save, loaded, complete])
   useEffect(() => {
     const previous = loadedFor.current
-    if (previous && previous.owner === owner && previous.check === check
-      && (sceneRelease ? previous.release === sceneRelease : !previous.pinned)) return
+    if (previous && previous.owner === owner && previous.check === check && previous.pinned === sceneRelease) return
     let live = true
     let checked = false
-    let shown = false
-    const device = owner && !previous && check === 0
-      ? loadDeviceCampaign(owner, campaignIdentity, sceneRelease).catch(() => null) : undefined
-    if (previous?.owner !== owner) setLoaded(null)
+    const sameOwner = previous?.owner === owner
+    const device = previous && sameOwner && (!sceneRelease || sceneRelease === previous.value.release.release)
+      ? Promise.resolve(previous.value)
+      : owner && !sameOwner ? loadDeviceCampaign(owner, campaignIdentity, sceneRelease).catch(() => null) : undefined
+    if (!sameOwner) {
+      loadedFor.current = undefined
+      interacted.current = false
+      setLoaded(null)
+      setReadyRelease(null)
+    }
     setLoadIssue(null)
-    setError(null)
     function show(value: LoadedCampaign) {
-      shown = true
-      loadedFor.current = { owner, check, pinned: sceneRelease, release: value.release.release }
+      loadedFor.current = { owner, check, pinned: sceneRelease, value }
       setLoaded(value)
+      setReadyRelease(null)
     }
     void device?.then(value => {
-      if (live && !checked && value) show(value)
+      if (live && !checked && !loadedFor.current && value) show(value)
     })
     void loadCampaign(undefined, owner ?? undefined, campaignIdentity, sceneRelease, device).then(value => {
       checked = true
       if (!live) return
+      const visible = loadedFor.current?.value
       const current = useGame.getState().save
-      // Preserve the book used to open an activity. The verified update is ready at the next launch.
-      if (!shown || loadedFor.current?.release !== value.release.release && !interacted.current
-        && !current?.mission && !current?.pairScene && !current?.campaignDay.pending) show(value)
+      if (!visible || sceneRelease || (!interacted.current && !current?.mission && !current?.pairScene && !current?.campaignDay.pending)) {
+        show(value)
+      } else {
+        loadedFor.current = { owner, check, pinned: sceneRelease, value: visible }
+        setReadyRelease(visible.release.release === value.release.release ? null : value)
+      }
     }, (err: unknown) => {
       checked = true
       if (!live) return
-      if (shown && !accessDenied(err)) return
-      if (accessDenied(err)) { loadedFor.current = undefined; setLoaded(null) }
+      if (loadedFor.current && !sceneRelease && !accessDenied(err)) return
+      if (accessDenied(err)) { loadedFor.current = undefined; setLoaded(null); setReadyRelease(null) }
       console.warn('Campaign content:', err)
       setLoadIssue(err instanceof ContentError && err.status === 404 ? 'Campaign unavailable.'
         : accessDenied(err) ? 'Sign in with the campaign account to continue.' : 'Could not open the campaign. Check your connection and try again.')
     })
     return () => { live = false }
   }, [check, owner, sceneRelease])
+  useEffect(() => onAppForeground(() => { if (!sceneRelease) setCheck(count => count + 1) }), [sceneRelease])
   useEffect(() => {
     if (loaded && save) {
       const { book } = loaded
@@ -978,6 +991,13 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }
   const cargo = menuReady && !activityLock
     ? () => selectView('Home', 'Cargo') : undefined
+  function applyReadyRelease() {
+    if (!readyRelease || activityLock || sceneRelease || loadedFor.current?.owner !== owner) return
+    loadedFor.current = { owner, check, value: readyRelease }
+    setReadyRelease(null)
+    setLoaded(readyRelease)
+    chooseFromConsole('Home')
+  }
 
   const completedChapter = chapterReceipt && complete.has(chapterReceipt) ? navigation?.quests.get(chapterReceipt) : undefined
   const firstWatchComplete = completedChapter?.id === loaded?.book.opening
@@ -989,13 +1009,19 @@ function Campaign({ layout }: { layout: StageLayout }) {
     ? nextStoryChapter(completedChapter, loaded.book, save, port?.id, complete, navigation) : undefined
   return (
     <main className="campaign-shell" style={{ ...insets, '--campaign-stage-height': `${layout.height}px` } as CSSProperties} data-campaign data-campaign-release={loaded?.release.release}
+      data-campaign-build={APP_BUILD_ID}
       onPointerDownCapture={() => { interacted.current = true }} onKeyDownCapture={() => { interacted.current = true }}>
       <CampaignConsole view={currentView} choose={chooseFromConsole}
+        navigation={() => navLock ? selectView('Features') : openNavigation()} atNavigation={!navLock && currentView === 'Home' && homeArea === 'Navigation'}
         lock={navLock} date={shownDate}
         stores={shownStores && save ? { fuel: shownStores.fuel, provisions: shownStores.provisions, alloy: save.wallet.alloy, expedition: !!expeditionStores } : undefined}
         cargo={cargo} port={port?.name} />
       <div ref={screen} className="campaign-body">
       <div className="mx-auto max-w-6xl space-y-3">
+        {readyRelease && !sceneRelease && <section className="campaign-notice" aria-label="Campaign update">
+          <p>{activityLock ? 'A campaign update is ready. Finish your current activity to open it.' : 'A campaign update is ready.'}</p>
+          {!activityLock && <button type="button" className={campaignPrimary} onClick={applyReadyRelease}>Open latest campaign</button>}
+        </section>}
         {completedChapter && loaded && save && navigation && !activityLock && <section className="chapter-receipt" aria-label="Chapter complete">
           <div className="chapter-receipt-heading">
             <div><p>Chapter complete</p><h2>{completedChapter.title}</h2></div>
@@ -1029,17 +1055,15 @@ function Campaign({ layout }: { layout: StageLayout }) {
         </section>}
         {loaded && !opened && !showDirectory && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-200/20 bg-[#132338] px-3 py-2">
           <p className="text-sm text-slate-200">Complete First Watch to take command of Homestretch.</p>
-          <button type="button" className={campaignControl} onClick={() => selectView('Features')}>Browse features</button>
+          <button type="button" className={campaignControl} onClick={() => selectView('Features')}>Open campaign menu</button>
         </div>}
-        {showDirectory && <CampaignDirectory locks={featureLocks} allLocked={navLock} blocked={blocked} open={openFeature} />}
+        {showDirectory && <CampaignDirectory locks={featureLocks} allLocked={navLock} blocked={blocked} open={openFeature}
+          back={navLock ? { label: activityLock ? 'Resume activity' : 'Back to First Watch', open: () => chooseFromConsole('Home') } : undefined} />}
         {menuReady && currentView === 'Home' && !insideEvening && !missionState && <nav aria-label="Ship areas" className="campaign-ship-nav">
-          {homeAreas.map(area => <button key={area} type="button" className={campaignControl}
+          {homeAreas.filter(area => area !== 'Navigation').map(area => <button key={area} type="button" className={campaignControl}
             aria-pressed={area === homeArea} onClick={() => {
-              if (area === 'Navigation') openNavigation()
-              else {
-                if (area === 'Deck') setStationFocus({ zoom: 1 })
-                selectView('Home', area)
-              }
+              if (area === 'Deck') setStationFocus({ zoom: 1 })
+              selectView('Home', area)
             }}>{area === 'Deck' ? expedition ? 'Cutter' : 'Ship map' : area}</button>)}
         </nav>}
         {deck && loaded && save && loaded.book.fourAct && <Suspense fallback={<p role="status">Opening Homestretch…</p>}>

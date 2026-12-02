@@ -38,17 +38,18 @@ const sections = [
 
 export type CampaignFeature = typeof sections[number]['features'][number][0]
 
-export function CampaignDirectory({ locks, open, blocked, allLocked }: {
+export function CampaignDirectory({ locks, open, blocked, allLocked, back }: {
   locks: Partial<Record<CampaignFeature, string>>
   open: (feature: CampaignFeature) => void
   blocked?: CampaignLock
   allLocked?: string
+  back?: { label: string; open: () => void }
 }) {
   return <section className="campaign-directory space-y-4" aria-labelledby="campaign-features">
-    <CampaignPageHeading id="campaign-features" title={blocked?.label ?? 'Features'}>
-      {blocked && <p className="text-sm text-amber-200">{blocked.reason}</p>}
+    <CampaignPageHeading id="campaign-features" title={blocked?.label ?? 'Campaign menu'}>
+      {back && <button type="button" className="campaign-menu-back" onClick={back.open}>{back.label}</button>}
     </CampaignPageHeading>
-    {allLocked && !blocked && <p className="text-sm text-amber-200">{allLocked}</p>}
+    {(blocked?.reason ?? allLocked) && <p className="text-sm text-amber-200">{blocked?.reason ?? allLocked}</p>}
     {sections.map(({ title, features }) => <section key={title} aria-label={title}>
       <h2>{title}</h2>
       <ul>{features.map(([id, name, description]) => {

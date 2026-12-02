@@ -1,4 +1,4 @@
-import type { CampaignBook, CampaignReleaseFile, CampaignWardrobe, Speaker } from '@cyber/domain'
+import type { CampaignBook, CampaignReleaseFile, CampaignWardrobe, Save, Speaker } from '@cyber/domain'
 
 export function menuPortrait(member: CampaignWardrobe['members'][number] | undefined,
   assets: ReadonlyMap<string, CampaignReleaseFile>, preferred: readonly string[], fallback?: CampaignBook['art'][number]['portraits'][number]) {
@@ -18,6 +18,14 @@ export function menuPortrait(member: CampaignWardrobe['members'][number] | undef
 export function residentPortrait(book: CampaignBook, assets: ReadonlyMap<string, CampaignReleaseFile>, speaker: Speaker) {
   return menuPortrait(book.wardrobe?.members.find(row => row.speaker === speaker), assets,
     typeof speaker === 'number' ? ['ship-casual', 'quarters'] : ['quarters-front', 'combat-station'])
+}
+
+export function lieutenantPortrait(book: Pick<CampaignBook, 'wardrobe'>, assets: ReadonlyMap<string, CampaignReleaseFile>,
+  speaker: Speaker, save: Pick<Save, 'story'>) {
+  const member = book.wardrobe?.members.find(row => row.speaker === speaker)
+  if (member?.after && !save.story.seen.includes(member.after)) return undefined
+  if (member?.requiresFlag && !save.story.flags.includes(member.requiresFlag)) return undefined
+  return menuPortrait(member, assets, ['quarters-front', 'combat-station'])
 }
 
 export function recruitPortrait(book: CampaignBook, assets: ReadonlyMap<string, CampaignReleaseFile>, speaker: Speaker, scene?: string) {

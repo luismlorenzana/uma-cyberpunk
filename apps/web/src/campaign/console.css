@@ -96,6 +96,27 @@
   line-height: 1.12;
 }
 
+.campaign-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  border: 1px solid #487781;
+  border-radius: 8px;
+  background: #142c3b;
+  font-size: .875rem;
+}
+
+.campaign-menu-back {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--command-line);
+  border-radius: 8px;
+  color: var(--command-accent);
+}
+
 .campaign-directory h2 {
   color: var(--command-accent);
   font-size: .875rem;
