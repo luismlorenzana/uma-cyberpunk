@@ -4,7 +4,7 @@ import { bandsOf, campaignLevel, crewSpeaker, ROLE_NAME, STAND_IN_BANDS, type Ca
   type CampaignReleaseFile, type Save, type Speaker } from '@cyber/domain'
 import { nameOf } from '../story/runner'
 import { CampaignAvatar } from './CampaignThumbnail'
-import { menuPortrait, recruitPortrait } from './menu-portraits'
+import { lieutenantPortrait, menuPortrait, recruitPortrait } from './menu-portraits'
 import { formationRoleName, systemName } from './player-labels'
 import { campaignControl, CampaignQuestRow } from './CampaignQuestRow'
 import { campaignActs, characterTabs, rosterStatus, type CampaignNavigation, type RosterBrowse, type RosterEntry, type RosterKind } from './navigation'
@@ -62,6 +62,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
     return look
   }
   const avatar = (row: RosterEntry) => {
+    if (row.kind === 'Lieutenant') return lieutenantPortrait(book, assets, row.speaker, save)
     const look = profile(row)
     return menuPortrait(look, assets, row.kind === 'Uma' ? ['ship-casual', 'street'] : ['quarters-front', 'combat-station'])
       ?? (row.kind === 'Uma' ? recruitPortrait(book, assets, row.speaker, navigation.quests.get(row.quests[0] ?? '')?.scene) : undefined)

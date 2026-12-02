@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { CampaignReleaseFile, CampaignWardrobe } from '@cyber/domain'
-import { menuPortrait } from './menu-portraits'
+import { newSave, type CampaignReleaseFile, type CampaignWardrobe } from '@cyber/domain'
+import { lieutenantPortrait, menuPortrait } from './menu-portraits'
 
 function pin(path: string): CampaignReleaseFile {
   return { path, bytes: 1, sha256: 'a'.repeat(64) }
@@ -19,4 +19,15 @@ it('can use a cast-matched fallback even when its preferred aspect is unavailabl
   const portrait = pin('portrait.png')
   const assets = new Map([['portrait', portrait]])
   expect(menuPortrait(undefined, assets, ['street'], { speaker: 1, asset: 'portrait', profile: 'missing' })).toBe(portrait)
+})
+
+it('shows a listed lieutenant portrait before her return, while honoring an explicit art reveal', () => {
+  const portrait = pin('portrait.png')
+  const assets = new Map([['portrait', portrait]])
+  const book = { wardrobe: { members: [{ speaker: 'lieutenant', looks: { 'quarters-front': { asset: 'portrait' } } }], scenes: [], crops: [] } }
+  const save = newSave('review', '2026-12-02T00:00:00Z')
+  expect(lieutenantPortrait(book, assets, 'lieutenant', save)).toBe(portrait)
+  const reveal = { ...book, wardrobe: { ...book.wardrobe, members: [{ ...book.wardrobe.members[0]!, requiresFlag: 'identity-revealed' }] } }
+  expect(lieutenantPortrait(reveal, assets, 'lieutenant', save)).toBeUndefined()
+  expect(lieutenantPortrait(reveal, assets, 'lieutenant', { story: { ...save.story, flags: ['identity-revealed'] } })).toBe(portrait)
 })

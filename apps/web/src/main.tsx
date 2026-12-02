@@ -9,13 +9,19 @@ import { RouterProvider } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import { setTokenProvider } from './api/client'
 import { FIREBASE } from './app/firebase-config'
+import { onAppForeground } from './app/foreground'
 import { router } from './app/router'
 
 // uma-kit, wired as uma-rpg does: this game's device keys, the phone's appearance, the kit's sign-in and its update
 // prompt. The API's token comes from the kit, and a new build waits for Restart.
 configureKit({ storagePrefix: 'cyber.' })
 initAppearance()
-watchAppUpdates(registerSW)
+watchAppUpdates(options => registerSW({
+  ...options,
+  onRegisteredSW: (_url, registration) => {
+    if (registration) onAppForeground(() => { void registration.update().catch(() => {}) })
+  },
+}))
 setTokenProvider(() => idToken(FIREBASE))
 
 const root = document.getElementById('root')

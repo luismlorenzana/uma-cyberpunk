@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { issuedCampaignRig, loadoutOf } from '@cyber/domain'
 import { attackFrames, singleOffensiveMount } from './combat-visual-playback'
 import type { Clip } from '../board/combat-sprite-format'
+import { specialistCutInKey } from './playback'
 
 const rifle: Clip = {
   frames: Array.from({ length: 9 }, (_, i) => ({ frame: String(i), ms: 20 })), loop: false,
@@ -18,4 +19,15 @@ it('keeps the legacy clip for one offensive mount and rejects ambiguous mixed fi
   expect(singleOffensiveMount(loadoutOf(issuedCampaignRig()))).toBe('right')
   expect(singleOffensiveMount(loadoutOf({ ...issuedCampaignRig('hand-blade'), leftHand: 'hand-tower' }))).toBe('right')
   expect(singleOffensiveMount(loadoutOf({ ...issuedCampaignRig('hand-blade', 'back-missiles'), leftHand: 'hand-pistol' }))).toBeUndefined()
+})
+
+it('plays specialist art for an actual intercept and deliberate Back suppression in full playback', () => {
+  const cover = { kind: 'cover', unit: 'tank', for: 'ally', attacker: 'enemy' } as const
+  const suppress = { kind: 'attack', with: 'back', mode: 'suppress', role: 'main', unit: 'debuffer', target: 'enemy', band: 'long', facing: 'front' } as const
+  expect(specialistCutInKey('auto', cover)).toBe('tank:cover')
+  expect(specialistCutInKey('auto', suppress)).toBe('debuffer:suppress')
+  expect(specialistCutInKey('auto', { kind: 'guard', unit: 'tank', cut: 40 })).toBeUndefined()
+  expect(specialistCutInKey('auto', { ...suppress, mode: undefined })).toBeUndefined()
+  expect(specialistCutInKey('quick', cover)).toBeUndefined()
+  expect(specialistCutInKey('off', suppress)).toBeUndefined()
 })
