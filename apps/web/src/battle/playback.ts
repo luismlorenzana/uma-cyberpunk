@@ -19,6 +19,12 @@ export function mendCutInKey(setting: CutInSetting, action: BattleAction, cue: E
   return cue.unit + ':mend'
 }
 
+export function specialistCutInKey(setting: CutInSetting, cue: Cue): string | undefined {
+  if (setting !== 'auto') return undefined
+  if (cue.kind === 'cover') return `${cue.unit}:cover`
+  if (cue.kind === 'attack' && cue.role === 'main' && cue.with === 'back' && cue.mode === 'suppress') return `${cue.unit}:suppress`
+}
+
 export const CUT_IN_MS: Record<CutInSpeed, number> = { full: 1600, quick: 750, off: 0 }
 
 /** A step's base time, before the side's speed: walks go by tiles, hits pause for their numbers. */

@@ -22,7 +22,7 @@ import { BattleHelp } from './BattleHelp'
 import { groundObjective, objectiveProgress } from './ground-objective'
 import '../campaign/combat.css'
 import { actionHelpTopic, objectiveTopics } from './help'
-import { CUT_IN_MS, cutInSpeed, mendCutInKey, speedOf, stepMs, type CutInSetting } from './playback'
+import { CUT_IN_MS, cutInSpeed, mendCutInKey, specialistCutInKey, speedOf, stepMs, type CutInSetting } from './playback'
 import { targetsFrom, threatTiles, tileKey, turnReach } from './reach'
 import { act as applyAct, type Session } from './session'
 import { CombatVisualPlayback, type CombatTrace } from './combat-visual-playback'
@@ -113,7 +113,7 @@ export function BattleView(props: BattleViewProps) {
   const [looks, setLooks] = useState<Map<string, UnitLook | CombatLook> | null>(null)
   const [loaded, setLoaded] = useState<[number, number]>([0, 0])
   const [signatureArt, setSignatureArt] = useState<ReadonlyMap<string, string>>(new Map())
-  const mendSources = useRef(new Map<string, Promise<string | undefined>>())
+  const splashSources = useRef(new Map<string, Promise<string | undefined>>())
   useEffect(() => {
     let live = true
     const campaignUrls: string[] = []
@@ -143,7 +143,7 @@ export function BattleView(props: BattleViewProps) {
           campaignUrls.push(url)
           return url
         }, () => undefined)
-        if (key.endsWith(':mend')) mendSources.current.set(key, image)
+        if (/:(mend|cover|suppress)$/.test(key)) splashSources.current.set(key, image)
         return image.then(url => url ? [[key, url] as const] : [])
       })
       void Promise.all(splashes).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
@@ -165,12 +165,12 @@ export function BattleView(props: BattleViewProps) {
   }, [])
   const albums = useMemo(() => albumArt((id) => props.session.input.units.find((u) => u.ref?.id === id)?.label ?? `Uma ${id}`), [props.session.input])
   if (!looks) return <div data-loading-squad className="flex h-full items-center justify-center bg-[#0b0d17] font-display text-[15px] text-white/60">Bringing the squad aboard…{loaded[1] ? ` ${loaded[0]} of ${loaded[1]}` : ''}</div>
-  return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} mendSources={mendSources.current} /></AlbumArtProvider>
+  return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} splashSources={splashSources.current} /></AlbumArtProvider>
 }
 
-function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, mendSources }: BattleViewProps & {
+function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, splashSources }: BattleViewProps & {
   looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string>
-  mendSources: ReadonlyMap<string, Promise<string | undefined>>
+  splashSources: ReadonlyMap<string, Promise<string | undefined>>
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<BoardScene | null>(null)
@@ -191,7 +191,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const [cutIn, setCutIn] = useState<CutInView | null>(null)
   const [resonance, setResonance] = useState<{ unit: string; path: 'trust' | 'heart' | null; key: number } | null>(null)
   const expanded = first.input.units.filter(({ side }) => side === 'squad').length > 5
-  const onlyMendArt = signatureSplashes?.length && signatureSplashes.every(([key]) => key.endsWith(':mend'))
+  const onlySpecialistArt = signatureSplashes?.length && signatureSplashes.every(([key]) => /:(mend|cover|suppress)$/.test(key))
   const [cutInSetting, setCutInSetting] = useState<CutInSetting>(expanded && !signatureSplashes?.length ? 'off' : 'auto')
   const [quickTurns, setQuickTurns] = useState(expanded)
   const [reachAll, setReachAll] = useState(false)
@@ -295,6 +295,11 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
     const visual = new CombatVisualPlayback(sc, action, cues, before, speed, interrupted,
       entry => { if (debug) combatTrace.current.push(entry) })
     let current: CutInView | null = null
+    async function specialistSplash(key: string | undefined) {
+      if (!key) return undefined
+      const pending = splashSources.get(key)
+      return signatureArt.get(key) ?? (pending ? await Promise.race([pending, wait(CUT_IN_MS.full).then(() => undefined)]) : undefined)
+    }
     for (const [i, c] of cues.entries()) {
       if (interrupted()) break
       const timed = await visual?.beforeCue(c, i)
@@ -303,15 +308,18 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       if (c.kind === 'moved') await Promise.race([sc.walk(c.unit, c.path, speed), wait((c.path.length * 350) / speed + 400)])
       else if (c.kind === 'attack') {
         if (c.mode) popDoll(before, c.unit, FIRE_MODE_LABEL[c.mode])
-        const programmed = (c.signature ? signatureArt.get(c.unit + ':' + c.signature.id) : undefined)
-          ?? (c.mode === 'thermal' && c.role === 'main' ? signatureArt.get(`${c.unit}:thermal:${c.with}`) : undefined)
         const setting = settingRef.current
+        const specialist = await specialistSplash(specialistCutInKey(setting, c))
+        if (interrupted()) break
+        const programmed = (c.signature ? signatureArt.get(c.unit + ':' + c.signature.id) : undefined)
+          ?? (c.mode === 'thermal' && c.role === 'main' ? signatureArt.get(`${c.unit}:thermal:${c.with}`) : undefined) ?? specialist
         const sp = programmed && setting === 'auto' ? 'full'
-          : expanded && onlyMendArt && setting === 'auto' ? 'off' : cutInSpeed(setting, seen.current, c, after)
+          : expanded && onlySpecialistArt && setting === 'auto' ? 'off' : cutInSpeed(setting, seen.current, c, after)
         seen.current.add(`${c.unit}:${c.with}`)
         if (current) { await wait(CUT_IN_MS[current.speed] / speed / 2); setCutIn(null) }
         const splash = sp === 'full' ? programmed : undefined
-        current = sp === 'off' ? null : { attacker: c.unit, target: c.target, band: c.band, role: c.role, signature: c.signature?.label,
+        current = sp === 'off' ? null : { attacker: c.unit, target: c.target, band: c.band, role: c.role,
+          signature: c.signature?.label ?? (specialist ? 'Suppress' : undefined),
           splash, speed: sp, numbers: [], key: Math.random() }
         setCutIn(current)
         if (current) await wait(CUT_IN_MS[sp] / speed / 2)
@@ -334,13 +342,19 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       }
       else if (c.kind === 'prepared') popDoll(after, c.unit, `Preparing · ${labelOf(after, c.target)}`)
       else if (c.kind === 'suppressed') popDoll(after, c.target, c.interrupted ? 'Interrupted' : 'Suppressed')
+      else if (c.kind === 'cover') {
+        const splash = await specialistSplash(specialistCutInKey(settingRef.current, c))
+        if (interrupted()) break
+        if (splash) {
+          current = { attacker: c.unit, target: c.attacker, band: 'tech', role: 'main', signature: 'Shield intercept',
+            splash, speed: 'full', numbers: [], key: Math.random() }
+          setCutIn(current)
+          await wait(CUT_IN_MS.full / speed / 2)
+        }
+      }
       else if (c.kind === 'mended') {
         if (action.kind === 'quickPatch') popDoll(after, c.target, 'Emergency patch')
-        const key = mendCutInKey(settingRef.current, action, c)
-        const pending = key && mendSources.get(key)
-        // Give the exact splash a short chance to finish downloading on the medic's first turn.
-        const splash = key && (signatureArt.get(key) ?? (pending
-          ? await Promise.race([pending, wait(CUT_IN_MS.full).then(() => undefined)]) : undefined))
+        const splash = await specialistSplash(mendCutInKey(settingRef.current, action, c))
         if (interrupted()) break
         if (splash) {
           current = { attacker: c.unit, target: c.target, band: 'tech', role: 'main', signature: 'Mend',

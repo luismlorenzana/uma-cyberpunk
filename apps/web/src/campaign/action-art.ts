@@ -12,9 +12,14 @@ export function signatureSplashFiles(loaded: LoadedCampaign, input: BattleInput,
     const speaker = unit.ref.kind === 'uma' ? Number(unit.ref.id) : unit.ref.kind === 'heroine' ? unit.ref.id : undefined
     if (speaker === undefined) continue
     const look = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
-    if (unit.side === 'squad' && unit.specialty?.kind === 'medic' && unit.loadout.back.kind === 'med' && look?.mendSplash) {
-      const asset = loaded.assets.get(look.mendSplash.asset)
-      if (asset) files.set(unit.id + ':mend', asset)
+    if (unit.side === 'squad') {
+      const role = unit.specialty?.kind
+      const action = role === 'medic' && unit.loadout.back.kind === 'med' ? 'mend'
+        : role === 'shield' ? 'cover' : role === 'sniper' && unit.loadout.back.weapon?.band === 'long' ? 'suppress' : undefined
+      // Existing campaign readers can still load a release with these optional image pins.
+      const assetId = action === 'mend' ? look?.mendSplash?.asset : action && `lieutenant-${action}-${speaker}`
+      const asset = assetId && loaded.assets.get(assetId)
+      if (asset) files.set(`${unit.id}:${action}`, asset)
     }
     const mount = unit.signature?.mount ?? 'right'
     if (mount === 'back') continue
