@@ -4,6 +4,7 @@ import type { Chapter, Mission, Speaker } from './types'
 
 export const EDITION_POINTER = 'edition/selected.json'
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
+export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
 export const EDITION_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
 export const EDITION_ACT_I = ['strike', 'collared', 'lieutenant'] as const
@@ -111,6 +112,12 @@ export function editionArchive(release: string): string {
   return path
 }
 
+export function editionArchiveRequest(release: string, digest: string): string {
+  const path = editionArchive(release).replace(/\.json$/, `.${digest}.json`)
+  if (!EDITION_ARCHIVE_REQUEST.test(path)) throw new Error('Invalid edition archive request')
+  return path
+}
+
 export function parseEditionRelease(value: unknown): EditionRelease {
   const release = value as Partial<EditionRelease> | null
   if (!release || release.schemaVersion !== 1 || release.campaign !== 'edition' ||
@@ -131,12 +138,25 @@ export function isEditionChapter(id: string): boolean { return /^ne-[a-z0-9][a-z
 
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }
 
+export type EditionBoardingStatus = 'ashore' | 'partial' | 'aboard'
+
+export function editionBoardingStatus(pair: EditionPair, completed: readonly string[], flags: readonly string[]): EditionBoardingStatus {
+  const watched = completed.includes(pair.aboard)
+  const recorded = pair.flags.filter(flag => flags.includes(flag)).length
+  if (watched && recorded === pair.flags.length) return 'aboard'
+  return watched || recorded > 0 ? 'partial' : 'ashore'
+}
+
 export function editionReady(plan: EditionChapterPlan, catalog: EditionCatalog, completed: readonly string[], flags: readonly string[]) {
-  if (completed.includes(plan.id) || !plan.needs.every(id => completed.includes(id))) return false
+  if (!plan.needs.every(id => completed.includes(id))) return false
+  if (completed.includes(plan.id)) {
+    const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
+    if (!pair || editionBoardingStatus(pair, completed, flags) !== 'partial') return false
+  }
   if (plan.act !== 'II') return true
   const boarding = catalog.pairs.filter(pair => plan.party !== undefined
     ? pair.parties.includes(plan.party) : plan.needs.includes(pair.aboard))
-  return boarding.every(pair => pair.flags.every(flag => flags.includes(flag)))
+  return boarding.every(pair => editionBoardingStatus(pair, completed, flags) === 'aboard')
 }
 
 export function editionChapterScenes(chapter: Chapter) {
