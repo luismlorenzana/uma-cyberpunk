@@ -6,7 +6,7 @@
 // nothing worth doing, it advances. The Steel Muster holds cover and keeps a gun loaded under its volley.
 import { orderError } from './v3'
 import { blastTargets, canAim, counterFor, crossfireFor, mapTarget, objectStrikeOf, strikeOf, tileOf, unitById, type Strike } from './attack'
-import { breaksCollar, v2 } from './harm'
+import { breaksCollar, protectedCollar, v2 } from './harm'
 import { modeCost, quickPatchTargets, suppressionTargets } from './specialists'
 import { attacksFrom, supportFrom } from './legal'
 import { movePoints, reachable, type Reach } from './move'
@@ -79,6 +79,7 @@ function goalOf(state: BattleState, me: UnitState, foes: UnitState[]): Tile | nu
   const o = state.input.objective
   if (me.side === 'squad') {
     const contact = foes.find((u) => {
+      if (protectedCollar(state, u.id)) return true
       const route = talkContact(state, u.id)
       return route?.actor === me.id && (route.requires === 'active' || u.talkHit)
     })
@@ -217,6 +218,7 @@ function actValue(c: Ctx, placed: BattleState, to: Tile, act: Act): number {
     }
     return signature ? v * (me.side === 'enemy' ? 0.8 : 1) - reserve(signature.charge) : v
   }
+  if (act.kind === 'openCollar') return 1000
   if (act.kind === 'talk') return 70
   if (act.kind === 'tech') {
     const p = techChance(state, me.id, act.target) / 100
