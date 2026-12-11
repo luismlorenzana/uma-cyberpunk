@@ -7,10 +7,11 @@
 //   `looks/images/<id>.<hash16>.png`. In production `LOOKS_BUCKET` (uma-platform's content bucket, read-only and only
 //   `LOOKS_PREFIX`, `art/universes/cyberpunk/`); locally `LOOKS_DIR` (the ignored `content/looks/cyberpunk/`, a mirror).
 //   With neither, 404s, and the game shows master data's busts.
+import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
-import { CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, EDITION_ARCHIVE, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
+import { CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
 
 /** `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/pack.ts`'s names). */
 /** Owner pack reader only serves immutable releases of the current campaign. */
@@ -24,7 +25,16 @@ export const LOOKS_PREFIX = 'art/universes/cyberpunk/'
 export function contentSource(story: FileSource, looks: FileSource | null, prefix = LOOKS_PREFIX, campaign: FileSource | null = null, edition: FileSource | null = null): FileSource {
   return {
     read: (path) => {
-      if (path.startsWith('edition/')) return edition?.read(path) ?? Promise.resolve(null)
+      if (path.startsWith('edition/')) {
+        if (!edition) return Promise.resolve(null)
+        const archive = EDITION_ARCHIVE_REQUEST.exec(path)
+        if (!archive) return edition.read(path)
+        const release = archive[1]!
+        const digest = archive[2]!
+        // The shared route requires hash-shaped names for immutable files. The packer never overwrites this release ID.
+        return createHash('sha256').update(release).digest('hex') === digest
+          ? edition.read(editionArchive(release)) : Promise.resolve(null)
+      }
       if (path.startsWith('campaign/')) return campaign?.read(path) ?? Promise.resolve(null)
       if (!path.startsWith('looks/')) return story.read(path)
       return looks ? looks.read(`${prefix}${path.slice('looks/'.length)}`) : Promise.resolve(null)
@@ -44,7 +54,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   return PrivatePackModule.forRoot({
     route: 'content',
     allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH,
-      ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE, EDITION_PAYLOAD] : [])],
+      ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD] : [])],
     source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource, edition),
   })
 }

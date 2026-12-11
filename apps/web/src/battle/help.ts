@@ -9,6 +9,7 @@ const topics = {
   hold: ['Hold', 'Keep the squad standing through the required number of rounds. The briefing shows the target.'],
   escort: ['Escort', 'Keep the protected unit alive and get it to the marked destination.', 2],
   hack: ['Hack terminals', 'Use the Deck’s terminal action at the marked terminals. Some operations require a specific terminal last.', 2],
+  openCollar: ['Open Collar', 'Move one of your crew beside the civilian and open the latch. The civilian is protected from attacks.', 5],
   freeLeader: ['Free the leader', 'Release the marked opponent from the Hold. The briefing says when breaking the Collar through Rig Break is required.', 2],
   protect: ['Keep the target active', 'Keep each named protected unit standing until the operation resolves.', 7],
   timeline: ['Turn order', 'Speed fills the action clock. The timeline shows upcoming activations and shifts after the selected action.'],
@@ -107,6 +108,7 @@ export function actionHelpTopic(action: Act): BattleTopic {
     case 'attack': return action.mode ?? (action.aim ? 'aim' : 'forecast')
     case 'prepare': return 'windup'
     case 'talk': return 'talk'
+    case 'openCollar': return 'openCollar'
     case 'barrier': return 'barrier'
     case 'mend': return 'mend'
     case 'reboot': return 'reboot'

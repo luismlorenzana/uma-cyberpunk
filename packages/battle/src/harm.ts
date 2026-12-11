@@ -9,6 +9,12 @@ export const unitById = (state: Pick<BattleState, 'units'>, id: string): UnitSta
 export const tileOf = (u: Pick<UnitState, 'x' | 'y'>): Tile => [u.x, u.y]
 export const v2 = (state: Pick<BattleState, 'input'>): boolean => state.input.rulesVersion >= 2
 
+/** The stationary civilian in a latch rescue cannot take combat or terrain damage. */
+export function protectedCollar({ input }: Pick<BattleState, 'input'>, id: string): boolean {
+  return input.objective.kind === 'freeLeader' && input.objective.collar === 'latch'
+    && input.units.some(unit => unit.id === id && unit.side === 'enemy' && unit.leader)
+}
+
 /** Frees a heroine: she leaves the field and counts as beaten. */
 export function free(state: Pick<BattleState, 'input'>, target: UnitState, by: FreeMethod, cues: Cue[]): void {
   target.status = 'freed'
@@ -35,6 +41,7 @@ export function breaksCollar(state: Pick<BattleState, 'input'>, id: string): boo
 /** Damage to a part: the cue `say` makes comes first (with whether the part broke), then Hold on, the broken part and
  * Rig Break. A Core-breaking hit leaves a Guts 4+ unit at Core 1, once a battle. */
 export function harm(state: BattleState, target: UnitState, part: PartId, amount: number, cues: Cue[], say: (broke: boolean) => Cue): void {
+  if (protectedCollar(state, target.id)) return
   // Rules version 3: the Shield Projector's shield takes it first.
   if (state.v3) amount = shielded(state, target, amount, cues)
   const before = target.hp[part]

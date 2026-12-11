@@ -8,6 +8,7 @@ import {
 } from '../../packages/domain/src/index'
 import { writeAtomic, writeRelease } from './release-files'
 import { compileEditionRegisters } from './edition-registers'
+import { bindEditionScenario, waveOneScenario } from './edition-wave-one'
 import { readStoryFiles } from './files'
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -105,9 +106,13 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
         (!plan.flags.includes(step.flag) || !step.set || !steps.includes(step))) chapterError(chapter, 'boarding flags must be unconditional and owned by this pair')
   }
   if (chapter.debrief.steps.some(step => [...walkSteps([step], 'debrief')].some(row => row.step.kind === 'battle'))) chapterError(chapter, 'a debrief cannot start a battle')
-  if (plan.kind === 'home' && ![...walkSteps(steps, 'steps')].some(({ step }) =>
-    step.kind === 'choice' && step.options.length >= 3 && step.options.every(option => option.then.some(line => line.kind === 'line')))) {
-    chapterError(chapter, 'Home needs a three- or four-option hub, with a spoken line in each branch')
+  if (plan.kind === 'home') {
+    const hubs = chapter.scenes.flatMap((scene, index) => scene.steps.flatMap(step => step.kind === 'choice' ? [{ index, step }] : []))
+    const hub = hubs[0]
+    if (hubs.length !== 1 || !hub || hub.index >= chapter.scenes.length - 1 || ![3, 4].includes(hub.step.options.length)
+      || hub.step.options.some(option => !option.then.some(step => step.kind === 'line'))) {
+      chapterError(chapter, 'Home needs one choice of three or four spoken branches before its closing scene')
+    }
   }
   if (plan.flags.some(flag => !steps.some(step => step.kind === 'flag' && step.set && step.flag === flag))) chapterError(chapter, 'missing registered boarding flag')
   const enemySlugs = new Set(catalog.enemies.flatMap(row => row.slug ?? []))
@@ -115,7 +120,7 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
     if (mission.scenario || mission.fixedSquad || mission.enemies.some(slot => slot.slot !== 'boss' || slot.pool.length !== 1 || !enemySlugs.has(slot.pool[0]!))) {
       chapterError(chapter, 'Story missions specify one named register slug per boss slot and game-owned deployments')
     }
-    if (plan.kind === 'collared' && !['free-leader', 'escort'].includes(mission.objective.kind)) chapterError(chapter, 'the Collar mission needs a rescue objective')
+    if (plan.kind === 'collared' && mission.objective.kind !== 'free-leader') chapterError(chapter, 'the Collar mission needs a rescue objective')
     if (plan.kind === 'lieutenant') {
       const boss = catalog.enemies.find(row => row.party === plan.party && row.rank === 'lieutenant')?.slug
       if (!['defeat-leader', 'hold'].includes(mission.objective.kind) || (!frame && (!boss || !editionBosses(mission).includes(boss)))) {
@@ -136,6 +141,7 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
   }
   const book = parseBook(input.files)
   const catalog = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), book)
+  const storyRevision = hash(encode(Object.entries(pins).sort(([a], [b]) => ordered(a, b))))
   const plan = new Map(catalog.chapters.map(row => [row.id, row]))
   for (const id of Object.keys(book.chapters)) if (!plan.has(id)) throw new Error(`${id}: unregistered Story chapter`)
   const files = { ...input.files }
@@ -163,7 +169,10 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
       if (seen.has(mission.id)) chapterError(chapter, 'duplicate mission ID across chapters')
       seen.add(mission.id)
       if (spec.act !== 'I' || spec.party === undefined) continue
-      const scenario = authored.get(mission.id)
+      const placeholder = placeholderIds.has(chapter.id)
+      const inputScenario = authored.get(mission.id) ?? (placeholder ? undefined : waveOneScenario(spec, catalog, mission))
+      if (!inputScenario && !placeholder) chapterError(chapter, 'missing the authored Act I board')
+      const scenario = inputScenario && !placeholder ? bindEditionScenario(chapter, mission, compiled, inputScenario, spec, catalog) : inputScenario
       if (scenario) catalog.scenarios[mission.id] = scenario
       validateEditionBattle(catalog, catalog.parties[spec.party - 1]!, mission, scenario)
       authored.delete(mission.id)
@@ -173,7 +182,7 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
   return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog,
     summary: { planned: plan.size, authored: Object.keys(book.chapters).length, placeholders: catalog.placeholders.length,
       parties: catalog.parties.length, pairs: catalog.pairs.length, seats: catalog.parties.reduce((n, party) => n + party.seats.length, 0),
-      enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length } }
+      storyRevision, enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length } }
 }
 
 function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string) {

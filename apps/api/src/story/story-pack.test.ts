@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { editionArchive, editionArchiveRequest, EDITION_ARCHIVE_REQUEST } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
 import { contentSource, LOOKS_ALLOW, STORY_ALLOW, storyPackModule } from './story-pack'
@@ -20,6 +22,19 @@ describe('the story pack route', () => {
     expect(safePackPath('looks/images/uma-armor.0123abcd.png', LOOKS_ALLOW)).toBeNull()
     expect(safePackPath('looks/../story.json', LOOKS_ALLOW)).toBeNull()
     expect(safePackPath('looks/manifest.json', LOOKS_ALLOW)).toBeNull()
+  })
+  it('resolves an immutable preview URL to the original pinned edition release', async () => {
+    const release = 'frame-fixture'
+    const request = editionArchiveRequest(release, createHash('sha256').update(release).digest('hex'))
+    const bytes = new Uint8Array([1])
+    const edition = { read: async (path: string) => path === editionArchive(release) ? bytes : null }
+    const story = { read: async () => null }
+    const source = contentSource(story, null, undefined, null, edition)
+    expect(safePackPath(request, [EDITION_ARCHIVE_REQUEST])).toEqual({ path: request, immutable: true })
+    expect(safePackPath(editionArchive(release), [EDITION_ARCHIVE_REQUEST])).toBeNull()
+    expect(await source.read(request)).toBe(bytes)
+    expect(await source.read(editionArchiveRequest(release, '0'.repeat(64)))).toBeNull()
+    expect(await contentSource(story, null).read(request)).toBeNull()
   })
   it('sends looks/ to the looks under their prefix and everything else to the story', async () => {
     const seen: string[] = []

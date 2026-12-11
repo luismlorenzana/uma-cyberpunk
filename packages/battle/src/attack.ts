@@ -3,7 +3,7 @@
 // can't disagree. Resolution then rolls each hit with the seeded roll. Rules version 2 adds cover, Smoke, the lights and
 // pinning fire to hit %; aiming at a Hold; barrels, pipes and barriers as targets; the five chance skills; an impact hit
 // that Stuns; Fire from F hits; and the Steel Muster's reload and meter.
-import { free, harm, hitForTalk, spendCharge, tileOf, unitById, v2 } from './harm'
+import { free, harm, hitForTalk, protectedCollar, spendCharge, tileOf, unitById, v2 } from './harm'
 import { afterMusterAttack, pin } from './muster'
 import { armed, evasionOf, guardOf, MOUNTS } from './rig'
 import { roll } from './rng'
@@ -91,6 +91,7 @@ function rangedPenalty(state: Pick<BattleState, 'input' | 'field' | 'time' | 'un
  */
 export function strikeOf(state: Pick<BattleState, 'input' | 'units' | 'field' | 'time'>, attackerId: string, mount: Mount, targetId: string, from: Tile, opts: { aim?: AimAt; facing?: Facing; power?: number; mode?: FireMode; prepared?: boolean } = {}): Strike | null {
   const attacker = unitById(state, attackerId), target = unitById(state, targetId)
+  if (protectedCollar(state, targetId)) return null
   const aIn = inputOf(state, attackerId), tIn = inputOf(state, targetId)
   const arm = armed(aIn, attacker, mount)
   if (!arm) return null
@@ -263,7 +264,7 @@ export function stun(state: BattleState, target: UnitState, cues: Cue[]): void {
 
 /** A heroine's Hold takes damage; at 0 she's freed (TC26). */
 export function harmHold(state: BattleState, attackerId: string, target: UnitState, amount: number, cues: Cue[]): void {
-  if (!target.holdHp || target.status !== 'active') return
+  if (!target.holdHp || target.status !== 'active' || protectedCollar(state, target.id)) return
   const after = Math.max(0, target.holdHp - amount)
   target.holdHp = after
   cues.push({ kind: 'holdHit', unit: attackerId, target: target.id, amount, broke: after === 0 })
@@ -323,7 +324,7 @@ export function resolveStrike(state: BattleState, s: Strike, role: AttackRole, c
 export function blastTargets(state: Pick<BattleState, 'input' | 'units'>, strike: Strike, target: UnitState): UnitState[] {
   if (state.input.rulesVersion < 4 || !strike.weapon.blast || strike.aim === 'hold') return []
   return state.units.filter((unit) => unit.side === target.side && unit.id !== target.id && unit.status === 'active'
-    && distance(tileOf(unit), tileOf(target)) === 1)
+    && !protectedCollar(state, unit.id) && distance(tileOf(unit), tileOf(target)) === 1)
 }
 
 /** A strike on a barrel, pipe or barrier: a barrel bursts into Oil (alight under an F weapon), a pipe into Wet, a barrier
