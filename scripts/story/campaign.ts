@@ -1,7 +1,7 @@
 import { documentsInStoryPage } from '../../packages/domain/src/story/campaign'
-import { createHash, randomUUID } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, extname, join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { extname, join, resolve } from 'node:path'
 import { loadScenarios } from '../../packages/battle/src/scenarios'
 import { scenarioInput } from '../../packages/battle/src/scenario'
 import { startBattle } from '../../packages/battle/src/battle'
@@ -10,6 +10,7 @@ import {
   type CampaignBook, type CampaignIdentity, type CampaignQuest, type CampaignRelease, type CampaignReleaseFile,
 } from '../../packages/domain/src/story/index'
 import { readStoryFiles } from './files'
+import { writeAtomic, writeRelease } from './release-files'
 import { derivePortraitCrops } from './portrait-crops'
 
 const sha = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
@@ -22,33 +23,6 @@ function readReleasePayload(out: string, ref: CampaignReleaseFile): Buffer {
   const bytes = readFileSync(join(out, ref.path))
   if (bytes.length !== ref.bytes || sha(bytes) !== ref.sha256) throw new Error(`${ref.path}: failed integrity check`)
   return bytes
-}
-
-function writeAtomic(path: string, bytes: Buffer): void {
-  mkdirSync(dirname(path), { recursive: true })
-  const temporary = `${path}.${randomUUID()}.tmp`
-  try {
-    writeFileSync(temporary, bytes, { flag: 'wx' })
-    renameSync(temporary, path)
-  } finally {
-    rmSync(temporary, { force: true })
-  }
-}
-
-function writeRelease(path: string, bytes: Buffer): void {
-  mkdirSync(dirname(path), { recursive: true })
-  let fd: number
-  try { fd = openSync(path, 'wx') } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-    if (!readFileSync(path).equals(bytes)) throw new Error(`${path}: a different release already exists`)
-    return
-  }
-  try {
-    try { writeFileSync(fd, bytes) } finally { closeSync(fd) }
-  } catch (error) {
-    rmSync(path, { force: true })
-    throw error
-  }
 }
 
 function packed(bytes: Buffer, extension: string): CampaignReleaseFile {

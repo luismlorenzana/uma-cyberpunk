@@ -2,6 +2,8 @@
 
 ## Current packets
 
+[GH1 builds the campaign edition preview](../technical/edition-frame.md). GH2 covers the first Story wave and thirty authored Act I boards. GH3 owns the ship acts and cutover.
+
 The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.
 
 **D94 · Homestretch station, cutter fleet and calendar.** The [roadmap](homestretch-station-roadmap.md) tracks the implementation through all four acts and records what is live and what remains for acceptance. [CY126](tasks/CY126.md) supplies the Story transitions. [CY127](tasks/CY127.md) and [CY128](tasks/CY128.md) track the remaining General Art, Character Art and Sprite Art acceptance.

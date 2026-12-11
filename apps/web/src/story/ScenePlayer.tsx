@@ -5,7 +5,7 @@ import { LookPortrait } from '../looks/looks'
 // voters' arguments. **Auto** moves on by the line's length, **Skip** passes to the next choice or the end, **Log** shows
 // the scene so far. Busts: master data's by outfit id once the album is wired (CY11); stand-in cards now. CY13: the
 // captain's choices (a tone each) and Trust or Heart in bond scenes, and the captain's name and pronouns in every line.
-import { DEFAULT_CAPTAIN, fillCaptain, type BondPath, type Call, type CampaignComposition, type CaptainOption, type ChoiceOption, type Scene, type Speaker, type Step, type StoryPack } from '@cyber/domain'
+import { DEFAULT_CAPTAIN, fillCaptain, type BondPath, type Call, type Captain, type CampaignComposition, type CaptainOption, type ChoiceOption, type Scene, type Speaker, type Step, type StoryPack } from '@cyber/domain'
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../save/game'
 import { nameOf, playScene, slotLine, type BondEffect, type SceneUi } from './runner'
@@ -64,7 +64,7 @@ export function CompositionLayer({ layer }: { layer: NonNullable<ScenePresentati
 
 export interface SceneDecision { kind?: 'choice' | 'path'; selected?: number; commit: (index: number) => Promise<void> }
 
-export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag }: {
+export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
   pack: StoryPack
   scene: Scene | { id: string; place: string; steps: Step[]; look?: Look }
   squad: readonly number[]
@@ -78,12 +78,13 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
   presentation?: ScenePresentation
   lookContext?: LookContext
   pathFooter?: string
+  captainOverride?: Captain
   friendsOnlyFlag?: string
   decision?: SceneDecision
   onExit?: () => void
   exitLabel?: string
 }) {
-  const captain = useGame((g) => g.save?.captain) ?? DEFAULT_CAPTAIN
+  const captain = useGame((g) => captainOverride ?? g.save?.captain) ?? DEFAULT_CAPTAIN
   const fill = (text: string) => fillCaptain(text, captain)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [expressions, setExpressions] = useState<Partial<Record<Speaker, string>>>({})

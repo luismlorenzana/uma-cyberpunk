@@ -3,6 +3,8 @@ export const GAME = 'uma-cyberpunk' as const
 
 export * from './save/save'
 export * from './story/index'
+export * from './story/edition'
+export * from './story/edition-battle'
 export * from './ship/rooms'
 export * from './ship/modules'
 export * from './ship/hull'

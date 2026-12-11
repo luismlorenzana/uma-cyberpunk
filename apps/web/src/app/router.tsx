@@ -12,9 +12,13 @@ const CampaignAccount = lazy(() => {
   markStageRequested()
   return import('../campaign/CampaignScreen').then((module) => ({ default: module.CampaignAccount }))
 })
+const EditionScreen = import.meta.env.DEV || import.meta.env.MODE === 'edition-preview'
+  ? lazy(() => import('../edition/EditionScreen')) : null
 const boarding = <div className="fixed inset-0 flex items-center justify-center bg-[#0b0d17] text-white/60">Boarding…</div>
 
-export const routes: RouteObject[] = [{
+export const routes: RouteObject[] = [
+  ...(EditionScreen ? [{ path: '/campaign/edition', element: <Suspense fallback={boarding}><EditionScreen /></Suspense> }] : []),
+  {
   element: <Root />,
   children: [
     { path: campaignEntry, element: <Suspense fallback={boarding}><CampaignScreen /></Suspense> },

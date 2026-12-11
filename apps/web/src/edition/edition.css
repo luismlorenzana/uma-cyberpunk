@@ -1,0 +1,36 @@
+.edition-panel {
+  position: absolute;
+  inset: 0;
+  margin: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+  overflow: auto;
+  padding: 1rem;
+  color: #ecf2fa;
+  background: #111923;
+}
+.edition-panel h1 { font-size: 1.55rem; font-weight: 750; }
+.edition-panel h2 { margin-block: .35rem; font-size: 1rem; font-weight: 700; }
+.edition-panel p { margin-block: .3rem .65rem; color: #bacadd; }
+.edition-panel ol { margin: .5rem 0 1rem; padding-left: 1.5rem; list-style: decimal; }
+.edition-panel button, .edition-panel a, .edition-panel select {
+  min-height: 44px;
+  padding: .5rem .8rem;
+  border: 1px solid #3b5167;
+  border-radius: .45rem;
+  background: #1b2a39;
+  color: inherit;
+}
+.edition-panel a { display: inline-flex; align-items: center; }
+.edition-panel button:disabled { opacity: .64; cursor: default; }
+.edition-panel :focus-visible { outline: 2px solid #8ae5e3; outline-offset: 2px; }
+.edition-panel .edition-primary, .edition-seats [aria-pressed='true'] { background: #1b454c; border-color: #7dd4d2; }
+.edition-header, .edition-picker, .edition-routes { display: flex; gap: .75rem; flex-wrap: wrap; }
+.edition-header { justify-content: space-between; align-items: start; }
+.edition-picker { align-items: end; margin-bottom: .75rem; }
+.edition-field { display: grid; gap: .2rem; }
+.edition-seats { display: grid; grid-template-columns: repeat(5, minmax(6.6rem, 1fr)); gap: .5rem; overflow-x: auto; padding: .2rem; }
+.edition-seats button { display: grid; gap: .3rem; align-content: start; justify-items: start; text-align: left; overflow-wrap: anywhere; }
+.edition-seats button > span:last-child, .edition-chapter span { font-size: .8rem; color: #bbcadd; }
+.edition-portrait { display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: .35rem; background: #325269; }
+.edition-routes { margin-top: .75rem; }
+.edition-routes section { flex: 1 1 10rem; }
+.edition-chapter { display: grid; width: 100%; margin-bottom: .35rem; text-align: left; }
