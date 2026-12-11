@@ -1,8 +1,9 @@
-import { editionBoardingStatus, editionReady, editionRooms, editionRoster, EDITION_HABITATS, POSTS, ROLE_NAME, STATION_MODULES,
-  type EditionChapterPlan, type EditionParty, type EditionResident, type EditionRoom } from '@cyber/domain'
+import { editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, EDITION_HABITATS, POSTS, ROLE_NAME, STATION_MODULES,
+  type EditionChapterPlan, type EditionHabitat, type EditionParty, type EditionResident, type EditionRoom } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import type { LoadedEdition } from './load'
+import EditionEngineering from './EditionEngineering'
 import { editionChapterAvailable, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
@@ -12,7 +13,7 @@ export const editionInitials = (name: string) => name.split(/\s+/).map(word => w
 
 interface ListedResident extends EditionResident { room?: EditionRoom }
 
-export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, resumeBoarding }: {
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding }: {
   loaded: LoadedEdition
   progress: EditionProgress
   notice: string
@@ -21,9 +22,10 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   close: () => void
   select: (seat: string) => void
   move: (seat: string, room: string) => boolean
+  updateEngineering: (room?: EditionHabitat) => void
   resumeBoarding: (plan: EditionChapterPlan) => void
 }) {
-  const [view, setView] = useState<'roster' | 'quarters'>('roster')
+  const [view, setView] = useState<'roster' | 'quarters' | 'engineering'>('roster')
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<number>()
@@ -60,7 +62,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   const repairs = catalog.pairs.filter(pair => editionBoardingStatus(pair, progress.completed, progress.flags) === 'partial')
   const plans = new Map(catalog.chapters.map(plan => [plan.id, plan]))
 
-  function switchView(next: 'roster' | 'quarters') {
+  function switchView(next: typeof view) {
     setView(next)
     setFilter('all')
     setSearch('')
@@ -88,16 +90,22 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       })}
     </section>}
     <nav className="edition-nav" aria-label="Homestretch rooms">
-      <button type="button" aria-pressed={!quarterView} onClick={() => switchView('roster')}>Roster</button>
+      <button type="button" aria-pressed={view === 'roster'} onClick={() => switchView('roster')}>Roster</button>
       <button type="button" aria-pressed={quarterView} onClick={() => switchView('quarters')}>Quarters</button>
+      <button type="button" aria-pressed={view === 'engineering'} onClick={() => switchView('engineering')}>Engineering</button>
     </nav>
+    {view === 'engineering' ? <EditionEngineering engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
+      capacity={cabins.length} waiting={waiting} update={updateEngineering} /> : <>
     {quarterView && <section className="edition-housing" aria-label="Housing capacity">
       <dl>
         <div><dt>Private cabins</dt><dd>{cabins.length - vacancies.length} / {cabins.length} occupied · {vacancies.length} vacant</dd></div>
         <div><dt>Reserve berths</dt><dd>{reserveUsed} / {reserveTotal} occupied</dd></div>
         <div><dt>Awaiting a room</dt><dd>{waiting}</dd></div>
       </dl>
-      {vacancies.length === 0 && nextHabitat && <p>{nextHabitat.label} adds {nextHabitat.berths} private cabins. Requires {nextHabitat.cost} Ship Alloy and {nextHabitat.watches} watches in Engineering.</p>}
+      {vacancies.length === 0 && nextHabitat && <div className="edition-housing-expansion">
+        <p>{nextHabitat.label} adds {nextHabitat.berths} private cabins.</p>
+        <button type="button" onClick={() => switchView('engineering')}>Open Engineering</button>
+      </div>}
     </section>}
     <div className="edition-station-grid">
       <section aria-label={quarterView ? 'Resident directory' : 'Roster directory'}>
@@ -132,7 +140,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       </section>
       {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
         vacancies={vacancies} quarterView={quarterView} move={move} />}
-    </div>
+    </div></>}
   </main>
 }
 

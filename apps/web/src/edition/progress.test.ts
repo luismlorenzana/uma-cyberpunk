@@ -39,7 +39,8 @@ it('hydrates the GH1 device save without replacing paused battles or recorded ch
   const legacy = { version: 1, party: 4, completed: [plan.id], flags, runs: pending }
   vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
   try {
-    expect(readEditionProgress('test-only')).toEqual({ ...legacy, housing: { installed: [], assignments: {} }, boardingReleases: {} })
+    expect(readEditionProgress('test-only')).toEqual({ ...legacy, housing: { installed: [], assignments: {} },
+      engineering: { absoluteWatch: 0, rooms: {} }, boardingReleases: {} })
   } finally { vi.unstubAllGlobals() }
 })
 

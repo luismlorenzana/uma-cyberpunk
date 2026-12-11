@@ -39,6 +39,14 @@
 .edition-nav { align-items: center; }
 .edition-repairs { display: grid; justify-items: start; gap: .45rem; margin-bottom: .7rem; }
 .edition-housing { margin-block: .75rem; }
+.edition-housing-expansion { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .5rem; }
+.edition-engineering { margin-top: .7rem; }
+.edition-construction-status { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.edition-construction-status p { margin: 0; }
+.edition-construction-projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; margin-top: .65rem; }
+.edition-construction-projects > section { padding: .65rem; border: 1px solid #32495e; border-radius: .5rem; background: #152332; }
+.edition-construction-projects > section p { margin-block: .3rem; }
+.edition-construction-projects > section button { margin-top: .35rem; }
 .edition-housing dl, .edition-resident dl { display: grid; gap: .5rem; }
 .edition-housing dl { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .edition-housing dl > div, .edition-resident {

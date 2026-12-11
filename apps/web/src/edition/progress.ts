@@ -1,6 +1,6 @@
 import type { BattleAction, BattleInput } from '@cyber/battle'
-import { editionChapterScenes, editionReady, editionRoster, parseEditionHousing, reconcileEditionHousing,
-  type Chapter, type EditionCatalog, type EditionChapterPlan, type EditionHousing } from '@cyber/domain'
+import { editionChapterScenes, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
+  type Chapter, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing } from '@cyber/domain'
 import type { LoadedEdition } from './load'
 
 export interface EditionBattleRun {
@@ -26,6 +26,7 @@ export interface EditionProgress {
   member?: string
   resident?: string
   housing: EditionHousing
+  engineering: EditionEngineering
   boardingReleases: Record<string, string>
   completed: string[]
   flags: string[]
@@ -33,7 +34,8 @@ export interface EditionProgress {
 }
 
 export const freshEdition = (): EditionProgress => ({
-  version: 1, party: 1, completed: [], flags: [], runs: {}, housing: parseEditionHousing(null), boardingReleases: {},
+  version: 1, party: 1, completed: [], flags: [], runs: {}, housing: parseEditionHousing(null),
+  engineering: parseEditionEngineering(null), boardingReleases: {},
 })
 export const editionSaveKey = ({ catalog, release }: LoadedEdition) =>
   `cyber.edition.v1.${catalog.partyRevision}.${catalog.canonRevision}.${release.frame ? 'frame' : 'authored'}`
@@ -41,14 +43,19 @@ export const editionSaveKey = ({ catalog, release }: LoadedEdition) =>
 export function readEditionProgress(key: string): EditionProgress {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? 'null') as EditionProgress | null
-    return value?.version === 1 && Number.isInteger(value.party) && value.party >= 1 && value.party <= 50 &&
-      Array.isArray(value.completed) && Array.isArray(value.flags) && value.runs && typeof value.runs === 'object'
-      ? { ...value, housing: parseEditionHousing(value.housing), boardingReleases: value.boardingReleases ?? {} } : freshEdition()
+    if (value?.version !== 1 || !Number.isInteger(value.party) || value.party < 1 || value.party > 50 ||
+      !Array.isArray(value.completed) || !Array.isArray(value.flags) || !value.runs || typeof value.runs !== 'object') return freshEdition()
+    const housing = parseEditionHousing(value.housing)
+    return { ...value, housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
+      boardingReleases: value.boardingReleases ?? {} }
   } catch { return freshEdition() }
 }
 
 export function reconcileEditionProgress(progress: EditionProgress, catalog: EditionCatalog): EditionProgress {
-  const housing = reconcileEditionHousing(progress.housing, editionRoster(catalog, progress.completed, progress.flags))
+  const installed = editionInstalledHabitats(progress.engineering)
+  const current = progress.housing
+  const same = current.installed.length === installed.length && current.installed.every((room, i) => room === installed[i])
+  const housing = reconcileEditionHousing(same ? current : { ...current, installed }, editionRoster(catalog, progress.completed, progress.flags))
   return housing === progress.housing ? progress : { ...progress, housing }
 }
 

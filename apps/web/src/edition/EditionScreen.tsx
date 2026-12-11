@@ -1,5 +1,5 @@
-import { DEFAULT_CAPTAIN, editionBoardingStatus, editionChapterScenes, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, validateEditionBattle,
-  type EditionChapterPlan, type EffectStep, type Scene } from '@cyber/domain'
+import { advanceEditionEngineering, DEFAULT_CAPTAIN, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, startEditionHabitat, validateEditionBattle,
+  type EditionChapterPlan, type EditionHabitat, type EffectStep, type Scene } from '@cyber/domain'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { markStageRequested, TurnedStage, type StageLayout } from '@luismlorenzana/uma-stage'
@@ -67,7 +67,7 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
     const previous = saved.current
     const result = change(previous)
     if (result === previous) return
-    const next = result.housing !== previous.housing || result.completed !== previous.completed || result.flags !== previous.flags
+    const next = result.housing !== previous.housing || result.engineering !== previous.engineering || result.completed !== previous.completed || result.flags !== previous.flags
       ? reconcileEditionProgress(result, selected.catalog) : result
     saved.current = next
     setProgress(next)
@@ -83,6 +83,14 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
     if (housing === current.housing) return false
     update(state => ({ ...state, housing, resident: seat }))
     return true
+  }
+
+  function updateEngineering(room?: EditionHabitat) {
+    update(state => {
+      const pairs = editionBoardedPairCount(editionRoster(selected.catalog, state.completed, state.flags))
+      const engineering = room ? startEditionHabitat(state.engineering, pairs, room) : advanceEditionEngineering(state.engineering, pairs)
+      return engineering === state.engineering ? state : { ...state, engineering }
+    })
   }
 
   async function open(plan: EditionChapterPlan) {
@@ -167,7 +175,7 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
 
   if (onShip) return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setOnShip(false); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
-    move={moveCabin} resumeBoarding={plan => void open(plan)} />
+    move={moveCabin} updateEngineering={updateEngineering} resumeBoarding={plan => void open(plan)} />
 
   const plans = selected.catalog.chapters
   const solo = plans.filter(row => row.party === party.number && row.member === member.id && row.act === 'prologue')

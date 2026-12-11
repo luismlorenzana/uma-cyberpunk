@@ -19,8 +19,21 @@ Housing and the selected resident live alongside GH1 progress in the edition's d
 
 Room IDs combine the module and its local slot. Preserve existing valid assignments. Give vacant private cabins to reserve residents first, then to waiting residents, with priority from boarding completion order and seat ID. Overflow uses reserve berths and then **Awaiting a room**. Boarding itself depends on Story progress.
 
-Quarters supports name, party and room search, pagination, and confirmed moves to vacant private cabins. A rejected move leaves the current reservation in place. Habitat capacity reads from the edition save's installed modules. Quarters displays the next expansion's cost and build time. The Engineering packet will supply the habitat build actions.
+Quarters supports name, party and room search, pagination, and confirmed moves to vacant private cabins. A rejected move leaves the current reservation in place. Completed Engineering projects supply the installed habitats. Quarters links to Engineering when cabins are full.
 
-## Preview acceptance
+## Engineering
 
-Use the GH1 frame pack and the `edition-preview` web build. The browser review completes each of the 25 boarding chapters after loading the Act I prerequisite completions into an isolated edition save. It checks overflow with 60 residents, then verifies private housing for all 250 after loading installed-habitat states. Also review partial boarding repair, an actual cabin move, reload, roster search, and a GH1 battle resumed from its pinned release. Keep preview saves and acceptance records in ignored content.
+Once a sister pair boards, open **Homestretch → Engineering**. The first boarding earns 18 commissioning alloy plus 12 Ship Alloy for the pair's supplies. Every later pair earns 12 once. Crew still in an incomplete boarding bring no supplies. There is enough alloy for both builds by the fifth pair, and nobody needs to grind watches for alloy.
+
+| Project | Cost | Build time | Total private cabins after opening |
+| --- | ---: | ---: | ---: |
+| Habitat A | 18 Ship Alloy | 2 watches | 120 |
+| Habitat B | 55 Ship Alloy | 5 watches | 280 |
+
+Assigning the build commits its alloy once. Habitat B requires an open Habitat A. Use **Advance watch** to move construction one watch. Engineering shows cost, remaining watches, opening time, and available alloy. Construction uses the station's Duty, Free and Night watch clock. Completion opens the room and assigns cabins in the same edition save update. Existing private reservations stay in place. A resident can stay in reserve or waiting aboard while the build is in progress.
+
+For existing edition saves, keep the watch and pending projects when present. Convert existing installed habitats into completed projects on first load. Housing takes capacity from completed projects after that conversion.
+
+## Acceptance
+
+Use the accepted NE1 pack for the authored boarding wave and the full frame to cover all 25 pairs until NE2 lands. Exercise both Habitat build actions, advance each watch from Engineering, and reload during construction. Verify residents leave reserve and the waiting queue only when cabins open, every private assignment remains unique, and the full roster fits in 280 cabins. Keep acceptance records in ignored content.
