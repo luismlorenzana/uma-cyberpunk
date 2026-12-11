@@ -1,0 +1,230 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import {
+  checksReport, editionArchive, editionBosses, EDITION_ACT_I, EDITION_LABELS, EDITION_POINTER,
+  parseEditionRelease, parsePack, validateEditionBattle, walkSteps,
+  type Chapter, type EditionCatalog, type EditionChapterPlan, type EditionRelease, type EditionScenario, type MissionObjective, type StoryPack,
+} from '../../packages/domain/src/index'
+import { writeAtomic, writeRelease } from './release-files'
+import { compileEditionRegisters } from './edition-registers'
+import { readStoryFiles } from './files'
+
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
+const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+const ordered = (a: string, b: string) => a.localeCompare(b, 'en')
+const actionKinds = new Set<string>(['strike', 'collared', 'lieutenant'])
+const hasFrame = (plan: EditionChapterPlan) => plan.act === 'prologue' || plan.act === 'I'
+
+function parseBook(files: Record<string, unknown>) {
+  const { pack, errors } = parsePack(files)
+  const findings = checksReport(pack, [], new Date().toISOString()).findings.filter(row => row.level === 'error')
+  if (!pack || errors.length || findings.length) {
+    throw new Error([...errors.map(issue => issue.message), ...findings.map(issue => `${issue.file} ${issue.where}: ${issue.message}`)].join('\n') || 'Edition book is missing')
+  }
+  return pack
+}
+
+function placeholder(plan: EditionChapterPlan, catalog: EditionCatalog, book: StoryPack) {
+  const party = catalog.parties.find(row => row.number === plan.party || row.pair === plan.pair)
+  const place = party?.place ?? book.worlds[plan.world]!.locations[0]?.id
+  if (!place) throw new Error(`${plan.id}: no place for a preview scene`)
+  const seats = catalog.parties.flatMap(row => row.seats)
+  if (plan.cast === 'any') throw new Error(`${plan.id}: the frame requires a fixed cast`)
+  const cast = plan.cast.map(id => {
+    const seat = seats.find(member => member.id === id)!
+    return typeof seat.speaker === 'number' ? { outfit: seat.speaker } : { heroine: seat.id }
+  })
+  const scenes = []
+  const steps: object[] = [{ narrate: 'Preview dialogue. This chapter is awaiting Story.' }]
+  const scene = { id: `${plan.id}-opening`, place, trigger: { talk: place }, cast, steps }
+  const missions = []
+  scenes.push(scene)
+  if (plan.kind === 'home') {
+    const speaker = seats.find(seat => seat.id === plan.member)!.speaker
+    steps.push({ choice: ['Look around', 'Check the notice', 'Plan the errand'].map((text, i) => ({ text, then: [
+      { line: { speaker, text: `Preview response ${i + 1}.` } },
+      { narrate: ['The first branch ends here.', 'The notice branch ends here.', 'The errand branch ends here.'][i] },
+    ] })) })
+    scenes.push({ ...scene, id: `${plan.id}-closing`, steps: [{ narrate: 'The errand is now available.' }] })
+  } else if (plan.kind === 'aboard') {
+    steps.push({ captain: [
+      { tone: 'warm', text: 'Welcome aboard', rapport: 0 },
+      { tone: 'steady', text: 'Bring both parties in', rapport: 0 },
+    ] }, ...plan.flags.map(flag => ({ flag })))
+  } else if (actionKinds.has(plan.kind)) {
+    const id = `${plan.id}-mission`
+    const boss = plan.kind === 'lieutenant' ? catalog.enemies.find(row => row.party === plan.party && row.rank === 'lieutenant')?.slug : undefined
+    const kind: MissionObjective = plan.kind === 'strike' ? 'defeat-all' : plan.kind === 'collared' ? 'free-leader' : 'defeat-leader'
+    missions.push({ id, place, objective: { kind }, brief: 'Preview board with two cover lanes and a route through the middle.',
+      enemies: boss ? [{ slot: 'boss', pool: [boss] }] : [] })
+    steps.push({ battle: id })
+    scenes.push({ ...scene, id: `${plan.id}-return`, trigger: { after: id }, steps: [{ narrate: 'Operation complete.' }] })
+  }
+  return { schemaVersion: 1, layer: 'placeholder', id: plan.id, world: plan.world, number: plan.number,
+    danger: plan.danger, needs: plan.needs, leads: plan.leads, scenes, missions }
+}
+
+const sameList = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((value, i) => value === b[i])
+const forbidden = new Set(['aboard', 'join', 'path', 'refit', 'call', 'file', 'standing'])
+const chapterError = (chapter: Chapter, message: string): never => { throw new Error(`${chapter.id}: ${message}`) }
+
+function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: EditionCatalog, story: StoryPack, frame: boolean) {
+  if (chapter.layer !== (frame ? 'placeholder' : 'scripted') || chapter.world !== plan.world || chapter.number !== plan.number ||
+      chapter.danger !== plan.danger || !sameList(chapter.leads, plan.leads) || !sameList(chapter.needs, plan.needs)) {
+    chapterError(chapter, 'header differs from the registered plan')
+  }
+  if (!chapter.scenes.length || chapter.missions.length !== plan.battles) chapterError(chapter, 'scene or mission count differs from the registered plan')
+  const used = new Set<string>(), sceneIds = new Set<string>()
+  const known = new Set([...catalog.parties.flatMap(p => p.seats.map(seat => seat.id)), ...story.casting.minor, 'captain'])
+  for (const scene of chapter.scenes) {
+    if (sceneIds.has(scene.id)) chapterError(chapter, 'duplicate scene ID')
+    sceneIds.add(scene.id)
+    if ('after' in scene.trigger && !used.has(scene.trigger.after)) chapterError(chapter, 'after scene precedes its battle')
+    for (const actor of scene.cast) {
+      const id = actor.outfit === undefined ? actor.heroine : String(actor.outfit)
+      if (id ? !known.has(id) || (plan.cast !== 'any' && !plan.cast.includes(id)) : !actor.minor || !known.has(actor.minor)) chapterError(chapter, 'scene contains an unregistered cast member')
+    }
+    for (const { step } of walkSteps(scene.steps, 'steps')) {
+      if (step.kind === 'battle') {
+        if (scene.steps.at(-1) !== step || used.has(step.mission)) chapterError(chapter, 'battle must be the scene’s last step and occur once')
+        used.add(step.mission)
+      }
+    }
+  }
+  if (used.size !== chapter.missions.length || chapter.missions.some(mission => !used.has(mission.id) ||
+    !chapter.scenes.some(scene => 'after' in scene.trigger && scene.trigger.after === mission.id))) chapterError(chapter, 'each battle needs its own aftermath scene')
+  const steps = [...chapter.scenes.flatMap(scene => scene.steps), ...chapter.debrief.steps]
+  for (const { step } of walkSteps(steps, 'steps')) {
+    if (forbidden.has(step.kind)) chapterError(chapter, `unsupported edition step ${step.kind}`)
+    if (step.kind === 'line' || step.kind === 'thought' || step.kind === 'emote') {
+      const id = String(step.kind === 'emote' ? step.actor : step.speaker)
+      if (!known.has(id)) chapterError(chapter, 'dialogue speaker is absent from casting')
+    }
+    if (step.kind === 'flag' && /^ne-p[0-9]{2}-aboard$/.test(step.flag) &&
+        (!plan.flags.includes(step.flag) || !step.set || !steps.includes(step))) chapterError(chapter, 'boarding flags must be unconditional and owned by this pair')
+  }
+  if (chapter.debrief.steps.some(step => [...walkSteps([step], 'debrief')].some(row => row.step.kind === 'battle'))) chapterError(chapter, 'a debrief cannot start a battle')
+  if (plan.kind === 'home' && ![...walkSteps(steps, 'steps')].some(({ step }) =>
+    step.kind === 'choice' && step.options.length >= 3 && step.options.every(option => option.then.some(line => line.kind === 'line')))) {
+    chapterError(chapter, 'Home needs a three- or four-option hub, with a spoken line in each branch')
+  }
+  if (plan.flags.some(flag => !steps.some(step => step.kind === 'flag' && step.set && step.flag === flag))) chapterError(chapter, 'missing registered boarding flag')
+  const enemySlugs = new Set(catalog.enemies.flatMap(row => row.slug ?? []))
+  for (const mission of chapter.missions) {
+    if (mission.scenario || mission.fixedSquad || mission.enemies.some(slot => slot.slot !== 'boss' || slot.pool.length !== 1 || !enemySlugs.has(slot.pool[0]!))) {
+      chapterError(chapter, 'Story missions specify one named register slug per boss slot and game-owned deployments')
+    }
+    if (plan.kind === 'collared' && !['free-leader', 'escort'].includes(mission.objective.kind)) chapterError(chapter, 'the Collar mission needs a rescue objective')
+    if (plan.kind === 'lieutenant') {
+      const boss = catalog.enemies.find(row => row.party === plan.party && row.rank === 'lieutenant')?.slug
+      if (!['defeat-leader', 'hold'].includes(mission.objective.kind) || (!frame && (!boss || !editionBosses(mission).includes(boss)))) {
+        chapterError(chapter, 'the final mission needs its assigned lieutenant')
+      }
+    }
+  }
+}
+
+export function readEditionSource(dir: string, frame: boolean, scenarios?: string) {
+  const input = readStoryFiles(resolve(dir, 'stories'))
+  if (!input || input.problems.length || !Object.hasOwn(input.files, 'casting.json')) throw new Error(input?.problems.map(p => p.message).join('\n') || 'Edition Story folder is missing or invalid')
+  const pins = Object.fromEntries(Object.entries(input.raw).map(([file, bytes]) => [`stories/${file}`, hash(bytes)]))
+  function read(relative: string) {
+    const bytes = readFileSync(resolve(dir, relative))
+    pins[relative] = hash(bytes)
+    return JSON.parse(bytes.toString('utf8')) as unknown
+  }
+  const book = parseBook(input.files)
+  const catalog = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), book)
+  const plan = new Map(catalog.chapters.map(row => [row.id, row]))
+  for (const id of Object.keys(book.chapters)) if (!plan.has(id)) throw new Error(`${id}: unregistered Story chapter`)
+  const files = { ...input.files }
+  if (frame) for (const entry of catalog.chapters.filter(hasFrame)) {
+    if (book.chapters[entry.id]) continue
+    files[`chapters/${entry.id}.json`] = placeholder(entry, catalog, book)
+    catalog.placeholders.push(entry.id)
+  }
+  const authored = new Map<string, EditionScenario>()
+  if (scenarios && existsSync(scenarios)) for (const filename of readdirSync(scenarios).filter(name => name.endsWith('.json')).sort(ordered)) {
+    const id = filename.slice(0, -5)
+    const bytes = readFileSync(resolve(scenarios, filename))
+    const value = JSON.parse(bytes.toString('utf8')) as EditionScenario
+    if (!value || !value.map || !value.objective || !Number.isSafeInteger(value.regulars)) throw new Error(`${filename}: expected map, objective and regulars`)
+    authored.set(id, value)
+    pins[`scenarios/${filename}`] = hash(bytes)
+  }
+  const compiled = frame ? parseBook(files) : book
+  const seen = new Set<string>()
+  const placeholderIds = new Set(catalog.placeholders)
+  for (const chapter of Object.values(compiled.chapters)) {
+    const spec = plan.get(chapter.id)!
+    validateChapter(chapter, spec, catalog, compiled, placeholderIds.has(chapter.id))
+    for (const mission of chapter.missions) {
+      if (seen.has(mission.id)) chapterError(chapter, 'duplicate mission ID across chapters')
+      seen.add(mission.id)
+      if (spec.act !== 'I' || spec.party === undefined) continue
+      const scenario = authored.get(mission.id)
+      if (scenario) catalog.scenarios[mission.id] = scenario
+      validateEditionBattle(catalog, catalog.parties[spec.party - 1]!, mission, scenario)
+      authored.delete(mission.id)
+    }
+  }
+  if (authored.size) throw new Error(`Scenario has no imported Act I mission: ${[...authored.keys()].join(', ')}`)
+  return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog,
+    summary: { planned: plan.size, authored: Object.keys(book.chapters).length, placeholders: catalog.placeholders.length,
+      parties: catalog.parties.length, pairs: catalog.pairs.length, seats: catalog.parties.reduce((n, party) => n + party.seats.length, 0),
+      enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length } }
+}
+
+function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string) {
+  const archive = editionArchive(release)
+  const { files, summary } = readEditionSource(dir, frame, scenarios)
+  const names = Object.keys(files).sort(ordered)
+  const pages: EditionRelease['pages'] = []
+  for (let i = 0; i < names.length; i += 40) {
+    const bytes = encode(Object.fromEntries(names.slice(i, i + 40).map(name => [name, files[name as keyof typeof files]])))
+    const sha256 = hash(bytes)
+    const path = `edition/files/pack.${sha256}.json`
+    pages.push({ path, sha256, bytes: bytes.byteLength })
+    writeRelease(resolve(out, path), bytes)
+  }
+  const manifest = parseEditionRelease({ schemaVersion: 1, campaign: 'edition', release, frame, pages })
+  writeRelease(resolve(out, archive), encode(manifest))
+  return { ...summary, release, frame, pages: pages.length }
+}
+
+function select(out: string, release: string) {
+  const bytes = readFileSync(resolve(out, editionArchive(release)))
+  const manifest = parseEditionRelease(JSON.parse(bytes.toString('utf8')))
+  if (manifest.release !== release) throw new Error('Edition archive has a different release ID')
+  for (const page of manifest.pages) {
+    const body = readFileSync(resolve(out, page.path))
+    if (body.length !== page.bytes || hash(body) !== page.sha256) throw new Error(`${page.path}: failed edition integrity check`)
+  }
+  writeAtomic(resolve(out, EDITION_POINTER), bytes)
+  return { selected: release, pages: manifest.pages.length, frame: manifest.frame }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  const [command, release] = process.argv.slice(2)
+  const option = (name: string) => {
+    const i = process.argv.indexOf(name)
+    if (i < 0) return undefined
+    const value = process.argv[i + 1]
+    if (!value || value.startsWith('--')) throw new Error(`${name} requires a path`)
+    return value
+  }
+  try {
+    const dir = option('--dir') ?? process.env.UMA_CYBER_EDITION ?? '../uma-story-authoring/content/cyberpunk-edition'
+    const out = resolve(option('--out') ?? 'content/edition-release')
+    const scenarios = option('--scenarios')
+    const frame = process.argv.includes('--frame')
+    if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios).summary))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios)))
+    else if (command === 'select' && release) console.log(JSON.stringify(select(out, release)))
+    else throw new Error('Use campaign:edition check, pack <release>, or select <release>')
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  }
+}

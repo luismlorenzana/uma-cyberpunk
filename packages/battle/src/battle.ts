@@ -129,8 +129,8 @@ function checkV3(input: BattleInput): void {
 
 function checkObjective(input: BattleInput, map: BattleInput['map']): void {
   const o = input.objective
-  if (input.goalRequired !== undefined && (input.goalRequired !== true || input.rulesVersion < 6 || (o.kind !== 'reach' && o.kind !== 'hack' && o.kind !== 'hold'))) {
-    throw new BattleInputError('goalRequired', 'expected a reach, hold or hack objective on rules version 6 or later')
+  if (input.goalRequired !== undefined && (input.goalRequired !== true || input.rulesVersion < 6 || (o.kind !== 'reach' && o.kind !== 'hack' && o.kind !== 'hold' && o.kind !== 'escort'))) {
+    throw new BattleInputError('goalRequired', 'expected a reach, hold, hack or escort objective on rules version 6 or later')
   }
   if (input.preserve !== undefined && (input.rulesVersion < EXPEDITION_RULES_VERSION || o.kind !== 'reach'
     || !input.units.some(unit => unit.id === input.preserve && unit.side === 'enemy'))) {

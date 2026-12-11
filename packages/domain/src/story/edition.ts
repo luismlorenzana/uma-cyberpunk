@@ -1,0 +1,151 @@
+import type { BattleMap, Objective, Role } from '@cyber/battle'
+import type { PostKind } from '../ship/duties'
+import type { Chapter, Mission, Speaker } from './types'
+
+export const EDITION_POINTER = 'edition/selected.json'
+export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
+export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
+export const EDITION_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
+export const EDITION_ACT_I = ['strike', 'collared', 'lieutenant'] as const
+export const EDITION_LABELS = {
+  home: 'Home', errand: 'Errand', reunion: 'Reunion',
+  strike: 'First Strike', collared: 'Break the Collar', lieutenant: 'Drive Off the Lieutenant', aboard: 'Board the Homestretch',
+  ship: 'First Days Aboard', bond: 'Meet the Captain', 'capital-op': 'Capital Operation', 'capital-settle': 'Capital Settlement',
+  reveal: 'The Reveal', crossing: 'The Crossing', reach: 'Expedition Landing', end: 'Expedition Battle',
+  homecoming: 'Homecoming', node: 'Capital Node', concord: 'The Concord', hush: 'The Hush', lark: 'Lark',
+  night: 'Night Visit', shared: 'Shared Evening',
+} as const
+
+export type EditionKind = keyof typeof EDITION_LABELS
+export type EditionBoard = typeof EDITION_BOARDS[number]
+
+export interface EditionSeat {
+  id: string
+  board: EditionBoard
+  speaker: Speaker
+  name: string
+  role: Role
+  job: PostKind
+}
+
+export interface EditionParty {
+  number: number
+  system: string
+  world: string
+  place?: string
+  name?: string
+  wave: number
+  pair: string
+  sister: number
+  leader: string
+  seats: EditionSeat[]
+}
+
+export interface EditionPair {
+  id: string
+  system: string
+  parties: [number, number]
+  seats: string[]
+  aboard: string
+  flags: [string, string]
+}
+
+export interface EditionEnemy {
+  people: string
+  system: string
+  rank: 'queen' | 'general' | 'lieutenant'
+  slug?: string
+  name?: string
+  party?: number
+  pair?: string
+}
+
+export interface EditionChapterPlan {
+  id: string
+  act: 'prologue' | 'I' | 'II' | 'III' | 'IV'
+  stage: 'ne1' | 'ne2' | 'ne3' | 'ne4'
+  kind: EditionKind
+  party?: number
+  pair?: string
+  member?: string
+  world: string
+  number: number
+  danger: number
+  cast: string[] | 'any'
+  leads: number[]
+  needs: string[]
+  flags: string[]
+  battles: number
+}
+
+export interface EditionScenario {
+  map: BattleMap
+  /** Board parameters. The mission still owns the objective kind and the enemy identity. */
+  objective: Objective
+  regulars: number
+}
+
+export interface EditionCatalog {
+  schemaVersion: 1
+  partyRevision: number
+  canonRevision: number
+  parties: EditionParty[]
+  pairs: EditionPair[]
+  enemies: EditionEnemy[]
+  chapters: EditionChapterPlan[]
+  placeholders: string[]
+  scenarios: Record<string, EditionScenario>
+}
+
+export interface EditionRelease {
+  schemaVersion: 1
+  campaign: 'edition'
+  release: string
+  frame: boolean
+  pages: { path: string; sha256: string; bytes: number }[]
+}
+
+export function editionArchive(release: string): string {
+  const path = `edition/releases/${release}.json`
+  if (!EDITION_ARCHIVE.test(path)) throw new Error('Invalid edition release')
+  return path
+}
+
+export function parseEditionRelease(value: unknown): EditionRelease {
+  const release = value as Partial<EditionRelease> | null
+  if (!release || release.schemaVersion !== 1 || release.campaign !== 'edition' ||
+      typeof release.release !== 'string' || typeof release.frame !== 'boolean' ||
+      !Array.isArray(release.pages) || !release.pages.length || release.pages.length > 80) throw new Error('Invalid edition manifest')
+  editionArchive(release.release)
+  const paths = new Set<string>()
+  for (const page of release.pages) {
+    if (!page || typeof page.sha256 !== 'string' || !EDITION_PAYLOAD.test(page.path) ||
+        page.path !== `edition/files/pack.${page.sha256}.json` || !Number.isSafeInteger(page.bytes) ||
+        page.bytes < 1 || page.bytes > 8 * 1024 * 1024 || paths.has(page.path)) throw new Error('Invalid edition payload pin')
+    paths.add(page.path)
+  }
+  return release as EditionRelease
+}
+
+export function isEditionChapter(id: string): boolean { return /^ne-[a-z0-9][a-z0-9-]{0,60}$/.test(id) }
+
+export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }
+
+export function editionReady(plan: EditionChapterPlan, catalog: EditionCatalog, completed: readonly string[], flags: readonly string[]) {
+  if (completed.includes(plan.id) || !plan.needs.every(id => completed.includes(id))) return false
+  if (plan.act !== 'II') return true
+  const boarding = catalog.pairs.filter(pair => plan.party !== undefined
+    ? pair.parties.includes(plan.party) : plan.needs.includes(pair.aboard))
+  return boarding.every(pair => pair.flags.every(flag => flags.includes(flag)))
+}
+
+export function editionChapterScenes(chapter: Chapter) {
+  const last = chapter.scenes.at(-1)
+  return last && chapter.debrief.steps.length ? [...chapter.scenes, {
+    id: `${chapter.id}-debrief`, place: last.place, trigger: { talk: last.place }, cast: last.cast, steps: chapter.debrief.steps,
+  }] : chapter.scenes
+}
+
+export function editionBosses(mission: Mission) {
+  return mission.enemies.flatMap(slot => slot.slot === 'boss' ? slot.pool : [])
+}

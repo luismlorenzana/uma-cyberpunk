@@ -223,7 +223,7 @@ export interface BattleInput {
   seed: string
   map: BattleMap
   objective: Objective
-  /** A control point or terminal has to be reached even after the opposition is cleared. */
+  /** The objective still has to be completed after the opposition is cleared. */
   goalRequired?: true
   preserve?: string
   /** Named opponents who must still be on their feet at settlement. */

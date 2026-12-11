@@ -10,7 +10,7 @@
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
-import { CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
+import { CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, EDITION_ARCHIVE, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
 
 /** `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/pack.ts`'s names). */
 /** Owner pack reader only serves immutable releases of the current campaign. */
@@ -21,9 +21,10 @@ export const LOOKS_ALLOW: PackAllow = ['looks/index.json', /looks\/images\/[a-z0
 export const LOOKS_PREFIX = 'art/universes/cyberpunk/'
 
 /** One source for the route: `looks/…` from the looks' bucket folder or local mirror, everything else from the story's. */
-export function contentSource(story: FileSource, looks: FileSource | null, prefix = LOOKS_PREFIX, campaign: FileSource | null = null): FileSource {
+export function contentSource(story: FileSource, looks: FileSource | null, prefix = LOOKS_PREFIX, campaign: FileSource | null = null, edition: FileSource | null = null): FileSource {
   return {
     read: (path) => {
+      if (path.startsWith('edition/')) return edition?.read(path) ?? Promise.resolve(null)
       if (path.startsWith('campaign/')) return campaign?.read(path) ?? Promise.resolve(null)
       if (!path.startsWith('looks/')) return story.read(path)
       return looks ? looks.read(`${prefix}${path.slice('looks/'.length)}`) : Promise.resolve(null)
@@ -39,9 +40,11 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   const campaignPrefix = env.CAMPAIGN_PACK_PREFIX?.replace(/^\/+|\/+$/g, '')
   const campaign = campaignBucket ? new BucketFileSource(campaignBucket) : new DirectoryFileSource(resolve(cwd, env.CAMPAIGN_PACK_DIR || '../../content/campaign-release'))
   const campaignSource: FileSource = campaignBucket && campaignPrefix ? { read: (path) => campaign.read(`${campaignPrefix}/${path}`) } : campaign
+  const edition = env.CYBER_EDITION_PACK_DIR ? new DirectoryFileSource(resolve(cwd, env.CYBER_EDITION_PACK_DIR)) : null
   return PrivatePackModule.forRoot({
     route: 'content',
-    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH],
-    source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource),
+    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH,
+      ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE, EDITION_PAYLOAD] : [])],
+    source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource, edition),
   })
 }
