@@ -2,7 +2,7 @@
 
 ## Current packets
 
-[GH1 builds the campaign edition preview](../technical/edition-frame.md). [GH2 delivers the first Story wave and thirty Act I boards](../technical/edition-wave-one.md). GH3 owns the ship acts and cutover.
+[GH1 builds the campaign edition frame](../technical/edition-frame.md). [GH2 delivers the first Story wave and thirty Act I boards](../technical/edition-wave-one.md). GH3 delivers [Homestretch housing and Engineering](../technical/edition-housing.md), the ship acts and cutover. Follow the [installed-game rollout plan](edition-rollout.md) for release order and acceptance.
 
 The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.
 
