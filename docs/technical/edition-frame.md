@@ -7,7 +7,7 @@ GH1 builds the private edition preview through sister-party boarding. The four-a
 - Pick a home system, then any of its ten parties. Switch to its sister party directly. Each party shows five equal seats, with the one Leader star selected when the party opens. Any member can play Home and Errand.
 - Home uses one choice of three or four branches, each with dialogue, followed by the closing scene. Errand follows Home. All five errands unlock the party reunion. There are no Prologue battles.
 - Reunion unlocks First Strike, the Collar operation and the lieutenant operation in sequence. The briefing shows Story's map description. Four squad slots and one guest slot field the same five party members. The star has no combat effect.
-- Clearing both sister parties' lieutenant operations unlocks the shared boarding chapter. Finishing it commits both boarding flags together. The edition checks those flags before the pair can enter Act II. Ship systems, capitals, expeditions and the finale belong to GH3.
+- Clearing both sister parties' lieutenant operations unlocks the shared boarding chapter. Finishing it commits both boarding flags together and admits the ten members to [Homestretch Roster and Quarters](edition-housing.md). The edition checks those flags before the pair can enter Act II. The remaining ship systems, capitals, expeditions and finale belong to GH3.
 
 The issued roles reuse the 43 available outfit roles. For the remaining outfit seats the five roles rotate by party number, and the four board seats fill the other roles in board order. Each party has one Vanguard, Striker, Gunner, Netrunner and Medic. Their ship jobs are Engineer, Mechanic, Navigator, Signals and Medic respectively. Boarding and the party card preserve the Leader star independently of these assignments.
 
@@ -27,7 +27,7 @@ Use `--frame` to fill missing Prologue and Act I chapters with generated preview
 
 The private content endpoint serves the edition only when `CYBER_EDITION_PACK_DIR` is configured with the edition release root. Set an absolute path for local review. Open `/campaign/edition` in Vite dev or an explicitly enabled preview build. To build a preview use `vite build --mode edition-preview`. Use a matching private API and Vite's preview proxy. A normal production build excludes the route and retains `/campaign` as its default.
 
-The pack uses its own `edition/selected.json`, `edition/releases/` and hash-addressed `edition/files/` paths. Selection verifies each page. The client verifies the page SHA-256 hashes and parses the Story documents before play. Output stays in the private pack directory.
+The pack uses its own `edition/selected.json`, `edition/releases/` and hash-addressed `edition/files/` paths. The private API addresses pinned archives by release ID with a stable URL suffix so a paused chapter can use its original pack after a re-import. Selection verifies each page. The client verifies the page SHA-256 hashes and parses the Story documents before play. Output stays in the private pack directory.
 
 ## Scenario handoff
 
