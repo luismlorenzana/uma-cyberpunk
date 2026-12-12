@@ -6,6 +6,7 @@ import { markStageRequested, TurnedStage, type StageLayout } from '@luismlorenza
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ScenePlayer, scenePlaceName } from '../story/ScenePlayer'
+import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
 import { advanceEditionChapter, beginEditionChapter, editionSaveKey, readEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import './edition.css'
@@ -95,6 +96,7 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
         <button onClick={exit}>Back to party</button>
         <h1>{title}</h1>
         <p>{mission.brief}</p>
+        <p><strong>{groundObjective(battle.input.objective, battle.input.units)}</strong></p>
         {!opened.release.catalog.scenarios[mission.id] && <p>Preview layout</p>}
         <h2>Five-seat deployment</h2>
         <ol>{battle.input.units.filter(unit => unit.side === 'squad').map((unit, i) =>

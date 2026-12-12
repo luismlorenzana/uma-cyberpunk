@@ -4,6 +4,7 @@ import type { Chapter, Mission, Speaker } from './types'
 
 export const EDITION_POINTER = 'edition/selected.json'
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
+export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
 export const EDITION_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
 export const EDITION_ACT_I = ['strike', 'collared', 'lieutenant'] as const
@@ -83,6 +84,8 @@ export interface EditionScenario {
   /** Board parameters. The mission still owns the objective kind and the enemy identity. */
   objective: Objective
   regulars: number
+  formation?: Array<{ kind: 'chorus' | 'mute'; role: Role }>
+  civilian?: { id: string; label: string }
 }
 
 export interface EditionCatalog {
@@ -108,6 +111,12 @@ export interface EditionRelease {
 export function editionArchive(release: string): string {
   const path = `edition/releases/${release}.json`
   if (!EDITION_ARCHIVE.test(path)) throw new Error('Invalid edition release')
+  return path
+}
+
+export function editionArchiveRequest(release: string, digest: string): string {
+  const path = editionArchive(release).replace(/\.json$/, `.${digest}.json`)
+  if (!EDITION_ARCHIVE_REQUEST.test(path)) throw new Error('Invalid edition archive request')
   return path
 }
 

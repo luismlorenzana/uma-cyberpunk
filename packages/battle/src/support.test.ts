@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyBattleAction } from './battle'
 import { RIG, RIG2, W } from './fixtures'
+import { attacksFrom, supportFrom } from './legal'
+import { harm } from './harm'
 import { reachable } from './move'
 import { boardOf } from './terrain'
 import { edit, setup, unitOf } from './test-kit'
@@ -132,6 +134,27 @@ describe('the new objectives', () => {
     while (t.active !== 'n') t = none(t).state
     const two = applyBattleAction(t, { kind: 'turn', unit: 'n', act: { kind: 'hack', terminal: 't2' }, face: 'N' })
     expect(two.state.result?.winner).toBe('squad')
+  })
+  it('opens a rescue latch only from beside the civilian and blocks harm', () => {
+    const s = setup([{ id: 'a', at: [3, 6], opts: { bands: fast, loadout: RIG2.netrunner() } }],
+      [{ id: 'civilian', at: [3, 4], opts: { bands: slow, leader: true, hold: 'collar', fixed: true } }],
+      { version: 6, objective: { kind: 'freeLeader', collar: 'latch' } })
+    const act = { kind: 'openCollar', target: 'civilian' } as const
+    expect(applyBattleAction(s, { kind: 'turn', unit: 'a', face: 'N', act }).error).toMatch(/next to/)
+    const attempt = { kind: 'turn', unit: 'a', to: [3, 5], face: 'N' } as const
+    expect(applyBattleAction(s, { ...attempt, act: { kind: 'attack', with: 'right', target: 'civilian' } }).error).toMatch(/without attacking/)
+    expect(attacksFrom(s, 'a', [3, 5]).some(action => 'target' in action && action.target === 'civilian')).toBe(false)
+    expect(supportFrom(s, 'a', [3, 5]).filter(candidate => 'target' in candidate && candidate.target === 'civilian')).toEqual([act])
+    const civilian = unitOf(s, 'civilian')
+    const cues: Cue[] = []
+    harm(s, civilian, 'core', 999, cues, broke => ({ kind: 'burn', unit: civilian.id, part: 'core', amount: 999, by: 'fire', broke }))
+    expect(cues).toEqual([])
+    expect(civilian.hp).toEqual(civilian.maxHp)
+    const release = applyBattleAction(s, { ...attempt, act })
+    expect(release.error).toBeNull()
+    expect(release.cues).toContainEqual({ kind: 'freed', unit: 'civilian', by: 'latch' })
+    expect(release.state.result?.winner).toBe('squad')
+    expect(unitOf(release.state, 'civilian').hp).toEqual(civilian.maxHp)
   })
   it('free the leader: freeing wins, breaking her loses', () => {
     const killer = { bands: fast, loadout: { ...RIG.striker(), rightHand: { ...W.blade, accuracy: 150, power: 300 } } }

@@ -95,8 +95,8 @@ function readEnemies(value: unknown, parties: EditionParty[], book: StoryPack): 
       peopleIds.add(id)
       const add = (rank: EditionEnemy['rank'], entry: Row, assignment: Row = {}) => {
         const story = storyRow(entry.story, id)
-        const name = optionalName(entry.name ?? story.name, id)
         const identity = optional(entry.slug ?? story.slug, id)
+        const name = identity ? book.casting.labels?.[identity] : optionalName(entry.name ?? story.name, id)
         if (identity) {
           check(!slugs.has(identity) && book.casting.minor.includes(identity) && !!book.casting.labels?.[identity], id, 'enemy slug is duplicate or missing from casting')
           slugs.add(identity)

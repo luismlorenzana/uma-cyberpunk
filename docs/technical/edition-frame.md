@@ -31,7 +31,7 @@ The pack uses its own `edition/selected.json`, `edition/releases/` and hash-addr
 
 ## Scenario handoff
 
-Act I falls back to a labelled preview layout. GH2 authors 30 layouts, one per wave-one mission. Pass a separate private directory with `--scenarios <directory>`, containing one `<mission-id>.json` per authored layout.
+The generated frame uses a labelled preview layout. Authored Act I requires a validated board for every mission. [GH2 defines wave one's 30 boards](edition-wave-one.md) by chapter ID. Later waves can supply a private `--scenarios <directory>` with one `<mission-id>.json` per authored layout.
 
 | Field | Value |
 | --- | --- |
@@ -39,6 +39,6 @@ Act I falls back to a labelled preview layout. GH2 authors 30 layouts, one per w
 | `objective` | A battle objective of the Story mission’s kind, with board parameters such as a target tile, terminal count or rounds |
 | `regulars` | Number of unnamed rank-and-file enemies, within the map’s available spawns |
 
-The game adds named opponents from the mission’s boss slugs and fills rank-and-file slots from that people and the Mutes. The rescue target is separate from named boss slots. `free-leader` uses the Collar mechanic. An `escort` map specifies the party member carrying the extraction as one of the five seats. The battle reducer requires the marked unit to reach the exit. The mission launcher validates every imported Act I scenario against the fixed party and objective. On victory, the aftermath opens. A failed operation can be retried without advancing the chapter.
+The game adds named opponents from the mission’s boss slugs and fills rank-and-file slots from that people and the Mutes. The rescue target is separate from named boss slots. `free-leader` uses a protected civilian and an adjacent latch action. An `escort` map specifies the party member named in the briefing as one of the five seats. The battle reducer requires the marked unit to reach the exit. The mission launcher validates every imported Act I scenario against the fixed party and objective. On victory, the aftermath opens. A failed operation can be retried without advancing the chapter.
 
 GH2 replaces the preview layouts and reviews the authored route. The edition accepts later registered chapters as private data, with Acts II–IV and the owner cutover reserved for GH3.

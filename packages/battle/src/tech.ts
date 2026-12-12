@@ -1,7 +1,7 @@
 // Tech and the Holds (TC19, TC26, WD9; CY5, rules version 2): the Deck's Stun, Jam and Jack-Out on Wit against Guts;
 // hacking terminals (doors, turrets, lifts, the lights); and each enemy's fate at the end, with her salvage.
 import { harmHold, stun } from './attack'
-import { free, spendCharge, tileOf, unitById } from './harm'
+import { free, protectedCollar, spendCharge, tileOf, unitById } from './harm'
 import { armless } from './rig'
 import { roll } from './rng'
 import { distance } from './sight'
@@ -34,6 +34,7 @@ export function techError(state: Pick<BattleState, 'input' | 'units'>, unitId: s
   if (armless(u)) return `${unitId} has no arm to work the Deck`
   const t = state.units.find((x) => x.id === targetId)
   if (!t || t.side === u.side || t.status !== 'active') return `${targetId} isn't a standing enemy`
+  if (protectedCollar(state, targetId)) return 'Open the Collar without using combat Tech on the civilian'
   if (u.charge < TECH_CHARGE[tech]) return `${unitId} needs ${TECH_CHARGE[tech]} Charge`
   const d = distance(from, tileOf(t))
   if (tech === 'jackout') {

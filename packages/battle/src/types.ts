@@ -203,7 +203,7 @@ export type Objective =
   // Rules version 2 (CY5):
   | { kind: 'escort'; unit: string; tile: Tile }
   | { kind: 'hack'; count: number; last?: string; protect?: readonly string[] }
-  | { kind: 'freeLeader'; collar?: 'rigBreak' }
+  | { kind: 'freeLeader'; collar?: 'rigBreak' | 'latch' }
 
 /** A frozen encounter's named ally and enemy. Talk spends a turn and removes the enemy from the field. */
 export interface TalkContact {
@@ -335,7 +335,7 @@ export interface FieldState {
 }
 
 export type Fate = 'freed' | 'broken' | 'standing'
-export type FreeMethod = 'hold' | 'jackout' | 'rigBreak'
+export type FreeMethod = 'hold' | 'jackout' | 'rigBreak' | 'latch'
 export interface EnemyOutcome { id: string; fate: Fate; salvage: PartId[]; talk?: string; home?: string; freedBy?: FreeMethod }
 
 export interface BattleResult {
@@ -402,6 +402,7 @@ export type Act =
   | { kind: 'item'; item: ItemKind; target?: string; part?: PartId; at?: Tile }
   // Rules version 5 (CY74):
   | { kind: 'talk'; target: string }
+  | { kind: 'openCollar'; target: string }
 
 /** A whole turn: the move (optional), one action, then the facing. The UI holds the two-tap move and its undo locally and
  * sends the turn whole, so an autosave after every action is exact (TC29). */
