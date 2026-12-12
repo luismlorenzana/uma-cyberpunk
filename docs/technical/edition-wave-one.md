@@ -1,10 +1,10 @@
-# Edition wave one
+# Edition Prologue and Act I
 
-GH2 loads the accepted NE1 revision through the GH1 importer. Ten parties across five systems can play 50 Home chapters, 50 Errands, ten reunions, thirty Act I operations and five shared boardings. A Home visit follows one choice and the closing scene. Each boarding requires both sister parties' lieutenant operations and offers the Captain's first response before committing both aboard flags.
+GH2 loads accepted NE1 and NE2 through the GH1 importer. All 50 parties can play 250 Home chapters, 250 Errands, 50 reunions, 150 Act I operations and 25 shared boardings across five systems. NE2 supplies the wave-one scene-ending trims and the corrected party 10 escort brief. A Home visit follows one choice and the closing scene. Each boarding requires both sister parties' lieutenant operations and offers the Captain's first response before committing both aboard flags.
 
 ## Private preview release
 
-Use the accepted Story snapshot for chapters, casting and registers, and the matching world files. Keep these and the output under ignored content. A release records the Story revision as a SHA-256 digest over the sorted paths and byte hashes of the private inputs. The pack also records scenario input hashes, when supplied, and verifies the payload pages when it is selected.
+Use the accepted Story snapshot for chapters, casting and registers, and the matching world files. Keep these and the output under ignored content. A release records the Story revision as a SHA-256 digest over the sorted paths and byte hashes of the private inputs. The check and pack commands also report the compiled scenario digest, which identifies the game boards independently. Selection verifies every payload page.
 
 ```powershell
 pnpm campaign:edition check --dir <private-source>
@@ -21,6 +21,6 @@ The chapter ID selects the layout. Story supplies the objective, full briefing, 
 
 Rescues use **Open Collar** from an adjacent tile. The civilian stays in place and cannot be attacked or damaged. Opening the latch wins the objective and the Story aftermath plays. An escort uses the party seat named in the brief, with the other four seats also deployed. The scenario check rejects objective changes, unknown opponents, invalid escort seats, missing civilian bindings and missing boards. Terrain and cover represent the playable routes in the briefs. Dialogue carries the civilian movement and named withdrawals after victory.
 
-## Later Story waves
+The later waves add twenty district boards. Each sister party has its own deployment, point of defense, rescue position and opposing force. The importer allows supporting speakers from the same party in a member's Home or Errand. Sister-party flags and the exact five combat seats continue to come from the frozen plan.
 
-The same importer validates the wave-one text trim and later chapters. Keep the existing layouts and supply one scenario per newly authored Act I mission in the private scenario directory. Use the same rank-and-file formation and victory checks before selecting a new edition release. Record review and release evidence locally.
+An updated selection uses the same authored save key when the roster and canon pins match. Keep immutable archives accessible so a chapter already in progress can resume on the release where it started.

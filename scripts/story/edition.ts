@@ -9,6 +9,7 @@ import {
 import { writeAtomic, writeRelease } from './release-files'
 import { compileEditionRegisters } from './edition-registers'
 import { bindEditionScenario, waveOneScenario } from './edition-wave-one'
+import { laterActOneScenario } from './edition-later-act-one'
 import { readStoryFiles } from './files'
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -78,13 +79,16 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
   if (!chapter.scenes.length || chapter.missions.length !== plan.battles) chapterError(chapter, 'scene or mission count differs from the registered plan')
   const used = new Set<string>(), sceneIds = new Set<string>()
   const known = new Set([...catalog.parties.flatMap(p => p.seats.map(seat => seat.id)), ...story.casting.minor, 'captain'])
+  // Solo chapters can include a speaking partner from the same registered party.
+  const partyCast = plan.party === undefined ? [] : (catalog.parties[plan.party - 1]?.seats ?? []).map(seat => seat.id)
+  const allowedCast = plan.cast === 'any' ? null : new Set([...plan.cast, ...partyCast])
   for (const scene of chapter.scenes) {
     if (sceneIds.has(scene.id)) chapterError(chapter, 'duplicate scene ID')
     sceneIds.add(scene.id)
     if ('after' in scene.trigger && !used.has(scene.trigger.after)) chapterError(chapter, 'after scene precedes its battle')
     for (const actor of scene.cast) {
       const id = actor.outfit === undefined ? actor.heroine : String(actor.outfit)
-      if (id ? !known.has(id) || (plan.cast !== 'any' && !plan.cast.includes(id)) : !actor.minor || !known.has(actor.minor)) chapterError(chapter, 'scene contains an unregistered cast member')
+      if (id ? !known.has(id) || (allowedCast !== null && !allowedCast.has(id)) : !actor.minor || !known.has(actor.minor)) chapterError(chapter, 'scene contains an unregistered cast member')
     }
     for (const { step } of walkSteps(scene.steps, 'steps')) {
       if (step.kind === 'battle') {
@@ -170,7 +174,7 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
       seen.add(mission.id)
       if (spec.act !== 'I' || spec.party === undefined) continue
       const placeholder = placeholderIds.has(chapter.id)
-      const inputScenario = authored.get(mission.id) ?? (placeholder ? undefined : waveOneScenario(spec, catalog, mission))
+      const inputScenario = authored.get(mission.id) ?? (placeholder ? undefined : waveOneScenario(spec, catalog, mission) ?? laterActOneScenario(spec, catalog, mission))
       if (!inputScenario && !placeholder) chapterError(chapter, 'missing the authored Act I board')
       const scenario = inputScenario && !placeholder ? bindEditionScenario(chapter, mission, compiled, inputScenario, spec, catalog) : inputScenario
       if (scenario) catalog.scenarios[mission.id] = scenario
@@ -182,7 +186,7 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
   return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog,
     summary: { planned: plan.size, authored: Object.keys(book.chapters).length, placeholders: catalog.placeholders.length,
       parties: catalog.parties.length, pairs: catalog.pairs.length, seats: catalog.parties.reduce((n, party) => n + party.seats.length, 0),
-      storyRevision, enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length } }
+      storyRevision, scenarioRevision: hash(encode(catalog.scenarios)), enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length } }
 }
 
 function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string) {

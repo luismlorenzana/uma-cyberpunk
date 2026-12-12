@@ -3,7 +3,7 @@ import { editionBosses, type Chapter, type EditionCatalog, type EditionChapterPl
 
 type Site = { rows: string[] } & ({ goal: 'hold'; rounds: number } | { goal: 'escort'; seat: number } |
   { goal: 'reach' | 'all' | 'defeat' | 'free' })
-type ActI = 'strike' | 'collared' | 'lieutenant'
+export type ActI = 'strike' | 'collared' | 'lieutenant'
 
 // A–E deploy the five seats. B is reserved for squad seat 2, so L marks a named enemy.
 // M and G are Mute and Chorus positions. V is a protected civilian. ! marks a destination.
@@ -65,7 +65,7 @@ const sites: readonly Record<ActI, Site>[] = [
   },
   // Take the short evacuation route, work under the lift, then push up around both supports.
   {
-    strike: { goal: 'escort', seat: 1, rows: ['...##..M.', '..111c.1.', '..1..M.1.', '..1#...1.', '..1..c...', '..#....!.', '.ABCDE...', '.........'] },
+    strike: { goal: 'escort', seat: 0, rows: ['...##..M.', '..111c.1.', '..1..M.1.', '..1#...1.', '..1..c...', '..#....!.', '.ABCDE...', '.........'] },
     collared: { goal: 'free', rows: ['.11111...', '.1.1V1M..', '.1.#11...', '.1.M.1...', '..c..1...', '..c......', '.ABCDE...', '.........'] },
     lieutenant: { goal: 'defeat', rows: ['...11L1..', '..11.11G.', '..1#..1..', '..1.c.1G.', '.M1...1..', '..c.cM...', '.ABCDE...', '.........'] },
   },
@@ -84,6 +84,15 @@ const formations: Record<string, { chorus: Role; mute: Role }> = {
   ramkin: { chorus: 'vanguard', mute: 'striker' },
   tigerkin: { chorus: 'striker', mute: 'gunner' },
   chameleonkin: { chorus: 'striker', mute: 'gunner' },
+}
+
+export function editionGuardProfile(spec: EditionChapterPlan, catalog: EditionCatalog, mission: Mission) {
+  const bosses = editionBosses(mission)
+  const people = catalog.enemies.find(enemy => bosses.includes(enemy.slug ?? '') ||
+    (!bosses.length && enemy.party === spec.party && enemy.rank === 'lieutenant'))?.people
+  const profile = people && formations[people]
+  if (!profile) throw new Error(`${spec.id}: missing rank-and-file tactics for court`)
+  return profile
 }
 
 function civilianFor(chapter: Chapter, mission: Mission, book: StoryPack, preferred?: string) {
@@ -136,10 +145,7 @@ export function waveOneScenario(spec: EditionChapterPlan, catalog: EditionCatalo
     return tile
   }
   const bosses = editionBosses(mission)
-  const people = catalog.enemies.find(enemy => bosses.includes(enemy.slug ?? '') ||
-    (!bosses.length && enemy.party === spec.party && enemy.rank === 'lieutenant'))?.people
-  const profile = people && formations[people]
-  if (!profile) throw new Error(`${spec.id}: missing rank-and-file tactics for court`)
+  const profile = editionGuardProfile(spec, catalog, mission)
   const map: BattleMap = {
     schemaVersion: 1, id: spec.id, width, depth: site.rows.length, heights, tiles,
     spawns: { squad: [...'ABCDE'].map(marker), enemy: [
