@@ -1,0 +1,786 @@
+{
+  "schemaVersion": 1,
+  "status": "edition-design",
+  "baseline": {
+    "hullIntegrity": 8,
+    "reactorPips": 3,
+    "crewSeats": 10,
+    "bridgeStations": 4,
+    "minimumTraining": 0,
+    "returnReserve": {
+      "minimumFuel": 1,
+      "minimumProvisions": 0
+    }
+  },
+  "sorties": [
+    {
+      "id": "ed-bridge-capital-arclight",
+      "act": "II",
+      "title": "Arclight · Relief convoy",
+      "protectedObjective": "Relief transports",
+      "where": "Before the capital ground deployment",
+      "crew": "Shared cutter · ten local Leader seats",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 18
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 3
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        }
+      ],
+      "winUnlock": "Escape corridor for the relief convoy and access to the Arclight capital battle.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "capital-op",
+          "system": "arclight"
+        },
+        "scope": "system"
+      }
+    },
+    {
+      "id": "ed-bridge-capital-cindervale",
+      "act": "II",
+      "title": "Cindervale · Shelter evacuation",
+      "protectedObjective": "Evacuation ferry",
+      "where": "Before the capital ground deployment",
+      "crew": "Shared cutter · ten local Leader seats",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 18
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 3,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 3
+        }
+      ],
+      "winUnlock": "Evacuation approach and access to the Cindervale capital battle.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "capital-op",
+          "system": "cindervale"
+        },
+        "scope": "system"
+      }
+    },
+    {
+      "id": "ed-bridge-capital-far-meridian",
+      "act": "II",
+      "title": "Far Meridian · Survey approach",
+      "protectedObjective": "Survey shuttle",
+      "where": "Before the capital ground deployment",
+      "crew": "Shared cutter · ten local Leader seats",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 1,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 16,
+        "emitter": 5
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Shore survey approach and access to the Far Meridian capital battle.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "capital-op",
+          "system": "far-meridian"
+        },
+        "scope": "system"
+      }
+    },
+    {
+      "id": "ed-bridge-capital-nacre",
+      "act": "II",
+      "title": "Nacre · Relay approach",
+      "protectedObjective": "Relay service tender",
+      "where": "Before the capital ground deployment",
+      "crew": "Shared cutter · ten local Leader seats",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 1,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 15,
+        "emitter": 5
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 3,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 3,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Disable the orbital relay and enter the Nacre capital battle.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "capital-op",
+          "system": "nacre"
+        },
+        "scope": "system"
+      }
+    },
+    {
+      "id": "ed-bridge-capital-virelai",
+      "act": "II",
+      "title": "Virelai · Harbor escort",
+      "protectedObjective": "Harbor relief cutter",
+      "where": "Before the capital ground deployment",
+      "crew": "Shared cutter · ten local Leader seats",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 7,
+        "enemy": 16
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 3
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Open the harbor approach and access the Virelai capital battle.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "capital-op",
+          "system": "virelai"
+        },
+        "scope": "system"
+      }
+    },
+    {
+      "id": "ed-bridge-gate",
+      "act": "III",
+      "title": "Gate · Cover the first crossing",
+      "protectedObjective": "Transit escort",
+      "where": "After the reveal, before the shared crossing clears",
+      "crew": "Any ready sister pair’s cutter",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 2,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 9,
+        "enemy": 16,
+        "emitter": 6
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 3,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 2
+        }
+      ],
+      "winUnlock": "Complete the common crossing and make the Gate usable by every expedition.",
+      "binding": {
+        "before": "chapter-completion",
+        "selector": {
+          "kind": "crossing"
+        },
+        "scope": "global"
+      }
+    },
+    {
+      "id": "ed-bridge-reach-arclight",
+      "act": "III",
+      "title": "Arclight · Outer Reach lane",
+      "protectedObjective": "Survey escort",
+      "where": "Before the first local Reach arrival",
+      "crew": "Any eligible Reach pair’s cutter in this theater",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 17
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 3
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        }
+      ],
+      "winUnlock": "Open the system’s Reach to its first three registered sister pairs.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "system": "arclight",
+          "pairWaves": [
+            1,
+            2,
+            3
+          ]
+        },
+        "scope": "reach-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-reach-cindervale",
+      "act": "III",
+      "title": "Cindervale · Ember lane",
+      "protectedObjective": "Relief shuttle",
+      "where": "Before the first local Reach arrival",
+      "crew": "Any eligible Reach pair’s cutter in this theater",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 17
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 3
+        }
+      ],
+      "winUnlock": "Open the system’s Reach to its first three registered sister pairs.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "system": "cindervale",
+          "pairWaves": [
+            1,
+            2,
+            3
+          ]
+        },
+        "scope": "reach-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-reach-far-meridian",
+      "act": "III",
+      "title": "Far Meridian · Survey lane",
+      "protectedObjective": "Survey ferry",
+      "where": "Before the first local Reach arrival",
+      "crew": "Any eligible Reach pair’s cutter in this theater",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 1,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 15,
+        "emitter": 5
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 3,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Open the system’s Reach to its first three registered sister pairs.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "system": "far-meridian",
+          "pairWaves": [
+            1,
+            2,
+            3
+          ]
+        },
+        "scope": "reach-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-reach-nacre",
+      "act": "III",
+      "title": "Nacre · Signal lane",
+      "protectedObjective": "Relay shuttle",
+      "where": "Before the first local Reach arrival",
+      "crew": "Any eligible Reach pair’s cutter in this theater",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 1,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 15,
+        "emitter": 5
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 3,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 3,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Open the system’s Reach to its first three registered sister pairs.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "system": "nacre",
+          "pairWaves": [
+            1,
+            2,
+            3
+          ]
+        },
+        "scope": "reach-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-reach-virelai",
+      "act": "III",
+      "title": "Virelai · Shelter lane",
+      "protectedObjective": "Evacuation escort",
+      "where": "Before the first local Reach arrival",
+      "crew": "Any eligible Reach pair’s cutter in this theater",
+      "rules": "hold",
+      "cost": {
+        "fuel": 1,
+        "provisions": 1,
+        "watches": 1
+      },
+      "start": {
+        "transport": 8,
+        "enemy": 19
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        }
+      ],
+      "winUnlock": "Open the system’s Reach to its first three registered sister pairs.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "system": "virelai",
+          "pairWaves": [
+            1,
+            2,
+            3
+          ]
+        },
+        "scope": "reach-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-palinode",
+      "act": "III",
+      "title": "Halcyon · Palinode corridor",
+      "protectedObjective": "Evacuation transport",
+      "where": "Before the first Palinode arrival",
+      "crew": "Any Halcyon-bound sister pair’s cutter",
+      "rules": "disable-guns",
+      "cost": {
+        "fuel": 2,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 9,
+        "enemy": 16,
+        "emitter": 6
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 3,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Open the shared Palinode approach for the two Halcyon-bound pairs from each system.",
+      "binding": {
+        "before": "chapter-entry",
+        "selector": {
+          "kind": "reach",
+          "pairWaves": [
+            4,
+            5
+          ]
+        },
+        "scope": "palinode-shared"
+      }
+    },
+    {
+      "id": "ed-bridge-concord",
+      "act": "IV",
+      "title": "Concord · Protect the passage",
+      "protectedObjective": "Civilian passage vessels",
+      "where": "After all five Queen nodes, before Concord’s ground battle",
+      "crew": "Player’s selected sister pair stays with Concord",
+      "rules": "disable-fighters",
+      "cost": {
+        "fuel": 2,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 12,
+        "enemy": 16,
+        "emitter": 7
+      },
+      "threats": [
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 3
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Hold the civilian passage and open the Concord ground deployment.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "concord"
+        },
+        "scope": "finale-chapter"
+      }
+    },
+    {
+      "id": "ed-bridge-hush",
+      "act": "IV",
+      "title": "Hush · Open the final approach",
+      "protectedObjective": "Ground insertion shuttle",
+      "where": "After Concord’s ground result, before Hush’s ground battle",
+      "crew": "Player’s selected sister pair stays with Hush",
+      "rules": "disable-fighters",
+      "cost": {
+        "fuel": 2,
+        "provisions": 2,
+        "watches": 1
+      },
+      "start": {
+        "transport": 12,
+        "enemy": 17,
+        "emitter": 8
+      },
+      "threats": [
+        {
+          "section": "fore",
+          "power": 4,
+          "fighters": 3
+        },
+        {
+          "section": "aft",
+          "power": 5,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 3
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 2
+        },
+        {
+          "section": "fore",
+          "power": 5,
+          "fighters": 1
+        },
+        {
+          "section": "aft",
+          "power": 4,
+          "fighters": 1
+        }
+      ],
+      "winUnlock": "Open the Hush ground deployment. The Hush ground result still opens Lark.",
+      "binding": {
+        "before": "ground-deploy",
+        "selector": {
+          "kind": "hush"
+        },
+        "scope": "finale-chapter"
+      }
+    }
+  ]
+}
