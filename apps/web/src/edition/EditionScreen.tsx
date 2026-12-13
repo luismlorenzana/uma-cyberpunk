@@ -77,6 +77,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     selected.catalog.sorties && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) ? 'ship' : 'party')
   const [operationRegion, setOperationRegion] = useState('all')
   const [operationAct, setOperationAct] = useState<'II' | 'III' | 'IV'>('II')
+  const [operationFleet, setOperationFleet] = useState(false)
   const [opening, setOpening] = useState(false)
   const [offer, setOffer] = useState<EditionChapterPlan>()
   const [notice, setNotice] = useState('')
@@ -296,6 +297,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
 
   if (destination === 'operations') return <EditionOperations loaded={selected} progress={progress} busy={opening} notice={notice}
     open={(plan, selectedPair) => void open(plan, selectedPair)} goHome={() => setDestination('ship')} region={operationRegion} changeRegion={setOperationRegion} act={operationAct} changeAct={setOperationAct}
+    fleet={operationFleet} changeFleet={setOperationFleet}
     commission={id => update(state => orderEditionCutter(state, selected.catalog, id))} advance={() => updateEngineering()}
     transfer={(id, item, direction) => update(state => transferEditionStores(state, id, item, direction))}
     bookVisit={bookVisit} />
@@ -303,7 +305,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
     move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={plan => void open(plan)}
-    operations={region => { setOperationRegion(region ?? 'all'); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} bookVisit={bookVisit}
+    operations={(region, fleet) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} bookVisit={bookVisit}
     travel={world => update(state => moveEditionStation(state, selected.catalog, world))}
     cancelVisit={id => update(state => editionCancelVisit(state, id))}
     shortContact={id => update(state => editionShortContact(state, selected.catalog, id))} />
@@ -331,7 +333,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
       <div><h1>Campaign edition</h1><p>{selected.release.frame ? 'Development frame' : 'The Homestretch campaign'}</p></div>
       <nav className="edition-nav" aria-label="Campaign edition">
         <button type="button" onClick={() => { setDestination('ship'); setNotice('') }}>Homestretch</button>
-        <button type="button" onClick={() => { setOperationRegion('all'); setDestination('operations') }}>Operations</button>
+        <button type="button" onClick={() => { setOperationRegion('all'); setOperationFleet(false); setDestination('operations') }}>Operations</button>
         <Link to="/campaign">Live campaign</Link>
       </nav>
     </header>

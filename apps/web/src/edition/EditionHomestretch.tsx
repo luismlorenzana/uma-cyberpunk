@@ -1,5 +1,5 @@
 import type { Role } from '@cyber/battle'
-import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, editionStores, stationDate, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
   type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type Rig } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
@@ -8,6 +8,7 @@ import EditionEngineering from './EditionEngineering'
 import { editionCrewAtStation } from './fleet'
 import EditionCalendar from './EditionCalendar'
 import EditionEquipment from './EditionEquipment'
+import EditionDecks from './EditionDecks'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
 import { editionChapterAvailable, editionNightUsage, editionRapportRank, editionVisitBlock, type EditionProgress } from './progress'
@@ -33,7 +34,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   setPower: (room: EditionServiceRoom) => void
   setAutoStaff: (value: boolean) => void
   resumeBoarding: (plan: EditionChapterPlan) => void
-  operations: (region?: string) => void
+  operations: (region?: string, fleet?: boolean) => void
   travel: (world: string) => void
   fitRig: (seat: string, role: Role, rig?: Rig) => void
   chooseRole: (seat: string, role: Role) => void
@@ -41,13 +42,15 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   cancelVisit: (id: string) => void
   shortContact: (id: string) => void
 }) {
-  const [view, setView] = useState<'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation'>('roster')
+  const [view, setView] = useState<'decks' | 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation'>('decks')
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<number>()
   const [rosterFocus, setRosterFocus] = useState<string>()
   const quarterView = view === 'quarters'
   const { catalog } = loaded
+  const date = stationDate(progress.engineering.absoluteWatch)
+  const stores = editionStores(progress.engineering)
   const rooms = editionRooms(progress.housing)
   const byRoom = new Map(rooms.map(room => [room.id, room]))
   const roster = editionRoster(catalog, progress.completed, progress.flags).map(row => ({
@@ -87,7 +90,8 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
 
   return <main className="edition-panel">
     <header className="edition-header">
-      <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard</p></div>
+      <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard · {date.month} {date.day} {date.hour}
+        {' '}· {stores.fuel} fuel · {stores.provisions} provisions</p></div>
       <nav className="edition-nav"><button type="button" onClick={() => operations()}>Operations</button><button type="button" onClick={close}>Back to parties</button></nav>
     </header>
     {notice && <p role="alert">{notice}</p>}
@@ -106,13 +110,16 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       })}
     </section>}
     <nav className="edition-nav" aria-label="Homestretch rooms">
+      <button type="button" aria-pressed={view === 'decks'} onClick={() => switchView('decks')}>Decks</button>
       <button type="button" aria-pressed={view === 'roster'} onClick={() => switchView('roster')}>Roster</button>
       <button type="button" aria-pressed={quarterView} onClick={() => switchView('quarters')}>Quarters</button>
       <button type="button" aria-pressed={view === 'engineering'} onClick={() => switchView('engineering')}>Engineering</button>
       <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>
       <button type="button" aria-pressed={view === 'navigation'} onClick={() => switchView('navigation')}>Navigation</button>
     </nav>
-    {view === 'engineering' ? <EditionEngineering engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
+    {view === 'decks' ? <EditionDecks progress={progress} occupied={cabins.length - vacancies.length} capacity={cabins.length}
+      reserve={reserveUsed} waiting={waiting} room={switchView} operations={fleet => operations(undefined, fleet)} />
+    : view === 'engineering' ? <EditionEngineering engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
       capacity={cabins.length} waiting={waiting} update={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff}
       crew={editionCrewAtStation(progress, catalog).map(({ seat }) => ({ id: seat.id, name: seat.name }))} />
       : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={() => updateEngineering()} cancel={cancelVisit} open={resumeBoarding} />
@@ -220,7 +227,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move, 
         </select></dd></div>
       <div><dt>Ground progression</dt><dd>Level {level} · {xp} XP{CAMPAIGN_XP_THRESHOLDS[level] !== undefined ? ` · next ${CAMPAIGN_XP_THRESHOLDS[level]} XP` : ''}</dd></div>
       <div><dt>Captain rapport</dt><dd>Rank {editionRapportRank(rapport)} · {rapport} rapport</dd></div>
-      <div><dt>Ship job</dt><dd>{POSTS[seat.job].name}</dd></div>
+      <div><dt>Ship job</dt><dd>{POSTS[seat.job].name} · {progress.bridgeDrills?.[seat.id] ?? 0} bridge drills</dd></div>
       <div><dt>Quarters</dt><dd>{row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'}</dd></div>
       {ship && <div><dt>First Days Aboard</dt><dd>{status(ship)}</dd></div>}
       {bond && <div><dt>Meet the Captain</dt><dd>{status(bond)}</dd></div>}

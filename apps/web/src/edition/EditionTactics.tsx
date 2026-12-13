@@ -17,7 +17,8 @@ export default function EditionTactics({ layout, battle, save, close, retry, con
   if ('error' in session) return <div className="edition-panel" role="alert">
     <p>This operation could not resume.</p><button onClick={retry}>Restart operation</button><button onClick={close}>Back to party</button>
   </div>
-  const result = session.state.result?.winner
+  const finished = battle.result && battle.actions !== session.actions ? resume(battle.input, battle.actions) : session
+  const result = 'error' in finished ? undefined : finished.state.result?.winner
   if (result) return <section className="edition-panel" aria-label="Operation result">
     <h1>{result === 'squad' ? 'Operation complete' : 'Operation failed'}</h1>
     {result === 'squad' ? <button onClick={continueChapter}>Continue to aftermath</button> : <button onClick={retry}>Retry operation</button>}

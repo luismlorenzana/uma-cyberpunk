@@ -9,7 +9,7 @@ const acts = ['II', 'III', 'IV'] as const
 const PAGE = 12
 const scopeLabel = { II: 'Homestretch and capitals', III: 'Expeditions', IV: 'Finale' }
 
-export default function EditionOperations({ loaded, progress, busy, notice, open, goHome, commission, advance, transfer, bookVisit, region, changeRegion, act, changeAct }: {
+export default function EditionOperations({ loaded, progress, busy, notice, open, goHome, commission, advance, transfer, bookVisit, region, changeRegion, act, changeAct, fleet, changeFleet }: {
   loaded: LoadedEdition
   progress: EditionProgress
   busy: boolean
@@ -24,12 +24,13 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
   changeRegion: (value: string) => void
   act: (typeof acts)[number]
   changeAct: (value: (typeof acts)[number]) => void
+  fleet: boolean
+  changeFleet: (value: boolean) => void
 }) {
   const { catalog } = loaded
   const [filter, setFilter] = useState('ready')
   const [lane, setLane] = useState('campaign')
   const [page, setPage] = useState(0)
-  const [fleet, setFleet] = useState(false)
   const [cargo, setCargo] = useState(EDITION_SHARED_CUTTER)
   const [choices, setChoices] = useState<Record<string, string>>({})
   const systems = [...new Set(catalog.parties.map(party => party.system))]
@@ -75,7 +76,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
   const visible = rows.filter(row => {
     const crew = ['ship', 'bond', 'night', 'shared'].includes(row.plan.kind)
     return (act !== 'II' || lane === 'all' || crew === (lane === 'crew')) &&
-      (filter === 'all' || (filter === 'complete' ? row.done : row.ready))
+      (filter === 'all' || (filter === 'complete' ? row.done : row.ready || row.bookable))
   })
   const last = Math.max(0, Math.ceil(visible.length / PAGE) - 1)
   const current = Math.min(page, last)
@@ -85,7 +86,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
   return <main className="edition-panel">
     <header className="edition-header">
       <div><h1>Operations</h1><p>{date.month} {date.day} · {date.phase} {date.hour} · {settlements}/5 capitals · {returns}/25 homecomings</p></div>
-      <nav className="edition-nav"><button onClick={goHome}>Homestretch</button><button aria-pressed={fleet} onClick={() => setFleet(!fleet)}>Fleet</button></nav>
+      <nav className="edition-nav"><button onClick={goHome}>Homestretch</button><button aria-pressed={fleet} onClick={() => changeFleet(!fleet)}>Fleet</button></nav>
     </header>
     {notice && <p role="alert">{notice}</p>}
     {fleet ? <section aria-label="Cutter fleet">

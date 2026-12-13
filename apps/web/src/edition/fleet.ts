@@ -112,7 +112,7 @@ export function launchEditionBridge(progress: EditionProgress, chapter: string, 
   const required = editionBridgeShortfall(progress, vessel, sortie)!
   const integrity = cutter.integrity + (relief ? required.repairs : 0)
   const name = vessel === EDITION_SHARED_CUTTER ? 'Shared cutter' : 'Expedition cutter'
-  const input = snapshotEditionSortie(sortie, seats, bridge.crew, { id: vessel, integrity, name })
+  const input = snapshotEditionSortie(sortie, seats, bridge.crew, { id: vessel, integrity, name }, progress.bridgeDrills)
   if (!input) return progress
   const next = { ...cutter, integrity, fuel: cutter.fuel + (relief ? required.fuel : 0) - sortie.encounter.cost.fuel,
     provisions: cutter.provisions + (relief ? required.provisions : 0) - sortie.encounter.cost.provisions }
@@ -133,7 +133,12 @@ export function settleEditionBridge(progress: EditionProgress, catalog: EditionC
   const cutter = bridge?.vessel ? editionCutter(progress, bridge.vessel) : undefined
   if (!run || !bridge?.vessel || !cutter || result?.result !== 'won' || progress.clearedApproaches?.includes(bridge.sortie)) return progress
   const next = advanceEditionStation(progress, catalog)
-  return { ...next, clearedApproaches: [...(progress.clearedApproaches ?? []), bridge.sortie],
+  const officers = new Set(Object.values(bridge.input?.presentation?.crew ?? {}).map(actor => String(actor.speaker)))
+  const bridgeDrills = { ...progress.bridgeDrills }
+  for (const seat of catalog.parties.flatMap(party => party.seats)) if (officers.has(String(seat.speaker))) {
+    bridgeDrills[seat.id] = (bridgeDrills[seat.id] ?? 0) + 1
+  }
+  return { ...next, bridgeDrills, clearedApproaches: [...(progress.clearedApproaches ?? []), bridge.sortie],
     cutters: { ...progress.cutters, [bridge.vessel]: { ...cutter, integrity: result.hull } },
     runs: { ...progress.runs, [chapter]: { ...run, bridge: undefined } } }
 }

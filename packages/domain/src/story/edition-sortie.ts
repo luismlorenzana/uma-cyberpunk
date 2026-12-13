@@ -125,10 +125,13 @@ export function editionBridgeManifest(catalog: EditionCatalog, plan: EditionChap
 }
 
 export function snapshotEditionSortie(sortie: EditionSortie, seats: EditionSeat[], assignments: EditionBridgeRun['crew'],
-  vessel: { id: string; name: string; integrity: number }): CommandInput | undefined {
+  vessel: { id: string; name: string; integrity: number }, drills: Readonly<Record<string, number>> = {}): CommandInput | undefined {
   const crew = editionBridgeCrew(seats, assignments)
   if (seats.length !== 10 || Object.keys(crew).length !== 4 || vessel.integrity < EDITION_HULL_FLOOR) return
-  const officers = Object.fromEntries(COMMAND_STATIONS.map(station => [station, crew[station]?.job === stations[station].job ? 1 : 0])) as CommandInput['officers']
+  const officers = Object.fromEntries(COMMAND_STATIONS.map(station => {
+    const seat = crew[station]!
+    return [station, Number(seat.job === stations[station].job) + Number((drills[seat.id] ?? 0) >= 2)]
+  })) as CommandInput['officers']
   const actor = (seat: EditionSeat) => ({ speaker: seat.speaker, name: seat.name })
   const presentation = { crew: Object.fromEntries(Object.entries(crew).map(([station, seat]) => [station, actor(seat)])),
     present: seats.map(actor), objective: sortie.protectedObjective }

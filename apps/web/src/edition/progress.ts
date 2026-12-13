@@ -39,6 +39,7 @@ export interface EditionProgress {
   rigs?: Record<string, Rig>
   xp?: Record<string, number>
   rapport?: Record<string, number>
+  bridgeDrills?: Record<string, number>
   groundWins?: string[]
   clearedApproaches?: string[]
   cutters?: Record<string, EditionCutter>
@@ -65,7 +66,8 @@ export function parseEditionProgress(raw: unknown): EditionProgress | null {
     return { ...value, housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
       boardingReleases: value.boardingReleases ?? {},
       ...(value.roles ? { roles: Object.fromEntries(Object.entries(value.roles).filter(([, role]) => ROLES.includes(role))) } : {}),
-      ...(value.xp ? { xp: scoreRecord(value.xp) } : {}), ...(value.rapport ? { rapport: scoreRecord(value.rapport) } : {}) }
+      ...(value.xp ? { xp: scoreRecord(value.xp) } : {}), ...(value.rapport ? { rapport: scoreRecord(value.rapport) } : {}),
+      ...(value.bridgeDrills ? { bridgeDrills: scoreRecord(value.bridgeDrills) } : {}) }
   } catch { return null }
 }
 

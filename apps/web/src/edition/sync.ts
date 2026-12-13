@@ -95,7 +95,7 @@ export function useEditionSync({ enabled, slot, device, current, progress, repla
         } catch { /* Keep both copies when the remote data is unreadable. */ }
       }
     }
-    setError('Online backup is unavailable. Progress is saved on this device.')
+    setError('Online backup is unavailable.')
   }
 
   useEffect(() => {
