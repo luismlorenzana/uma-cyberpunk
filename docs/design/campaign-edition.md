@@ -29,7 +29,7 @@
 | Act III | Send each of the 25 sister pairs aboard its cutter. The ten Umas deploy together on its route and then come home. | The reveal and one Gate sortie open shared crossing. Each pair finishes both ship chapters and uses a cleared destination approach before its Reach, General fight and homecoming. |
 | Act IV | Resolve five Queen nodes, then Concord, Hush and the soft ending at Lark. | Each node waits for its five local homecomings. For each of the two final battles the player picks one sister pair, with the first boarded pair as the default. |
 
-Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. Enemy Generals and lieutenants remain opponents in this edition. The battle register has 5 capital, 50 expedition and 7 finale battles for Acts II–IV. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
+Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. Accepted Story uses Generals and lieutenants as hostile Seraine ranks. The old recruitable Lieutenant category is retired. The starting five-class mix is a preset. Full reclassing between operations is the edition direction. The battle register has 5 capital, 50 expedition and 7 finale battles for Acts II–IV. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
 
 ## The four pillars
 
