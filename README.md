@@ -2,7 +2,7 @@
 
 A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed ranked campaign follows the Captain and 50 independent Uma routes. The edition in development follows 250 playable Umas in 50 parties through their home systems, the Homestretch, ten-seat expeditions and the finale.
 
-**Current development.** Start with the [visual campaign guide](docs/design/previews/campaign-edition.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html). The [edition design and rollout](docs/design/campaign-edition.md) follows the game from the verified GH2 preview through the work required for the installed app.
+**Current development.** Start with the [edition design handbook](docs/design/previews/edition-handbook.html) for six detailed chapters. Use the [visual campaign guide](docs/design/previews/campaign-edition.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html). The [edition design and rollout](docs/design/campaign-edition.md) follows the game from the verified GH2 preview through the work required for the installed app.
 
 ## Layout
 

@@ -2,6 +2,7 @@
 
 **Status on December 13, 2026.** The four pillars still define Uma Cyberpunk. The edition changes how the player reaches them. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 designed sorties across Acts II–IV.
 
+- [Edition design handbook](previews/edition-handbook.html) is the full reference. Read [Relationships](previews/edition-relationships.html), [Ship and planet management](previews/edition-station-management.html), [Ship combat](previews/edition-bridge-doctrine.html), [Ground tactics](previews/edition-ground-tactics.html), [Character progression](previews/edition-character-progression.html), and [Production and release](previews/edition-production.html).
 - [Visual campaign guide](previews/campaign-edition.html) shows the play path, the evidence for each milestone and the order of delivery.
 - [Mechanics change audit](previews/edition-mechanics.html) compares 30 player-facing mechanics with the ranked campaign. It counts 13 adaptations, 9 replacements, 4 additions and 4 retained mechanics. These are an editorial set of gameplay contracts. The counts do not measure code changes, tasks or completion.
 - [Progression atlas](previews/edition-progression.html) shows the full roster, housing, station, character, relationship and combat progression.
