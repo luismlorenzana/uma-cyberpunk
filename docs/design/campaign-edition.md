@@ -2,6 +2,7 @@
 
 **Status on December 13, 2026.** The four pillars still define Uma Cyberpunk. The edition changes how the player reaches them. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 designed sorties across Acts II–IV.
 
+- [Full implementation roadmap](edition-implementation-roadmap.md) covers the 21 packages, handoffs and acceptance gates for the complete installed edition.
 - [Edition design handbook](previews/edition-handbook.html) is the full reference. Read [Relationships](previews/edition-relationships.html), [Ship and planet management](previews/edition-station-management.html), [Ship combat](previews/edition-bridge-doctrine.html), [Ground tactics](previews/edition-ground-tactics.html), [Character progression](previews/edition-character-progression.html), and [Production and release](previews/edition-production.html).
 - [Visual campaign guide](previews/campaign-edition.html) shows the play path, the evidence for each milestone and the order of delivery.
 - [Mechanics change audit](previews/edition-mechanics.html) compares 30 player-facing mechanics with the ranked campaign. It counts 13 adaptations, 9 replacements, 4 additions and 4 retained mechanics. These are an editorial set of gameplay contracts. The counts do not measure code changes, tasks or completion.
@@ -42,9 +43,9 @@ Every playable seat is an Uma. Each party has five equal members and one Leader 
 
 ## Bring the edition into the installed app
 
-1. **Join the verified builds.** Combine the full GH2 Act I with GH3 housing and Engineering. Resolve campaign selection before loading a save. Add an owner-authenticated edition content and save path with revision checks and archived release access.
-2. **Verify the installed selectable edition.** Open the edition and the ranked book in the same iPhone app. Verify first launch, pause and resume, both boarding flags, a Habitat build, offline use for already loaded content, a second device and failure recovery.
-3. **Finish Acts II–IV in the same edition save.** Import NE3-R, wire the ship and bond chapters, build the 62 battles, bind story-aware art, run the progression gates and tune systems across the full route. Integrate the defined ship-combat phases alongside those chapters. Check dense ten-seat battles and foreground/background app transitions.
-4. **Make the edition the new-game default after acceptance.** Confirm both campaign saves open in their own books. Apply NE4 as a content update after Story approval and game acceptance. Check availability, consent, and art timing in the game. Use the approved art pipeline, keeping character art and Story in private release inputs.
+1. **Join the verified builds.** Combine GH2 and GH3 housing and Engineering. Add owner-authenticated edition content and save routing, with revision checks and immutable archive access.
+2. **Complete all four pillars in the same edition save.** Integrate NE3-R, build the 62 later ground battles and 14 bridge phases, finish station, reclassing and progression systems, and integrate approved NE4 and two-Uma visits. Complete required art binding and campaign-wide balance.
+3. **Verify the complete edition from the installed app.** Offer the whole candidate in an owner-selectable slot. Run the physical iPhone progression and save checks, including both books, archiving and offline resume.
+4. **Set the new-game default after acceptance.** Select the exact reviewed edition through the normal checked release path. The ranked campaign keeps its separate book and save slot.
 
 The older roadmap and manuals remain the rules and evidence for the ranked book. Start with this page for edition design and development priorities.

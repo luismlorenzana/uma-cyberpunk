@@ -1,0 +1,118 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, Injectable, NotFoundException, Put } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { CurrentUid } from '@luismlorenzana/uma-server/auth'
+import { getApps, initializeApp } from 'firebase-admin/app'
+import { getFirestore } from 'firebase-admin/firestore'
+
+interface EditionBackup {
+  revision: number
+  key: string | null
+  progress: unknown
+}
+
+const empty: EditionBackup = { revision: 0, key: null, progress: null }
+const maxBytes = 768 * 1024
+const keyPattern = /^cyber\.edition\.v1\.[a-z0-9-]{1,64}\.[a-z0-9-]{1,64}\.authored$/
+
+function parseBackup(body: unknown): EditionBackup {
+  const request = body as Partial<EditionBackup> | null
+  const progress = request?.progress as { version?: unknown; party?: number; completed?: unknown; flags?: unknown; runs?: unknown } | null
+  if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key) ||
+    !Number.isSafeInteger(request.revision) || request.revision! < 0 || request.revision! >= Number.MAX_SAFE_INTEGER ||
+    !progress || progress.version !== 1 || !Number.isSafeInteger(progress.party) || progress.party! < 1 || progress.party! > 50 ||
+    !Array.isArray(progress.completed) || progress.completed.some(id => typeof id !== 'string') ||
+    !Array.isArray(progress.flags) || progress.flags.some(id => typeof id !== 'string') ||
+    !progress.runs || typeof progress.runs !== 'object' || Array.isArray(progress.runs) ||
+    Buffer.byteLength(JSON.stringify(progress), 'utf8') > maxBytes) {
+    throw new BadRequestException('This is not a supported Campaign Edition save.')
+  }
+  return request as EditionBackup
+}
+
+@Injectable()
+export class EditionSaveStore {
+  private pending = Promise.resolve<unknown>(undefined)
+
+  constructor(private readonly config: ConfigService) {}
+
+  private get collection() {
+    if (this.config.get('PERSISTENCE') !== 'firestore') return
+    const database = this.config.get<string>('FIRESTORE_DATABASE')
+    if (!database) throw new Error('FIRESTORE_DATABASE is required with PERSISTENCE=firestore')
+    return getFirestore(getApps()[0] ?? initializeApp(), database).collection('editionSaves')
+  }
+
+  private get file() {
+    const rankedFile = this.config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json'
+    return resolve(rankedFile + '.campaign-edition')
+  }
+
+  private local<T>(change: (rows: Record<string, EditionBackup>) => Promise<T> | T): Promise<T> {
+    const run = this.pending.then(async () => {
+      let rows: Record<string, EditionBackup> = Object.create(null)
+      try { Object.assign(rows, JSON.parse(await readFile(this.file, 'utf8'))) }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+      return change(rows)
+    })
+    this.pending = run.catch(() => undefined)
+    return run
+  }
+
+  async load(uid: string): Promise<EditionBackup> {
+    const ref = this.collection?.doc(uid)
+    if (!ref) return this.local(rows => rows[uid] ?? empty)
+    const data = (await ref.get()).data()
+    return data ? { revision: data.revision, key: data.key, progress: JSON.parse(data.progress) } : empty
+  }
+
+  async put(uid: string, request: EditionBackup): Promise<EditionBackup> {
+    function advance(current: EditionBackup): EditionBackup {
+      if (current.revision !== request.revision || (current.key && current.key !== request.key)) {
+        throw new ConflictException({ message: 'Edition save has changed', current })
+      }
+      return { ...request, revision: current.revision + 1 }
+    }
+    const ref = this.collection?.doc(uid)
+    if (!ref) return this.local(async rows => {
+      const next = advance(rows[uid] ?? empty)
+      rows[uid] = next
+      const file = this.file
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(file + '.tmp', JSON.stringify(rows))
+      await rename(file + '.tmp', file)
+      return next
+    })
+    return ref.firestore.runTransaction(async tx => {
+      const data = (await tx.get(ref)).data()
+      const current = data ? { revision: data.revision, key: data.key, progress: JSON.parse(data.progress) } : empty
+      const next = advance(current)
+      tx.set(ref, { revision: next.revision, key: next.key, progress: JSON.stringify(next.progress) })
+      return next
+    })
+  }
+}
+
+@Controller('campaign/edition/save')
+export class EditionSaveController {
+  constructor(private readonly saves: EditionSaveStore, private readonly config: ConfigService) {}
+
+  private enabled() {
+    if (this.config.get('CYBER_EDITION_SAVE_ENABLED') !== '1') throw new NotFoundException()
+  }
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  load(@CurrentUid() uid: string) {
+    this.enabled()
+    return this.saves.load(uid)
+  }
+
+  @Put()
+  @Header('Cache-Control', 'no-store')
+  put(@CurrentUid() uid: string, @Body() body: unknown) {
+    this.enabled()
+    return this.saves.put(uid, parseBackup(body))
+  }
+}

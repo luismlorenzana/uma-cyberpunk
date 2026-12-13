@@ -66,6 +66,11 @@ jobs:
       - name: Build production artifacts
         run: pnpm build
 
+      - name: Verify the opt-in installed edition build
+        env:
+          VITE_CYBER_INSTALLED_EDITION: '1'
+        run: pnpm --filter @cyber/web build
+
   deploy:
     name: Deploy API and web
     needs: verify
@@ -139,6 +144,9 @@ jobs:
             LOOKS_BUCKET=${{ env.LOOKS_BUCKET }}
             CAMPAIGN_PACK_BUCKET=${{ env.CAMPAIGN_PACK_BUCKET }}
             CAMPAIGN_PACK_PREFIX=${{ env.CAMPAIGN_PACK_PREFIX }}
+            CYBER_EDITION_PACK_BUCKET=${{ vars.CYBER_INSTALLED_EDITION == 'true' && env.CAMPAIGN_PACK_BUCKET || '' }}
+            CYBER_EDITION_PACK_PREFIX=${{ vars.CYBER_INSTALLED_EDITION == 'true' && env.CAMPAIGN_PACK_PREFIX || '' }}
+            CYBER_EDITION_SAVE_ENABLED=${{ vars.CYBER_INSTALLED_EDITION == 'true' && '1' || '0' }}
             ALLOWED_ORIGIN=${{ env.HOSTING_URL }}
             ALLOWED_EMAIL=${{ vars.ALLOWED_EMAIL }}
             BUILD_ID=${{ github.sha }}
@@ -160,6 +168,8 @@ jobs:
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${{ steps.deploy-api.outputs.url }}/api/save")" = "401"
 
       - name: Build web application
+        env:
+          VITE_CYBER_INSTALLED_EDITION: ${{ vars.CYBER_INSTALLED_EDITION == 'true' && '1' || '0' }}
         run: pnpm --filter @cyber/web build
 
       - name: Deploy web to Firebase Hosting
@@ -175,5 +185,10 @@ jobs:
           curl --fail --silent --show-error "${HOSTING_URL}/campaign" > /dev/null
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${HOSTING_URL}/api/campaign/save")" = "401"
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${HOSTING_URL}/api/content/campaign/preview.json")" = "401"
+          if [ "${{ vars.CYBER_INSTALLED_EDITION == 'true' }}" = 'true' ]; then
+            curl --fail --silent --show-error "${HOSTING_URL}/campaign/edition" > /dev/null
+            test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${HOSTING_URL}/api/content/edition/selected.json")" = "401"
+            test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${HOSTING_URL}/api/campaign/edition/save")" = "401"
+          fi
           # A guard against a site mix-up: uma-rpg's own site still answers.
           curl --fail --silent --show-error https://uma-rpg.web.app/api/health > /dev/null

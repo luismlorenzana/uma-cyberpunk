@@ -1,8 +1,10 @@
-import { RULES_VERSION, parseMap, startBattle, type BattleInput, type BattleMap, type Objective, type Role, type UnitInput } from '@cyber/battle'
-import { bestRig, STAND_IN_BANDS } from '../crew/crew'
-import { loadoutOf } from '../crew/parts'
-import { editionBosses, type EditionCatalog, type EditionParty, type EditionScenario } from './edition'
+import { EXPEDITION_RULES_VERSION, RULES_VERSION, parseMap, startBattle, type BattleInput, type BattleMap, type Objective, type Role, type UnitInput } from '@cyber/battle'
+import { bestRig, rigStats, STAND_IN_BANDS } from '../crew/crew'
+import { campaignArmor, campaignLevel } from '../campaign-progression'
+import { BACK_ROLE, loadoutOf, PARTS_BY_ID, RIG_SLOTS, SLOT_KIND, type Rig } from '../crew/parts'
+import { editionBosses, editionFormation, type EditionCatalog, type EditionChapterPlan, type EditionParty, type EditionScenario, type EditionSeat } from './edition'
 import type { Mission } from './types'
+import { editionOwnsRig, type EditionWorkshop } from './edition-workshop'
 
 const objectiveKinds = {
   'defeat-all': 'defeatAll', 'defeat-leader': 'defeatLeader', 'free-leader': 'freeLeader',
@@ -44,11 +46,59 @@ function unit(side: UnitInput['side'], spawn: number, id: string, label: string,
 
 /** Four squad seats plus the fifth seat on the same board, with no borrowed crew. */
 export function editionBattle(catalog: EditionCatalog, party: EditionParty, mission: Mission, scenario = provisionalEditionScenario(mission)): BattleInput {
+  return buildEditionBattle(catalog, party.seats, mission, scenario, party.number)
+}
+
+export interface EditionFittings {
+  roles?: Readonly<Record<string, Role>>
+  xp?: Readonly<Record<string, number>>
+  rigs?: Readonly<Record<string, Rig>>
+  workshop?: EditionWorkshop
+  recovery?: Readonly<Record<string, number>>
+}
+
+export function editionRigProblem(role: Role, rig: Rig): string | null {
+  for (const slot of RIG_SLOTS) {
+    const id = rig?.[slot]
+    if (id === null && ['leftHand', 'rightHand', 'coat'].includes(slot)) continue
+    if (typeof id !== 'string' || PARTS_BY_ID.get(id)?.slot !== SLOT_KIND[slot]) return 'Choose a valid part for each required slot.'
+  }
+  const back = PARTS_BY_ID.get(rig.back!)
+  if (back?.slot !== 'back' || BACK_ROLE[back.kind] !== role) return 'Choose a Back unit for this class.'
+  const stats = rigStats(rig, STAND_IN_BANDS)
+  if (!stats.weapons.length) return 'Equip at least one weapon.'
+  return stats.problem
+}
+
+export function editionRig(role: Role, stored?: Rig, workshop?: EditionWorkshop): Rig {
+  return stored && editionOwnsRig(stored, workshop) && !editionRigProblem(role, stored) ? stored : bestRig(role, STAND_IN_BANDS)
+}
+
+export function editionRigBands(recovering: number) {
+  return recovering > 0 ? { ...STAND_IN_BANDS, stamina: 2 as const } : STAND_IN_BANDS
+}
+
+export const EDITION_LATE_ARMOR_FLOOR = 5
+
+export function editionRigLoadout(rig: Rig, xp = 0, issuedReinforcement = false) {
+  const { core, leftArm, rightArm, legs, ...rest } = loadoutOf(rig)
+  const level = campaignLevel(xp, 1)
+  const armor = campaignArmor(Math.max(level, issuedReinforcement ? EDITION_LATE_ARMOR_FLOOR : 1))
+  if (!armor.core && !armor.arms && !armor.legs) return { ...rest, core, leftArm, rightArm, legs }
+  return { ...rest, core: { ...core, hp: (core.hp ?? 0) + armor.core },
+    leftArm: { ...leftArm, hp: (leftArm.hp ?? 0) + armor.arms },
+    rightArm: { ...rightArm, hp: (rightArm.hp ?? 0) + armor.arms },
+    legs: { ...legs, hp: (legs.hp ?? 0) + armor.legs } }
+}
+
+function buildEditionBattle(catalog: EditionCatalog, seats: EditionSeat[], mission: Mission, scenario: EditionScenario,
+  party?: number, fittings?: EditionFittings, issuedReinforcement = false): BattleInput {
   const { objective, regulars, formation, civilian } = scenario
   if (objective.kind !== objectiveKinds[mission.objective.kind]) throw new Error(`${mission.id}: scenario changes the mission objective`)
-  const map = parseMap(scenario.map, `edition scenario ${mission.id}`, RULES_VERSION)
-  if (map.spawns.squad.length !== 5 || !Number.isSafeInteger(regulars) || regulars < 0 || regulars > 8) {
-    throw new Error(`${mission.id}: expected five deployment tiles and zero to eight rank-and-file opponents`)
+  const rulesVersion = seats.length === 10 ? EXPEDITION_RULES_VERSION : RULES_VERSION
+  const map = parseMap(scenario.map, `edition scenario ${mission.id}`, rulesVersion)
+  if (![5, 10].includes(seats.length) || map.spawns.squad.length !== seats.length || !Number.isSafeInteger(regulars) || regulars < 0 || regulars > 8) {
+    throw new Error(`${mission.id}: board does not match its edition formation`)
   }
   if (formation && (formation.length !== regulars || formation.some(entry =>
     !['chorus', 'mute'].includes(entry.kind) || !['vanguard', 'striker', 'gunner', 'netrunner', 'medic'].includes(entry.role)))) {
@@ -57,14 +107,28 @@ export function editionBattle(catalog: EditionCatalog, party: EditionParty, miss
   if ((objective.kind === 'freeLeader' && objective.collar === 'latch') !== !!civilian) {
     throw new Error(`${mission.id}: a latch rescue needs the registered civilian`)
   }
-  const squad = party.seats.map((seat, i) => unit('squad', i, `ally-${i}`, seat.name, seat.role, seat.id))
+  const roles = seats.map(seat => fittings?.roles?.[seat.id] ?? seat.role)
+  const issueDeck = objective.kind === 'hack' && !roles.includes('netrunner')
+  const squad = seats.map((seat, i) => {
+    const role = roles[i]!
+    const issued = i === 0 && issueDeck
+    const fighter = unit('squad', i, `ally-${i}`, seat.name, issued ? 'netrunner' : role, seat.id)
+    if (issued) fighter.terminalOnly = true
+    if (fittings?.recovery?.[seat.id]) fighter.bands = editionRigBands(fittings.recovery[seat.id]!)
+    if (fittings?.xp || fittings?.rigs || issuedReinforcement) {
+      const rig = editionRig(issued ? 'netrunner' : role, issued ? undefined : fittings?.rigs?.[seat.id], fittings?.workshop)
+      fighter.loadout = editionRigLoadout(rig, fittings?.xp?.[seat.id] ?? 0, issuedReinforcement)
+    }
+    return fighter
+  })
   const bosses = editionBosses(mission)
   const named = new Map(catalog.enemies.flatMap(enemy => enemy.slug ? [[enemy.slug, enemy] as const] : []))
-  if (new Set(bosses).size !== bosses.length || bosses.some(slug => !named.has(slug))) throw new Error(`${mission.id}: unknown or repeated named opponent`)
+  const finale = catalog.finaleOpponent
+  if (new Set(bosses).size !== bosses.length || bosses.some(slug => !named.has(slug) && slug !== finale?.slug)) throw new Error(`${mission.id}: unknown or repeated named opponent`)
   const enemy = bosses.map((slug, i) => {
-    const entry = named.get(slug)!
-    const role = entry.rank === 'lieutenant' ? formation?.find(guard => guard.kind === 'chorus')?.role ?? 'vanguard' : 'vanguard'
-    return unit('enemy', i, `opponent-${i}`, entry.name ?? 'Named opponent', role, slug)
+    const entry = named.get(slug)
+    const role = entry?.rank === 'lieutenant' ? formation?.find(guard => guard.kind === 'chorus')?.role ?? 'vanguard' : 'vanguard'
+    return unit('enemy', i, `opponent-${i}`, entry?.name ?? (finale?.slug === slug ? finale.name : 'Named opponent'), role, slug)
   })
   if (objective.kind === 'freeLeader') {
     enemy.push({ ...unit('enemy', enemy.length, 'collared', civilian?.label ?? 'Collared civilian', 'striker', civilian?.id ?? 'collared'),
@@ -74,7 +138,7 @@ export function editionBattle(catalog: EditionCatalog, party: EditionParty, miss
     if (enemy.length > 1) throw new Error(`${mission.id}: defeat-leader needs one boss`)
     enemy[0] = { ...(enemy[0] ?? unit('enemy', 0, 'opponent-0', 'Lieutenant', 'vanguard', 'lieutenant')), leader: true }
   }
-  const type = catalog.enemies.find(row => row.slug === bosses[0]) ?? catalog.enemies.find(row => row.rank === 'lieutenant' && row.party === party.number)
+  const type = catalog.enemies.find(row => row.slug === bosses[0]) ?? catalog.enemies.find(row => scenario.people ? scenario.people === row.people : row.rank === 'lieutenant' && row.party === party)
   for (let i = 0; i < regulars; i++) {
     const entry = formation?.[i]
     const chorus = !!type && (entry ? entry.kind === 'chorus' : bosses.length > 0 || i > 0)
@@ -83,9 +147,18 @@ export function editionBattle(catalog: EditionCatalog, party: EditionParty, miss
   }
   if (enemy.length < 1 || enemy.length > map.spawns.enemy.length) throw new Error(`${mission.id}: board has the wrong number of opponent spawns`)
   return {
-    rulesVersion: RULES_VERSION, seed: `edition:${mission.id}`, map, objective, units: [...squad, ...enemy],
+    rulesVersion, seed: `edition:${mission.id}`, map, objective, units: [...squad, ...enemy],
     ...(['reach', 'hold', 'hack', 'escort'].includes(objective.kind) ? { goalRequired: true } : {}),
   }
+}
+
+export function validateEditionOperation(catalog: EditionCatalog, plan: EditionChapterPlan, mission: Mission,
+  scenario?: EditionScenario, pairId?: string, fittings?: EditionFittings) {
+  if (!scenario && plan.act !== 'I') throw new Error(`${mission.id}: later operation requires its authored board`)
+  const input = buildEditionBattle(catalog, editionFormation(catalog, plan, pairId), mission,
+    scenario ?? provisionalEditionScenario(mission), plan.party, fittings, plan.act !== 'I' && plan.act !== 'prologue')
+  try { startBattle(input) } catch (error) { throw new Error(`${plan.id}: ${error instanceof Error ? error.message : String(error)}`) }
+  return input
 }
 
 export function validateEditionBattle(catalog: EditionCatalog, party: EditionParty, mission: Mission, scenario?: EditionScenario) {

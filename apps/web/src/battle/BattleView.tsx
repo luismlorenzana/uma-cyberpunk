@@ -11,8 +11,8 @@ import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
 import { initialSaver, toStage, type StageLayout } from '@luismlorenzana/uma-stage'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { looksFor, type UnitLook } from '../board/looks'
-import { campaignCombatLooks, type CombatLook } from '../board/local-combat-sprites'
-import type { CampaignRelease, CampaignReleaseFile } from '@cyber/domain'
+import { campaignCombatLooks, editionCombatLooks, type CombatLook } from '../board/local-combat-sprites'
+import type { CampaignRelease, CampaignReleaseFile, EditionFixedSprite } from '@cyber/domain'
 import { campaignImage } from '../campaign/load'
 import { BoardScene, type BoardFigure, type StateKind } from '../board/scene'
 import { albumArt } from '../crew/art'
@@ -98,6 +98,7 @@ export interface BattleViewProps {
   signatureSplashes?: readonly (readonly [string, CampaignReleaseFile])[]
   standInKit?: 'biome' | 'town'
   combatSprites?: CampaignRelease['combatSprites']
+  editionSprites?: readonly EditionFixedSprite[]
   onCommit: (s: Session) => void
   onStoryCues?: (cues: readonly Cue[]) => Promise<void>
   onTalkReply?: (target: string, reason: 'refused' | 'notYet') => void
@@ -149,9 +150,10 @@ export function BattleView(props: BattleViewProps) {
       })
       void Promise.all(splashes).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
       void Promise.all([
-        looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined),
+        looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined && props.editionSprites === undefined),
         face ? face.decode().then(() => face, () => null) : undefined,
-        props.combatSprites ? campaignCombatLooks(props.session.input, props.combatSprites) : undefined,
+        props.editionSprites ? editionCombatLooks(props.session.input, props.editionSprites)
+          : props.combatSprites ? campaignCombatLooks(props.session.input, props.combatSprites) : undefined,
         Promise.all(portraits),
       ]).then(([units, decoded, combat, fallback]) => {
         if (!live) return

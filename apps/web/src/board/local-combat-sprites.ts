@@ -1,5 +1,5 @@
 import type { BattleInput, UnitInput } from '@cyber/battle'
-import type { CampaignCombatSprite, CampaignRelease, CombatSpriteLoadout } from '@cyber/domain'
+import type { CampaignCombatSprite, CampaignRelease, CampaignReleaseFile, CombatSpriteLoadout, EditionFixedSprite } from '@cyber/domain'
 import { FACINGS, RIG_SLOTS, type SpriteBundle, type Track } from './combat-sprite-format'
 import type { ComposedRig } from './combat-sprite-composition'
 import { parseCompleteSpriteBundle, type CompleteSpriteBundle } from './complete-sprite-format'
@@ -49,7 +49,8 @@ export function completeSpriteSet(binding: CampaignCombatSprite, unit: UnitInput
 }
 
 /** Reuse the board cell player with exactly one layer per complete cel and no equipment composition. */
-function readyLook(bundle: CompleteSpriteBundle, outfit: number | string, choice: CombatSpriteLoadout, pages: ReadonlyMap<string, HTMLImageElement>): CombatLook {
+type FixedSet = Pick<CombatSpriteLoadout, 'set' | 'attacks' | 'medic'>
+function readyLook(bundle: CompleteSpriteBundle, outfit: number | string, choice: FixedSet, pages: ReadonlyMap<string, HTMLImageElement>): CombatLook {
   const set = bundle.sets.find(set => set.id === choice.set)
   if (!set) throw new Error('Unknown selected complete loadout')
   const { attack, ...clips }: Track['clips'] = set.clips
@@ -76,21 +77,51 @@ function readyLook(bundle: CompleteSpriteBundle, outfit: number | string, choice
 type Published = NonNullable<CampaignRelease['combatSprites']>
 const jsonOf = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes))
 
+interface FixedBinding {
+  outfit: number | string
+  character?: string
+  manifest: CampaignReleaseFile
+  pages: (CampaignReleaseFile & { file: string })[]
+}
+
+export function editionFixedSprite(input: Pick<BattleInput, 'seed'>, unit: Pick<UnitInput, 'ref' | 'side'>, bindings: readonly EditionFixedSprite[]) {
+  const mission = input.seed.startsWith('edition:') ? input.seed.slice(8) : undefined
+  const matches = bindings.filter(row => row.actor === unit.ref?.id && row.side === unit.side)
+  return matches.find(row => row.mission && row.mission === mission) ?? matches.find(row => !row.mission)
+}
+
+export function editionCombatLooks(input: BattleInput, published: readonly EditionFixedSprite[] = []): Promise<Map<string, CombatLook>> {
+  const matches = new Map<EditionFixedSprite, { unit: UnitInput; choice: FixedSet }[]>()
+  for (const unit of input.units) {
+    const sprite = editionFixedSprite(input, unit, published)
+    if (!sprite) continue
+    const units = matches.get(sprite) ?? []
+    units.push({ unit, choice: sprite.set })
+    matches.set(sprite, units)
+  }
+  return loadFixedLooks([...matches].map(([binding, units]) => ({ binding: { ...binding, outfit: binding.actor }, units })))
+}
+
 /** Complete looks come from the selected campaign. Atlases are decoded only for deployed sets. */
-export async function campaignCombatLooks(input: BattleInput, published: Published = []): Promise<Map<string, CombatLook>> {
-  const decoded: DecodedPages = new Map()
+export function campaignCombatLooks(input: BattleInput, published: Published = []): Promise<Map<string, CombatLook>> {
   const matched = published.flatMap(binding => {
     const units = input.units.flatMap(unit => {
       const choice = completeSpriteSet(binding, unit)
       return choice ? [{ unit, choice }] : []
     })
-    return units.length ? [{ binding, units }] : []
+    const fixed = { ...binding, character: typeof binding.outfit === 'string' ? binding.original?.actor ?? binding.outfit : undefined }
+    return units.length ? [{ binding: fixed, units }] : []
   })
+  return loadFixedLooks(matched)
+}
+
+async function loadFixedLooks(matched: readonly { binding: FixedBinding; units: { unit: UnitInput; choice: FixedSet }[] }[]) {
+  const decoded: DecodedPages = new Map()
   const results = await Promise.all(matched.map(async ({ binding, units }) => {
     try {
       const { outfit, manifest, pages } = binding
       const bundle = parseCompleteSpriteBundle(jsonOf(await CONTENT.pack(manifest.path, manifest)))
-      if (bundle.status !== 'approved' || (typeof outfit === 'string' && bundle.character !== (binding.original?.actor ?? outfit))) {
+      if (bundle.status !== 'approved' || (binding.character && bundle.character !== binding.character)) {
         throw new Error('Complete sprite identity mismatch')
       }
       const byFile = new Map(pages.map(page => [page.file, page]))
