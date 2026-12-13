@@ -1,5 +1,5 @@
-import { DEFAULT_CAPTAIN, editionChapterScenes, editionReady, EDITION_LABELS, ROLE_NAME, validateEditionBattle,
-  type EditionChapterPlan, type EditionParty, type EffectStep, type Scene } from '@cyber/domain'
+import { advanceEditionEngineering, DEFAULT_CAPTAIN, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, startEditionHabitat, validateEditionBattle,
+  type EditionChapterPlan, type EditionHabitat, type EffectStep, type Scene } from '@cyber/domain'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { markStageRequested, TurnedStage, type StageLayout } from '@luismlorenzana/uma-stage'
@@ -8,7 +8,8 @@ import { Link } from 'react-router'
 import { ScenePlayer, scenePlaceName } from '../story/ScenePlayer'
 import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
-import { advanceEditionChapter, beginEditionChapter, editionSaveKey, readEditionProgress, type EditionProgress, type EditionRun } from './progress'
+import { advanceEditionChapter, beginEditionChapter, editionChapterAvailable, editionSaveKey, readEditionProgress, reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
+import EditionHomestretch, { editionInitials, editionPartyTitle } from './EditionHomestretch'
 import './edition.css'
 
 const EditionTactics = lazy(() => import('./EditionTactics'))
@@ -43,14 +44,13 @@ function EditionEntry({ layout }: { layout: StageLayout }) {
   </main>
 }
 
-function partyTitle(party: EditionParty) { return party.name ?? `Party ${party.number}` }
-
 function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: LoadedEdition }) {
   const key = editionSaveKey(selected)
-  const [progress, setProgress] = useState(() => readEditionProgress(key))
+  const [progress, setProgress] = useState(() => reconcileEditionProgress(readEditionProgress(key), selected.catalog))
   const saved = useRef(progress)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
+  const [onShip, setOnShip] = useState(false)
   const [opening, setOpening] = useState(false)
   const [notice, setNotice] = useState('')
   const party = selected.catalog.parties[progress.party - 1]!
@@ -59,14 +59,39 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
   const systems = [...new Set(selected.catalog.parties.map(row => row.system))]
   const local = selected.catalog.parties.filter(row => row.system === party.system)
 
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(saved.current)) } catch { setStorageUnavailable(true) }
+  }, [key])
+
   function update(change: (value: EditionProgress) => EditionProgress) {
-    const next = change(saved.current)
+    const previous = saved.current
+    const result = change(previous)
+    if (result === previous) return
+    const next = result.housing !== previous.housing || result.engineering !== previous.engineering || result.completed !== previous.completed || result.flags !== previous.flags
+      ? reconcileEditionProgress(result, selected.catalog) : result
     saved.current = next
     setProgress(next)
     try { localStorage.setItem(key, JSON.stringify(next)) } catch { setStorageUnavailable(true) }
   }
   function writeRun(run: EditionRun) { update(state => ({ ...state, runs: { ...state.runs, [run.chapter]: run } })) }
   function selectParty(number: number) { update(state => ({ ...state, party: number, member: undefined })) }
+
+  function moveCabin(seat: string, room: string) {
+    const current = saved.current
+    const roster = editionRoster(selected.catalog, current.completed, current.flags)
+    const housing = moveEditionCabin(current.housing, roster, seat, room)
+    if (housing === current.housing) return false
+    update(state => ({ ...state, housing, resident: seat }))
+    return true
+  }
+
+  function updateEngineering(room?: EditionHabitat) {
+    update(state => {
+      const pairs = editionBoardedPairCount(editionRoster(selected.catalog, state.completed, state.flags))
+      const engineering = room ? startEditionHabitat(state.engineering, pairs, room) : advanceEditionEngineering(state.engineering, pairs)
+      return engineering === state.engineering ? state : { ...state, engineering }
+    })
+  }
 
   async function open(plan: EditionChapterPlan) {
     const run = beginEditionChapter(selected, saved.current, plan)
@@ -125,6 +150,7 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
       return <main className="edition-panel" role="alert"><p>This chapter could not resume.</p><button onClick={exit}>Back to party</button></main>
     }
     return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} title={title} exit={exit}
+      exitLabel={onShip ? 'Back to Homestretch' : 'Back to party'}
       openBattle={(id, effects) => {
         const mission = chapter.missions.find(row => row.id === id)
         const deployment = opened.release.catalog.parties.find(row => row.number === opened.plan.party)
@@ -143,22 +169,27 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
         const result = advanceEditionChapter(saved.current, next, chapter, opened.plan)
         if (result === saved.current) { setNotice('The chapter did not record its required outcome.'); exit(); return }
         update(() => result)
-        if (result.completed.includes(chapter.id)) exit()
+        if (!result.runs[chapter.id]) exit()
       }} />
   }
+
+  if (onShip) return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
+    opening={opening} close={() => { setOnShip(false); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
+    move={moveCabin} updateEngineering={updateEngineering} resumeBoarding={plan => void open(plan)} />
 
   const plans = selected.catalog.chapters
   const solo = plans.filter(row => row.party === party.number && row.member === member.id && row.act === 'prologue')
   const group = plans.filter(row => row.party === party.number && (row.kind === 'reunion' || row.act === 'I'))
   const boarding = plans.find(row => row.id === pair.aboard)!
-  const boarded = pair.flags.every(flag => progress.flags.includes(flag))
+  const boardingStatus = editionBoardingStatus(pair, progress.completed, progress.flags)
   function chapterCard(plan: EditionChapterPlan) {
-    const done = progress.completed.includes(plan.id)
+    const repairing = plan.id === boarding.id && boardingStatus === 'partial'
+    const done = !repairing && progress.completed.includes(plan.id)
     const ready = editionReady(plan, selected.catalog, progress.completed, progress.flags)
-    const present = !!selected.story.chapters[plan.id]
+    const present = editionChapterAvailable(selected, progress, plan)
     const lock = !present ? 'Awaiting Story' : plan.kind === 'aboard' ? 'Finish both sister parties’ Act I'
       : plan.kind === 'reunion' ? 'Finish all five errands' : 'Finish the previous chapter'
-    const label = done ? 'Complete' : ready && present ? progress.runs[plan.id] ? 'Resume' : 'Ready' : lock
+    const label = done ? 'Complete' : ready && present ? repairing ? 'Resume boarding' : progress.runs[plan.id] ? 'Resume' : 'Ready' : lock
     return <button key={plan.id} disabled={opening || done || !ready || !present} onClick={() => void open(plan)} className="edition-chapter">
       <strong>{EDITION_LABELS[plan.kind]}</strong><span>{label}</span>
     </button>
@@ -167,7 +198,10 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
   return <main className="edition-panel edition-home">
     <header className="edition-header">
       <div><h1>Campaign edition</h1><p>{selected.release.frame ? 'Frame preview · placeholder scenes' : 'Story preview'}</p></div>
-      <Link to="/campaign">Live campaign</Link>
+      <nav className="edition-nav" aria-label="Campaign edition">
+        <button type="button" onClick={() => { setOnShip(true); setNotice('') }}>Homestretch</button>
+        <Link to="/campaign">Live campaign</Link>
+      </nav>
     </header>
     {notice && <p role="alert">{notice}</p>}
     {storageUnavailable && <p role="status">Device storage is unavailable. Progress stays in this session.</p>}
@@ -176,17 +210,17 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
         {systems.map(system => <option key={system} value={system}>{scenePlaceName(system)}</option>)}
       </select></div>
       <div className="edition-field"><label htmlFor="edition-party">Party</label><select id="edition-party" value={party.number} onChange={event => selectParty(Number(event.target.value))}>
-        {local.map(row => <option key={row.number} value={row.number}>{partyTitle(row)}</option>)}
+        {local.map(row => <option key={row.number} value={row.number}>{editionPartyTitle(row)}</option>)}
       </select></div>
       <button onClick={() => selectParty(party.sister)}>Open sister party {party.sister}</button>
     </section>
     <section aria-label="Party roster">
-      <h2>{partyTitle(party)}</h2>
+      <h2>{editionPartyTitle(party)}</h2>
       <p>{party.place ? scenePlaceName(party.place) : 'Home district awaiting Story'}</p>
       <div className="edition-seats">{party.seats.map(seat => <button type="button" key={seat.id} aria-pressed={seat.id === member.id}
         aria-label={seat.id === party.leader ? `${seat.name}, Leader star` : seat.name}
         onClick={() => update(state => ({ ...state, member: seat.id }))}>
-        <span className="edition-portrait" aria-hidden="true">{seat.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2)}</span>
+        <span className="edition-portrait" aria-hidden="true">{editionInitials(seat.name)}</span>
         <strong>{seat.id === party.leader && <span aria-hidden="true">★ </span>}{seat.name}</strong>
         <span>{ROLE_NAME[seat.role]} · {scenePlaceName(seat.job)}</span>
       </button>)}</div>
@@ -195,14 +229,14 @@ function EditionCampaign({ layout, selected }: { layout: StageLayout; selected: 
       <section><h2>{member.name} · Prologue</h2>{solo.map(chapterCard)}</section>
       <section><h2>Reunion and Act I</h2>{group.map(chapterCard)}</section>
       <section><h2>Homestretch</h2>{chapterCard(boarding)}
-        <p>{boarded ? 'Both parties are aboard. Ship operations arrive in the cutover.' : 'Act II opens after the sister parties board together.'}</p>
+        <p>{boardingStatus === 'aboard' ? 'Both parties are aboard. Open Homestretch to see their quarters.' : 'Act II opens after the sister parties board together.'}</p>
       </section>
     </div>
   </main>
 }
 
-function EditionScene({ scene, book, title, exit, finish, openBattle }: {
-  scene: Scene; book: LoadedEdition; title: string; exit: () => void
+function EditionScene({ scene, book, title, exit, exitLabel, finish, openBattle }: {
+  scene: Scene; book: LoadedEdition; title: string; exit: () => void; exitLabel: string
   finish: (flags: Record<string, boolean>) => void
   openBattle: (mission: string, flags: Record<string, boolean>) => void
 }) {
@@ -211,7 +245,7 @@ function EditionScene({ scene, book, title, exit, finish, openBattle }: {
   const effect = (step: EffectStep) => { if (step.kind === 'flag') flags.current[step.flag] = step.set }
   return <ScenePlayer pack={book.story} scene={scene} squad={scene.cast.flatMap(actor => actor.outfit ?? [])}
     captainOverride={DEFAULT_CAPTAIN} presentation={placeholderPresentation} heading={{ title }} onEffect={effect}
-    battleTitle={() => title} onExit={exit} exitLabel="Back to party"
+    battleTitle={() => title} onExit={exit} exitLabel={exitLabel}
     onBattle={async mission => { if (!leaving.current) { leaving.current = true; openBattle(mission, flags.current) } }}
     onDone={() => { if (!leaving.current) { leaving.current = true; finish(flags.current) } }} />
 }

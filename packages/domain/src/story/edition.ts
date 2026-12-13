@@ -140,12 +140,25 @@ export function isEditionChapter(id: string): boolean { return /^ne-[a-z0-9][a-z
 
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }
 
+export type EditionBoardingStatus = 'ashore' | 'partial' | 'aboard'
+
+export function editionBoardingStatus(pair: EditionPair, completed: readonly string[], flags: readonly string[]): EditionBoardingStatus {
+  const watched = completed.includes(pair.aboard)
+  const recorded = pair.flags.filter(flag => flags.includes(flag)).length
+  if (watched && recorded === pair.flags.length) return 'aboard'
+  return watched || recorded > 0 ? 'partial' : 'ashore'
+}
+
 export function editionReady(plan: EditionChapterPlan, catalog: EditionCatalog, completed: readonly string[], flags: readonly string[]) {
-  if (completed.includes(plan.id) || !plan.needs.every(id => completed.includes(id))) return false
+  if (!plan.needs.every(id => completed.includes(id))) return false
+  if (completed.includes(plan.id)) {
+    const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
+    if (!pair || editionBoardingStatus(pair, completed, flags) !== 'partial') return false
+  }
   if (plan.act !== 'II') return true
   const boarding = catalog.pairs.filter(pair => plan.party !== undefined
     ? pair.parties.includes(plan.party) : plan.needs.includes(pair.aboard))
-  return boarding.every(pair => pair.flags.every(flag => flags.includes(flag)))
+  return boarding.every(pair => editionBoardingStatus(pair, completed, flags) === 'aboard')
 }
 
 export function editionChapterScenes(chapter: Chapter) {
