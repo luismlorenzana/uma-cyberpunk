@@ -3,8 +3,8 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { EDITION_ART_PATH, type EditionArtFile, type EditionCatalog, type Look } from '../../packages/domain/src/index'
 
-const approvedOutfits: Readonly<Record<string, Look>> = {
-  outdoors: 'street', pilot: 'pilot', armor: 'armor', 'armor-helmet': 'armor-helmet', pajama: 'quarters',
+export const approvedOutfits: Readonly<Record<string, Look>> = {
+  outdoors: 'street', 'ship-casual': 'ship-casual', pilot: 'pilot', armor: 'armor', 'armor-helmet': 'armor-helmet', pajama: 'quarters',
 }
 
 export interface ApprovedEditionPng {
@@ -47,9 +47,9 @@ export function readEditionLooks(path: string, catalog: EditionCatalog) {
   const bytes = readFileSync(manifestPath)
   const source = JSON.parse(bytes.toString('utf8')) as { schemaVersion?: number; assets?: AlbumRow[] }
   if (source.schemaVersion !== 1 || !Array.isArray(source.assets)) throw new Error('Edition artwork needs a v1 approved roster album')
-  const seatsById = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [
-    typeof seat.speaker === 'number' ? String(Math.floor(seat.speaker / 100)) : seat.id, seat.id,
-  ] as const)))
+  const seatsById = new Map(catalog.parties.flatMap(party => party.seats.flatMap(seat =>
+    typeof seat.speaker === 'number' ? [[seat.id, seat.id], [String(Math.floor(seat.speaker / 100)), seat.id]]
+      : [[seat.id, seat.id]])))
   const candidates = new Map<string, { seat: string; look: Look; rows: AlbumRow[] }>()
   for (const row of source.assets) {
     const identity = [row.unitId, row.characterKey].flatMap(id => id && seatsById.has(id) ? [seatsById.get(id)!] : [])

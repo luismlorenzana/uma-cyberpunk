@@ -45,19 +45,29 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   const presentation = loaded.catalog.presentation
   const art = presentation?.scenes[`${chapter}/${scene.id}`]
   const backdrop = art?.backdrop ?? presentation?.backgrounds[`${world}/${scene.place}`]
+  const steps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step] as const))
+  const emotesByActor = new Map<Speaker, Set<string>>()
+  for (const step of steps.values()) if (step.kind === 'emote') {
+    const emotes = emotesByActor.get(step.actor) ?? new Set<string>()
+    emotes.add(step.emote)
+    emotesByActor.set(step.actor, emotes)
+  }
   const actors = scene.cast.flatMap(actor => {
     const speaker: Speaker | undefined = actor.outfit ?? actor.heroine ?? actor.minor
     if (speaker === undefined) return []
-    const outfit = presentation?.portraits[String(speaker)]?.[look]
-    const file = outfit?.neutral ?? loaded.catalog.looks?.[String(speaker)]?.[look]
-    return file ? [{ speaker, file, expressions: outfit?.expressions ?? [] }] : []
+    const portraits = presentation?.portraits[String(speaker)]
+    const wardrobe = loaded.catalog.looks?.[String(speaker)]
+    const selected = !scene.look && look === 'ship-casual' && !portraits?.[look] && !wardrobe?.[look] ? 'street' : look
+    const outfit = portraits?.[selected]
+    const file = outfit?.neutral ?? wardrobe?.[selected]
+    const expressions = outfit?.expressions.filter(expression => emotesByActor.get(speaker)?.has(expression.emote)) ?? []
+    return file ? [{ speaker, file, expressions }] : []
   })
   const files = actors.flatMap(actor => [actor.file, ...actor.expressions.map(expression => expression.file)])
   if (backdrop) files.push(backdrop)
   for (const cut of art?.cuts ?? []) if (cut.image) files.push(cut.image)
   const urls = useEditionArt(files)
   if (art?.cuts?.some(cut => !!cut.image) && !urls) return undefined
-  const steps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step] as const))
   return {
     backdrop: backdrop && urls?.get(backdrop.path),
     backdropCues: art?.cuts?.flatMap(cut => {

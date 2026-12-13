@@ -4,7 +4,7 @@
 
 Use the [full edition implementation roadmap](../design/edition-implementation-roadmap.md) and its [HTML reading view](../design/previews/edition-implementation-roadmap.html) to schedule Game, Story, General Art, Character Art, Sprite Art and installed acceptance. Build toward the complete owner-facing edition.
 
-The [current edition integration receipt](edition-integration.md) records what is playable, how it was verified and what remains before the installed game release.
+The [current edition integration receipt](edition-integration.md) records what is playable, how it was verified and what remains before the installed game release. The [Story debrief](edition-story-debrief.md) gives the exact NE4, two-Uma visit, and bridge dialogue handbacks.
 
 The [edition design handbook](../design/previews/edition-handbook.html) covers the four pillars, individual character progression, and Story, Art and game delivery. The [edition design and rollout](../design/campaign-edition.md) gives the current path to the installed app. The [visual campaign guide](../design/previews/campaign-edition.html) and [mechanics audit](../design/previews/edition-mechanics.html) compare the two books by pillar. Open the [progression atlas](../design/previews/edition-progression.html) for the roster, housing and each system's progression.
 
