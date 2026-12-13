@@ -1,9 +1,22 @@
 import type { UnitInput } from '@cyber/battle'
-import { issuedCampaignRig, type CampaignCombatSprite } from '@cyber/domain'
+import { issuedCampaignRig, type CampaignCombatSprite, type EditionFixedSprite } from '@cyber/domain'
 import { expect, it } from 'vitest'
-import { completeSpriteSet } from './local-combat-sprites'
+import { completeSpriteSet, editionFixedSprite } from './local-combat-sprites'
 
 const file = { path: 'campaign/file.json', sha256: '0'.repeat(64), bytes: 1 }
+
+it('binds edition sets to an exact seat, side and optional mission when the fitting changes', () => {
+  const unit = { ref: { kind: 'standin', id: 'seat-fixture' }, side: 'squad' } as UnitInput
+  const common: EditionFixedSprite = { actor: 'seat-fixture', side: 'squad', character: 'fixture',
+    manifest: file, pages: [], set: { set: 'standard', attacks: ['right'] } }
+  const specific = { ...common, mission: 'bay', set: { ...common.set, set: 'mission' } }
+  const input = { seed: 'edition:bay' }
+  expect(editionFixedSprite(input, unit, [common, specific])).toBe(specific)
+  const refitted = { ...unit, frozenRig: issuedCampaignRig('hand-greatblade', 'back-med') }
+  expect(editionFixedSprite(input, refitted, [common, specific])).toBe(specific)
+  expect(editionFixedSprite({ seed: 'edition:tower' }, refitted, [specific, common])).toBe(common)
+  expect(editionFixedSprite(input, { ...unit, side: 'enemy' }, [common, specific])).toBeUndefined()
+})
 
 it('uses one approved crew set with different hands and Back gear and with no frozen rig', () => {
   const outfit = 9000101

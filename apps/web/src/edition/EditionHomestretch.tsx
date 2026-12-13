@@ -1,0 +1,288 @@
+import type { Role } from '@cyber/battle'
+import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, editionStores, stationDate, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+  type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type EditionRecipe, type Rig } from '@cyber/domain'
+import { useState, type FormEvent } from 'react'
+import { scenePlaceName } from '../story/ScenePlayer'
+import type { LoadedEdition } from './load'
+import EditionEngineering from './EditionEngineering'
+import { editionCrewAtStation } from './fleet'
+import EditionCalendar from './EditionCalendar'
+import EditionEquipment from './EditionEquipment'
+import EditionDecks from './EditionDecks'
+import EditionWorkshop from './EditionWorkshop'
+import { EditionAvatar } from './looks'
+import EditionNavigation from './EditionNavigation'
+import { editionChapterAvailable, editionNightUsage, editionRapportRank, editionVisitBlock, type EditionProgress } from './progress'
+
+const PAGE_SIZE = 8
+const roomLabel = (room: EditionRoom | undefined) => room?.label ?? 'Awaiting a room'
+export const editionPartyTitle = (party: EditionParty) => party.name ?? `Party ${party.number}`
+export const editionInitials = (name: string) => name.split(/\s+/).map(word => word[0]).join('').slice(0, 2)
+
+interface ListedResident extends EditionResident { room?: EditionRoom }
+
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork }: {
+  loaded: LoadedEdition
+  progress: EditionProgress
+  notice: string
+  storageUnavailable: boolean
+  opening: boolean
+  close: () => void
+  select: (seat: string) => void
+  move: (seat: string, room: string) => boolean
+  updateEngineering: (room?: EditionProject) => void
+  setDuty: (room: EditionDuty, actor?: string) => void
+  setPower: (room: EditionServiceRoom) => void
+  setAutoStaff: (value: boolean) => void
+  resumeBoarding: (plan: EditionChapterPlan) => void
+  operations: (region?: string, fleet?: boolean, act?: 'II' | 'III' | 'IV') => void
+  travel: (world: string) => void
+  portWork: (world: string) => void
+  fitRig: (seat: string, role: Role, rig?: Rig) => void
+  fabricate: (part: EditionRecipe) => void
+  cancelFabrication: () => void
+  chooseRole: (seat: string, role: Role) => void
+  bookVisit: (plan: EditionChapterPlan) => void
+  cancelVisit: (id: string) => void
+  shortContact: (id: string) => void
+}) {
+  const [view, setView] = useState<'decks' | 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation' | 'workshop'>('decks')
+  const [filter, setFilter] = useState('all')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState<number>()
+  const [rosterFocus, setRosterFocus] = useState<string>()
+  const quarterView = view === 'quarters'
+  const { catalog } = loaded
+  const date = stationDate(progress.engineering.absoluteWatch)
+  const stores = editionStores(progress.engineering)
+  const rooms = editionRooms(progress.housing)
+  const byRoom = new Map(rooms.map(room => [room.id, room]))
+  const roster = editionRoster(catalog, progress.completed, progress.flags).map(row => ({
+    ...row, room: byRoom.get(progress.housing.assignments[row.seat.id] ?? ''),
+  }))
+  const aboard = roster.filter(row => row.boarding === 'aboard')
+  const occupied = new Set(aboard.flatMap(row => row.room?.id ?? []))
+  const cabins = rooms.filter(room => room.module !== 'reserve')
+  const vacancies = cabins.filter(room => !occupied.has(room.id))
+  const reserveUsed = aboard.filter(row => row.room?.module === 'reserve').length
+  const reserveTotal = rooms.length - cabins.length
+  const waiting = aboard.filter(row => !row.room).length
+  const expansion = EDITION_HABITATS.find(module => !progress.housing.installed.includes(module))
+  const nextHabitat = expansion ? STATION_MODULES[expansion] : undefined
+  const query = search.trim().toLocaleLowerCase()
+  const visible = (quarterView ? aboard : roster).filter(row => {
+    if (filter === 'aboard' && row.boarding !== 'aboard') return false
+    if (filter === 'ashore' && row.boarding === 'aboard') return false
+    return [row.seat.name, editionPartyTitle(row.party), `Party ${row.party.number}`, scenePlaceName(row.party.system),
+      row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'].some(value => value.toLocaleLowerCase().includes(query))
+  })
+  const selection = quarterView ? progress.resident : rosterFocus ?? progress.resident
+  const focusedIndex = visible.findIndex(row => row.seat.id === selection)
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const currentPage = Math.min(pageCount - 1, page ?? Math.floor(Math.max(0, focusedIndex) / PAGE_SIZE))
+  const displayed = visible.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+  const focus = displayed.find(row => row.seat.id === selection) ?? displayed[0]
+  const repairs = catalog.pairs.filter(pair => editionBoardingStatus(pair, progress.completed, progress.flags) === 'partial')
+  const plans = new Map(catalog.chapters.map(plan => [plan.id, plan]))
+
+  function switchView(next: typeof view) {
+    setView(next)
+    setFilter('all')
+    setSearch('')
+    setPage(undefined)
+  }
+
+  return <main className="edition-panel">
+    <header className="edition-header">
+      <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard · {date.month} {date.day} {date.hour}
+        {' '}· {stores.fuel} fuel · {stores.provisions} provisions</p></div>
+      <nav className="edition-nav"><button type="button" onClick={() => operations()}>Operations</button><button type="button" onClick={close}>Back to parties</button></nav>
+    </header>
+    {notice && <p role="alert">{notice}</p>}
+    {storageUnavailable && <p role="status">Device storage is unavailable. Progress stays in this session.</p>}
+    {aboard.length === 0 && <p>Finish Act I with both sister parties, then board together to bring residents aboard.</p>}
+    {repairs.length > 0 && <section className="edition-repairs" aria-label="Incomplete boarding">
+      <h2>Incomplete boarding</h2>
+      {repairs.map(pair => {
+        const chapter = plans.get(pair.aboard)
+        const ready = chapter && editionChapterAvailable(loaded, progress, chapter) &&
+          editionReady(chapter, catalog, progress.completed, progress.flags)
+        return <div key={pair.id}><button type="button" disabled={!ready || opening}
+          onClick={() => { if (chapter) resumeBoarding(chapter) }}>Resume boarding · Parties {pair.parties.join(' and ')}</button>
+          {!ready && <span>{chapter && !editionChapterAvailable(loaded, progress, chapter) ? ' · Awaiting Story' : ' · Finish both Act I routes'}</span>}
+        </div>
+      })}
+    </section>}
+    <nav className="edition-nav" aria-label="Homestretch rooms">
+      <button type="button" aria-pressed={view === 'decks'} onClick={() => switchView('decks')}>Decks</button>
+      <button type="button" aria-pressed={view === 'roster'} onClick={() => switchView('roster')}>Roster</button>
+      <button type="button" aria-pressed={quarterView} onClick={() => switchView('quarters')}>Quarters</button>
+      <button type="button" aria-pressed={view === 'engineering'} onClick={() => switchView('engineering')}>Engineering</button>
+      <button type="button" aria-pressed={view === 'workshop'} onClick={() => switchView('workshop')}>Workshop</button>
+      <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>
+      <button type="button" aria-pressed={view === 'navigation'} onClick={() => switchView('navigation')}>Navigation</button>
+    </nav>
+    {view === 'decks' ? <EditionDecks progress={progress} occupied={cabins.length - vacancies.length} capacity={cabins.length}
+      reserve={reserveUsed} waiting={waiting} room={switchView} operations={fleet => operations(undefined, fleet)} />
+    : view === 'engineering' ? <EditionEngineering engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
+      capacity={cabins.length} waiting={waiting} update={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff}
+      crew={editionCrewAtStation(progress, catalog).map(({ seat }) => ({ id: seat.id, name: seat.name }))} />
+      : view === 'workshop' ? <EditionWorkshop progress={progress} present={editionCrewAtStation(progress, catalog).map(row => row.seat.id)}
+        fabricate={fabricate} cancel={cancelFabrication} advance={() => updateEngineering()} />
+      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={() => updateEngineering()} cancel={cancelVisit} open={resumeBoarding} />
+      : view === 'navigation' ? <EditionNavigation loaded={loaded} progress={progress} travel={travel} operations={operations} portWork={portWork} /> : <>
+    {quarterView && <section className="edition-housing" aria-label="Housing capacity">
+      <dl>
+        <div><dt>Private cabins</dt><dd>{cabins.length - vacancies.length} / {cabins.length} occupied · {vacancies.length} vacant</dd></div>
+        <div><dt>Reserve berths</dt><dd>{reserveUsed} / {reserveTotal} occupied</dd></div>
+        <div><dt>Awaiting a room</dt><dd>{waiting}</dd></div>
+      </dl>
+      {vacancies.length === 0 && nextHabitat && <div className="edition-housing-expansion">
+        <p>{nextHabitat.label} adds {nextHabitat.berths} private cabins.</p>
+        <button type="button" onClick={() => switchView('engineering')}>Open Engineering</button>
+      </div>}
+    </section>}
+    <div className="edition-station-grid">
+      <section aria-label={quarterView ? 'Resident directory' : 'Roster directory'}>
+        <h2>{quarterView ? 'Residents' : 'Crew roster'}</h2>
+        <div className="edition-search">
+          <label className="edition-field">{quarterView ? 'Find a resident' : 'Find a crew member'}
+            <input type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(0) }} />
+          </label>
+          {!quarterView && <label className="edition-field"><span>Roster status</span>
+            <select aria-label="Roster status" value={filter} onChange={event => { setFilter(event.target.value); setPage(0) }}>
+              <option value="all">All crew</option><option value="aboard">Aboard</option><option value="ashore">Not yet aboard</option>
+            </select>
+          </label>}
+        </div>
+        {displayed.length === 0 && <p>{quarterView && aboard.length === 0 ? 'No residents aboard yet.' : 'No matches.'}</p>}
+        <ul className="edition-crew-list">
+          {displayed.map(row => <li key={row.seat.id}>
+            <button type="button" aria-pressed={focus?.seat.id === row.seat.id} onClick={() => {
+              if (!quarterView) setRosterFocus(row.seat.id)
+              if (row.boarding === 'aboard') select(row.seat.id)
+            }}>
+              <strong>{row.seat.name}</strong>
+              <span>{editionPartyTitle(row.party)} · {quarterView ? roomLabel(row.room) : row.boarding === 'aboard' ? 'Aboard' : 'Not yet aboard'}</span>
+            </button>
+          </li>)}
+        </ul>
+        {visible.length > PAGE_SIZE && <nav className="edition-paging" aria-label="Roster pages">
+          <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous page</button>
+          <span aria-live="polite">{currentPage + 1} of {pageCount}</span>
+          <button type="button" disabled={currentPage + 1 === pageCount} onClick={() => setPage(currentPage + 1)}>Next page</button>
+        </nav>}
+      </section>
+      {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
+        vacancies={vacancies} quarterView={quarterView} move={move} chooseRole={chooseRole} open={resumeBoarding} opening={opening}
+        book={bookVisit} contact={shortContact} fitRig={fitRig} />}
+    </div></>}
+  </main>
+}
+
+function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move, chooseRole, open, opening, book, contact, fitRig }: {
+  row: ListedResident
+  loaded: LoadedEdition
+  progress: EditionProgress
+  vacancies: readonly EditionRoom[]
+  quarterView: boolean
+  move: (seat: string, room: string) => boolean
+  chooseRole: (seat: string, role: Role) => void
+  open: (plan: EditionChapterPlan) => void
+  opening: boolean
+  book: (plan: EditionChapterPlan) => void
+  contact: (id: string) => void
+  fitRig: (seat: string, role: Role, rig?: Rig) => void
+}) {
+  const [destination, setDestination] = useState('')
+  const [message, setMessage] = useState('')
+  const { seat, party } = row
+  const role = progress.roles?.[seat.id] ?? seat.role
+  const ship = loaded.catalog.chapters.find(chapter => chapter.kind === 'ship' && chapter.party === party.number)
+  const bond = loaded.catalog.chapters.find(chapter => chapter.kind === 'bond' && chapter.party === party.number && chapter.member === seat.id)
+  const night = loaded.catalog.chapters.find(chapter => chapter.kind === 'night' && chapter.member === seat.id)
+  const duets = loaded.catalog.chapters.filter(plan => plan.duet?.members.includes(seat.id) && !!loaded.story.chapters[plan.id])
+  const names = new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.name] as const)))
+  const xp = progress.xp?.[seat.id] ?? 0
+  const level = campaignLevel(xp, 1)
+  const rapport = progress.rapport?.[seat.id] ?? 0
+  const canMove = vacancies.some(room => room.id === destination)
+  const short = editionNightUsage(progress)
+  const checkIn = row.boarding === 'aboard' && bond && progress.completed.includes(bond.id) &&
+    short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
+    !Object.values(progress.appointments ?? {}).includes(short.watch) &&
+    editionCrewAtStation(progress, loaded.catalog).some(resident => resident.seat.id === seat.id)
+  const bookable = night && !!loaded.story.chapters[night.id] && editionReady(night, loaded.catalog, progress.completed, progress.flags) &&
+    !progress.runs[night.id] && !editionVisitBlock(progress, loaded.catalog, night, true)
+  const status = (chapter: EditionChapterPlan) => progress.completed.includes(chapter.id) ? 'Complete'
+    : !loaded.story.chapters[chapter.id] ? 'Awaiting Story' : 'Part of Act II'
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!canMove) return
+    const room = vacancies.find(option => option.id === destination)
+    setMessage(move(seat.id, destination) ? `Assigned ${room?.label}.` : 'That cabin is no longer available.')
+    setDestination('')
+  }
+
+  return <section className="edition-resident" aria-label={quarterView ? 'Resident profile' : 'Crew profile'}>
+    <EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />
+    <h2>{seat.name}</h2>
+    <p>{editionPartyTitle(party)} · {scenePlaceName(party.system)}{seat.id === party.leader ? ' · Leader star' : ''}</p>
+    <dl>
+      <div><dt>Combat class</dt><dd><label className="sr-only" htmlFor="edition-resident-class">Combat class for {seat.name}</label>
+        <select id="edition-resident-class" value={progress.roles?.[seat.id] ?? seat.role} onChange={event => chooseRole(seat.id, event.target.value as Role)}>
+          {ROLES.map(value => <option key={value} value={value}>{ROLE_NAME[value]}</option>)}
+        </select></dd></div>
+      <div><dt>Ground progression</dt><dd>Level {level} · {xp} XP{CAMPAIGN_XP_THRESHOLDS[level] !== undefined ? ` · next ${CAMPAIGN_XP_THRESHOLDS[level]} XP` : ''}</dd></div>
+      <div><dt>Captain rapport</dt><dd>Rank {editionRapportRank(rapport)} · {rapport} rapport</dd></div>
+      <div><dt>Ship job</dt><dd>{POSTS[seat.job].name} · {progress.bridgeDrills?.[seat.id] ?? 0} bridge drills</dd></div>
+      <div><dt>Quarters</dt><dd>{row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'}</dd></div>
+      {ship && <div><dt>First Days Aboard</dt><dd>{status(ship)}</dd></div>}
+      {bond && <div><dt>Meet the Captain</dt><dd>{status(bond)}</dd></div>}
+    </dl>
+    <div className="edition-nav">
+      {[ship, bond, night].flatMap(chapter => chapter && !progress.completed.includes(chapter.id) && loaded.story.chapters[chapter.id] ?
+        [<button key={chapter.id} type="button" disabled={opening || !editionReady(chapter, loaded.catalog, progress.completed, progress.flags)
+          || chapter.kind === 'night' && !!editionVisitBlock(progress, loaded.catalog, chapter)}
+          onClick={() => open(chapter)}>{chapter.kind === 'ship' ? 'First Days Aboard' : chapter.kind === 'bond' ? 'Meet the Captain' : 'Night Visit'}</button>] : [])}
+      {checkIn && <button type="button" onClick={() => contact(seat.id)}>Short check-in</button>}
+      {bookable && <button type="button" disabled={progress.appointments?.[night.id] !== undefined} onClick={() => book(night)}>
+        {progress.appointments?.[night.id] !== undefined ? 'Night booked' : 'Book night'}
+      </button>}
+    </div>
+    {duets.length > 0 && <section className="edition-housing" aria-label="Two-Uma visits">
+      <h3>Two-Uma visits</h3>
+      {duets.map(plan => {
+        const other = plan.duet?.members.find(id => id !== seat.id)
+        const finished = progress.completed.includes(plan.id)
+        const prepared = editionReady(plan, loaded.catalog, progress.completed, progress.flags)
+        const block = !prepared ? 'Complete both individual night visits first.' : editionVisitBlock(progress, loaded.catalog, plan)
+        const canBook = prepared && !progress.runs[plan.id] && !editionVisitBlock(progress, loaded.catalog, plan, true)
+        return <div key={plan.id} className="edition-operation-row">
+          <p>{names.get(other ?? '')} · {finished ? 'Complete' : block || 'Ready'}</p>
+          {!finished && <div className="edition-nav">
+            <button disabled={!!block || opening} onClick={() => open(plan)}>Open two-Uma visit</button>
+            {canBook && <button disabled={progress.appointments?.[plan.id] !== undefined} onClick={() => book(plan)}>
+              {progress.appointments?.[plan.id] !== undefined ? 'Night booked' : 'Book night'}
+            </button>}
+          </div>}
+        </div>
+      })}
+    </section>}
+    {quarterView && vacancies.length > 0 && <form onSubmit={submit} className="edition-cabin-move">
+      <label className="edition-field">Vacant private cabin<select aria-label="Vacant private cabin" value={canMove ? destination : ''}
+        onChange={event => { setDestination(event.target.value); setMessage('') }}>
+        <option value="">Choose a cabin</option>
+        {vacancies.map(room => <option key={room.id} value={room.id}>{room.label}</option>)}
+      </select></label>
+      <button type="submit" className="edition-primary" disabled={!canMove}>Confirm cabin move</button>
+    </form>}
+    {quarterView && vacancies.length === 0 && <p>No private cabins vacant.</p>}
+    {message && <p role="status">{message}</p>}
+    {!quarterView && <details className="edition-housing">
+      <summary>Equipment and effective stats</summary>
+      <EditionEquipment key={role} role={role} equipped={progress.rigs?.[seat.id]} xp={xp} recovery={progress.recovery?.[seat.id]} workshop={progress.workshop} save={rig => fitRig(seat.id, role, rig)} />
+    </details>}
+  </section>
+}

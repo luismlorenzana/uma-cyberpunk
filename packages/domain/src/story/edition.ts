@@ -1,8 +1,52 @@
 import type { BattleMap, Objective, Role } from '@cyber/battle'
 import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
+import type { EditionSortie } from './edition-sortie'
+import type { Look } from '../looks'
+import type { CommandOrder } from '../ship/command'
+import type { CampaignReleaseFile, CombatSpriteLoadout } from './campaign'
 
 export const EDITION_POINTER = 'edition/selected.json'
+export const EDITION_ART_PATH = /^edition\/art\/[a-f0-9]{64}\.png$/
+export interface EditionArtFile { path: string; bytes: number; sha256: string }
+export interface EditionPortraitArt {
+  neutral: EditionArtFile
+  expressions: { emote: string; file: EditionArtFile; at?: { x: number; y: number } }[]
+}
+export interface EditionSceneArt {
+  backdrop?: EditionArtFile
+  cuts?: { step: string; timing: 'before' | 'after'; image?: EditionArtFile; portraits?: 'show' | 'hide' }[]
+}
+export type EditionBridgeArtCue = 'entry' | CommandOrder | 'emitter-disabled' | 'secured' | 'lost'
+export interface EditionFixedSprite {
+  actor: string
+  side: 'squad' | 'enemy'
+  mission?: string
+  character: string
+  manifest: CampaignReleaseFile
+  pages: (CampaignReleaseFile & { file: string })[]
+  set: Pick<CombatSpriteLoadout, 'set' | 'attacks' | 'medic'>
+}
+export interface EditionPresentation {
+  backgrounds: Record<string, EditionArtFile>
+  scenes: Record<string, EditionSceneArt>
+  portraits: Record<string, Partial<Record<Look, EditionPortraitArt>>>
+  bridge: Record<string, Partial<Record<EditionBridgeArtCue, EditionArtFile>>>
+  sprites?: EditionFixedSprite[]
+}
+
+export function editionPresentationFiles(presentation: EditionPresentation): EditionArtFile[] {
+  return [
+    ...Object.values(presentation.backgrounds),
+    ...Object.values(presentation.scenes).flatMap(scene => [
+      ...(scene.backdrop ? [scene.backdrop] : []), ...(scene.cuts?.flatMap(cut => cut.image ? [cut.image] : []) ?? []),
+    ]),
+    ...Object.values(presentation.portraits).flatMap(looks => Object.values(looks).flatMap(look => [
+      look.neutral, ...look.expressions.map(expression => expression.file),
+    ])),
+    ...Object.values(presentation.bridge).flatMap(cues => Object.values(cues)),
+  ]
+}
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
 export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
@@ -14,7 +58,7 @@ export const EDITION_LABELS = {
   ship: 'First Days Aboard', bond: 'Meet the Captain', 'capital-op': 'Capital Operation', 'capital-settle': 'Capital Settlement',
   reveal: 'The Reveal', crossing: 'The Crossing', reach: 'Expedition Landing', end: 'Expedition Battle',
   homecoming: 'Homecoming', node: 'Capital Node', concord: 'The Concord', hush: 'The Hush', lark: 'Lark',
-  night: 'Night Visit', shared: 'Shared Evening',
+  night: 'Night Visit', shared: 'Shared Evening', duet: 'Two-Uma Visit',
 } as const
 
 export type EditionKind = keyof typeof EDITION_LABELS
@@ -69,6 +113,7 @@ export interface EditionChapterPlan {
   party?: number
   pair?: string
   member?: string
+  duet?: { id: string; members: [string, string]; yes: [string, string] }
   world: string
   number: number
   danger: number
@@ -86,6 +131,7 @@ export interface EditionScenario {
   regulars: number
   formation?: Array<{ kind: 'chorus' | 'mute'; role: Role }>
   civilian?: { id: string; label: string }
+  people?: string
 }
 
 export interface EditionCatalog {
@@ -95,9 +141,14 @@ export interface EditionCatalog {
   parties: EditionParty[]
   pairs: EditionPair[]
   enemies: EditionEnemy[]
+  finaleOpponent?: { slug: string; name: string }
   chapters: EditionChapterPlan[]
   placeholders: string[]
   scenarios: Record<string, EditionScenario>
+  sorties?: Record<string, EditionSortie>
+  bridgeByChapter?: Record<string, string>
+  looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
+  presentation?: EditionPresentation
 }
 
 export interface EditionRelease {
@@ -106,6 +157,7 @@ export interface EditionRelease {
   release: string
   frame: boolean
   pages: { path: string; sha256: string; bytes: number }[]
+  art?: EditionArtFile[]
 }
 
 export function editionArchive(release: string): string {
@@ -133,6 +185,16 @@ export function parseEditionRelease(value: unknown): EditionRelease {
         page.bytes < 1 || page.bytes > 8 * 1024 * 1024 || paths.has(page.path)) throw new Error('Invalid edition payload pin')
     paths.add(page.path)
   }
+  if (release.art !== undefined) {
+    if (!Array.isArray(release.art) || release.art.length > 5000) throw new Error('Invalid edition artwork index')
+    for (const file of release.art) {
+      if (!file || !/^[a-f0-9]{64}$/.test(file.sha256) || file.path !== `edition/art/${file.sha256}.png` ||
+          !Number.isSafeInteger(file.bytes) || file.bytes < 33 || file.bytes > 24 * 1024 * 1024 || paths.has(file.path)) {
+        throw new Error('Invalid edition artwork pin')
+      }
+      paths.add(file.path)
+    }
+  }
   return release as EditionRelease
 }
 
@@ -140,12 +202,25 @@ export function isEditionChapter(id: string): boolean { return /^ne-[a-z0-9][a-z
 
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }
 
+export type EditionBoardingStatus = 'ashore' | 'partial' | 'aboard'
+
+export function editionBoardingStatus(pair: EditionPair, completed: readonly string[], flags: readonly string[]): EditionBoardingStatus {
+  const watched = completed.includes(pair.aboard)
+  const recorded = pair.flags.filter(flag => flags.includes(flag)).length
+  if (watched && recorded === pair.flags.length) return 'aboard'
+  return watched || recorded > 0 ? 'partial' : 'ashore'
+}
+
 export function editionReady(plan: EditionChapterPlan, catalog: EditionCatalog, completed: readonly string[], flags: readonly string[]) {
-  if (completed.includes(plan.id) || !plan.needs.every(id => completed.includes(id))) return false
+  if (!plan.needs.every(id => completed.includes(id))) return false
+  if (completed.includes(plan.id)) {
+    const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
+    if (!pair || editionBoardingStatus(pair, completed, flags) !== 'partial') return false
+  }
   if (plan.act !== 'II') return true
   const boarding = catalog.pairs.filter(pair => plan.party !== undefined
     ? pair.parties.includes(plan.party) : plan.needs.includes(pair.aboard))
-  return boarding.every(pair => pair.flags.every(flag => flags.includes(flag)))
+  return boarding.every(pair => editionBoardingStatus(pair, completed, flags) === 'aboard')
 }
 
 export function editionChapterScenes(chapter: Chapter) {
@@ -153,6 +228,14 @@ export function editionChapterScenes(chapter: Chapter) {
   return last && chapter.debrief.steps.length ? [...chapter.scenes, {
     id: `${chapter.id}-debrief`, place: last.place, trigger: { talk: last.place }, cast: last.cast, steps: chapter.debrief.steps,
   }] : chapter.scenes
+}
+
+/** Resolve the authored seats before either bridge or ground deployment. */
+export function editionFormation(catalog: EditionCatalog, plan: EditionChapterPlan, pairId?: string): EditionSeat[] {
+  if (plan.act === 'I' && plan.party) return catalog.parties.find(party => party.number === plan.party)?.seats ?? []
+  const cast = plan.cast === 'any' ? catalog.pairs.find(pair => pair.id === pairId)?.seats : plan.cast
+  const lookup = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat] as const)))
+  return (cast ?? []).flatMap(id => { const seat = lookup.get(id); return seat ? [seat] : [] })
 }
 
 export function editionBosses(mission: Mission) {

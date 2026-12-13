@@ -1,12 +1,15 @@
-import type { BattleAction, BattleInput } from '@cyber/battle'
-import { editionChapterScenes, editionReady, type Chapter, type EditionChapterPlan } from '@cyber/domain'
+import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
+import { addEditionMaterials, CAMPAIGN_ACT_XP, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
+  type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
+import { editionAwaySeats, editionPassageChapterBlock, editionVoyageAway, parseEditionPassageRelief, parseEditionVoyages, type EditionVoyage, type PassageRelief } from './expeditions'
 
 export interface EditionBattleRun {
   mission: string
   input: BattleInput
   actions: BattleAction[]
   started?: boolean
+  locked?: boolean
   result?: 'squad' | 'enemy'
 }
 
@@ -17,46 +20,225 @@ export interface EditionRun {
   flags: Record<string, boolean>
   victories: string[]
   battle?: EditionBattleRun
+  bridge?: EditionBridgeRun
+  pair?: string
+  rapport?: number
 }
 
 export interface EditionProgress {
   version: 1
   party: number
   member?: string
+  resident?: string
+  housing: EditionHousing
+  engineering: EditionEngineering
+  boardingReleases: Record<string, string>
   completed: string[]
   flags: string[]
   runs: Record<string, EditionRun>
+  roles?: Record<string, Role>
+  rigs?: Record<string, Rig>
+  workshop?: EditionWorkshop
+  recovery?: Record<string, number>
+  xp?: Record<string, number>
+  rapport?: Record<string, number>
+  bridgeDrills?: Record<string, number>
+  groundWins?: string[]
+  clearedApproaches?: string[]
+  cutters?: Record<string, EditionCutter>
+  voyages?: Record<string, EditionVoyage>
+  passageRelief?: Record<string, PassageRelief>
+  night?: { watch: number; used: number; contacts: string[] }
+  appointments?: Record<string, number>
+  anchor?: string
+  portWork?: Record<string, number>
+  berthWork?: string[]
 }
 
-export const freshEdition = (): EditionProgress => ({ version: 1, party: 1, completed: [], flags: [], runs: {} })
+export const freshEdition = (): EditionProgress => ({
+  version: 1, party: 1, completed: [], flags: [], runs: {}, housing: parseEditionHousing(null),
+  engineering: parseEditionEngineering(null), boardingReleases: {},
+})
 export const editionSaveKey = ({ catalog, release }: LoadedEdition) =>
   `cyber.edition.v1.${catalog.partyRevision}.${catalog.canonRevision}.${release.frame ? 'frame' : 'authored'}`
 
-export function readEditionProgress(key: string): EditionProgress {
+export function parseEditionProgress(raw: unknown): EditionProgress | null {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null') as EditionProgress | null
-    return value?.version === 1 && Number.isInteger(value.party) && value.party >= 1 && value.party <= 50 &&
-      Array.isArray(value.completed) && Array.isArray(value.flags) && value.runs && typeof value.runs === 'object'
-      ? value : freshEdition()
-  } catch { return freshEdition() }
+    const value = raw as EditionProgress | null
+    if (value?.version !== 1 || !Number.isInteger(value.party) || value.party < 1 || value.party > 50 ||
+      !Array.isArray(value.completed) || value.completed.some(id => typeof id !== 'string') ||
+      !Array.isArray(value.flags) || value.flags.some(id => typeof id !== 'string') ||
+      !value.runs || typeof value.runs !== 'object' || Array.isArray(value.runs)) return null
+    const housing = parseEditionHousing(value.housing)
+    return { ...value, housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
+      boardingReleases: value.boardingReleases ?? {},
+      ...(value.workshop ? { workshop: parseEditionWorkshop(value.workshop) } : {}),
+      ...(value.voyages ? { voyages: parseEditionVoyages(value.voyages) } : {}),
+      ...(value.passageRelief ? { passageRelief: parseEditionPassageRelief(value.passageRelief) } : {}),
+      ...(value.portWork ? { portWork: scoreRecord(value.portWork) } : {}),
+      ...(Array.isArray(value.berthWork) ? { berthWork: [...new Set(value.berthWork.filter(id => typeof id === 'string'))] } : {}),
+      ...(value.roles ? { roles: Object.fromEntries(Object.entries(value.roles).filter(([, role]) => ROLES.includes(role))) } : {}),
+      ...(value.recovery ? { recovery: scoreRecord(value.recovery) } : {}),
+      ...(value.xp ? { xp: scoreRecord(value.xp) } : {}), ...(value.rapport ? { rapport: scoreRecord(value.rapport) } : {}),
+      ...(value.bridgeDrills ? { bridgeDrills: scoreRecord(value.bridgeDrills) } : {}) }
+  } catch { return null }
 }
 
-export function beginEditionChapter(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan): EditionRun | undefined {
-  if (!loaded.story.chapters[plan.id] || (plan.act !== 'prologue' && plan.act !== 'I') ||
-      !editionReady(plan, loaded.catalog, progress.completed, progress.flags)) return undefined
-  return progress.runs[plan.id] ?? { release: loaded.release.release, chapter: plan.id, index: 0, flags: {}, victories: [] }
+export function readEditionProgress(key: string): EditionProgress {
+  try { return parseEditionProgress(JSON.parse(localStorage.getItem(key) ?? 'null')) ?? freshEdition() }
+  catch { return freshEdition() }
+}
+
+export function reconcileEditionProgress(progress: EditionProgress, catalog: EditionCatalog): EditionProgress {
+  const installed = editionInstalledHabitats(progress.engineering)
+  const current = progress.housing
+  const same = current.installed.length === installed.length && current.installed.every((room, i) => room === installed[i])
+  const housing = reconcileEditionHousing(same ? current : { ...current, installed }, editionRoster(catalog, progress.completed, progress.flags))
+  return housing === progress.housing ? progress : { ...progress, housing }
+}
+
+export function editionChapterAvailable(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan) {
+  return !!(loaded.story.chapters[plan.id] || progress.runs[plan.id] || progress.boardingReleases[plan.id])
+}
+
+export function beginEditionChapter(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan, pair?: string): EditionRun | undefined {
+  if (!editionChapterAvailable(loaded, progress, plan) || !editionReady(plan, loaded.catalog, progress.completed, progress.flags) ||
+    editionPassageChapterBlock(progress, loaded.catalog, plan)) return
+  if (editionVisitKind(plan) && editionVisitBlock(progress, loaded.catalog, plan)) return
+  const prior = progress.runs[plan.id]
+  if (prior) return prior
+  const needsPair = (plan.cast === 'any' && plan.battles > 0) || plan.kind === 'crossing' || !!plan.pair && plan.act === 'III'
+  const validPairs = needsPair ? editionEligiblePairs(loaded.catalog, plan, progress.completed, progress.flags)
+    .filter(pair => plan.pair || !editionVoyageAway(progress, pair.id)) : []
+  const selection = needsPair ? validPairs.find(entry => entry.id === (pair ?? plan.pair)) ?? (pair ? undefined : validPairs[0]) : undefined
+  if (needsPair && !selection) return
+  const run = { release: progress.boardingReleases[plan.id] ?? loaded.release.release,
+    chapter: plan.id, index: 0, flags: {}, victories: [], pair: selection?.id }
+  return attachEditionBridge(loaded.catalog, progress, run, 'entry')
+}
+
+export function attachEditionBridge(catalog: EditionCatalog, progress: EditionProgress, run: EditionRun,
+  placement: EditionBridgeRun['placement'], mission?: string): EditionRun {
+  const id = catalog.bridgeByChapter?.[run.chapter]
+  const sortie = id ? catalog.sorties?.[id] : undefined
+  if (!id || !sortie || sortie.placement !== placement || progress.clearedApproaches?.includes(id)) return run
+  return { ...run, bridge: { sortie: id, placement, mission, pair: run.pair, actions: [] } }
+}
+
+const scoreRecord = (scores: Record<string, number> | undefined) => Object.fromEntries(
+  Object.entries(scores ?? {}).filter(([, value]) => Number.isSafeInteger(value) && value >= 0),
+)
+
+export const editionRapportRank = (score: number) => [30, 60, 100, 150].filter(threshold => threshold <= score).length
+export const editionVisitKind = (plan: EditionChapterPlan) => ['night', 'shared', 'duet'].includes(plan.kind)
+
+export function editionNightUsage(progress: EditionProgress) {
+  const watch = progress.engineering.absoluteWatch
+  return progress.night?.watch === watch ? progress.night : { watch, used: 0, contacts: [] }
+}
+
+function editionMemberContactBlock(progress: EditionProgress, catalog: EditionCatalog, member: string) {
+  const row = editionRoster(catalog, progress.completed, progress.flags).find(resident => resident.seat.id === member)
+  if (!row || row.boarding !== 'aboard') return 'Finish boarding to meet aboard.'
+  const deployed = editionAwaySeats(progress).has(member) || Object.values(progress.runs).some(run => run.battle?.started &&
+    run.battle.input.units.some(unit => unit.ref?.id === member) ||
+    run.bridge?.input?.presentation?.present?.some(actor => String(actor.speaker) === String(row.seat.speaker)))
+  if (deployed) return 'This crew member is deployed.'
+  const bond = catalog.chapters.find(plan => plan.kind === 'bond' && plan.member === member)
+  if (!bond || !progress.completed.includes(bond.id)) return 'Meet the Captain first.'
+  return ''
+}
+
+export function editionVisitBlock(progress: EditionProgress, catalog: EditionCatalog, plan: EditionChapterPlan, booking = false) {
+  const cast = plan.duet?.members ?? (plan.member ? [plan.member] : plan.cast === 'any' ? [] : plan.cast)
+  if (!cast.length) return 'This visit has no assigned crew.'
+  for (const id of cast) {
+    const block = editionMemberContactBlock(progress, catalog, id)
+    if (block) return block
+  }
+  if (plan.member && editionRapportRank(progress.rapport?.[plan.member] ?? 0) < 1) return 'Reach relationship rank 1.'
+  if (plan.member && !progress.housing.assignments[plan.member]) return 'Assign this resident a berth.'
+  if (plan.duet && cast.some(id => editionRapportRank(progress.rapport?.[id] ?? 0) < 2)) return 'Both crew members need relationship rank 2.'
+  if (plan.duet && cast.some(id => !progress.housing.assignments[id])) return 'Both crew members need assigned berths.'
+  if (progress.runs[plan.id]) return ''
+  if (!booking && progress.engineering.absoluteWatch % 3 !== 2) return 'Available during Night.'
+  if (!booking && editionNightUsage(progress).used > 0) return 'The next long visit is available tomorrow night.'
+  if (!booking && Object.entries(progress.appointments ?? {}).some(([chapter, watch]) =>
+    chapter !== plan.id && watch === progress.engineering.absoluteWatch)) return 'This Night already has a booked visit.'
+  return ''
+}
+
+export function editionAcceptRun(progress: EditionProgress, run: EditionRun, plan: EditionChapterPlan) {
+  const previous = progress.runs[run.chapter]
+  if (previous || !editionVisitKind(plan)) return { ...progress, runs: { ...progress.runs, [run.chapter]: previous ?? run } }
+  const night = editionNightUsage(progress)
+  if (night.watch % 3 !== 2 || night.used) return progress
+  const appointments = { ...progress.appointments }
+  delete appointments[run.chapter]
+  return { ...progress, night: { ...night, used: 2 }, appointments, runs: { ...progress.runs, [run.chapter]: run } }
+}
+
+export function editionShortContact(progress: EditionProgress, catalog: EditionCatalog, id: string): EditionProgress {
+  const night = editionNightUsage(progress)
+  if (night.watch % 3 !== 2 || night.used >= 2 || night.contacts.includes(id) ||
+      Object.values(progress.appointments ?? {}).includes(night.watch) || editionMemberContactBlock(progress, catalog, id)) return progress
+  return { ...progress, night: { ...night, used: night.used + 1, contacts: [...night.contacts, id] },
+    rapport: { ...progress.rapport, [id]: (progress.rapport?.[id] ?? 0) + 5 } }
+}
+
+export function editionScheduleVisit(progress: EditionProgress, loaded: LoadedEdition, plan: EditionChapterPlan) {
+  if (!editionVisitKind(plan) || !loaded.story.chapters[plan.id] || progress.runs[plan.id] ||
+      !editionReady(plan, loaded.catalog, progress.completed, progress.flags) || editionVisitBlock(progress, loaded.catalog, plan, true)) return progress
+  const appointments = { ...progress.appointments }
+  if (appointments[plan.id] !== undefined) return progress
+  const now = progress.engineering.absoluteWatch
+  let next = now + (5 - now % 3) % 3
+  if (next === now && editionNightUsage(progress).used) next += 3
+  const occupied = new Set(Object.values(appointments))
+  while (occupied.has(next)) next += 3
+  return { ...progress, appointments: { ...appointments, [plan.id]: next } }
+}
+
+export function editionCancelVisit(progress: EditionProgress, id: string) {
+  if (progress.appointments?.[id] === undefined) return progress
+  const appointments = { ...progress.appointments }
+  delete appointments[id]
+  return { ...progress, appointments }
+}
+
+export function recordEditionGroundVictory(progress: EditionProgress, run: EditionRun, act: EditionChapterPlan['act']): EditionProgress {
+  const battle = run.battle
+  if (!battle || progress.groundWins?.includes(battle.mission) || act === 'prologue') return progress
+  const replay = replayBattle(battle.input, battle.actions)
+  if (replay.error || replay.state.result?.winner !== 'squad') return progress
+  const xp = { ...progress.xp }
+  const recovery = { ...progress.recovery }
+  const final = new Map(replay.state.units.map(unit => [unit.id, unit]))
+  for (const unit of battle.input.units) if (unit.side === 'squad' && unit.ref) {
+    xp[unit.ref.id] = (xp[unit.ref.id] ?? 0) + CAMPAIGN_ACT_XP[{ I: 1, II: 2, III: 3, IV: 4 }[act] as 1 | 2 | 3 | 4]
+    const hp = final.get(unit.id)
+    if (act !== 'I' && hp && (hp.status === 'down' || hp.status === 'out')) recovery[unit.ref.id] = 2
+  }
+  const workshop = addEditionMaterials(progress.workshop ?? freshEditionWorkshop(), editionGroundMaterials(act))
+  return { ...progress, xp, workshop, ...(Object.keys(recovery).length ? { recovery } : {}), groundWins: [...(progress.groundWins ?? []), battle.mission] }
 }
 
 export function advanceEditionChapter(progress: EditionProgress, run: EditionRun, chapter: Chapter, plan: EditionChapterPlan): EditionProgress {
-  if (progress.runs[chapter.id]?.index !== run.index || progress.completed.includes(chapter.id) || run.battle) return progress
+  const completed = progress.completed.includes(chapter.id)
+  const repairing = plan.kind === 'aboard' && plan.flags.some(flag => !progress.flags.includes(flag))
+  if (progress.runs[chapter.id]?.index !== run.index || (completed && !repairing) || run.battle || run.bridge) return progress
   const scenes = editionChapterScenes(chapter)
   if (run.index + 1 < scenes.length) return { ...progress, runs: { ...progress.runs, [chapter.id]: { ...run, index: run.index + 1 } } }
   if (plan.flags.some(flag => !run.flags[flag]) || chapter.missions.some(mission => !run.victories.includes(mission.id))) return progress
+  const { [chapter.id]: _, ...runs } = progress.runs
+  if (plan.duet && plan.duet.yes.some(flag => run.flags[flag] !== true)) return { ...progress, runs }
   const flags = new Set(progress.flags)
   for (const [flag, set] of Object.entries(run.flags)) {
     if (set) flags.add(flag)
     else flags.delete(flag)
   }
-  const { [chapter.id]: _, ...runs } = progress.runs
-  return { ...progress, runs, completed: [...progress.completed, chapter.id], flags: [...flags] }
+  const boardingReleases = plan.kind === 'aboard' ? { ...progress.boardingReleases, [chapter.id]: run.release } : progress.boardingReleases
+  const rapport = plan.kind === 'bond' && plan.member && run.rapport
+    ? { ...progress.rapport, [plan.member]: (progress.rapport?.[plan.member] ?? 0) + run.rapport } : progress.rapport
+  return { ...progress, runs, rapport, completed: completed ? progress.completed : [...progress.completed, chapter.id], flags: [...flags], boardingReleases }
 }

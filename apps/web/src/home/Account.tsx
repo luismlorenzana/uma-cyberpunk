@@ -3,6 +3,9 @@
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { Button, Panel } from '@luismlorenzana/uma-kit/ui'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { campaignEdition } from '../app/campaign'
+import { installedEditionEnabled } from '../app/edition-config'
 import { captainName, type Captain } from '@cyber/domain'
 import { CaptainFields } from '../captain/CaptainSetup'
 import { safetyCopies, type SafetyCopy, type SafetyReason } from '../save/db'
@@ -39,6 +42,7 @@ export function Account() {
     <main className="pb-safe h-full overflow-y-auto bg-page px-4 py-6">
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <h1 className="font-display text-2xl font-bold">Account</h1>
+        {installedEditionEnabled && <Link className="flex min-h-11 items-center underline" to={campaignEdition}>Open Campaign Edition</Link>}
         <Panel>
           <Row label="Signed in">{who}</Row>
           <Row label="Save">{syncWords(game)}</Row>
