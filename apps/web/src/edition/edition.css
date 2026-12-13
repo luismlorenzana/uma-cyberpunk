@@ -75,9 +75,12 @@
 .edition-cutaway { display: grid; gap: .5rem; margin-top: .65rem; }
 .edition-cutaway section { border: 1px solid #385671; border-radius: .55rem; padding: .55rem; background: #142434; }
 .edition-cutaway h3 { margin: 0 0 .35rem; color: #a4d9e3; font-size: .85rem; }
-.edition-cutaway section > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .4rem; }
+.edition-cutaway section > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr)); gap: .4rem; }
 .edition-cutaway button { display: grid; justify-items: start; text-align: left; gap: .15rem; }
 .edition-cutaway button span { color: #bbcadd; font-size: .76rem; }
+@media (min-width: 40rem) {
+  .edition-cutaway { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (min-width: 36rem) {
   .edition-station-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
