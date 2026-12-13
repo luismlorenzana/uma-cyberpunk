@@ -16,12 +16,12 @@ const hash = /^[a-f0-9]{64}$/
 const key = /^[a-z0-9][a-z0-9-]{0,95}$/
 const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && value.length <= 420
 
-export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>) {
+export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>, storyRevision: string) {
   const bytes = readFileSync(file)
   const manifest = JSON.parse(bytes.toString('utf8')) as {
     schemaVersion?: number; storyRevision?: string; approval?: { status: string }; sorties?: DialogueRow[]
   }
-  if (manifest.schemaVersion !== 1 || manifest.approval?.status !== 'accepted' || !hash.test(manifest.storyRevision ?? '') ||
+  if (manifest.schemaVersion !== 1 || manifest.approval?.status !== 'accepted' || manifest.storyRevision !== storyRevision ||
     !Array.isArray(manifest.sorties) || !catalog.sorties || manifest.sorties.length !== Object.keys(catalog.sorties).length) {
     throw new Error('Bridge dialogue requires a Story-accepted register for every compiled sortie.')
   }
