@@ -2,9 +2,9 @@
 
 ## Campaign edition
 
-The [edition design and rollout](../design/campaign-edition.md) gives the current path to the installed app. The [visual campaign guide](../design/previews/campaign-edition.html) and [mechanics audit](../design/previews/edition-mechanics.html) compare the two books by pillar.
+The [edition design and rollout](../design/campaign-edition.md) gives the current path to the installed app. The [visual campaign guide](../design/previews/campaign-edition.html) and [mechanics audit](../design/previews/edition-mechanics.html) compare the two books by pillar. Open the [progression atlas](../design/previews/edition-progression.html) for the roster, housing and each system's progression.
 
-[GH1](../technical/edition-frame.md) builds the frame. [GH2](../technical/edition-wave-one.md) verifies the full Prologue and Act I with 150 boards. GH3 has [separate housing and Engineering proof](https://github.com/luismlorenzana/uma-cyberpunk/pull/122) and owns integration, Acts II–IV and the installed rollout. NE3-R is Story-accepted. NE4 covers Quarters nights and party evenings.
+[GH1](../technical/edition-frame.md) builds the frame. [GH2](../technical/edition-wave-one.md) verifies the full Prologue and Act I with 150 boards. GH3 has [separate housing and Engineering proof](https://github.com/luismlorenzana/uma-cyberpunk/pull/122) and owns integration, Acts II–IV and the installed rollout. NE3-R is Story-accepted. NE4 covers Quarters nights and party evenings. The [GH3 ship-combat sequence](tasks/GH3-ship-combat.md) and [Story packet](tasks/GH3-ship-combat-story.md) define the 14 bridge sorties for Acts II–IV.
 
 ## Ranked campaign records and follow-through
 
