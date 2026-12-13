@@ -31,8 +31,12 @@
 .edition-seats button { display: grid; gap: .3rem; align-content: start; justify-items: start; text-align: left; overflow-wrap: anywhere; }
 .edition-seats button > span:last-child, .edition-chapter span { font-size: .8rem; color: #bbcadd; }
 .edition-portrait { display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: .35rem; background: #325269; }
+.edition-portrait { overflow: hidden; }
+.edition-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
 .edition-routes { margin-top: .75rem; }
 .edition-routes section { flex: 1 1 10rem; }
+.edition-operation-row { border-bottom: 1px solid #32495e; padding-bottom: .35rem; }
+.edition-panel input[type='checkbox'] { min-height: auto; min-width: 1.2rem; }
 .edition-chapter { display: grid; width: 100%; margin-bottom: .35rem; text-align: left; }
 
 .edition-nav, .edition-search, .edition-paging { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }

@@ -1,8 +1,12 @@
 import type { BattleMap, Objective, Role } from '@cyber/battle'
 import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
+import type { EditionSortie } from './edition-sortie'
+import type { Look } from '../looks'
 
 export const EDITION_POINTER = 'edition/selected.json'
+export const EDITION_ART_PATH = /^edition\/art\/[a-f0-9]{64}\.png$/
+export interface EditionArtFile { path: string; bytes: number; sha256: string }
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
 export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
@@ -86,6 +90,7 @@ export interface EditionScenario {
   regulars: number
   formation?: Array<{ kind: 'chorus' | 'mute'; role: Role }>
   civilian?: { id: string; label: string }
+  people?: string
 }
 
 export interface EditionCatalog {
@@ -95,9 +100,13 @@ export interface EditionCatalog {
   parties: EditionParty[]
   pairs: EditionPair[]
   enemies: EditionEnemy[]
+  finaleOpponent?: { slug: string; name: string }
   chapters: EditionChapterPlan[]
   placeholders: string[]
   scenarios: Record<string, EditionScenario>
+  sorties?: Record<string, EditionSortie>
+  bridgeByChapter?: Record<string, string>
+  looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
 }
 
 export interface EditionRelease {
@@ -106,6 +115,7 @@ export interface EditionRelease {
   release: string
   frame: boolean
   pages: { path: string; sha256: string; bytes: number }[]
+  art?: EditionArtFile[]
 }
 
 export function editionArchive(release: string): string {
@@ -132,6 +142,16 @@ export function parseEditionRelease(value: unknown): EditionRelease {
         page.path !== `edition/files/pack.${page.sha256}.json` || !Number.isSafeInteger(page.bytes) ||
         page.bytes < 1 || page.bytes > 8 * 1024 * 1024 || paths.has(page.path)) throw new Error('Invalid edition payload pin')
     paths.add(page.path)
+  }
+  if (release.art !== undefined) {
+    if (!Array.isArray(release.art) || release.art.length > 5000) throw new Error('Invalid edition artwork index')
+    for (const file of release.art) {
+      if (!file || !/^[a-f0-9]{64}$/.test(file.sha256) || file.path !== `edition/art/${file.sha256}.png` ||
+          !Number.isSafeInteger(file.bytes) || file.bytes < 33 || file.bytes > 24 * 1024 * 1024 || paths.has(file.path)) {
+        throw new Error('Invalid edition artwork pin')
+      }
+      paths.add(file.path)
+    }
   }
   return release as EditionRelease
 }
@@ -166,6 +186,14 @@ export function editionChapterScenes(chapter: Chapter) {
   return last && chapter.debrief.steps.length ? [...chapter.scenes, {
     id: `${chapter.id}-debrief`, place: last.place, trigger: { talk: last.place }, cast: last.cast, steps: chapter.debrief.steps,
   }] : chapter.scenes
+}
+
+/** Resolve the authored seats before either bridge or ground deployment. */
+export function editionFormation(catalog: EditionCatalog, plan: EditionChapterPlan, pairId?: string): EditionSeat[] {
+  if (plan.act === 'I' && plan.party) return catalog.parties.find(party => party.number === plan.party)?.seats ?? []
+  const cast = plan.cast === 'any' ? catalog.pairs.find(pair => pair.id === pairId)?.seats : plan.cast
+  const lookup = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat] as const)))
+  return (cast ?? []).flatMap(id => { const seat = lookup.get(id); return seat ? [seat] : [] })
 }
 
 export function editionBosses(mission: Mission) {

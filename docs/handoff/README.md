@@ -4,6 +4,8 @@
 
 Use the [full edition implementation roadmap](../design/edition-implementation-roadmap.md) and its [HTML reading view](../design/previews/edition-implementation-roadmap.html) to schedule Game, Story, General Art, Character Art, Sprite Art and installed acceptance. Build toward the complete owner-facing edition.
 
+The [current edition integration receipt](edition-integration.md) records what is playable, how it was verified and what remains before the installed game release.
+
 The [edition design handbook](../design/previews/edition-handbook.html) covers the four pillars, individual character progression, and Story, Art and game delivery. The [edition design and rollout](../design/campaign-edition.md) gives the current path to the installed app. The [visual campaign guide](../design/previews/campaign-edition.html) and [mechanics audit](../design/previews/edition-mechanics.html) compare the two books by pillar. Open the [progression atlas](../design/previews/edition-progression.html) for the roster, housing and each system's progression.
 
 [GH1](../technical/edition-frame.md) builds the frame. [GH2](../technical/edition-wave-one.md) verifies the full Prologue and Act I with 150 boards. GH3 has [separate housing and Engineering proof](https://github.com/luismlorenzana/uma-cyberpunk/pull/122) and owns integration, Acts II–IV and the installed rollout. NE3-R is Story-accepted. NE4 covers Quarters nights and party evenings. The [GH3 ship-combat sequence](tasks/GH3-ship-combat.md) and [Story packet](tasks/GH3-ship-combat-story.md) define the 14 bridge sorties for Acts II–IV.

@@ -1,10 +1,16 @@
-import { editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, EDITION_HABITATS, POSTS, ROLE_NAME, STATION_MODULES,
-  type EditionChapterPlan, type EditionHabitat, type EditionParty, type EditionResident, type EditionRoom } from '@cyber/domain'
+import type { Role } from '@cyber/battle'
+import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+  type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type Rig } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import type { LoadedEdition } from './load'
 import EditionEngineering from './EditionEngineering'
-import { editionChapterAvailable, type EditionProgress } from './progress'
+import { editionCrewAtStation } from './fleet'
+import EditionCalendar from './EditionCalendar'
+import EditionEquipment from './EditionEquipment'
+import { EditionAvatar } from './looks'
+import EditionNavigation from './EditionNavigation'
+import { editionChapterAvailable, editionNightUsage, editionRapportRank, editionVisitBlock, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
 const roomLabel = (room: EditionRoom | undefined) => room?.label ?? 'Awaiting a room'
@@ -13,7 +19,7 @@ export const editionInitials = (name: string) => name.split(/\s+/).map(word => w
 
 interface ListedResident extends EditionResident { room?: EditionRoom }
 
-export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding }: {
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig }: {
   loaded: LoadedEdition
   progress: EditionProgress
   notice: string
@@ -22,10 +28,20 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   close: () => void
   select: (seat: string) => void
   move: (seat: string, room: string) => boolean
-  updateEngineering: (room?: EditionHabitat) => void
+  updateEngineering: (room?: EditionProject) => void
+  setDuty: (room: EditionDuty, actor?: string) => void
+  setPower: (room: EditionServiceRoom) => void
+  setAutoStaff: (value: boolean) => void
   resumeBoarding: (plan: EditionChapterPlan) => void
+  operations: (region?: string) => void
+  travel: (world: string) => void
+  fitRig: (seat: string, role: Role, rig?: Rig) => void
+  chooseRole: (seat: string, role: Role) => void
+  bookVisit: (plan: EditionChapterPlan) => void
+  cancelVisit: (id: string) => void
+  shortContact: (id: string) => void
 }) {
-  const [view, setView] = useState<'roster' | 'quarters' | 'engineering'>('roster')
+  const [view, setView] = useState<'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation'>('roster')
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<number>()
@@ -72,7 +88,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   return <main className="edition-panel">
     <header className="edition-header">
       <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard</p></div>
-      <button type="button" onClick={close}>Back to parties</button>
+      <nav className="edition-nav"><button type="button" onClick={() => operations()}>Operations</button><button type="button" onClick={close}>Back to parties</button></nav>
     </header>
     {notice && <p role="alert">{notice}</p>}
     {storageUnavailable && <p role="status">Device storage is unavailable. Progress stays in this session.</p>}
@@ -93,9 +109,14 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       <button type="button" aria-pressed={view === 'roster'} onClick={() => switchView('roster')}>Roster</button>
       <button type="button" aria-pressed={quarterView} onClick={() => switchView('quarters')}>Quarters</button>
       <button type="button" aria-pressed={view === 'engineering'} onClick={() => switchView('engineering')}>Engineering</button>
+      <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>
+      <button type="button" aria-pressed={view === 'navigation'} onClick={() => switchView('navigation')}>Navigation</button>
     </nav>
     {view === 'engineering' ? <EditionEngineering engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
-      capacity={cabins.length} waiting={waiting} update={updateEngineering} /> : <>
+      capacity={cabins.length} waiting={waiting} update={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff}
+      crew={editionCrewAtStation(progress, catalog).map(({ seat }) => ({ id: seat.id, name: seat.name }))} />
+      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={() => updateEngineering()} cancel={cancelVisit} open={resumeBoarding} />
+      : view === 'navigation' ? <EditionNavigation loaded={loaded} progress={progress} travel={travel} operations={operations} /> : <>
     {quarterView && <section className="edition-housing" aria-label="Housing capacity">
       <dl>
         <div><dt>Private cabins</dt><dd>{cabins.length - vacancies.length} / {cabins.length} occupied · {vacancies.length} vacant</dd></div>
@@ -139,25 +160,44 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
         </nav>}
       </section>
       {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
-        vacancies={vacancies} quarterView={quarterView} move={move} />}
+        vacancies={vacancies} quarterView={quarterView} move={move} chooseRole={chooseRole} open={resumeBoarding} opening={opening}
+        book={bookVisit} contact={shortContact} fitRig={fitRig} />}
     </div></>}
   </main>
 }
 
-function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move }: {
+function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move, chooseRole, open, opening, book, contact, fitRig }: {
   row: ListedResident
   loaded: LoadedEdition
   progress: EditionProgress
   vacancies: readonly EditionRoom[]
   quarterView: boolean
   move: (seat: string, room: string) => boolean
+  chooseRole: (seat: string, role: Role) => void
+  open: (plan: EditionChapterPlan) => void
+  opening: boolean
+  book: (plan: EditionChapterPlan) => void
+  contact: (id: string) => void
+  fitRig: (seat: string, role: Role, rig?: Rig) => void
 }) {
   const [destination, setDestination] = useState('')
   const [message, setMessage] = useState('')
   const { seat, party } = row
+  const role = progress.roles?.[seat.id] ?? seat.role
   const ship = loaded.catalog.chapters.find(chapter => chapter.kind === 'ship' && chapter.party === party.number)
   const bond = loaded.catalog.chapters.find(chapter => chapter.kind === 'bond' && chapter.party === party.number && chapter.member === seat.id)
+  const night = loaded.catalog.chapters.find(chapter => chapter.kind === 'night' && chapter.member === seat.id)
+  const xp = progress.xp?.[seat.id] ?? 0
+  const level = campaignLevel(xp, 1)
+  const rapport = progress.rapport?.[seat.id] ?? 0
   const canMove = vacancies.some(room => room.id === destination)
+  const short = editionNightUsage(progress)
+  const checkIn = row.boarding === 'aboard' && bond && progress.completed.includes(bond.id) &&
+    short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
+    !Object.values(progress.appointments ?? {}).includes(short.watch) &&
+    editionCrewAtStation(progress, loaded.catalog).some(resident => resident.seat.id === seat.id)
+  const bookable = night && !!loaded.story.chapters[night.id] && editionReady(night, loaded.catalog, progress.completed, progress.flags) &&
+    !progress.runs[night.id] && !editionVisitBlock(progress, loaded.catalog, night, true)
   const status = (chapter: EditionChapterPlan) => progress.completed.includes(chapter.id) ? 'Complete'
     : !loaded.story.chapters[chapter.id] ? 'Awaiting Story' : 'Part of Act II'
 
@@ -170,16 +210,31 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move }
   }
 
   return <section className="edition-resident" aria-label={quarterView ? 'Resident profile' : 'Crew profile'}>
-    <span className="edition-portrait" aria-hidden="true">{editionInitials(seat.name)}</span>
+    <EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />
     <h2>{seat.name}</h2>
     <p>{editionPartyTitle(party)} · {scenePlaceName(party.system)}{seat.id === party.leader ? ' · Leader star' : ''}</p>
     <dl>
-      <div><dt>Combat role</dt><dd>{ROLE_NAME[seat.role]}</dd></div>
+      <div><dt>Combat class</dt><dd><label className="sr-only" htmlFor="edition-resident-class">Combat class for {seat.name}</label>
+        <select id="edition-resident-class" value={progress.roles?.[seat.id] ?? seat.role} onChange={event => chooseRole(seat.id, event.target.value as Role)}>
+          {ROLES.map(value => <option key={value} value={value}>{ROLE_NAME[value]}</option>)}
+        </select></dd></div>
+      <div><dt>Ground progression</dt><dd>Level {level} · {xp} XP{CAMPAIGN_XP_THRESHOLDS[level] !== undefined ? ` · next ${CAMPAIGN_XP_THRESHOLDS[level]} XP` : ''}</dd></div>
+      <div><dt>Captain rapport</dt><dd>Rank {editionRapportRank(rapport)} · {rapport} rapport</dd></div>
       <div><dt>Ship job</dt><dd>{POSTS[seat.job].name}</dd></div>
       <div><dt>Quarters</dt><dd>{row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'}</dd></div>
       {ship && <div><dt>First Days Aboard</dt><dd>{status(ship)}</dd></div>}
       {bond && <div><dt>Meet the Captain</dt><dd>{status(bond)}</dd></div>}
     </dl>
+    <div className="edition-nav">
+      {[ship, bond, night].flatMap(chapter => chapter && !progress.completed.includes(chapter.id) && loaded.story.chapters[chapter.id] ?
+        [<button key={chapter.id} type="button" disabled={opening || !editionReady(chapter, loaded.catalog, progress.completed, progress.flags)
+          || chapter.kind === 'night' && !!editionVisitBlock(progress, loaded.catalog, chapter)}
+          onClick={() => open(chapter)}>{chapter.kind === 'ship' ? 'First Days Aboard' : chapter.kind === 'bond' ? 'Meet the Captain' : 'Night Visit'}</button>] : [])}
+      {checkIn && <button type="button" onClick={() => contact(seat.id)}>Short check-in</button>}
+      {bookable && <button type="button" disabled={progress.appointments?.[night.id] !== undefined} onClick={() => book(night)}>
+        {progress.appointments?.[night.id] !== undefined ? 'Night booked' : 'Book night'}
+      </button>}
+    </div>
     {quarterView && vacancies.length > 0 && <form onSubmit={submit} className="edition-cabin-move">
       <label className="edition-field">Vacant private cabin<select aria-label="Vacant private cabin" value={canMove ? destination : ''}
         onChange={event => { setDestination(event.target.value); setMessage('') }}>
@@ -190,5 +245,9 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move }
     </form>}
     {quarterView && vacancies.length === 0 && <p>No private cabins vacant.</p>}
     {message && <p role="status">{message}</p>}
+    {!quarterView && <details className="edition-housing">
+      <summary>Equipment and effective stats</summary>
+      <EditionEquipment key={role} role={role} equipped={progress.rigs?.[seat.id]} xp={xp} save={rig => fitRig(seat.id, role, rig)} />
+    </details>}
   </section>
 }

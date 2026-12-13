@@ -2,7 +2,8 @@ import { markStageRequested } from '@luismlorenzana/uma-stage'
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { Root } from './Root'
-import { campaignAccount, campaignEntry } from './campaign'
+import { campaignAccount, campaignEdition, campaignEntry } from './campaign'
+import { installedEditionEnabled } from './edition-config'
 
 const CampaignScreen = lazy(() => {
   markStageRequested()
@@ -12,12 +13,12 @@ const CampaignAccount = lazy(() => {
   markStageRequested()
   return import('../campaign/CampaignScreen').then((module) => ({ default: module.CampaignAccount }))
 })
-const EditionScreen = import.meta.env.DEV || import.meta.env.MODE === 'edition-preview'
+const EditionScreen = installedEditionEnabled || import.meta.env.DEV || import.meta.env.MODE === 'edition-preview'
   ? lazy(() => import('../edition/EditionScreen')) : null
 const boarding = <div className="fixed inset-0 flex items-center justify-center bg-[#0b0d17] text-white/60">Boarding…</div>
 
 export const routes: RouteObject[] = [
-  ...(EditionScreen ? [{ path: '/campaign/edition', element: <Suspense fallback={boarding}><EditionScreen /></Suspense> }] : []),
+  ...(EditionScreen ? [{ path: campaignEdition, element: <Suspense fallback={boarding}><EditionScreen /></Suspense> }] : []),
   {
   element: <Root />,
   children: [

@@ -2,6 +2,8 @@
 
 **December 13, 2026.** The delivery target is one fully playable edition inside the normal installed iPhone app, from Home through Lark and continued play aboard. The release includes all four pillars, a reclassable 250-Uma roster, the Homestretch and cutter fleet, and the complete ground and bridge campaign. Use one edition save from start to finish.
 
+The [current integration receipt](../handoff/edition-integration.md) tracks implemented systems, acceptance evidence and pending handbacks against this roadmap.
+
 Internal integration builds can prove pieces during development. The owner-facing release is the complete edition. This replaces the earlier proposal for an Act I-only installed handoff. The ranked campaign keeps its own book, save slot and selected content. Normal checked deployment moves the app. A separately verified content selection and new-game default govern the edition rollout.
 
 - [Visual roadmap](previews/edition-implementation-roadmap.html)

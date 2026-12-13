@@ -3,6 +3,7 @@ import type { CampaignSaveScope } from '@cyber/domain'
 import { Module } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { FirestoreSaveRepository } from './firestore-save.repository'
+import { EditionSaveController, EditionSaveStore } from './edition-save.controller'
 import { LocalSaveRepository } from './local-save.repository'
 import { CampaignSaveController, FourActSaveController, PilotSaveController, SaveController } from './save.controller'
 import { CAMPAIGN_SAVE_REPOSITORY, FOUR_ACT_SAVE_REPOSITORY, PILOT_SAVE_REPOSITORY, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
@@ -21,8 +22,9 @@ export function saveRepository(config: Pick<ConfigService, 'get'>, scope: Campai
 }
 
 @Module({
-  controllers: [SaveController, CampaignSaveController, PilotSaveController, FourActSaveController],
+  controllers: [SaveController, CampaignSaveController, PilotSaveController, FourActSaveController, EditionSaveController],
   providers: [
+    EditionSaveStore,
     { provide: SAVE_REPOSITORY, inject: [ConfigService], useFactory: saveRepository },
     { provide: CAMPAIGN_SAVE_REPOSITORY, inject: [ConfigService], useFactory: (config: ConfigService) => saveRepository(config, 'current') },
     { provide: PILOT_SAVE_REPOSITORY, inject: [ConfigService], useFactory: (config: ConfigService) => saveRepository(config, 'pilot') },

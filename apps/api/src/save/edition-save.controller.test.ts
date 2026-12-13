@@ -1,0 +1,34 @@
+import 'reflect-metadata'
+import { mkdtemp, rm, rmdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { expect, it } from 'vitest'
+import { EditionSaveController, EditionSaveStore } from './edition-save.controller'
+
+it('keeps edition backups isolated and refuses stale, malformed and different-catalog writes', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'edition-save-'))
+  try {
+    const config = new ConfigService({ CYBER_EDITION_SAVE_ENABLED: '1', LOCAL_SAVE_FILE: join(folder, 'ranked.json') })
+    const store = new EditionSaveStore(config)
+    const controller = new EditionSaveController(store, config)
+    const hidden = new EditionSaveController(store, new ConfigService())
+    expect(() => hidden.load('owner-a')).toThrow(NotFoundException)
+    const upload = { revision: 0, key: 'cyber.edition.v1.1.1.authored',
+      progress: { version: 1, party: 1, completed: ['ne-home'], flags: [], runs: {} } }
+    expect(() => controller.put('owner-a', { ...upload, key: '../relative' })).toThrow(BadRequestException)
+    expect(() => controller.put('owner-a', { ...upload, progress: { ...upload.progress, runs: [] } })).toThrow(BadRequestException)
+    const writes = await Promise.allSettled([controller.put('owner-a', upload), controller.put('owner-a', upload)])
+    expect(writes.filter(row => row.status === 'fulfilled')).toHaveLength(1)
+    expect(writes.find(row => row.status === 'rejected')).toMatchObject({ reason: expect.any(ConflictException) })
+    expect(await controller.load('owner-a')).toEqual({ ...upload, revision: 1 })
+    expect(await controller.load('owner-b')).toMatchObject({ revision: 0, progress: null })
+    await expect(controller.put('owner-a', { ...upload, revision: 1, key: 'cyber.edition.v1.1.2.authored' })).rejects.toThrow(ConflictException)
+    expect(await new EditionSaveStore(config).load('owner-a')).toEqual({ ...upload, revision: 1 })
+  } finally {
+    // Only the two files this fixture can create are removed.
+    await Promise.all([rm(join(folder, 'ranked.json.campaign-edition'), { force: true }), rm(join(folder, 'ranked.json.campaign-edition.tmp'), { force: true })])
+    await rmdir(folder)
+  }
+})
