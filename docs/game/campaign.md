@@ -1,4 +1,6 @@
-# Playing the four-act campaign
+# Playing the ranked four-act campaign
+
+This guide follows the book in the installed app. See the [visual campaign edition guide](../design/previews/campaign-edition.html) for the parallel edition and its rollout.
 
 Open **Campaign** and play **First Watch** on the Homestretch. **Menu** lists the campaign systems and their requirements from the first launch. After First Watch, **Home** and **Ship map** open the four-deck cutaway, and **Star map** opens travel from the command bar. Tap a deck or room. Pinch or use the zoom buttons to inspect it. **Duty assignments** staffs the production rooms, **Build rooms** shows the two construction crews and every available project. **Power allocation** shows the reactor budget and powered rooms. Open a project to see its cost, completion forecast and any missing requirements. The build forecast shows the completion watch, projected Alloy, power and permanent berths. A room may open with power paused. Start from 20 permanent cabins and 30 reserve rooms. Habitat A raises permanent capacity to 120 and Habitat B raises it to 280.
 

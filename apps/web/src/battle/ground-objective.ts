@@ -9,7 +9,9 @@ export function groundObjective(objective: Objective, units: readonly UnitInput[
     case 'escort': return 'Escort ' + (units.find(unit => unit.id === objective.unit)?.label ?? 'the protected unit') + ' to the marked zone'
     case 'hack': return objective.last ? 'Secure the channels before the final terminal'
       : objective.count === 1 ? 'Secure the marked terminal' : 'Secure ' + objective.count + ' terminals'
-    case 'freeLeader': return objective.collar === 'rigBreak' ? 'Break the Collar' : 'Release the protected leader'
+    case 'freeLeader':
+      if (objective.collar === 'latch') return 'Reach ' + (units.find(unit => unit.side === 'enemy' && unit.leader)?.label ?? 'the civilian') + ' and open her Collar'
+      return objective.collar === 'rigBreak' ? 'Break the Collar' : 'Release the protected leader'
   }
 }
 

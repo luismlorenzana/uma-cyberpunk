@@ -1,6 +1,6 @@
 # Four-act campaign systems plan
 
-**Target design, D87.** Implementation packets are in the [roadmap](../handoff/four-act-roadmap.md). Use the shipped story runner, battle engine, dialogue and art paths. Continue to read fixed legacy inputs where they are supported. The four-act profile begins fresh.
+**Installed ranked campaign contract, D87.** See the [campaign edition design](../design/campaign-edition.md) for the new roster, progression gates and rollout. Implementation packets are in the [roadmap](../handoff/four-act-roadmap.md). Use the shipped story runner, battle engine, dialogue and art paths. Continue to read fixed legacy inputs where they are supported. The four-act profile begins fresh.
 
 The [D94 station program](../handoff/homestretch-station-roadmap.md) extends this save and content scope. [CY116](../handoff/tasks/CY116.md) owns the successor time, station, actor presence, vessel and binding contracts. The existing campaign save, encounter and Story IDs are its source for continuity.
 

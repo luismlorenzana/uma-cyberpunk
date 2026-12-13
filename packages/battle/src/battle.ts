@@ -3,7 +3,7 @@
 // error and no change; `replayBattle` rebuilds any state from the two. Every roll is seeded, so a replay is exact. A
 // version-1 battle plays exactly as CY4's did; version 2 adds CY5's rules, gated by `v2`.
 import { mountFor, resolveAttack, resolveStrike, stun, strikeOf, tileOf, unitById } from './attack'
-import { gainCharge, harm, spendCharge, v2 } from './harm'
+import { free, gainCharge, harm, protectedCollar, spendCharge, v2 } from './harm'
 import { checkTurn } from './legal'
 import { BattleInputError, inBounds, isSolid, parseMap } from './map'
 import { fireVolley, startOwnTurn } from './muster'
@@ -129,8 +129,8 @@ function checkV3(input: BattleInput): void {
 
 function checkObjective(input: BattleInput, map: BattleInput['map']): void {
   const o = input.objective
-  if (input.goalRequired !== undefined && (input.goalRequired !== true || input.rulesVersion < 6 || (o.kind !== 'reach' && o.kind !== 'hack' && o.kind !== 'hold'))) {
-    throw new BattleInputError('goalRequired', 'expected a reach, hold or hack objective on rules version 6 or later')
+  if (input.goalRequired !== undefined && (input.goalRequired !== true || input.rulesVersion < 6 || (o.kind !== 'reach' && o.kind !== 'hack' && o.kind !== 'hold' && o.kind !== 'escort'))) {
+    throw new BattleInputError('goalRequired', 'expected a reach, hold, hack or escort objective on rules version 6 or later')
   }
   if (input.preserve !== undefined && (input.rulesVersion < EXPEDITION_RULES_VERSION || o.kind !== 'reach'
     || !input.units.some(unit => unit.id === input.preserve && unit.side === 'enemy'))) {
@@ -151,8 +151,9 @@ function checkObjective(input: BattleInput, map: BattleInput['map']): void {
     if (leaders.length !== 1) throw new BattleInputError('objective', 'expected exactly one enemy leader')
     if (o.kind === 'freeLeader' && leaders[0]!.hold === undefined) throw new BattleInputError('objective', 'the leader to free must be a heroine with a Hold')
     if (o.kind === 'freeLeader' && o.collar !== undefined
-      && (input.rulesVersion < 5 || o.collar !== 'rigBreak' || leaders[0]!.hold !== 'collar'))
-      throw new BattleInputError('objective.collar', 'Rig Break rescue needs a Collar leader and rules version 5')
+      && (input.rulesVersion < 5 || !['rigBreak', 'latch'].includes(o.collar) || leaders[0]!.hold !== 'collar'
+        || (o.collar === 'latch' && !leaders[0]!.fixed)))
+      throw new BattleInputError('objective.collar', 'expected a Collar leader on rules version 5 or later, fixed for a latch rescue')
   } else if (o.kind === 'escort') {
     if (!input.units.some((u) => u.id === o.unit && u.side === 'squad')) throw new BattleInputError('objective.unit', 'expected a squad unit')
     tileOk('objective.tile', o.tile)
@@ -251,7 +252,7 @@ function startNextTurn(state: BattleState, cues: Cue[]): void {
       cues.push({ kind: 'extracted', unit: u.id })
       continue
     }
-    const idle = state.input.units.find((i) => i.id === u.id)!.fixed && lightsOut(state)
+    const idle = protectedCollar(state, u.id) || (inputOf(state, u.id).fixed && lightsOut(state))
     const spent = !!state.v3?.spent.includes(u.id)
     if (u.stunned || idle || spent) {
       cancelSignature(u, cues)
@@ -443,6 +444,7 @@ export function applyBattleAction(state: BattleState, action: BattleAction): Act
     else if (act.kind === 'reboot') reboot(next, u.id, act.target, cues)
     else if (act.kind === 'item') useItem(next, u.id, act, cues)
     else if (act.kind === 'talk') resolveTalk(next, u.id, act.target, cues)
+    else if (act.kind === 'openCollar') free(next, unitById(next, act.target), 'latch', cues)
     if (u.status === 'active') {
       u.facing = action.face
       cues.push({ kind: 'faced', unit: u.id, facing: action.face })

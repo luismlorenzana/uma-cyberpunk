@@ -2,6 +2,7 @@
 // `aboard` and only a Chapter 1 has one; every key in `needs` is real; a slot keys only leads), todos (a scene likely
 // over three minutes, TC36; a lead in fewer than two crossed paths; a Chapter 1 with more than two battles, TC51) and
 // notes (counts). It builds Uma Story's `checks.json` (uma-platform P141) less the files' hashes, which the script adds.
+import { isEditionChapter } from './edition'
 import { CAPABILITY_NAME, SYSTEM_IDS } from '../ship/modules'
 import type { Chapter, Layer, Scene, Step, StoryPack } from './types'
 
@@ -79,7 +80,8 @@ export function checkPack(pack: StoryPack): Finding[] {
     if (!world) err(file, 'world', `no world ${c.world}`)
     const places = new Set(world?.locations.map((l) => l.id) ?? [])
     c.leads.forEach((l, i) => { if (!leads.has(l)) err(file, `leads[${i}]`, `${l} isn't a lead in casting.json`) })
-    for (const n of c.needs) if (!key(n)) err(file, 'needs', `no ${n}`)
+    // The edition importer checks bare chapter IDs against its full plan, also for a partial Story wave.
+    if (!isEditionChapter(c.id)) for (const n of c.needs) if (!key(n)) err(file, 'needs', `no ${n}`)
     const own = new Set(c.missions.map((m) => m.id))
     c.missions.forEach((m, i) => { if (world && !places.has(m.place)) err(file, `missions[${i}].place`, `no location ${m.place} on ${c.world}`) })
     let aboard = 0, battles = 0
@@ -107,7 +109,7 @@ export function checkPack(pack: StoryPack): Finding[] {
       if (secs > 180) todo(file, `scenes[${i}]`, `likely ${Math.round(secs / 60)} minutes, over three (TC36)`)
     })
     scan(c.debrief.steps, 'debrief.steps')
-    if (c.number === 1) {
+    if (c.number === 1 && !isEditionChapter(c.id)) {
       const last = c.scenes[c.scenes.length - 1]
       const end = last?.steps[last.steps.length - 1]
       if (aboard !== 1 || end?.kind !== 'aboard') err(file, 'scenes', "a Chapter 1 ends with one aboard step, her last scene's last step")

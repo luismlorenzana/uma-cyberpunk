@@ -11,8 +11,8 @@ import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
 import { initialSaver, toStage, type StageLayout } from '@luismlorenzana/uma-stage'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { looksFor, type UnitLook } from '../board/looks'
-import { campaignCombatLooks, type CombatLook } from '../board/local-combat-sprites'
-import type { CampaignRelease, CampaignReleaseFile } from '@cyber/domain'
+import { campaignCombatLooks, editionCombatLooks, type CombatLook } from '../board/local-combat-sprites'
+import type { CampaignRelease, CampaignReleaseFile, EditionFixedSprite } from '@cyber/domain'
 import { campaignImage } from '../campaign/load'
 import { BoardScene, type BoardFigure, type StateKind } from '../board/scene'
 import { albumArt } from '../crew/art'
@@ -78,6 +78,7 @@ function actWords(state: BattleState, a: Act): string {
   if (a.kind === 'barrier') return `Barrier ${a.at[0]},${a.at[1]}`
   if (a.kind === 'mend') return `Mend ${labelOf(state, a.target)} ${a.part}`
   if (a.kind === 'reboot') return `Reboot ${labelOf(state, a.target)}`
+  if (a.kind === 'openCollar') return 'Open Collar'
   if (a.kind === 'talk') return `Talk to ${labelOf(state, a.target)}`
   if (a.kind === 'item') return `${a.item}${a.target ? ` ${labelOf(state, a.target)}` : ''}${a.part ? ` ${a.part}` : ''}${a.at ? ` ${a.at[0]},${a.at[1]}` : ''}`
   if (a.kind === 'attack') return `Attack ${labelOf(state, a.target)}`
@@ -97,6 +98,7 @@ export interface BattleViewProps {
   signatureSplashes?: readonly (readonly [string, CampaignReleaseFile])[]
   standInKit?: 'biome' | 'town'
   combatSprites?: CampaignRelease['combatSprites']
+  editionSprites?: readonly EditionFixedSprite[]
   onCommit: (s: Session) => void
   onStoryCues?: (cues: readonly Cue[]) => Promise<void>
   onTalkReply?: (target: string, reason: 'refused' | 'notYet') => void
@@ -148,9 +150,10 @@ export function BattleView(props: BattleViewProps) {
       })
       void Promise.all(splashes).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
       void Promise.all([
-        looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined),
+        looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined && props.editionSprites === undefined),
         face ? face.decode().then(() => face, () => null) : undefined,
-        props.combatSprites ? campaignCombatLooks(props.session.input, props.combatSprites) : undefined,
+        props.editionSprites ? editionCombatLooks(props.session.input, props.editionSprites)
+          : props.combatSprites ? campaignCombatLooks(props.session.input, props.combatSprites) : undefined,
         Promise.all(portraits),
       ]).then(([units, decoded, combat, fallback]) => {
         if (!live) return
@@ -684,7 +687,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         arc.push(btn(`${signature.label} · ${labelOf(state, act.target)}`,
           () => previewAction(ui.reach, ui.dash, act), false, `signature-${act.target}`))
       }
-      for (const act of support) if (act.kind === 'talk') {
+      for (const act of support) if (act.kind === 'talk' || act.kind === 'openCollar') {
         arc.push(btn(actWords(state, act), () => {
           lastTarget.current = targetTile(state, act.target)
           previewAction(ui.reach, ui.dash, act)
@@ -696,13 +699,13 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         const reason = contact.actor !== me.id ? 'refused' : contact.requires === 'actorHit' && !target.talkHit ? 'notYet' : undefined
         if (reason) arc.push(btn(`Speak to ${labelOf(state, target.id)}`, () => onTalkReply(target.id, reason), false, `reply-${target.id}`))
       }
-      if (support.some((act) => act.kind !== 'talk' && act.kind !== 'attack')) arc.push(btn('Support & gear', () => show({ phase: 'more', reach: ui.reach, dash: ui.dash })))
+      if (support.some((act) => act.kind !== 'talk' && act.kind !== 'openCollar' && act.kind !== 'attack')) arc.push(btn('Support & gear', () => show({ phase: 'more', reach: ui.reach, dash: ui.dash })))
       arc.push(btn('Wait', () => toFace(ui.reach, ui.dash, { kind: 'wait' })))
       arc.push(btn('Move only', () => toFace(ui.reach, ui.dash, { kind: 'none' })))
       arc.push(btn('Undo', undo))
     } else if (ui.phase === 'more') {
       arc.push(btn('Back', () => show({ phase: 'act', reach: ui.reach, dash: ui.dash })))
-      support.filter(act => act.kind !== 'talk' && act.kind !== 'attack').forEach((act, index) =>
+      support.filter(act => act.kind !== 'talk' && act.kind !== 'openCollar' && act.kind !== 'attack').forEach((act, index) =>
         arc.push(btn(actWords(state, act), () => previewAction(ui.reach, ui.dash, act), false, 'support-' + index)))
     } else if (ui.phase === 'face') {
       arc.push(
@@ -766,7 +769,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         <div className="ground-hud-panel flex items-center pl-2">
           <div className="ground-objective-text"><strong>{objectiveLabel ?? groundObjective(state.input.objective, state.input.units)}</strong>
             {objectiveStatus && <p>{objectiveStatus}</p>}</div>
-          <BattleHelp topic={objectiveTopics[state.input.objective.kind]} version={state.input.rulesVersion} disabled={busy.current} />
+          <BattleHelp topic={state.input.objective.kind === 'freeLeader' && state.input.objective.collar === 'latch' ? 'openCollar' : objectiveTopics[state.input.objective.kind]} version={state.input.rulesVersion} disabled={busy.current} />
           {!!state.input.protect?.length && <BattleHelp topic="protect" version={state.input.rulesVersion} disabled={busy.current} />}
         </div>
         {!state.result && state.units.filter(unit => unit.status === 'active' && unit.signatureMark).map(unit =>

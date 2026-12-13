@@ -1,6 +1,16 @@
 # Uma Cyberpunk handoff
 
-## Current packets
+## Campaign edition
+
+Use the [full edition implementation roadmap](../design/edition-implementation-roadmap.md) and its [HTML reading view](../design/previews/edition-implementation-roadmap.html) to schedule Game, Story, General Art, Character Art, Sprite Art and installed acceptance. Build toward the complete owner-facing edition.
+
+The [current edition integration receipt](edition-integration.md) records what is playable, how it was verified and what remains before the installed game release. The [Story debrief](edition-story-debrief.md) gives the exact NE4, two-Uma visit, and bridge dialogue handbacks.
+
+The [edition design handbook](../design/previews/edition-handbook.html) covers the four pillars, individual character progression, and Story, Art and game delivery. The [edition design and rollout](../design/campaign-edition.md) gives the current path to the installed app. The [visual campaign guide](../design/previews/campaign-edition.html) and [mechanics audit](../design/previews/edition-mechanics.html) compare the two books by pillar. Open the [progression atlas](../design/previews/edition-progression.html) for the roster, housing and each system's progression.
+
+[GH1](../technical/edition-frame.md) builds the frame. [GH2](../technical/edition-wave-one.md) verifies the full Prologue and Act I with 150 boards. GH3 has [separate housing and Engineering proof](https://github.com/luismlorenzana/uma-cyberpunk/pull/122) and owns integration, Acts II–IV and the installed rollout. NE3-R is Story-accepted. NE4 covers Quarters nights and party evenings. The [GH3 ship-combat sequence](tasks/GH3-ship-combat.md) and [Story packet](tasks/GH3-ship-combat-story.md) define the 14 bridge sorties for Acts II–IV.
+
+## Ranked campaign records and follow-through
 
 The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.
 
@@ -21,17 +31,17 @@ CY97 delivered CY83–CY90 through the existing game link. CY91 records the host
 
 **Acts I–IV are live at the [campaign entry](https://uma-cyberpunk.web.app/campaign).** One campaign save covers the 50 personal arcs, five capitals, 150 returns, 25 expeditions, the finale and both Lark endings. See CY97 for the selected release, play evidence and remaining Art destinations.
 
-## Active interaction and systems work
+## Ranked campaign interaction and systems work
 
 The campaign menus, advancement, supply forecasts and tender operations are implemented. The [combat balance pass](tasks/CY102.md) and [resource balance pass](tasks/CY103.md) record scripted results and the phone play checks. [System locations](tasks/CY104.md), [expedition operations](tasks/CY105.md) and [individual interactions](tasks/CY106.md) track exact Art and Story follow-through.
 
 [CY129 · Campaign combat progression and battle help](tasks/CY129.md) records the live rollout and remaining device review for Laser and subclasses, salvage, XP and armor, per-battle readiness and in-context help.
 
-## Content coverage closure
+## Ranked campaign content coverage
 
 The [roadmap](four-act-roadmap.md#story-and-art-coverage-closure) begins with exact splash destinations, Lieutenant publication and timed frames. Send [CY110](tasks/CY110.md) to Story, [CY111](tasks/CY111.md) to General Art, and the role-specific sections of [CY112](tasks/CY112.md) to the Character Splash sessions. [CY113](tasks/CY113.md) and [CY114](tasks/CY114.md) cover portrait and combat art follow-through.
 
-## Four-pillar implementation record
+## Ranked campaign four-pillar implementation record
 
 | Pillar | Delivered engineering packets |
 | --- | --- |
@@ -40,7 +50,7 @@ The [roadmap](four-act-roadmap.md#story-and-art-coverage-closure) begins with ex
 | Ship combat | [CY84 personal routes](tasks/CY84.md), [CY87 both ship contexts](tasks/CY87.md), [CY89 expedition battles](tasks/CY89.md), [CY90 finale](tasks/CY90.md) |
 | Ground tactics | [CY84 personal encounters](tasks/CY84.md), [CY86 local rescue and liberation](tasks/CY86.md), [CY88 ten-unit tactics](tasks/CY88.md), [CY89 expeditions](tasks/CY89.md), [CY90 finale](tasks/CY90.md) |
 
-## Four-pillar art and story queue
+## Ranked campaign art and story packets
 
 - [CY92 · Story authoring](tasks/CY92.md)
 - [CY93 · General art authoring](tasks/CY93.md)

@@ -1,6 +1,6 @@
 # Four-act production roadmap
 
-**Four-act production record · D87 · 2026-11-25.** The [game design](../design/campaign-rework.md) defines what ships, the [systems plan](../technical/four-act-campaign.md) defines the runtime contracts, and the [authoring contract](../design/campaign-art-delivery.md) defines the shared production records and deliverables.
+**Installed ranked campaign production record · D87 · 2026-11-25.** For the new edition, see its [design and installed rollout](../design/campaign-edition.md). The [game design](../design/campaign-rework.md) defines what ships, the [systems plan](../technical/four-act-campaign.md) defines the runtime contracts, and the [authoring contract](../design/campaign-art-delivery.md) defines the shared production records and deliverables.
 
 [CY97](tasks/CY97.md) records the live four-act delivery, the completed engineering sequence, and the remaining Art coverage. The [implementation launch](four-act-implementation-launch.md) preserves the original milestone and source handoffs.
 
@@ -8,7 +8,7 @@ The [Homestretch station roadmap](homestretch-station-roadmap.md) is the current
 
 Deliver through the real campaign. Each milestone has a playable entry, exit, defined production coverage and one acceptance pass. Technical experiments belong to the milestone they answer. Keep a single release manifest and cross-workstream status so the working chapter remains part of the full campaign.
 
-The [ranked roster roadmap](ranked-roster-roadmap.md) owns the next cast and relationship revision. Use this four-act roadmap and its receipts as the shipped comparison for the new packet sequence.
+The [ranked roster roadmap](ranked-roster-roadmap.md) records the shipped revision of the cast and relationships. Use these receipts as the baseline for the [edition mechanics audit](../design/previews/edition-mechanics.html).
 
 ## Scope and starting point
 

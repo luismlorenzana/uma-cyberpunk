@@ -1,0 +1,156 @@
+<!doctype html>
+<!-- hand-made -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See who is playable, when they board, what the ship can support, and what an individual Uma unlocks across the four pillars.">
+  <title>Progression atlas · Uma Cyberpunk</title>
+  <link rel="stylesheet" href="edition-guide.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="banner">
+  <div class="wrap">
+    <div class="top">
+      <span class="brand">Uma Cyberpunk</span>
+      <nav aria-label="Edition documents">
+        <a href="edition-handbook.html">Design handbook</a>
+        <a href="campaign-edition.html">Campaign guide</a>
+        <a href="edition-progression.html" aria-current="page">Progression atlas</a>
+        <a href="edition-ship-combat.html">Ship combat</a>
+        <a href="edition-mechanics.html">Mechanics audit</a>
+      </nav>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Edition design · December 13, 2026</div>
+        <h1>Progression atlas</h1>
+        <p>See who is playable, when they board, what the ship can support, and what an individual Uma unlocks across the four pillars.</p>
+      </div>
+      <div class="hero-note"><strong>50 parties · 250 playable Umas</strong><p>Five home systems. Ten parties per system. Two parties form each of the 25 sister pairs.</p></div>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">
+
+<nav class="jump" aria-label="On this page"><a href="#roster">Roster and housing</a><a href="#character">Individual progression</a><a href="#relationships">Relationships</a><a href="#station">Ship and planet management</a><a href="#combat">Ship combat and tactics</a><a href="#evidence">Release evidence</a></nav>
+<section id="roster">
+  <h2>Roster and housing</h2>
+  <p class="sub">Every party is visible at the start. People become residents in groups of ten when both sister parties finish Act I and complete their shared boarding. Home systems advance independently until all five capitals settle.</p>
+  <div class="atlas-panel">
+    <h3>Explore a boarding checkpoint</h3>
+    <div class="atlas-form" id="atlas-controls" hidden>
+      <div><label for="boardings">Completed sister boardings</label><input id="boardings" type="range" min="0" max="25" step="1" value="25"></div>
+      <div><label for="habitat">Completed housing</label><select id="habitat"><option value="20">Core Quarters</option><option value="120">Core and Habitat A</option><option value="280" selected>Core and both Habitats</option></select></div>
+    </div>
+    <p id="population-summary" class="population-summary" role="status">25 pairs · 50 parties · 250 Umas aboard · 30 private cabins free</p>
+    <div class="track" aria-hidden="true"><span class="private" id="private-bar" style="--amount:100%"></span><span class="reserve" id="reserve-bar"></span><span class="waiting" id="waiting-bar"></span></div>
+    <ul class="population-readout" aria-label="Housing assignment">
+      <li><strong id="aboard-count">250</strong>Aboard</li>
+      <li><strong id="private-count">250</strong>Private cabin</li>
+      <li><strong id="reserve-count">0</strong>Reserve berth</li>
+      <li><strong id="waiting-count">0</strong>Waiting</li>
+    </ul>
+    <p class="sub">The bar shows shares of the 250-seat full roster. It models capacity at the chosen checkpoint. A capital requires its five local pairs regardless of ship-wide capacity.</p>
+  </div>
+  <figure class="chart-panel">
+    <figcaption>Private cabin capacity <small>Bar scale is the station’s final capacity, 280 private cabins. There are also 30 reserve berths.</small></figcaption>
+    <div class="series">
+      <span>Core</span><div class="track" aria-hidden="true"><span class="room" style="--amount:7.143%"></span></div><span class="value">20 cabins</span>
+      <span>After A</span><div class="track" aria-hidden="true"><span class="room" style="--amount:42.857%"></span></div><span class="value">120 cabins</span>
+      <span>After B</span><div class="track" aria-hidden="true"><span class="room" style="--amount:100%"></span></div><span class="value">280 cabins</span>
+    </div>
+  </figure>
+  <ol class="flow" aria-label="Population over progress">
+    <li class="playable"><span class="axis">Start</span><h3>0 aboard</h3><p>Choose any of the 50 parties.</p></li>
+    <li class="playable"><span class="axis">First boarding</span><h3>10 aboard</h3><p>Two parties now share the ship.</p></li>
+    <li><span class="axis">Five boardings</span><h3>50 aboard</h3><p>A capital can open if those five pairs share a system.</p></li>
+    <li><span class="axis">Ten boardings</span><h3>100 aboard</h3><p>Two systems can be fully boarded, or the roster can be spread across them.</p></li>
+    <li><span class="axis">All capitals</span><h3>250 aboard</h3><p>All 25 pairs are needed across the five systems.</p></li>
+  </ol>
+</section>
+<section id="character">
+  <h2>One Uma’s journey</h2>
+  <ol class="flow" aria-label="Individual progression">
+    <li class="playable"><span class="axis">Prologue</span><h3>Home and Errand</h3><p>One Home branch, one Errand, then reunion when all five have finished.</p></li>
+    <li class="playable"><span class="axis">Act I</span><h3>Her own seat</h3><p>She takes the same Story seat through all three party battles. GH2 supplies the starting role. Board after the sister party succeeds too.</p></li>
+    <li><span class="axis">Act II</span><h3>Cabin, job and bond</h3><p>Resident status, duty and rapport track separately. A party Leader may fight in its capital.</p></li>
+    <li><span class="axis">Act III</span><h3>Her pair’s cutter</h3><p>She belongs to the ten-person manifest. Four work the bridge, all ten fight on the ground.</p></li>
+    <li><span class="axis">Act IV</span><h3>Finale eligibility</h3><p>The Captain can choose her pair for Concord or Hush. Her own progress stays with her.</p></li>
+  </ol>
+  <p class="sub">Vanguard, Striker, Gunner, Netrunner and Medic each get one seat in the starting preset. The edition direction lets any Uma switch class between missions. A Leader’s star sets story focus. The edition still needs a balance pass for issued gear, earned XP, armor, Laser ranks and next-level previews. Story-only runs must be able to field all ten without grinding. Sprites keep fixed appearances.</p>
+</section>
+<section id="relationships">
+  <h2>Relationships</h2>
+  <div class="grid">
+    <article class="pillar"><span class="tag preview">GH2 playable</span><h3>Home, Errand and reunion</h3><p>Get to know each member, then see the five come together. 500 solo chapters and 50 reunions.</p></article>
+    <article class="pillar"><span class="tag preview">NE3-R accepted</span><h3>Party ship chapter → personal bond</h3><p>50 ship chapters set up 250 bonds. A bond follows that person’s ship chapter and can support friendship or romance.</p></article>
+    <article class="pillar"><span class="tag branch">NE4 scope</span><h3>Night → party evening</h3><p>250 nights follow the personal bonds. 50 shared evenings follow the party’s five nights. An authored friendship route preserves progress.</p></article>
+    <article class="pillar"><span class="tag">Edition integration</span><h3>Calendar and consent</h3><p>Schedule on the Duty, Free and Night clock. Track actual presence and availability. A present yes belongs to each participant. Rapport and crew performance are independent.</p></article>
+  </div>
+</section>
+<section id="station">
+  <h2>Ship and planet management</h2>
+  <div class="grid">
+    <article class="pillar"><span class="tag branch">Separate branch</span><h3>Build the Homestretch</h3><p>Habitat A costs 18 Alloy and two watches. Habitat B costs 55 Alloy and five watches after A. The first boarding brings 30 Alloy. Each later boarding brings 12. Both builds are affordable by the fifth pair.</p></article>
+    <article class="pillar"><span class="tag preview">Story accepted</span><h3>Open the five capitals</h3><p>Five local pairs, then a sortie, a ground operation and a settlement. All five settlements lead to the reveal.</p></article>
+    <article class="pillar"><span class="tag">Edition design</span><h3>Commission and supply cutters</h3><p>Two yard berths and two watches per baseline hull. A shared Act II cutter precedes up to 25 pair cutters. Crew, cargo, damage and return reserves travel with that vessel.</p></article>
+    <article class="pillar"><span class="tag">Edition integration</span><h3>Run the daily watch</h3><p>Reuse duties, production, power, fabrication, cargo and recovery on the edition roster. Define costs and travel allowances, then balance a full campaign and low-stock recovery.</p></article>
+  </div>
+</section>
+<section id="combat">
+  <h2>Ship combat and ground tactics</h2>
+  <p class="sub">150 Act I ground boards are verified. Story registers another 62 ground battles. The ship design adds 14 bridge phases. The full planned route totals 226 combat operations.</p>
+  <figure class="chart-panel">
+    <figcaption>Combat operations by act <small>All bars share a scale of 150 operations. Green is ground tactics. Blue is ship combat.</small></figcaption>
+    <div class="series">
+      <span>Prologue</span><div class="track" aria-hidden="true"></div><span class="value">0 ground · 0 ship</span>
+      <span>Act I</span><div class="track" aria-hidden="true"><span class="ground" style="--amount:100%"></span></div><span class="value">150 ground · 0 ship</span>
+      <span>Act II</span><div class="track" aria-hidden="true"><span class="ground" style="--amount:3.333%"></span><span class="bridge" style="--amount:3.333%"></span></div><span class="value">5 ground · 5 ship</span>
+      <span>Act III</span><div class="track" aria-hidden="true"><span class="ground" style="--amount:33.333%"></span><span class="bridge" style="--amount:4.667%"></span></div><span class="value">50 ground · 7 ship</span>
+      <span>Act IV</span><div class="track" aria-hidden="true"><span class="ground" style="--amount:4.667%"></span><span class="bridge" style="--amount:1.333%"></span></div><span class="value">7 ground · 2 ship</span>
+    </div>
+  </figure>
+  <div class="links"><a href="edition-ship-combat.html">View the 14 sorties, crew and results</a><a href="edition-mechanics.html">Compare ranked and edition mechanics</a></div>
+</section>
+<section id="evidence">
+  <h2>What has been verified?</h2>
+  <dl class="status-list">
+    <div><dt>GH2 preview</dt><dd>725 authored chapters through Act I and boarding. All 150 boards passed legal replay, including 50 harmless Collar rescues.</dd></div>
+    <div><dt>GH3 branch</dt><dd>Both Habitats and cabin assignments tested with the 250-seat frame, plus an authored 50-crew wave.</dd></div>
+    <div><dt>Story accepted</dt><dd>395 later chapters. The complete accepted spine through Lark totals 1,120 chapters.</dd></div>
+    <div><dt>Edition plan</dt><dd>14 bridge phases, 62 later ground battles, the wider station economy, combat stats and equipment balance, relationship scheduling, and installed iPhone acceptance.</dd></div>
+  </dl>
+  <div class="links"><a href="edition-character-progression.html">Read the character progression chapter</a><a href="../edition-progression.md">Read the detailed progression contract</a></div>
+</section>
+</main>
+<footer><div class="wrap"><a href="../campaign-edition.md">Edition design in Markdown</a> · <a href="campaign-edition.html">Campaign guide</a></div></footer>
+<script>
+  const pairsInput = document.getElementById('boardings');
+  const roomInput = document.getElementById('habitat');
+  const fields = Object.fromEntries(['aboard', 'private', 'reserve', 'waiting'].map(key => [key, document.getElementById(key + '-count')]));
+  const bars = Object.fromEntries(['private', 'reserve', 'waiting'].map(key => [key, document.getElementById(key + '-bar')]));
+  const summary = document.getElementById('population-summary');
+
+  function updateChart() {
+    const pairs = Number(pairsInput.value);
+    const cabins = Number(roomInput.value);
+    const aboard = pairs * 10;
+    const permanent = Math.min(cabins, aboard);
+    const reserve = Math.min(30, aboard - permanent);
+    const waiting = aboard - permanent - reserve;
+    for (const [key, value] of Object.entries({ aboard, private: permanent, reserve, waiting })) {
+      fields[key].textContent = value;
+      bars[key]?.style.setProperty('--amount', value / 250 * 100 + '%');
+    }
+    const pairLabel = pairs === 1 ? 'pair' : 'pairs';
+    summary.textContent = pairs + ' ' + pairLabel + ' · ' + pairs * 2 + ' parties · ' + aboard + ' Umas aboard · ' + (cabins - permanent) + ' private cabins free';
+  }
+
+  pairsInput.addEventListener('input', updateChart);
+  roomInput.addEventListener('change', updateChart);
+  document.getElementById('atlas-controls').hidden = false;
+</script>
+</body>
+</html>

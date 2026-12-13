@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- hand-made -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare 30 player-facing mechanics from the ranked campaign and the edition. Filter by pillar or type of change.">
+  <title>Mechanics audit · Uma Cyberpunk</title>
+  <link rel="stylesheet" href="edition-guide.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="banner">
+  <div class="wrap">
+    <div class="top">
+      <span class="brand">Uma Cyberpunk</span>
+      <nav aria-label="Edition documents">
+        <a href="edition-handbook.html">Design handbook</a>
+        <a href="campaign-edition.html">Campaign guide</a>
+        <a href="edition-progression.html">Progression atlas</a>
+        <a href="edition-ship-combat.html">Ship combat</a>
+        <a href="edition-mechanics.html" aria-current="page">Mechanics audit</a>
+      </nav>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Design reference · December 13, 2026</div>
+        <h1>Mechanics audit</h1>
+        <p>Compare 30 player-facing mechanics from the ranked campaign and the edition. Filter by pillar or type of change.</p>
+      </div>
+      <div class="hero-note"><strong>26 changed</strong><p>13 adaptations, nine replacements and four additions. Four mechanics carry forward.</p></div>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">
+
+<section aria-labelledby="compare">
+  <h2 id="compare">Compare the two campaigns</h2>
+  <p class="sub">A row is one gameplay contract. Change describes the edition design. Evidence describes what has been checked. “Accepted Story” means the rules and chapters are approved in Story. “Ranked foundation” means the system exists in the installed book.</p>
+  <ul class="audit-total" aria-label="Mechanics by change">
+    <li><strong>4</strong>Retained</li>
+    <li><strong>13</strong>Adapted</li>
+    <li><strong>9</strong>Replaced</li>
+    <li><strong>4</strong>Added</li>
+  </ul>
+  <div class="filters" id="filters" hidden>
+    <form aria-label="Filter mechanics">
+      <div><label for="pillar">Pillar</label><select id="pillar"><option value="">All four pillars</option><option value="1">Relationships</option><option value="2">Ship and planet management</option><option value="3">Ship combat</option><option value="4">Ground tactics</option></select></div>
+      <div><label for="change">Change</label><select id="change"><option value="">All changes</option><option value="Keep">Retained</option><option value="Adapt">Adapted</option><option value="Replace">Replaced</option><option value="Add">Added</option></select></div>
+      <div><label for="query">Search mechanics</label><input type="search" id="query" placeholder="Cabins, bridge, Collar…" autocomplete="off"></div>
+      <button type="reset">Clear filters</button>
+    </form>
+    <p class="filter-info" id="filter-info" role="status"></p>
+  </div>
+  <table class="ledger" role="table">
+    <caption>Game mechanics by pillar, with implementation evidence as of December 13</caption>
+    <thead role="rowgroup"><tr role="row"><th scope="col" class="placement">Mechanic</th><th scope="col" class="kind">Change</th><th scope="col" class="ranked-rule">Ranked campaign</th><th scope="col" class="edition-rule">Campaign edition</th><th scope="col" class="evidence">Evidence</th></tr></thead>
+    <tbody role="rowgroup">
+      <tr role="row" data-pillar="1" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Personal origins</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Recruit any lead and follow her personal Act I route.</td><td role="cell" data-label="Campaign edition">Each member has her own Home and Errand before her party reunites. Home and Errand are solo story chapters.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Add"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Home choice hub</th><td role="cell" data-label="Change"><span class="tag add">Added</span></td><td role="cell" data-label="Ranked campaign">The opening leads to sign-ons and individual story scenes.</td><td role="cell" data-label="Campaign edition">Choose one of three or four branches per Home visit, then see its closing scene. The Prologue has no tactics battles.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Captain relationships</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Separate Uma, General and lieutenant relationship profiles and visits.</td><td role="cell" data-label="Campaign edition">250 Uma paths on a shared consent model. The accepted edition has an individual bond chapter after each member’s party reaches the ship. Game integration is pending.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Keep"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Consent and friendship</th><td role="cell" data-label="Change"><span class="tag keep">Retained</span></td><td role="cell" data-label="Ranked campaign">Visits use eligibility, a present choice and a privacy boundary.</td><td role="cell" data-label="Campaign edition">Keep a present, unpressured yes per participant and a full friendship path. Verify consent and scene gates when the edition nights land.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Add"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Bonds seeded by the roster</th><td role="cell" data-label="Change"><span class="tag add">Added</span></td><td role="cell" data-label="Ranked campaign">The ranked relationship register sets the individual and shared routes.</td><td role="cell" data-label="Campaign edition">Each member gets a bond chapter that answers her earlier story. The Ranker’s picks seed new ties aboard. The game still needs to expose these chapters and apply their choices.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>Quarters nights and party evenings</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Night scheduling and cabin availability gate personal and shared scenes.</td><td role="cell" data-label="Campaign edition">NE4 scopes 250 personal nights and 50 party evenings. The register puts each night after its bond, and a party evening after its five nights. Integrate availability, presentation and completion when accepted.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="1" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Relationships</span><br>General and lieutenant relationship routes</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">Captured Generals rehabilitate, join the ship and share visits with lieutenants and the Captain.</td><td role="cell" data-label="Campaign edition">The edition’s relationships belong to Uma members. The General rehabilitation and former enemy relationship routes end with the ranked book.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Roster entry</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">First Watch opens independent recruitment for all 50 leads.</td><td role="cell" data-label="Campaign edition">Pick a system, then any of its ten fixed parties and one of its five members. This gives 250 playable Umas across five systems.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Add"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Leader star</th><td role="cell" data-label="Change"><span class="tag add">Added</span></td><td role="cell" data-label="Ranked campaign">Each recruited lead anchors her personal route.</td><td role="cell" data-label="Campaign edition">One of five equal members has a star for chapter focus and speaking for the party. It grants no rank or battle advantage.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Combat roles and ship jobs</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">The mixed roster has class, specialist and staffing rules.</td><td role="cell" data-label="Campaign edition">Each party starts with one Vanguard, Striker, Gunner, Netrunner and Medic, with five starting job labels. Live duty assignment and outputs still need edition wiring.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Boarding and resident intake</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">Umas sign on alone. Generals and lieutenants arrive through their own routes.</td><td role="cell" data-label="Campaign edition">Both sister parties finish Act I before their shared chapter. The Captain responds, then both aboard flags commit together. Housing on the GH3 branch admits all ten.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Cabins, reserve and waiting</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Homestretch manages private rooms and overflow for a mixed crew.</td><td role="cell" data-label="Campaign edition">Reserve rooms per edition seat. Preserve private assignments, then promote reserve and waiting residents in boarding order. Verified in the housing branch.</td><td role="cell" data-label="Evidence"><span class="tag branch">GH3 branch</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Habitat construction</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">The live ship builds housing with resources and a calendar.</td><td role="cell" data-label="Campaign edition">Core starts with 20 cabins and 30 reserve berths. Habitat A costs 18 Alloy and two watches. Habitat B costs 55 Alloy and five watches. Together they provide 280 private cabins.</td><td role="cell" data-label="Evidence"><span class="tag branch">GH3 branch</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Station economy and action economy</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Duty shifts, production, power, resources, repairs, visits and the calendar share one campaign save.</td><td role="cell" data-label="Campaign edition">Build out the station on the same edition watch and resident state as Engineering. Verify costs, upkeep, access and visit cadence with 250 residents.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Capital liberation gates</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">Fixed duos, local bases and lieutenant returns frame the five capitals.</td><td role="cell" data-label="Campaign edition">Each capital requires all five local sister pairs aboard. Its ten party Leaders deploy. All five capital settlements unlock the reveal.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="2" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship and planet management</span><br>Cutter ownership and routes</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">A fixed duo commissions a cutter for a mixed ten-seat formation.</td><td role="cell" data-label="Campaign edition">A sister pair owns its ten-member route and cutter. The chapter order is accepted. Launch, navigation, stores and return still require edition integration and balance.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="3" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ship combat</span><br>Early bridge sorties</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">The ranked campaign has personal bridge operations and runs sorties from a small ship.</td><td role="cell" data-label="Campaign edition">Prologue is combat-free. The three Act I operations per party all use ground tactics. The edition’s bridge sorties start at the Act II capitals.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="3" data-change="Keep"><th scope="row" role="rowheader"><span class="axis">Ship combat</span><br>Bridge battle engine</th><td role="cell" data-label="Change"><span class="tag keep">Retained</span></td><td role="cell" data-label="Ranked campaign">The app has working station assignments, bridge objectives, actions and action-driven cinematics.</td><td role="cell" data-label="Campaign edition">Retain the established engine as the basis for edition ship combat. The GH2 release exercises only ground battles.</td><td role="cell" data-label="Evidence"><span class="tag live">Ranked foundation</span></td></tr>
+      <tr role="row" data-pillar="3" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship combat</span><br>Bridge station eligibility</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Active Uma and cleared allied roles can crew a bridge on the main operating ship or a cutter.</td><td role="cell" data-label="Campaign edition">Four distinct Umas hold stations. Act II draws from ten local Leaders. The ten-member sister pair is the manifest in Acts III and IV. Matching jobs get the first drill, with a two-drill cap.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="3" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ship combat</span><br>Sortie costs and outcomes</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Fuel, stores, repairs and launch readiness feed ship operations and their saved results.</td><td role="cell" data-label="Campaign edition">Budget 18 fuel and 21 provisions across the 14 first clears, plus travel and return reserves. Save costs, damage and outcomes on the active cutter.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="3" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ship combat</span><br>Later ship-combat mission list</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">The ranked book has authored bridge operations across its arcs.</td><td role="cell" data-label="Campaign edition">Five capital sorties, seven Gate and approach sorties and two finale sorties. Each opens its own route or ground marker. See the <a href="edition-ship-combat.html">exact sortie map</a>.</td><td role="cell" data-label="Evidence"><span class="tag branch">Edition design</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Keep"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Tactics reducer, map and replay</th><td role="cell" data-label="Change"><span class="tag keep">Retained</span></td><td role="cell" data-label="Ranked campaign">Deterministic turn-based battles use board objectives, terrain, turn order and replays.</td><td role="cell" data-label="Campaign edition">The same engine powers GH2’s 150 boards. The new rules specify formation, objectives and consequences at the campaign level.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Act I deployment</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">A lead’s personal operations can use other recruited support.</td><td role="cell" data-label="Campaign edition">The party deploys its own five using four squad seats and one guest seat. Named escort leads use their actual party seat.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Add"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Harmless Collar rescue</th><td role="cell" data-label="Change"><span class="tag add">Added</span></td><td role="cell" data-label="Ranked campaign">The ranked campaign has civilian objectives and nonlethal outcomes.</td><td role="cell" data-label="Campaign edition">The civilian is protected and never takes damage. Open Collar from an adjacent tile wins the rescue and unlocks the aftermath.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Enemy roster and formations</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">The old book has enemy Generals, rehabilitation and Seraine Herald or Echo targets.</td><td role="cell" data-label="Campaign edition">Edition enemies are ten animal peoples. Act I uses named enemy lieutenants plus their people’s Chorus and Mutes. Later fights use the registered Generals and Queens.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Objectives and named boards</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">Story-defined ground missions live in the ranked personal and expedition arcs.</td><td role="cell" data-label="Campaign edition">All 50 parties have a strike, a protected rescue and a lieutenant operation. Boards reflect the Story brief, including the corrected escort lead in party 10.</td><td role="cell" data-label="Evidence"><span class="tag preview">GH2 preview</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Ten-seat capital and expedition battles</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">A ten-seat mixed duo formation deploys together on expeditions.</td><td role="cell" data-label="Campaign edition">A capital fields its ten Leaders. An expedition fields all ten Umas from its fixed sister pair. The game still needs to wire and tune these battles.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Replace"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Finale gate and formation</th><td role="cell" data-label="Change"><span class="tag replace">Replaced</span></td><td role="cell" data-label="Ranked campaign">One Seraine ending per court helps open the ranked finale.</td><td role="cell" data-label="Campaign edition">Each Queen node waits for its five local homecomings. The player chooses a sister pair for each of the two final battles.</td><td role="cell" data-label="Evidence"><span class="tag preview">Accepted Story</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Adapt"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Equipment, advancement and balance</th><td role="cell" data-label="Change"><span class="tag adapt">Adapted</span></td><td role="cell" data-label="Ranked campaign">The ranked book has equipment comparisons, armor, XP and Laser progression.</td><td role="cell" data-label="Campaign edition">GH2 issues a starting class per seat. The edition direction lets every Uma reclass between missions, with the issued mix as a resettable preset. Tune equipment and first-clear advancement across the full route.</td><td role="cell" data-label="Evidence"><span class="tag ">Planned</span></td></tr>
+      <tr role="row" data-pillar="4" data-change="Keep"><th scope="row" role="rowheader"><span class="axis">Ground tactics</span><br>Fixed combat sprites</th><td role="cell" data-label="Change"><span class="tag keep">Retained</span></td><td role="cell" data-label="Ranked campaign">The approved sprite path plays fixed appearances.</td><td role="cell" data-label="Campaign edition">Keep fixed appearances. Audit the exact portrait and sprite coverage for the edition’s Uma forms and enemy set as assets are approved.</td><td role="cell" data-label="Evidence"><span class="tag live">Ranked foundation</span></td></tr>
+    </tbody>
+  </table>
+  <div class="links"><a href="campaign-edition.html#pillars">Return to the four pillars</a></div>
+</section>
+</main>
+<footer><div class="wrap"><a href="../campaign-edition.md">Edition design in Markdown</a> · <a href="../../game/previews/campaign.html">Ranked campaign player guide</a></div></footer>
+<script>
+  const form = document.querySelector('.filters form');
+  const pillar = document.getElementById('pillar');
+  const change = document.getElementById('change');
+  const query = document.getElementById('query');
+  const info = document.getElementById('filter-info');
+  const entries = Array.from(document.querySelectorAll('.ledger tbody tr'), row => ({
+    row,
+    text: row.textContent.toLowerCase(),
+  }));
+
+  function filterLedger() {
+    const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const { row, text } of entries) {
+      const matches = (!pillar.value || row.dataset.pillar === pillar.value)
+        && (!change.value || row.dataset.change === change.value)
+        && words.every(word => text.includes(word));
+      row.hidden = !matches;
+      if (matches) shown++;
+    }
+    info.textContent = shown ? `${shown} of ${entries.length} mechanics` : 'No mechanics match these filters.';
+  }
+
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', filterLedger);
+  form.addEventListener('change', filterLedger);
+  form.addEventListener('reset', () => requestAnimationFrame(filterLedger));
+  filterLedger();
+  document.getElementById('filters').hidden = false;
+</script>
+</body>
+</html>

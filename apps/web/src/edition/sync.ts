@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { ApiError, request } from '../api/client'
+import { onAppForeground } from '../app/foreground'
+import { parseEditionProgress, type EditionProgress } from './progress'
+
+interface Backup {
+  revision: number
+  key: string | null
+  progress: EditionProgress | null
+}
+
+interface LastSync { revision: number; content: string }
+const path = '/api/campaign/edition/save'
+const content = (progress: EditionProgress) => JSON.stringify(progress)
+
+function backup(value: Backup): Backup {
+  const progress = parseEditionProgress(value?.progress)
+  if (!Number.isSafeInteger(value?.revision) || value.revision < 0 ||
+      (value.revision === 0 ? value.key !== null || value.progress !== null : typeof value.key !== 'string' || !progress)) {
+    throw new Error('Edition backup is unreadable.')
+  }
+  return { ...value, progress }
+}
+
+export function useEditionSync({ enabled, slot, device, current, progress, replace }: {
+  enabled: boolean
+  slot: string
+  device: string
+  current: RefObject<EditionProgress>
+  progress: EditionProgress
+  replace: (value: EditionProgress) => void
+}) {
+  const [conflict, setConflict] = useState<Backup>()
+  const [error, setError] = useState('')
+  const methods = useRef({ replace })
+  methods.current = { replace }
+  const saving = useRef(false)
+  const conflictRef = useRef<Backup | undefined>(undefined)
+  const queue = useRef<() => void>(() => {})
+  const meta = device + '.backup'
+  const readMeta = (): LastSync | null => {
+    try { return JSON.parse(localStorage.getItem(meta) ?? 'null') as LastSync | null } catch { return null }
+  }
+  const recordMeta = (revision: number, snapshot: EditionProgress) =>
+    localStorage.setItem(meta, JSON.stringify({ revision, content: content(snapshot) } satisfies LastSync))
+
+  async function sync() {
+    if (!enabled || conflictRef.current || saving.current) return
+    saving.current = true
+    try {
+      const remote = backup(await request<Backup>(path, { cache: 'no-store' }))
+      const local = current.current
+      const last = readMeta()
+      const dirty = last ? content(local) !== last.content : local.completed.length > 0 || Object.keys(local.runs).length > 0 || local.flags.length > 0
+      if (remote.progress) {
+        const matches = remote.key === slot && content(remote.progress) === content(local)
+        if (matches) {
+          recordMeta(remote.revision, local)
+          setError('')
+          return
+        }
+        if (remote.key !== slot || (dirty && (last?.revision ?? 0) !== remote.revision)) {
+          conflictRef.current = remote
+          setConflict(remote)
+          return
+        }
+        if (!dirty) {
+          recordMeta(remote.revision, remote.progress)
+          methods.current.replace(remote.progress)
+          setError('')
+          return
+        }
+      }
+      if (dirty) await upload(remote.revision, local)
+      setError('')
+    } catch (failure) { handle(failure) }
+    finally { saving.current = false }
+  }
+
+  async function upload(revision: number, uploaded: EditionProgress) {
+    const result = backup(await request<Backup>(path, { method: 'PUT', body: JSON.stringify({ revision, key: slot, progress: uploaded }) }))
+    recordMeta(result.revision, uploaded)
+    if (current.current !== uploaded) queue.current()
+  }
+
+  function handle(failure: unknown) {
+    if (failure instanceof ApiError && failure.status === 409) {
+      const current = (failure.body as { current?: Backup } | null)?.current
+      if (current) {
+        try {
+          const remote = backup(current)
+          conflictRef.current = remote
+          setConflict(remote)
+          return
+        } catch { /* Keep both copies when the remote data is unreadable. */ }
+      }
+    }
+    setError('Online backup is unavailable.')
+  }
+
+  useEffect(() => {
+    if (!enabled) return
+    let timer: number | undefined
+    const start = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => void sync(), 800)
+    }
+    queue.current = start
+    const stopForeground = onAppForeground(start)
+    void sync()
+    return () => {
+      window.clearTimeout(timer)
+      stopForeground()
+      queue.current = () => {}
+    }
+    // State and replacement come from the current save, including during background requests.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, slot, device])
+  useEffect(() => { if (enabled) queue.current() }, [enabled, progress])
+
+  async function resolveConflict(decision: 'phone' | 'backup') {
+    const remote = conflictRef.current
+    if (!remote?.progress || remote.key !== slot || saving.current) return
+    saving.current = true
+    try {
+      const local = current.current
+      localStorage.setItem(device + '.recovery', content(decision === 'phone' ? remote.progress : local))
+      if (decision === 'phone') await upload(remote.revision, local)
+      else {
+        recordMeta(remote.revision, remote.progress)
+        methods.current.replace(remote.progress)
+      }
+      conflictRef.current = undefined
+      setConflict(undefined)
+      setError('')
+    } catch (failure) { handle(failure) }
+    finally { saving.current = false }
+  }
+
+  return { conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict,
+    dismissConflict: () => setConflict(undefined) }
+}

@@ -1,6 +1,7 @@
 // The story's strict parser (CY9, uma-quest's way): every shape checked, unknown keys refused, and every error names its
 // file and path, as `chapters/w1-ch1.json: scenes[0].steps[3].slot.lines["1002"]: expected text of 160 characters at most`.
 import type { Role } from '@cyber/battle'
+import { isEditionChapter } from './edition'
 import type { BondFile, Call, CaptainOption, CastMember, Casting, Chapter, ChoiceOption, EnemySlot, Layer, Location, LogFile, Mission, Scene, Step, StoryPack, Tone, Trigger, World } from './types'
 import { LAYERS, MISSION_OBJECTIVES, TONES } from './types'
 import { DECOR_STYLES, GIFT_KINDS, TOPICS, type GiftKind, type Style, type Topic } from '../cabins/items'
@@ -199,9 +200,17 @@ export function parseChapter(value: unknown, file = 'chapter'): Chapter {
   const o = p.object(value, 'chapter', ['schemaVersion', 'id', 'world', 'leads', 'number', 'danger', 'needs', 'scenes', 'missions', 'debrief', 'layer'], ['schemaVersion', 'id', 'world', 'leads', 'number', 'danger', 'scenes'])
   p.version(o)
   const debrief = o.debrief === undefined ? { steps: [] } : (() => { const d = p.object(o.debrief, 'debrief', ['steps']); return { steps: p.steps(d.steps, 'debrief.steps') } })()
+  const id = p.slug(o.id, 'id')
+  const needs = o.needs === undefined ? [] : isEditionChapter(id)
+    ? p.list(o.needs, 'needs', (x, at) => {
+        const key = p.slug(x, at)
+        if (!isEditionChapter(key)) p.fail(at, 'expected an edition chapter ID')
+        return key
+      }, 12)
+    : needsKeys(p, o.needs, 'needs', 12)
   const chapter: Chapter = {
-    schemaVersion: 1, id: p.slug(o.id, 'id'), world: p.slug(o.world, 'world'), leads: p.list(o.leads, 'leads', (x, xp) => p.outfit(x, xp), 2),
-    number: p.int(o.number, 'number', 1, 99), danger: p.int(o.danger, 'danger', 1, 99), needs: o.needs === undefined ? [] : needsKeys(p, o.needs, 'needs', 12),
+    schemaVersion: 1, id, world: p.slug(o.world, 'world'), leads: p.list(o.leads, 'leads', (x, xp) => p.outfit(x, xp), 2),
+    number: p.int(o.number, 'number', 1, 99), danger: p.int(o.danger, 'danger', 1, 99), needs,
     scenes: p.list(o.scenes, 'scenes', (s, sp) => scene(p, s, sp), 40), missions: o.missions === undefined ? [] : p.list(o.missions, 'missions', (m, mp) => mission(p, m, mp), 12),
     debrief,
   }

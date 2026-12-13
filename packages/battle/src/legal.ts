@@ -2,10 +2,10 @@
 // attack a mount can make on a standing enemy or a thing on the map, and (rules version 2) Tech, hacks, a barrier, Mend,
 // Reboot and items. The facing is free. `checkTurn` is the reducer's gate.
 import { canAim, mapTarget, mapTargets, objectStrikeOf, strikeOf, tileOf, unitById } from './attack'
-import { v2 } from './harm'
+import { protectedCollar, v2 } from './harm'
 import { reachable, type Reach } from './move'
 import { armed, MOUNTS } from './rig'
-import { DIRS, inReach, sameTile, STEP } from './sight'
+import { DIRS, distance, inReach, sameTile, STEP } from './sight'
 import { barrierError, dashError, itemError, mendError, rebootError } from './support'
 import { hackError, techError } from './tech'
 import { talkError } from './talk'
@@ -37,7 +37,7 @@ export function attacksFrom(state: Pick<BattleState, 'input' | 'units' | 'field'
       .filter((mode) => u.charge >= modeCost(mode))
       .map((mode) => ({ mode, weapon: modeWeapon(state, unitId, mount, arm.weapon, mode)! }))
     for (const t of state.units) {
-      if (t.side === u.side || t.status !== 'active') continue
+      if (t.side === u.side || t.status !== 'active' || protectedCollar(state, t.id)) continue
       if (inReach(board, arm.weapon, from, tileOf(t))) out.push({ kind: 'attack', with: mount, target: t.id })
       for (const { mode, weapon } of modes) {
         if (inReach(board, weapon, from, tileOf(t))) {
@@ -54,6 +54,12 @@ export function attacksFrom(state: Pick<BattleState, 'input' | 'units' | 'field'
   return out
 }
 
+function collarError(state: BattleState, unitId: string, targetId: string, from: Tile): string | null {
+  const actor = unitById(state, unitId), target = state.units.find(unit => unit.id === targetId)
+  if (actor.side !== 'squad' || !target || target.status !== 'active' || !protectedCollar(state, targetId)) return 'There is no Collar latch to open'
+  return distance(from, tileOf(target)) === 1 ? null : 'Move next to the civilian to open her Collar'
+}
+
 /** Rules version 2's other actions from a tile. Smoke charges are offered on her own tile and each standing enemy's. */
 export function supportFrom(state: BattleState, unitId: string, from: Tile): Act[] {
   if (!v2(state)) return []
@@ -65,6 +71,10 @@ export function supportFrom(state: BattleState, unitId: string, from: Tile): Act
   for (const { target, actor } of state.input.talk ?? [])
     if (actor === unitId && !talkError(placed, unitId, target, from)) out.push({ kind: 'talk', target })
   for (const t of state.units) {
+    if (protectedCollar(state, t.id)) {
+      if (!collarError(placed, unitId, t.id, from)) out.push({ kind: 'openCollar', target: t.id })
+      continue
+    }
     if (signature && signatureArm && t.side !== u.side && t.status === 'active' && inReach(boardOf(placed), signatureArm.weapon, from, tileOf(t)))
       out.push({ kind: 'attack', with: signature.mount, target: t.id, signature: true })
     for (const tech of ['stun', 'jam', 'jackout'] as const) if (!techError(placed, unitId, tech, t.id, from)) out.push({ kind: 'tech', tech, target: t.id })
@@ -154,6 +164,7 @@ export function checkTurn(state: BattleState, action: TurnAction): { reach: Reac
       if (!inReach(boardOf(state), weapon, to, thing.tile)) return { error: `${act.target} is out of reach` }
       return objectStrikeOf(placed, action.unit, act.with, act.target, to, act.mode) ? { reach } : { error: 'no strike' }
     }
+    if (protectedCollar(state, t.id)) return { error: 'Open the Collar without attacking the civilian' }
     if (t.side === u.side || t.status !== 'active') return { error: `${act.target} isn't a standing enemy` }
     if (!inReach(boardOf(state), weapon, to, tileOf(t))) return { error: `${act.target} is out of reach` }
     if (act.aim) {
@@ -175,6 +186,7 @@ export function checkTurn(state: BattleState, action: TurnAction): { reach: Reac
             : act.kind === 'reboot' ? rebootError(placed, action.unit, act.target, to)
               : act.kind === 'item' ? itemError(placed, action.unit, act, to)
                 : act.kind === 'talk' && placed.input.rulesVersion >= 5 ? talkError(placed, action.unit, act.target, to)
-                  : 'unknown action'
+                  : act.kind === 'openCollar' ? collarError(placed, action.unit, act.target, to)
+                    : 'unknown action'
   return error ? { error } : { reach }
 }

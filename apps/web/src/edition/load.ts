@@ -1,0 +1,60 @@
+import { editionArchiveRequest, editionPresentationFiles, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { contentProblem } from '@luismlorenzana/uma-kit/content'
+import { CONTENT } from '../content/client'
+
+export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack }
+
+const decode = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes))
+
+async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function loadEdition(pinned?: string, uid?: string): Promise<LoadedEdition> {
+  const path = pinned ? editionArchiveRequest(pinned, await sha256(new TextEncoder().encode(pinned))) : EDITION_POINTER
+  const pointerKey = uid ? `cyber.edition.pointer.${uid}.${pinned ?? 'selected'}` : undefined
+  let release: EditionRelease
+  try { release = parseEditionRelease(decode(await CONTENT.pack(path))) }
+  catch (error) {
+    if (!pointerKey || contentProblem(error) !== 'offline') throw error
+    const cached = localStorage.getItem(pointerKey)
+    if (!cached) throw error
+    release = parseEditionRelease(JSON.parse(cached))
+  }
+  if (pinned && release.release !== pinned) throw new Error('Edition archive does not match the saved chapter')
+  const entries: Record<string, unknown> = Object.create(null)
+  // Fetch the private pages in batches so a full Story drop does not start every request at once.
+  for (let i = 0; i < release.pages.length; i += 5) {
+    const pages = await Promise.all(release.pages.slice(i, i + 5).map(async ref => {
+      const bytes = await CONTENT.pack(ref.path, ref)
+      const body = decode(bytes)
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Edition page is unreadable')
+      return Object.entries(body)
+    }))
+    for (const page of pages) for (const [name, body] of page) {
+      if (Object.hasOwn(entries, name)) throw new Error('Duplicate edition document')
+      entries[name] = body
+    }
+  }
+  const catalog = entries['edition-catalog.json'] as EditionCatalog | undefined
+  if (catalog?.schemaVersion !== 1 || catalog.parties.length !== 50 || catalog.pairs.length !== 25 ||
+      catalog.chapters.filter(plan => plan.kind !== 'duet').length !== 1420 || catalog.enemies.length !== 90) throw new Error('Edition catalog is incomplete')
+  const picturePins = new Map((release.art ?? []).map(file => [file.path, file]))
+  const files = Object.values(catalog.looks ?? {}).flatMap(seat => Object.values(seat))
+  if (catalog.presentation) files.push(...editionPresentationFiles(catalog.presentation))
+  for (const file of files) {
+    const pin = picturePins.get(file.path)
+    if (!pin || pin.bytes !== file.bytes || pin.sha256 !== file.sha256) throw new Error('Edition artwork is missing its release pin')
+  }
+  delete entries['edition-catalog.json']
+  delete entries['source-pins.json']
+  const { pack, errors } = parsePack(entries)
+  if (!pack || errors.length) throw new Error('Edition story failed validation')
+  if (pointerKey) try {
+    const pointer = JSON.stringify(release)
+    localStorage.setItem(pointerKey, pointer)
+    localStorage.setItem(`cyber.edition.pointer.${uid}.${release.release}`, pointer)
+  } catch { /* A full cache still permits play in this session. */ }
+  return { release, catalog, story: pack }
+}
