@@ -6,7 +6,7 @@ this before changing anything.
 
 ## Read first
 
-1. [Handoff](docs/handoff/README.md) and the [campaign edition design and rollout](docs/design/campaign-edition.md). The handoff links the active packets and the ranked campaign records.
+1. [Handoff](docs/handoff/README.md) and the [campaign edition design and rollout](docs/design/campaign-edition.md). The [edition design handbook](docs/design/previews/edition-handbook.html) has the detailed gameplay and delivery reference. The handoff links the active packets and the ranked campaign records.
 2. For the edition, read the [edition frame](docs/technical/edition-frame.md) and [Act I integration](docs/technical/edition-wave-one.md). For the installed ranked campaign, read the [D87 design](docs/design/campaign-rework.md) and [systems plan](docs/technical/four-act-campaign.md).
 3. [Game manual](docs/game/README.md) for rules and screens already built. Use the [archive](docs/handoff/archive/README.md) for old release evidence.
 4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.

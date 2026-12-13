@@ -2,6 +2,7 @@
 
 **Status on December 13, 2026.** The four pillars still define Uma Cyberpunk. The edition changes how the player reaches them. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 designed sorties across Acts II–IV.
 
+- [Edition design handbook](previews/edition-handbook.html) is the full reference. Read [Relationships](previews/edition-relationships.html), [Ship and planet management](previews/edition-station-management.html), [Ship combat](previews/edition-bridge-doctrine.html), [Ground tactics](previews/edition-ground-tactics.html), [Character progression](previews/edition-character-progression.html), and [Production and release](previews/edition-production.html).
 - [Visual campaign guide](previews/campaign-edition.html) shows the play path, the evidence for each milestone and the order of delivery.
 - [Mechanics change audit](previews/edition-mechanics.html) compares 30 player-facing mechanics with the ranked campaign. It counts 13 adaptations, 9 replacements, 4 additions and 4 retained mechanics. These are an editorial set of gameplay contracts. The counts do not measure code changes, tasks or completion.
 - [Progression atlas](previews/edition-progression.html) shows the full roster, housing, station, character, relationship and combat progression.
@@ -28,7 +29,7 @@
 | Act III | Send each of the 25 sister pairs aboard its cutter. The ten Umas deploy together on its route and then come home. | The reveal and one Gate sortie open shared crossing. Each pair finishes both ship chapters and uses a cleared destination approach before its Reach, General fight and homecoming. |
 | Act IV | Resolve five Queen nodes, then Concord, Hush and the soft ending at Lark. | Each node waits for its five local homecomings. For each of the two final battles the player picks one sister pair, with the first boarded pair as the default. |
 
-Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. Enemy Generals and lieutenants remain opponents in this edition. The battle register has 5 capital, 50 expedition and 7 finale battles for Acts II–IV. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
+Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. Accepted Story uses Generals and lieutenants as hostile Seraine ranks. The old recruitable Lieutenant category is retired. The starting five-class mix is a preset. Full reclassing between operations is the edition direction. The battle register has 5 capital, 50 expedition and 7 finale battles for Acts II–IV. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
 
 ## The four pillars
 
