@@ -179,7 +179,9 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       },
       afterStep: step => {
         const cue = closings.get(step)
-        if (!live || skipping.current || !cue?.url || !lastLine) return
+        if (!live || !cue) return
+        if (!cue.url) { setSplash(undefined); return }
+        if (skipping.current || !lastLine) return
         setSplash(cue)
         return ask(lastLine).then(() => {})
       },

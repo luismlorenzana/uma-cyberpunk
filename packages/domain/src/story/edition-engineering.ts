@@ -5,8 +5,8 @@ import { EDITION_HABITATS, type EditionHabitat, type EditionResident } from './e
 const COMMISSIONING_ALLOY = 18
 const ALLOY_PER_PAIR = 12
 
-export const EDITION_SERVICE_ROOMS = ['reactor-bank', 'life-support', 'fabrication', 'shipyard'] as const
-export const EDITION_DUTIES = ['reactor', 'life-support', 'fabrication', 'shipyard'] as const
+export const EDITION_SERVICE_ROOMS = ['reactor-bank', 'life-support', 'fabrication', 'infirmary', 'shipyard'] as const
+export const EDITION_DUTIES = ['reactor', 'life-support', 'fabrication', 'infirmary', 'shipyard'] as const
 const projects = [...EDITION_HABITATS, ...EDITION_SERVICE_ROOMS] as const
 export type EditionServiceRoom = typeof EDITION_SERVICE_ROOMS[number]
 export type EditionProject = typeof projects[number]

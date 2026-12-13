@@ -4,6 +4,7 @@ import { scenePlaceName } from '../story/ScenePlayer'
 import EditionBridge from './EditionBridge'
 import { advanceEditionStation, editionBridgePairs, editionBridgeShortfall, editionCutter, issueEditionOrder, launchEditionBridge,
   orderEditionCutter, provisionEditionBridge, settleEditionBridge } from './fleet'
+import { editionUnderway } from './expeditions'
 import type { LoadedEdition } from './load'
 import { advanceEditionChapter, type EditionProgress, type EditionRun } from './progress'
 
@@ -50,8 +51,8 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
   if (!bridge.input && progress.clearedApproaches?.includes(bridge.sortie)) return <main className="edition-panel">
     <h1>Approach secured</h1><p>The earlier sortie opened this route.</p><button onClick={settle}>Continue operation</button>
   </main>
-  return <EditionBridge run={bridge} sortie={sortie} seats={seats}
-    occupied={!bridge.input && Object.values(progress.runs).some(active => !!active.bridge?.input)}
+  return <EditionBridge run={bridge} sortie={sortie} seats={seats} catalog={catalog}
+    occupied={!bridge.input && (editionUnderway(progress) || Object.values(progress.runs).some(active => !!active.bridge?.input))}
     readiness={!cutter ? 'uncommissioned' : cutter.commissioned > progress.engineering.absoluteWatch ? 'building' : 'ready'}
     budget={editionBridgeShortfall(progress, vessel, sortie, bridge.relief) ?? undefined}
     pairs={pairs.map(entry => ({ id: entry.id, label: `Parties ${entry.parties.join(' and ')} · ${scenePlaceName(entry.system)}` }))}
@@ -72,7 +73,7 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
     commission={() => update(state => orderEditionCutter(state, catalog, vessel))}
     advance={() => update(state => advanceEditionStation(state, catalog))}
     order={(turn, action) => edit(issueEditionOrder(bridge, turn, action))}
-    retry={() => { if (editionSortieResult(bridge)?.result === 'lost') edit({ ...bridge, actions: [] }) }}
+    retry={() => { if (editionSortieResult(bridge)?.result === 'lost') edit({ ...bridge, actions: [], dialoguePhase: 'retry' }) }}
     withdraw={() => update(state => {
       const active = state.runs[plan.id]
       const spent = editionCutter(state, vessel)
@@ -80,7 +81,8 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
       if (!active?.bridge?.input || !spent || result?.result !== 'lost') return state
       return { ...state, cutters: { ...state.cutters, [vessel]: { ...spent,
         integrity: result.hull, fuel: Math.max(0, spent.fuel - EDITION_RETURN_FUEL) } },
-        runs: { ...state.runs, [plan.id]: { ...active, bridge: { ...active.bridge, vessel: undefined, input: undefined, actions: [] } } } }
+        runs: { ...state.runs, [plan.id]: { ...active, bridge: { ...active.bridge, vessel: undefined, input: undefined, actions: [], dialoguePhase: 'withdraw', withdrawnCast: active.bridge.input.presentation } } } }
     })}
+    readCue={(id, count) => edit({ ...bridge, dialogue: { ...bridge.dialogue, [id]: count } })}
     settle={settle} close={close} />
 }

@@ -1,5 +1,5 @@
-import { DEFAULT_CAPTAIN, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionRigProblem, startEditionProject, editionAssignDuty, editionSetPower, validateEditionOperation,
-  type EditionChapterPlan, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type Mission, type Scene } from '@cyber/domain'
+import { CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, validateEditionOperation,
+  type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type Mission, type Scene } from '@cyber/domain'
 import type { Role } from '@cyber/battle'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
@@ -15,7 +15,8 @@ import { useEditionSync } from './sync'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
   editionSaveKey, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
-import { advanceEditionStation, moveEditionStation, orderEditionCutter, transferEditionStores } from './fleet'
+import { completeEditionPortWork } from './ports'
+import { advanceEditionStation, moveEditionStation, orderEditionCutter, queueEditionPart, transferEditionStores } from './fleet'
 import EditionBridgeScreen from './EditionBridgeScreen'
 import EditionOperations from './EditionOperations'
 import EditionHomestretch, { editionInitials, editionPartyTitle } from './EditionHomestretch'
@@ -166,6 +167,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   function fitRig(seat: string, role: Role, rig?: Rig) {
     if (rig && editionRigProblem(role, rig)) return
     update(state => {
+      if (rig && !editionOwnsRig(rig, state.workshop)) return state
       const rigs = { ...state.rigs }
       if (rig) rigs[seat] = rig
       else delete rigs[seat]
@@ -175,8 +177,16 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
 
   function groundRun(run: EditionRun, mission: Mission, release: LoadedEdition, plan: EditionChapterPlan, state: EditionProgress): EditionRun {
     const input = validateEditionOperation(release.catalog, plan, mission, release.catalog.scenarios[mission.id], run.pair,
-      { roles: state.roles, xp: state.xp, rigs: state.rigs })
+      { roles: state.roles, xp: state.xp, rigs: state.rigs, workshop: state.workshop, recovery: state.recovery })
     return { ...run, battle: { mission: mission.id, input, actions: [] } }
+  }
+
+  function fabricate(part: EditionRecipe) {
+    update(state => queueEditionPart(state, selected.catalog, part))
+  }
+
+  function cancelFabrication() {
+    update(state => state.workshop ? { ...state, workshop: cancelEditionPart(state.workshop) } : state)
   }
 
   function bookVisit(plan: EditionChapterPlan) {
@@ -221,6 +231,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
         <p><strong>{groundObjective(battle.input.objective, battle.input.units)}</strong></p>
         {!opened.release.catalog.scenarios[mission.id] && <p>Preview layout</p>}
         <h2>{battle.input.rulesVersion === 7 ? 'Ten-seat deployment' : 'Five-seat deployment'}</h2>
+        {opened.plan.act !== 'I' && <p>Issued reinforcement meets the Level {EDITION_LATE_ARMOR_FLOOR} armor standard for this deployment.</p>}
         <ol>{editionFormation(opened.release.catalog, opened.plan, active.pair).map((seat, i) => {
           const kit = battle.input.units.find(row => row.id === `ally-${i}`)
           const role = progress.roles?.[seat.id] ?? seat.role
@@ -240,7 +251,11 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
         <button className="edition-primary" onClick={() => writeRun({ ...active, battle: { ...battle, started: true, locked: true } })}>Deploy</button>
       </main>
       return <Suspense fallback={<p className="edition-panel" role="status">Opening the board…</p>}>
-        <EditionTactics layout={layout} battle={battle} close={exit}
+        <EditionTactics layout={layout} battle={battle} close={exit} sprites={opened.release.catalog.presentation?.sprites}
+          reward={opened.plan.act === 'prologue' || progress.groundWins?.includes(mission.id) ? undefined : {
+            xp: CAMPAIGN_ACT_XP[({ I: 1, II: 2, III: 3, IV: 4 } as const)[opened.plan.act]],
+            materials: editionGroundMaterials(opened.plan.act),
+          }}
           retry={() => writeRun({ ...active, battle: { ...battle, actions: [], result: undefined, started: false } })}
           save={session => {
             const now = saved.current.runs[active.chapter]
@@ -267,7 +282,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     const deployed = opened.plan.cast === 'any' && active.pair
       ? editionFormation(opened.release.catalog, opened.plan, active.pair).flatMap(seat => typeof seat.speaker === 'number' ? [seat.speaker] : [])
       : undefined
-    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} title={title} exit={exit} squad={deployed}
+    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} title={title} exit={exit} squad={deployed}
       exitLabel={destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'}
       openBattle={(id, effects, rapport) => {
         const mission = chapter.missions.find(row => row.id === id)
@@ -291,7 +306,10 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
         const result = advanceEditionChapter(saved.current, next, chapter, opened.plan)
         if (result === saved.current) { setNotice('The chapter did not record its required outcome.'); exit(); return }
         update(() => result)
-        if (!result.runs[chapter.id]) exit()
+        if (!result.runs[chapter.id]) {
+          if (opened.plan.duet && !result.completed.includes(chapter.id)) setNotice('The visit can be booked another night.')
+          exit()
+        }
       }} />
   }
 
@@ -300,13 +318,14 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     fleet={operationFleet} changeFleet={setOperationFleet}
     commission={id => update(state => orderEditionCutter(state, selected.catalog, id))} advance={() => updateEngineering()}
     transfer={(id, item, direction) => update(state => transferEditionStores(state, id, item, direction))}
-    bookVisit={bookVisit} />
+    bookVisit={bookVisit} update={update} />
 
   if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
     move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={plan => void open(plan)}
-    operations={(region, fleet) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} bookVisit={bookVisit}
+    operations={(region, fleet, act) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); if (act) setOperationAct(act); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} fabricate={fabricate} cancelFabrication={cancelFabrication} bookVisit={bookVisit}
     travel={world => update(state => moveEditionStation(state, selected.catalog, world))}
+    portWork={world => update(state => completeEditionPortWork(state, selected.catalog, world))}
     cancelVisit={id => update(state => editionCancelVisit(state, id))}
     shortContact={id => update(state => editionShortContact(state, selected.catalog, id))} />
 
@@ -375,8 +394,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   </main>
 }
 
-function EditionScene({ scene, book, title, exit, exitLabel, finish, openBattle, squad }: {
-  scene: Scene; book: LoadedEdition; title: string; exit: () => void; exitLabel: string
+function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad }: {
+  scene: Scene; book: LoadedEdition; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
   finish: (flags: Record<string, boolean>, rapport: number) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
@@ -384,8 +403,9 @@ function EditionScene({ scene, book, title, exit, exitLabel, finish, openBattle,
   const flags = useRef<Record<string, boolean>>({})
   const leaving = useRef(false)
   const rapport = useRef(0)
-  const presentation = useEditionSceneLooks(book, scene)
+  const presentation = useEditionSceneLooks(book, chapter, world, scene)
   const effect = (step: EffectStep) => { if (step.kind === 'flag') flags.current[step.flag] = step.set }
+  if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}
     onBond={effect => { if (effect.kind === 'rapport') rapport.current += effect.amount }}
     captainOverride={DEFAULT_CAPTAIN} presentation={presentation} heading={{ title }} onEffect={effect}

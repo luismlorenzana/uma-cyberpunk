@@ -11,6 +11,9 @@ import { compileEditionRegisters } from './edition-registers'
 import { bindEditionScenario, waveOneScenario } from './edition-wave-one'
 import { laterEditionScenario } from './edition-later-acts'
 import { readEditionLooks } from './edition-looks'
+import { readEditionPresentation } from './edition-presentation'
+import { readEditionDuets } from './edition-duets'
+import { bindEditionBridgeDialogue } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
 import { readStoryFiles } from './files'
 
@@ -137,7 +140,7 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
   }
 }
 
-export function readEditionSource(dir: string, frame: boolean, scenarios?: string, album?: string) {
+export function readEditionSource(dir: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string) {
   const input = readStoryFiles(resolve(dir, 'stories'))
   if (!input || input.problems.length || !Object.hasOwn(input.files, 'casting.json')) throw new Error(input?.problems.map(p => p.message).join('\n') || 'Edition Story folder is missing or invalid')
   const pins = Object.fromEntries(Object.entries(input.raw).map(([file, bytes]) => [`stories/${file}`, hash(bytes)]))
@@ -148,6 +151,12 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
   }
   const book = parseBook(input.files)
   const catalog = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), book)
+  if (catalog.chapters.some(plan => plan.kind === 'duet')) throw new Error('Two-Uma visits are a separate approved supplement.')
+  if (duets) {
+    const delivery = readEditionDuets(duets, catalog, book, pins)
+    catalog.chapters.push(...delivery.rows)
+    pins['registers/approved-duets.json'] = delivery.sha256
+  }
   const storyRevision = hash(encode(Object.entries(pins).sort(([a], [b]) => ordered(a, b))))
   const plan = new Map(catalog.chapters.map(row => [row.id, row]))
   for (const id of Object.keys(book.chapters)) if (!plan.has(id)) throw new Error(`${id}: unregistered Story chapter`)
@@ -185,11 +194,18 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
       catalog.finaleOpponent = { slug: slug!, name: name! }
     }
   }
+  if (bridgeCues) pins['story/approved-bridge-cues.json'] = bindEditionBridgeDialogue(bridgeCues, catalog, book, pins, storyRevision)
   const artwork = album ? readEditionLooks(album, catalog) : undefined
   if (artwork) {
     catalog.looks = artwork.looks
     pins['art/approved-album.json'] = artwork.manifestSha256
   }
+  const presentation = placement ? readEditionPresentation(placement, storyRevision, book, catalog) : undefined
+  if (presentation) {
+    catalog.presentation = presentation.presentation
+    pins['art/presentation.json'] = presentation.manifestSha256
+  }
+  const artFiles = [...new Map([...(artwork?.assets ?? []), ...(presentation?.assets ?? [])].map(item => [item.file.path, item])).values()]
   const placeholderIds = new Set(catalog.placeholders)
   for (const chapter of Object.values(compiled.chapters)) {
     const spec = plan.get(chapter.id)!
@@ -210,17 +226,20 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
     }
   }
   if (authored.size) throw new Error(`Scenario has no imported edition mission: ${[...authored.keys()].join(', ')}`)
-  return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog, artwork,
+  return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog, artFiles,
     summary: { planned: plan.size, authored: Object.keys(book.chapters).length, placeholders: catalog.placeholders.length,
       parties: catalog.parties.length, pairs: catalog.pairs.length, seats: catalog.parties.reduce((n, party) => n + party.seats.length, 0),
       storyRevision, scenarioRevision: hash(encode(catalog.scenarios)), bridgeSorties: Object.keys(catalog.sorties ?? {}).length, enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length,
       ...(artwork ? { approvedLookFiles: artwork.assets.length, rosterPortraits: Object.values(artwork.looks).filter(row => row.street).length,
-        ambiguousLooks: artwork.ambiguous.length, artRevision: artwork.manifestSha256 } : {}) } }
+        ambiguousLooks: artwork.ambiguous.length, artRevision: artwork.manifestSha256 } : {}),
+      ...(presentation ? { presentationImages: presentation.assets.length, presentationRevision: presentation.manifestSha256 } : {}),
+      ...(duets ? { approvedDuets: catalog.chapters.filter(plan => plan.kind === 'duet').length } : {}),
+      ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
 
-function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string, album?: string) {
+function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string) {
   const archive = editionArchive(release)
-  const { files, summary, artwork } = readEditionSource(dir, frame, scenarios, album)
+  const { files, summary, artFiles } = readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues)
   const names = Object.keys(files).sort(ordered)
   const pages: EditionRelease['pages'] = []
   for (let i = 0; i < names.length; i += 40) {
@@ -230,13 +249,13 @@ function pack(dir: string, out: string, release: string, frame: boolean, scenari
     pages.push({ path, sha256, bytes: bytes.byteLength })
     writeRelease(resolve(out, path), bytes)
   }
-  for (const { file, source } of artwork?.assets ?? []) {
+  for (const { file, source } of artFiles) {
     const bytes = readFileSync(source)
     if (bytes.length !== file.bytes || hash(bytes) !== file.sha256) throw new Error('Approved art changed during edition packing')
     writeRelease(resolve(out, file.path), bytes)
   }
   const manifest = parseEditionRelease({ schemaVersion: 1, campaign: 'edition', release, frame, pages,
-    ...(artwork ? { art: artwork.assets.map(asset => asset.file) } : {}) })
+    ...(artFiles.length ? { art: artFiles.map(asset => asset.file) } : {}) })
   writeRelease(resolve(out, archive), encode(manifest))
   return { ...summary, release, frame, pages: pages.length }
 }
@@ -267,9 +286,12 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const out = resolve(option('--out') ?? 'content/edition-release')
     const scenarios = option('--scenarios')
     const album = option('--approved-looks')
+    const placement = option('--approved-presentation')
+    const duets = option('--approved-duets')
+    const bridgeCues = option('--approved-bridge-cues')
     const frame = process.argv.includes('--frame')
-    if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios, album).summary))
-    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios, album)))
+    if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues).summary))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios, album, placement, duets, bridgeCues)))
     else if (command === 'select' && release) console.log(JSON.stringify(select(out, release)))
     else throw new Error('Use campaign:edition check, pack <release>, or select <release>')
   } catch (error) {

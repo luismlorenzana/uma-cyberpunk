@@ -44,6 +44,22 @@ it('hydrates the GH1 device save without replacing paused battles or recorded ch
   } finally { vi.unstubAllGlobals() }
 })
 
+it('records a two-Uma visit only when both fresh decisions agree', () => {
+  const duet = { ...plan, id: 'ne-duet-fixture', kind: 'duet', flags: [],
+    duet: { id: 'fixture', members: ['seat-one', 'seat-two'], yes: ['ne-duet-one', 'ne-duet-two'] } } as EditionChapterPlan
+  const scene = { ...chapter, id: duet.id }
+  const run = { chapter: duet.id, release: 'fixture', index: 0, flags: {}, victories: [] }
+  const starting = { ...freshEdition(), night: { watch: 2, used: 2, contacts: [] }, runs: { [duet.id]: run } }
+  const declined = advanceEditionChapter(starting, { ...run, flags: { 'ne-duet-one': true } }, scene, duet)
+  expect(declined.runs).toEqual({})
+  expect(declined.completed).toEqual([])
+  expect(declined.flags).toEqual([])
+  expect(declined.night?.used).toBe(2)
+  const agreed = advanceEditionChapter(starting, { ...run, flags: { 'ne-duet-one': true, 'ne-duet-two': true } }, scene, duet)
+  expect(agreed.completed).toEqual([duet.id])
+  expect(advanceEditionChapter(agreed, run, scene, duet)).toBe(agreed)
+})
+
 it('repairs a half-recorded boarding from its pinned release and keeps the original arrival position', () => {
   const damaged = { ...freshEdition(), completed: [...plan.needs, plan.id, 'later-chapter'], flags: [flags[0]!],
     boardingReleases: { [plan.id]: 'prior-fixture' } }

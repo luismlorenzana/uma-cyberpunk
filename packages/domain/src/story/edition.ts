@@ -3,10 +3,50 @@ import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
 import type { EditionSortie } from './edition-sortie'
 import type { Look } from '../looks'
+import type { CommandOrder } from '../ship/command'
+import type { CampaignReleaseFile, CombatSpriteLoadout } from './campaign'
 
 export const EDITION_POINTER = 'edition/selected.json'
 export const EDITION_ART_PATH = /^edition\/art\/[a-f0-9]{64}\.png$/
 export interface EditionArtFile { path: string; bytes: number; sha256: string }
+export interface EditionPortraitArt {
+  neutral: EditionArtFile
+  expressions: { emote: string; file: EditionArtFile; at?: { x: number; y: number } }[]
+}
+export interface EditionSceneArt {
+  backdrop?: EditionArtFile
+  cuts?: { step: string; timing: 'before' | 'after'; image?: EditionArtFile; portraits?: 'show' | 'hide' }[]
+}
+export type EditionBridgeArtCue = 'entry' | CommandOrder | 'emitter-disabled' | 'secured' | 'lost'
+export interface EditionFixedSprite {
+  actor: string
+  side: 'squad' | 'enemy'
+  mission?: string
+  character: string
+  manifest: CampaignReleaseFile
+  pages: (CampaignReleaseFile & { file: string })[]
+  set: Pick<CombatSpriteLoadout, 'set' | 'attacks' | 'medic'>
+}
+export interface EditionPresentation {
+  backgrounds: Record<string, EditionArtFile>
+  scenes: Record<string, EditionSceneArt>
+  portraits: Record<string, Partial<Record<Look, EditionPortraitArt>>>
+  bridge: Record<string, Partial<Record<EditionBridgeArtCue, EditionArtFile>>>
+  sprites?: EditionFixedSprite[]
+}
+
+export function editionPresentationFiles(presentation: EditionPresentation): EditionArtFile[] {
+  return [
+    ...Object.values(presentation.backgrounds),
+    ...Object.values(presentation.scenes).flatMap(scene => [
+      ...(scene.backdrop ? [scene.backdrop] : []), ...(scene.cuts?.flatMap(cut => cut.image ? [cut.image] : []) ?? []),
+    ]),
+    ...Object.values(presentation.portraits).flatMap(looks => Object.values(looks).flatMap(look => [
+      look.neutral, ...look.expressions.map(expression => expression.file),
+    ])),
+    ...Object.values(presentation.bridge).flatMap(cues => Object.values(cues)),
+  ]
+}
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
 export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
@@ -18,7 +58,7 @@ export const EDITION_LABELS = {
   ship: 'First Days Aboard', bond: 'Meet the Captain', 'capital-op': 'Capital Operation', 'capital-settle': 'Capital Settlement',
   reveal: 'The Reveal', crossing: 'The Crossing', reach: 'Expedition Landing', end: 'Expedition Battle',
   homecoming: 'Homecoming', node: 'Capital Node', concord: 'The Concord', hush: 'The Hush', lark: 'Lark',
-  night: 'Night Visit', shared: 'Shared Evening',
+  night: 'Night Visit', shared: 'Shared Evening', duet: 'Two-Uma Visit',
 } as const
 
 export type EditionKind = keyof typeof EDITION_LABELS
@@ -73,6 +113,7 @@ export interface EditionChapterPlan {
   party?: number
   pair?: string
   member?: string
+  duet?: { id: string; members: [string, string]; yes: [string, string] }
   world: string
   number: number
   danger: number
@@ -107,6 +148,7 @@ export interface EditionCatalog {
   sorties?: Record<string, EditionSortie>
   bridgeByChapter?: Record<string, string>
   looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
+  presentation?: EditionPresentation
 }
 
 export interface EditionRelease {

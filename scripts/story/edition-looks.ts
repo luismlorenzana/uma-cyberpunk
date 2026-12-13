@@ -7,16 +7,38 @@ const approvedOutfits: Readonly<Record<string, Look>> = {
   outdoors: 'street', pilot: 'pilot', armor: 'armor', 'armor-helmet': 'armor-helmet', pajama: 'quarters',
 }
 
-interface AlbumRow {
+export interface ApprovedEditionPng {
   id: string
-  unitId?: string
-  characterKey?: string
-  outfit: string
   image: string
   sha256: string
   width: number
   height: number
   approval?: { status: string; sha256: string }
+}
+
+interface AlbumRow extends ApprovedEditionPng {
+  unitId?: string
+  characterKey?: string
+  outfit: string
+}
+
+export function readApprovedEditionPng(root: string, row: ApprovedEditionPng) {
+  if (row.approval?.status !== 'approved' || !/^[a-f0-9]{64}$/.test(row.sha256) || row.approval.sha256 !== row.sha256) {
+    throw new Error(`${row.id}: approval does not pin the approved image bytes`)
+  }
+  const image = realpathSync(resolve(root, row.image))
+  const within = relative(root, image)
+  if (!within || within.startsWith('..') || isAbsolute(within)) throw new Error(`${row.id}: image leaves the approved album`)
+  const bytes = readFileSync(image)
+  if (bytes.length < 33 || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+      bytes.subarray(12, 16).toString('ascii') !== 'IHDR' ||
+      bytes.readUInt32BE(16) !== row.width || bytes.readUInt32BE(20) !== row.height ||
+      createHash('sha256').update(bytes).digest('hex') !== row.sha256) {
+    throw new Error(`${row.id}: approved image failed PNG integrity or dimensions`)
+  }
+  const path = `edition/art/${row.sha256}.png`
+  if (!EDITION_ART_PATH.test(path)) throw new Error('Invalid edition artwork path')
+  return { file: { path, bytes: bytes.byteLength, sha256: row.sha256 }, source: image, width: row.width, height: row.height }
 }
 
 export function readEditionLooks(path: string, catalog: EditionCatalog) {
@@ -46,23 +68,9 @@ export function readEditionLooks(path: string, catalog: EditionCatalog) {
   for (const [key, { seat, look, rows }] of candidates) {
     if (rows.length !== 1) { ambiguous.push(key); continue }
     const row = rows[0]!
-    if (!/^[a-f0-9]{64}$/.test(row.sha256) || row.approval?.sha256 !== row.sha256) {
-      throw new Error(`${row.id}: approval does not pin the approved image bytes`)
-    }
-    const image = realpathSync(resolve(root, row.image))
-    const within = relative(root, image)
-    if (!within || within.startsWith('..') || isAbsolute(within)) throw new Error(`${row.id}: image leaves the approved album`)
-    const imageBytes = readFileSync(image)
-    if (imageBytes.length < 33 || imageBytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
-        imageBytes.subarray(12, 16).toString('ascii') !== 'IHDR' ||
-        imageBytes.readUInt32BE(16) !== row.width || imageBytes.readUInt32BE(20) !== row.height ||
-        createHash('sha256').update(imageBytes).digest('hex') !== row.sha256) {
-      throw new Error(`${row.id}: approved image failed PNG integrity or dimensions`)
-    }
-    const artPath = `edition/art/${row.sha256}.png`
-    if (!EDITION_ART_PATH.test(artPath)) throw new Error('Invalid edition artwork path')
-    const file = { path: artPath, bytes: imageBytes.byteLength, sha256: row.sha256 }
-    assets.set(artPath, { file, source: image })
+    const asset = readApprovedEditionPng(root, row)
+    const { file } = asset
+    assets.set(file.path, asset)
     looks[seat] = { ...looks[seat], [look]: file }
   }
   return { looks, assets: [...assets.values()], manifestSha256: createHash('sha256').update(bytes).digest('hex'), ambiguous }

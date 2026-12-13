@@ -1,7 +1,8 @@
 import { COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionSortieResult,
-  type CommandAction, type CommandOrder, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
+  type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
+import { useEditionBridgeArt } from './looks'
 
 const orderLabel: Record<CommandOrder, string> = {
   evade: 'Evade', brace: 'Brace', fire: 'Fire', intercept: 'Intercept', strike: 'Strike', reroute: 'Reroute',
@@ -10,10 +11,12 @@ const allocations = ['shields', 'guns', 'fighters'] as const
 const defaultAction: CommandAction = { order: 'intercept', shields: 1, guns: 0, fighters: 2 }
 
 export default function EditionBridge({ run, sortie, seats, readiness, budget, pairs, choosePair,
-  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied }: {
+  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied, catalog, readCue }: {
   run: EditionBridgeRun
   sortie: EditionSortie
   seats: EditionSeat[]
+  catalog: EditionCatalog
+  readCue: (id: string, count: number) => void
   readiness: 'ready' | 'uncommissioned' | 'building'
   occupied: boolean
   budget?: { fuel: number; provisions: number; repairs: number }
@@ -33,6 +36,19 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
   const [action, setAction] = useState(defaultAction)
   const input = run.input
   const state = editionSortieResult(run)
+  const cue: EditionBridgeArtCue = state?.result === 'won' ? 'secured' : state?.result === 'lost' ? 'lost' :
+    input && input.version !== 1 && state?.emitter === 0 && state.last?.emitterHit ? 'emitter-disabled' : state?.last?.order ?? 'entry'
+  const cinematic = useEditionBridgeArt(catalog, sortie.encounter.id, cue)
+  const pending: EditionBridgeStoryPhase[] = []
+  if (run.dialoguePhase) pending.push(run.dialoguePhase)
+  if (state && !state.turn && !run.dialoguePhase) pending.push('start')
+  if (state?.emitter === 0 && state.last?.emitterHit) pending.push('emitter-disabled')
+  if (state?.result) pending.push(state.result)
+  const speech = pending.map(phase => sortie.dialogue?.[phase]).find(row => row && (run.dialogue?.[row.id] ?? 0) < row.lines.length)
+  const line = speech?.lines[run.dialogue?.[speech.id] ?? 0]
+  const cast = run.input?.presentation ?? run.withdrawnCast
+  const actor = line?.station ? cast?.crew[line.station] :
+    line?.speaker === 'captain' ? { name: 'Captain' } : cast?.present.find(actor => actor.speaker === line?.speaker)
   const issue = state && commandActionError(state, action, input)
   const threat = input?.threats[state?.turn ?? 0]
   const assigned = editionBridgeCrew(seats, run.crew)
@@ -43,6 +59,15 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
       <div><h1>{sortie.title}</h1><p>Protect {sortie.protectedObjective.toLowerCase()} · {sortie.encounter.assault ? 'Disable the emitter and drive off the opposition' : 'Hold through the incoming waves'}</p></div>
       <button onClick={close}>Pause bridge</button>
     </header>
+    {cinematic && <img className="edition-bridge-cut" src={cinematic} alt="" data-bridge-cue={cue} />}
+    {speech && line ? <section aria-label="Bridge dialogue" className="edition-housing">
+      <h2>{actor?.name ?? 'Bridge log'}</h2>
+      <p>{(line.station || line.speaker !== undefined) && !actor ? line.fallback : line.text}</p>
+      <div className="edition-nav">
+        <button className="edition-primary" onClick={() => readCue(speech.id, (run.dialogue?.[speech.id] ?? 0) + 1)}>Continue dialogue</button>
+        <button onClick={() => readCue(speech.id, speech.lines.length)}>Skip dialogue</button>
+      </div>
+    </section> : <>
     {!input && <>
       {pairs.length > 0 && <div className="edition-field"><label htmlFor="edition-bridge-pair">Cutter crew</label>
         <select id="edition-bridge-pair" value={run.pair ?? ''} onChange={event => choosePair(event.target.value)}>
@@ -90,6 +115,7 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
         {issue && <p>{issue}</p>}
         <button className="edition-primary" disabled={!!issue} onClick={() => { order(state.turn, action); if (action.target) setAction({ ...action, target: undefined }) }}>Execute order</button>
       </>}
+    </>}
     </>}
   </main>
 }

@@ -1,7 +1,8 @@
-import { advanceEditionEngineering, commandTurn, editionBoardedPairCount, editionEligiblePairs, editionRoster, editionSortieResult,
-  editionStores, editionProjectStatus, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
-  type CommandAction, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
+import { advanceEditionEngineering, advanceEditionWorkshop, commandTurn, editionBoardedPairCount, editionEligiblePairs, editionRoster, editionSortieResult,
+  editionStores, editionProjectStatus, editionWatchForecast, freshEditionWorkshop, orderEditionPart, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
+  type CommandAction, type EditionRecipe, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import type { EditionProgress } from './progress'
+import { editionAwaySeats, editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
 
 export const EDITION_STATION_MOVE_FUEL = 1
 
@@ -9,6 +10,7 @@ export function editionTravelBlock(progress: EditionProgress, catalog: EditionCa
   const parties = catalog.parties.filter(row => row.world === world)
   if (!parties.length) return 'Destination unavailable.'
   if (world === (progress.anchor ?? catalog.parties[0]?.world)) return 'Homestretch is here.'
+  if (editionUnderway(progress)) return 'Dock the travelling cutter before moving Homestretch.'
   if (Object.values(progress.runs).some(run => run.bridge?.input || run.battle?.started)) return 'Resume or finish the active operation.'
   const systems = new Set(parties.map(party => party.system))
   const local = catalog.pairs.filter(pair => systems.has(pair.system))
@@ -33,10 +35,10 @@ export function editionCutter(progress: EditionProgress, id: string): EditionCut
 
 export function editionCrewAtStation(progress: EditionProgress, catalog: EditionCatalog) {
   const roster = editionRoster(catalog, progress.completed, progress.flags)
-  const deployed = new Set(Object.values(progress.runs).flatMap(run => [
+  const deployed = new Set([...editionAwaySeats(progress), ...Object.values(progress.runs).flatMap(run => [
     ...(run.bridge?.input?.presentation?.present ?? []).map(actor => String(actor.speaker)),
     ...(run.battle?.started ? run.battle.input.units.filter(unit => unit.side === 'squad').flatMap(unit => unit.ref?.id ?? []) : []),
-  ]))
+  ])])
   return roster.filter(row => row.boarding === 'aboard' && !deployed.has(row.seat.id) && !deployed.has(String(row.seat.speaker)))
 }
 
@@ -44,7 +46,24 @@ export function advanceEditionStation(progress: EditionProgress, catalog: Editio
   const count = editionBoardedPairCount(editionRoster(catalog, progress.completed, progress.flags))
   const present = editionCrewAtStation(progress, catalog).map(row => row.seat.id)
   const engineering = advanceEditionEngineering(progress.engineering, count, true, present)
-  return engineering === progress.engineering ? progress : { ...progress, engineering }
+  if (engineering === progress.engineering) return progress
+  const { assigned } = editionWatchForecast(progress.engineering, count, present)
+  const workshop = progress.workshop && advanceEditionWorkshop(progress.workshop, !!assigned.fabrication)
+  const deployed = new Set(Object.values(progress.runs).flatMap(run => run.battle?.started
+    ? run.battle.input.units.filter(unit => unit.side === 'squad').flatMap(unit => unit.ref?.id ?? []) : []))
+  const recovery = progress.recovery && Object.fromEntries(Object.entries(progress.recovery).flatMap(([seat, remaining]) => {
+    const left = remaining - (deployed.has(seat) ? 0 : assigned.infirmary && present.includes(seat) ? 2 : 1)
+    return left > 0 ? [[seat, left]] : []
+  }))
+  return { ...progress, engineering, ...(workshop ? { workshop } : {}), ...(recovery ? { recovery } : {}) }
+}
+
+export function queueEditionPart(progress: EditionProgress, catalog: EditionCatalog, part: EditionRecipe) {
+  const present = editionCrewAtStation(progress, catalog).map(row => row.seat.id)
+  const staffed = !!editionWatchForecast(progress.engineering, 0, present).assigned.fabrication
+  const old = progress.workshop ?? freshEditionWorkshop()
+  const workshop = orderEditionPart(old, part, editionProjectStatus(progress.engineering, 'fabrication') === 'active', staffed)
+  return workshop === old ? progress : { ...progress, workshop }
 }
 
 export function orderEditionCutter(progress: EditionProgress, catalog: EditionCatalog, pair: string): EditionProgress {
@@ -63,7 +82,9 @@ export function editionCommissionReady(progress: EditionProgress, catalog: Editi
 }
 
 export function editionBridgePairs(catalog: EditionCatalog, progress: EditionProgress, plan: EditionChapterPlan, sortie: string) {
-  if (plan.kind !== 'reach') return editionEligiblePairs(catalog, plan, progress.completed, progress.flags)
+  const eligible = editionEligiblePairs(catalog, plan, progress.completed, progress.flags)
+  if (plan.kind !== 'reach') return eligible.filter(pair => !editionVoyageAway(progress, pair.id))
+  if (plan.pair && progress.voyages?.[plan.pair]) return eligible
   const candidates = new Set(catalog.chapters.filter(chapter => catalog.bridgeByChapter?.[chapter.id] === sortie).map(chapter => chapter.pair))
   return editionEligiblePairs(catalog, { ...plan, pair: undefined }, progress.completed, progress.flags)
     .filter(pair => candidates.has(pair.id))
@@ -92,7 +113,7 @@ export function provisionEditionBridge(progress: EditionProgress, chapter: strin
 export function transferEditionStores(progress: EditionProgress, id: string, kind: 'fuel' | 'provisions', direction: 1 | -1): EditionProgress {
   const cutter = editionCutter(progress, id)
   const stores = editionStores(progress.engineering)
-  if (!cutter || cutter.commissioned > progress.engineering.absoluteWatch ||
+  if (!cutter || cutter.commissioned > progress.engineering.absoluteWatch || editionVoyageAway(progress, id) ||
     Object.values(progress.runs).some(run => run.bridge?.input && run.bridge.vessel === id)) return progress
   const stationAmount = stores[kind] - direction
   const cutterAmount = cutter[kind] + direction
@@ -109,6 +130,10 @@ export function launchEditionBridge(progress: EditionProgress, chapter: string, 
   const gap = editionBridgeShortfall(progress, vessel, sortie, relief)
   if (!run || !bridge || bridge.input || bridge.sortie !== sortie.encounter.id || !cutter || !gap || gap.fuel || gap.provisions || gap.repairs ||
       progress.clearedApproaches?.includes(sortie.encounter.id) || Object.values(progress.runs).some(open => open.bridge?.input)) return progress
+  const voyage = progress.voyages?.[vessel]
+  const expeditionSortie = sortie.scope === 'reach-shared' || sortie.scope === 'palinode-shared'
+  if (editionUnderway(progress) || (voyage && voyage.phase !== 'home' &&
+      (!expeditionSortie || voyage.phase !== 'berthed' || editionRecalledSeat(voyage, progress.engineering.absoluteWatch)))) return progress
   const required = editionBridgeShortfall(progress, vessel, sortie)!
   const integrity = cutter.integrity + (relief ? required.repairs : 0)
   const name = vessel === EDITION_SHARED_CUTTER ? 'Shared cutter' : 'Expedition cutter'
@@ -117,13 +142,13 @@ export function launchEditionBridge(progress: EditionProgress, chapter: string, 
   const next = { ...cutter, integrity, fuel: cutter.fuel + (relief ? required.fuel : 0) - sortie.encounter.cost.fuel,
     provisions: cutter.provisions + (relief ? required.provisions : 0) - sortie.encounter.cost.provisions }
   return { ...progress, cutters: { ...progress.cutters, [vessel]: next },
-    runs: { ...progress.runs, [chapter]: { ...run, bridge: { ...bridge, vessel, input, relief: undefined } } } }
+    runs: { ...progress.runs, [chapter]: { ...run, bridge: { ...bridge, vessel, input, relief: undefined, dialoguePhase: undefined, withdrawnCast: undefined } } } }
 }
 
 export function issueEditionOrder(run: EditionBridgeRun, turn: number, action: CommandAction) {
   const state = editionSortieResult(run)
   if (!run.input || !state || state.turn !== turn || commandTurn(run.input, state, action) === state) return run
-  return { ...run, actions: [...run.actions, action] }
+  return { ...run, actions: [...run.actions, action], dialoguePhase: undefined }
 }
 
 export function settleEditionBridge(progress: EditionProgress, catalog: EditionCatalog, chapter: string): EditionProgress {

@@ -1,4 +1,4 @@
-import { lookFor, placeLookContext, type EditionArtFile, type Scene, type Speaker } from '@cyber/domain'
+import { lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type Scene, type Speaker } from '@cyber/domain'
 import { useEffect, useState } from 'react'
 import { CONTENT } from '../content/client'
 import type { ScenePresentation } from '../story/ScenePlayer'
@@ -11,16 +11,21 @@ function useEditionArt(files: readonly EditionArtFile[]) {
     let live = true
     const created: string[] = []
     if (!files.length) return
-    void Promise.all(files.map(async file => {
+    const requested = [...new Map(files.map(file => [file.path, file])).values()]
+    const settled = new Map<string, string>()
+    let deadline = false
+    const finish = () => { if (live) setResult({ identity, urls: new Map(settled) }) }
+    const timer = window.setTimeout(() => { deadline = true; finish() }, 5000)
+    void Promise.all(requested.map(async file => {
       try {
         const bytes = new Uint8Array(await CONTENT.pack(file.path, file))
-        if (!live) return
+        if (!live || deadline) return
         const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
         created.push(url)
-        return [file.path, url] as const
-      } catch { return undefined }
-    })).then(loaded => { if (live) setResult({ identity, urls: new Map(loaded.flatMap(row => row ? [row] : [])) }) })
-    return () => { live = false; created.forEach(url => URL.revokeObjectURL(url)) }
+        settled.set(file.path, url)
+      } catch { /* Continue the scene with its other verified art. */ }
+    })).then(() => { window.clearTimeout(timer); if (!deadline) finish() })
+    return () => { live = false; window.clearTimeout(timer); created.forEach(url => URL.revokeObjectURL(url)) }
     // The hash path identifies the exact file and sizing contract.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identity])
@@ -35,16 +40,50 @@ export function EditionAvatar({ file, initials }: { file?: EditionArtFile; initi
   </span>
 }
 
-export function useEditionSceneLooks(loaded: LoadedEdition, scene: Scene): ScenePresentation {
+export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene): ScenePresentation | undefined {
   const look = lookFor(placeLookContext(scene.place), scene.look)
+  const presentation = loaded.catalog.presentation
+  const art = presentation?.scenes[`${chapter}/${scene.id}`]
+  const backdrop = art?.backdrop ?? presentation?.backgrounds[`${world}/${scene.place}`]
   const actors = scene.cast.flatMap(actor => {
-    const speaker: Speaker | undefined = actor.outfit ?? actor.heroine
-    const file = speaker === undefined ? undefined : loaded.catalog.looks?.[String(speaker)]?.[look]
-    return file ? [{ speaker: speaker!, file }] : []
+    const speaker: Speaker | undefined = actor.outfit ?? actor.heroine ?? actor.minor
+    if (speaker === undefined) return []
+    const outfit = presentation?.portraits[String(speaker)]?.[look]
+    const file = outfit?.neutral ?? loaded.catalog.looks?.[String(speaker)]?.[look]
+    return file ? [{ speaker, file, expressions: outfit?.expressions ?? [] }] : []
   })
-  const urls = useEditionArt(actors.map(actor => actor.file))
-  return { portraits: actors.flatMap(({ speaker, file }) => {
-    const url = urls?.get(file.path)
-    return url ? [{ speaker, url }] : []
-  }) }
+  const files = actors.flatMap(actor => [actor.file, ...actor.expressions.map(expression => expression.file)])
+  if (backdrop) files.push(backdrop)
+  for (const cut of art?.cuts ?? []) if (cut.image) files.push(cut.image)
+  const urls = useEditionArt(files)
+  if (art?.cuts?.some(cut => !!cut.image) && !urls) return undefined
+  const steps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step] as const))
+  return {
+    backdrop: backdrop && urls?.get(backdrop.path),
+    backdropCues: art?.cuts?.flatMap(cut => {
+      const step = steps.get(cut.step)
+      return step ? [{ step, timing: cut.timing === 'after' ? 'after' : undefined,
+        url: cut.image && urls?.get(cut.image.path), portraits: cut.portraits }] : []
+    }),
+    portraits: actors.flatMap(({ speaker, file, expressions }) => {
+      const neutral = urls?.get(file.path)
+      if (!neutral) return []
+      const full = expressions.flatMap(row => {
+        const url = urls?.get(row.file.path)
+        return url && !row.at ? [{ speaker, emote: row.emote, url }] : []
+      })
+      const crops = expressions.flatMap(row => {
+        const url = urls?.get(row.file.path)
+        return url && row.at ? [{ emote: row.emote, at: row.at, url }] : []
+      })
+      return [{ speaker, url: neutral, faces: crops }, ...full]
+    }),
+  }
+}
+
+export function useEditionBridgeArt(catalog: LoadedEdition['catalog'], sortie: string, cue: EditionBridgeArtCue) {
+  const cuts = catalog.presentation?.bridge[sortie]
+  const file = cuts?.[cue] ?? cuts?.entry
+  const urls = useEditionArt(file ? [file] : [])
+  return file && urls?.get(file.path)
 }

@@ -4,6 +4,7 @@ import { campaignArmor, campaignLevel } from '../campaign-progression'
 import { BACK_ROLE, loadoutOf, PARTS_BY_ID, RIG_SLOTS, SLOT_KIND, type Rig } from '../crew/parts'
 import { editionBosses, editionFormation, type EditionCatalog, type EditionChapterPlan, type EditionParty, type EditionScenario, type EditionSeat } from './edition'
 import type { Mission } from './types'
+import { editionOwnsRig, type EditionWorkshop } from './edition-workshop'
 
 const objectiveKinds = {
   'defeat-all': 'defeatAll', 'defeat-leader': 'defeatLeader', 'free-leader': 'freeLeader',
@@ -52,6 +53,8 @@ export interface EditionFittings {
   roles?: Readonly<Record<string, Role>>
   xp?: Readonly<Record<string, number>>
   rigs?: Readonly<Record<string, Rig>>
+  workshop?: EditionWorkshop
+  recovery?: Readonly<Record<string, number>>
 }
 
 export function editionRigProblem(role: Role, rig: Rig): string | null {
@@ -67,13 +70,20 @@ export function editionRigProblem(role: Role, rig: Rig): string | null {
   return stats.problem
 }
 
-export function editionRig(role: Role, stored?: Rig): Rig {
-  return stored && !editionRigProblem(role, stored) ? stored : bestRig(role, STAND_IN_BANDS)
+export function editionRig(role: Role, stored?: Rig, workshop?: EditionWorkshop): Rig {
+  return stored && editionOwnsRig(stored, workshop) && !editionRigProblem(role, stored) ? stored : bestRig(role, STAND_IN_BANDS)
 }
 
-export function editionRigLoadout(rig: Rig, xp = 0) {
+export function editionRigBands(recovering: number) {
+  return recovering > 0 ? { ...STAND_IN_BANDS, stamina: 2 as const } : STAND_IN_BANDS
+}
+
+export const EDITION_LATE_ARMOR_FLOOR = 5
+
+export function editionRigLoadout(rig: Rig, xp = 0, issuedReinforcement = false) {
   const { core, leftArm, rightArm, legs, ...rest } = loadoutOf(rig)
-  const armor = campaignArmor(campaignLevel(xp, 1))
+  const level = campaignLevel(xp, 1)
+  const armor = campaignArmor(Math.max(level, issuedReinforcement ? EDITION_LATE_ARMOR_FLOOR : 1))
   if (!armor.core && !armor.arms && !armor.legs) return { ...rest, core, leftArm, rightArm, legs }
   return { ...rest, core: { ...core, hp: (core.hp ?? 0) + armor.core },
     leftArm: { ...leftArm, hp: (leftArm.hp ?? 0) + armor.arms },
@@ -82,7 +92,7 @@ export function editionRigLoadout(rig: Rig, xp = 0) {
 }
 
 function buildEditionBattle(catalog: EditionCatalog, seats: EditionSeat[], mission: Mission, scenario: EditionScenario,
-  party?: number, fittings?: EditionFittings): BattleInput {
+  party?: number, fittings?: EditionFittings, issuedReinforcement = false): BattleInput {
   const { objective, regulars, formation, civilian } = scenario
   if (objective.kind !== objectiveKinds[mission.objective.kind]) throw new Error(`${mission.id}: scenario changes the mission objective`)
   const rulesVersion = seats.length === 10 ? EXPEDITION_RULES_VERSION : RULES_VERSION
@@ -104,9 +114,10 @@ function buildEditionBattle(catalog: EditionCatalog, seats: EditionSeat[], missi
     const issued = i === 0 && issueDeck
     const fighter = unit('squad', i, `ally-${i}`, seat.name, issued ? 'netrunner' : role, seat.id)
     if (issued) fighter.terminalOnly = true
-    if (fittings?.xp || fittings?.rigs) {
-      const rig = editionRig(issued ? 'netrunner' : role, issued ? undefined : fittings.rigs?.[seat.id])
-      fighter.loadout = editionRigLoadout(rig, fittings.xp?.[seat.id] ?? 0)
+    if (fittings?.recovery?.[seat.id]) fighter.bands = editionRigBands(fittings.recovery[seat.id]!)
+    if (fittings?.xp || fittings?.rigs || issuedReinforcement) {
+      const rig = editionRig(issued ? 'netrunner' : role, issued ? undefined : fittings?.rigs?.[seat.id], fittings?.workshop)
+      fighter.loadout = editionRigLoadout(rig, fittings?.xp?.[seat.id] ?? 0, issuedReinforcement)
     }
     return fighter
   })
@@ -145,7 +156,7 @@ export function validateEditionOperation(catalog: EditionCatalog, plan: EditionC
   scenario?: EditionScenario, pairId?: string, fittings?: EditionFittings) {
   if (!scenario && plan.act !== 'I') throw new Error(`${mission.id}: later operation requires its authored board`)
   const input = buildEditionBattle(catalog, editionFormation(catalog, plan, pairId), mission,
-    scenario ?? provisionalEditionScenario(mission), plan.party, fittings)
+    scenario ?? provisionalEditionScenario(mission), plan.party, fittings, plan.act !== 'I' && plan.act !== 'prologue')
   try { startBattle(input) } catch (error) { throw new Error(`${plan.id}: ${error instanceof Error ? error.message : String(error)}`) }
   return input
 }

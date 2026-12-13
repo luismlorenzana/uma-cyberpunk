@@ -29,7 +29,8 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, ope
       if (!plan) return []
       const appointment = stationDate(at)
       const member = people.find(row => row.seat.id === plan.member)
-      const title = member?.seat.name ?? `Party ${plan.party ?? ''}`
+      const title = plan.duet ? plan.duet.members.map(id => people.find(row => row.seat.id === id)?.seat.name).filter(Boolean).join(' and ')
+        : member?.seat.name ?? `Party ${plan.party ?? ''}`
       return [<li key={id} className="edition-operation-row">
         <p>{EDITION_LABELS[plan.kind]} · {title} · {appointment.month} {appointment.day} {appointment.hour}{at < watch ? ' · Missed' : ''}</p>
         <div className="edition-nav">

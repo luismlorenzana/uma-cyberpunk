@@ -1,4 +1,4 @@
-import { editionArchiveRequest, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { editionArchiveRequest, editionPresentationFiles, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { CONTENT } from '../content/client'
 
@@ -39,9 +39,11 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
   }
   const catalog = entries['edition-catalog.json'] as EditionCatalog | undefined
   if (catalog?.schemaVersion !== 1 || catalog.parties.length !== 50 || catalog.pairs.length !== 25 ||
-      catalog.chapters.length !== 1420 || catalog.enemies.length !== 90) throw new Error('Edition catalog is incomplete')
+      catalog.chapters.filter(plan => plan.kind !== 'duet').length !== 1420 || catalog.enemies.length !== 90) throw new Error('Edition catalog is incomplete')
   const picturePins = new Map((release.art ?? []).map(file => [file.path, file]))
-  for (const seat of Object.values(catalog.looks ?? {})) for (const file of Object.values(seat)) {
+  const files = Object.values(catalog.looks ?? {}).flatMap(seat => Object.values(seat))
+  if (catalog.presentation) files.push(...editionPresentationFiles(catalog.presentation))
+  for (const file of files) {
     const pin = picturePins.get(file.path)
     if (!pin || pin.bytes !== file.bytes || pin.sha256 !== file.sha256) throw new Error('Edition artwork is missing its release pin')
   }

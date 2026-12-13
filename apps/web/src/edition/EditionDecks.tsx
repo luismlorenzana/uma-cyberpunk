@@ -7,7 +7,7 @@ export default function EditionDecks({ progress, occupied, capacity, reserve, wa
   capacity: number
   reserve: number
   waiting: number
-  room: (view: 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation') => void
+  room: (view: 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation' | 'workshop') => void
   operations: (fleet?: boolean) => void
 }) {
   return <section aria-label="Homestretch decks">
@@ -21,12 +21,12 @@ export default function EditionDecks({ progress, occupied, capacity, reserve, wa
       <section><h3>Habitation</h3><div>
         <button onClick={() => room('quarters')}><strong>Quarters</strong><span>{occupied} / {capacity} private cabins occupied</span></button>
         <button onClick={() => room('quarters')}><strong>Reserve berths</strong><span>{reserve} occupied · {waiting} awaiting a berth</span></button>
-        <button onClick={() => room('roster')}><strong>Crew</strong><span>Roster, equipment and relationships</span></button>
+        <button onClick={() => room('engineering')}><strong>Infirmary</strong><span>Recovery after Rig Break</span></button>
       </div></section>
       <section><h3>Engineering</h3><div>
         <button onClick={() => room('engineering')}><strong>Reactor</strong><span>Power and duty shifts</span></button>
         {(['fabrication', 'life-support'] as const).map(key =>
-          <button key={key} onClick={() => room('engineering')}><strong>{STATION_MODULES[key].label}</strong>
+          <button key={key} onClick={() => room(key === 'fabrication' ? 'workshop' : 'engineering')}><strong>{STATION_MODULES[key].label}</strong>
             <span>{editionProjectStatus(progress.engineering, key) === 'empty' ? 'Available through construction' :
               editionProjectStatus(progress.engineering, key) === 'building' ? 'Under construction' :
               editionProjectStatus(progress.engineering, key) === 'active' ? 'Online' : 'Power off'}</span>

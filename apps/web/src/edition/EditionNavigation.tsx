@@ -1,15 +1,17 @@
-import { editionStores, stationDate } from '@cyber/domain'
+import { editionReady, editionStores, stationDate } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import { editionTravelBlock, EDITION_STATION_MOVE_FUEL } from './fleet'
 import type { LoadedEdition } from './load'
 import type { EditionProgress } from './progress'
+import { editionPortServices } from './ports'
 
-export default function EditionNavigation({ loaded, progress, travel, operations }: {
+export default function EditionNavigation({ loaded, progress, travel, operations, portWork }: {
   loaded: LoadedEdition
   progress: EditionProgress
   travel: (world: string) => void
-  operations: (region: string) => void
+  operations: (region?: string, fleet?: boolean, act?: 'II' | 'III' | 'IV') => void
+  portWork: (world: string) => void
 }) {
   const { catalog } = loaded
   const current = progress.anchor ?? catalog.parties[0]!.world
@@ -24,6 +26,12 @@ export default function EditionNavigation({ loaded, progress, travel, operations
   const settlement = catalog.chapters.find(plan => plan.world === region.world && plan.kind === 'capital-settle')
   const sortieId = capital && catalog.bridgeByChapter?.[capital.id]
   const sortie = sortieId ? catalog.sorties?.[sortieId] : undefined
+  const services = editionPortServices(progress, catalog, region.world)
+  const settlements = catalog.chapters.filter(plan => plan.kind === 'capital-settle' && progress.completed.includes(plan.id)).length
+  const regionsOpen = catalog.chapters.filter(plan => plan.kind === 'homecoming' && progress.completed.includes(plan.id)).length
+  const locations = loaded.story.worlds[region.world]?.locations ?? []
+  const activePlaces = new Set(catalog.chapters.filter(plan => plan.world === region.world && editionReady(plan, catalog, progress.completed, progress.flags))
+    .flatMap(plan => loaded.story.chapters[plan.id]?.scenes.map(scene => scene.place) ?? []))
 
   return <section aria-label="Navigation">
     <h2>Navigation</h2>
@@ -42,7 +50,33 @@ export default function EditionNavigation({ loaded, progress, travel, operations
       {block ? <p>{block}</p> : <p>{EDITION_STATION_MOVE_FUEL} fuel · 1 watch · arrives {arrival.month} {arrival.day} {arrival.hour}</p>}
       <div className="edition-nav">
         <button disabled={!!block} onClick={() => travel(region.world)}>Move Homestretch</button>
-        <button onClick={() => operations(region.system)}>Open system operations</button>
+        <button onClick={() => operations(region.system, false, 'II')}>Open system operations</button>
+      </div>
+    </section>
+    {services && <section className="edition-housing" aria-label="Capital port services">
+      <h3>Capital port</h3>
+      <p>{services.remaining} local work {services.remaining === 1 ? 'order' : 'orders'} remaining · 1 watch each</p>
+      <p>Receive {services.offer.materials} rig materials
+        {services.offer.fuel > 0 ? ` · ${services.offer.fuel} fuel` : ''}
+        {services.offer.provisions > 0 ? ` · ${services.offer.provisions} provisions` : ''}</p>
+      {services.block && <p>{services.block}</p>}
+      <button disabled={!!services.block} onClick={() => portWork(region.world)}>{services.offer.task}</button>
+    </section>}
+    {locations.length > 0 && <section aria-label="Planet locations">
+      <h3>Surface locations</h3>
+      <ul className="edition-location-list">{locations.map(location => <li key={location.id}>
+        <strong>{scenePlaceName(location.id)}</strong><span> Threat {location.danger}{activePlaces.has(location.id) ? ' · Chapter ready' : ''}</span>
+      </li>)}</ul>
+    </section>}
+    <section className="edition-housing" aria-label="Beyond the home systems">
+      <h3>Beyond the home systems</h3>
+      <div className="edition-construction-projects">
+        <section><h4>Gate and expedition berths</h4><p>{settlements}/5 capitals settled. Clear the Gate and commission a cutter to reach the expedition lanes.</p>
+          <button onClick={() => operations(undefined, false, 'III')}>Open expedition routes</button>
+        </section>
+        <section><h4>Concord, Hush and Lark</h4><p>{regionsOpen}/25 expedition homecomings recorded.</p>
+          <button onClick={() => operations(undefined, false, 'IV')}>Open finale routes</button>
+        </section>
       </div>
     </section>
   </section>

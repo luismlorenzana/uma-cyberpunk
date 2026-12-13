@@ -1,7 +1,18 @@
 import { COMMAND_ORDERS, COMMAND_STATIONS, replayCommand, type CommandAction, type CommandEncounter, type CommandInput, type CommandStation } from '../ship/command'
 import { parseCommandEncounter } from '../ship/command-parse'
 import { P } from './parse'
+import type { Speaker } from './types'
 import { editionBoardingStatus, editionFormation, type EditionCatalog, type EditionChapterPlan, type EditionSeat } from './edition'
+
+export const EDITION_BRIDGE_STORY_PHASES = ['start', 'emitter-disabled', 'won', 'lost', 'retry', 'withdraw'] as const
+export type EditionBridgeStoryPhase = typeof EDITION_BRIDGE_STORY_PHASES[number]
+export interface EditionBridgeStoryLine {
+  speaker?: Speaker
+  station?: CommandStation
+  text: string
+  fallback: string
+}
+export interface EditionBridgeStoryCue { id: string; lines: EditionBridgeStoryLine[] }
 
 export interface EditionSortie {
   title: string
@@ -10,6 +21,7 @@ export interface EditionSortie {
   placement: 'deployment' | 'completion' | 'entry'
   scope: 'system' | 'global' | 'reach-shared' | 'palinode-shared' | 'finale-chapter'
   watches: number
+  dialogue?: Partial<Record<EditionBridgeStoryPhase, EditionBridgeStoryCue>>
 }
 
 interface SortieSpec {
@@ -84,6 +96,9 @@ export interface EditionBridgeRun {
   vessel?: string
   crew?: Partial<Record<CommandStation, string>>
   relief?: { vessel: string; fuel: number; provisions: number; repairs: number }
+  dialogue?: Record<string, number>
+  dialoguePhase?: 'retry' | 'withdraw'
+  withdrawnCast?: CommandInput['presentation']
   input?: CommandInput
   actions: CommandAction[]
 }

@@ -72,6 +72,10 @@
 .edition-resident .edition-portrait { margin-bottom: .35rem; }
 .edition-cabin-move { display: grid; gap: .5rem; margin-top: .7rem; }
 .edition-cabin-move select { width: 100%; min-width: 0; }
+.edition-bridge-cut { width: 100%; max-height: 9rem; margin-block: .4rem; object-fit: cover; border-radius: .45rem; }
+.edition-location-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .4rem; padding: 0; list-style: none; }
+.edition-location-list li { padding: .45rem; border: 1px solid #385671; border-radius: .45rem; }
+.edition-location-list span { display: block; color: #bacadd; font-size: .78rem; }
 .edition-cutaway { display: grid; gap: .5rem; margin-top: .65rem; }
 .edition-cutaway section { border: 1px solid #385671; border-radius: .55rem; padding: .55rem; background: #142434; }
 .edition-cutaway h3 { margin: 0 0 .35rem; color: #a4d9e3; font-size: .85rem; }
