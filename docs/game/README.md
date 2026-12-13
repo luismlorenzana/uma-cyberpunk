@@ -1,6 +1,6 @@
 # The uma-cyberpunk manual
 
-Start with the [four-act player guide](campaign.md) for the playable campaign. The other pages cover the mechanics that support it and document earlier engine tools.
+Start with the [ranked four-act player guide](campaign.md) for the installed campaign. The [visual edition guide](../design/previews/campaign-edition.html) describes the edition preview and work still in development. The pages below cover the ranked book, the mechanics that support it and earlier engine tools.
 
 | Page | What | Visual page |
 |---|---|---|

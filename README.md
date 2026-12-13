@@ -1,8 +1,8 @@
 # uma-cyberpunk
 
-A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The Captain recruits up to 50 Umas, follows their independent stories, liberates five systems, and sends story-defined duos on ten-member expeditions against the Seraine. A final battle and soft ending close the campaign.
+A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed ranked campaign follows the Captain and 50 independent Uma routes. The edition in development follows 250 playable Umas in 50 parties through their home systems, the Homestretch, ten-seat expeditions and the finale.
 
-**Current development.** D87 defines the four-act campaign and a fresh profile in the existing app. Read the [game design](docs/design/campaign-rework.md), [production roadmap](docs/handoff/four-act-roadmap.md) and [handoff queue](docs/handoff/README.md). The previous campaign and local pilot supply reusable systems and historical play evidence.
+**Current development.** Start with the [visual campaign guide](docs/design/previews/campaign-edition.html) and [mechanics audit](docs/design/previews/edition-mechanics.html). The [edition design and rollout](docs/design/campaign-edition.md) follows the game from the verified GH2 preview through the work required for the installed app.
 
 ## Layout
 
@@ -22,8 +22,9 @@ A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Sc
 | Path | What |
 |---|---|
 | [Active handoff](docs/handoff/README.md) | Start here for current packets |
-| [Four-act game design](docs/design/campaign-rework.md) | Recruitment, rehabilitation, planetary liberation, expeditions and the finale |
-| [Production roadmap](docs/handoff/four-act-roadmap.md) | Sequenced development, Story, General Art, Character Art, Sprite Art and release work |
+| [Edition design](docs/design/campaign-edition.md) | Four pillars, five-seat parties, sister-pair boarding and the installed release plan |
+| [Ranked four-act game design](docs/design/campaign-rework.md) | Live-book recruitment, rehabilitation, planetary liberation, expeditions and finale |
+| [Ranked production roadmap](docs/handoff/four-act-roadmap.md) | Development, Story, Art and release history for the installed ranked book |
 | [Systems plan](docs/technical/four-act-campaign.md) | Graph, eligibility, ship context, ten-unit battles and fresh save |
 | [Authoring and delivery contract](docs/design/campaign-art-delivery.md) | Coverage, assets, Story, review and publishing |
 | [Earlier design and code foundations](docs/design/concept.md) | Historical design and numbered calls |
