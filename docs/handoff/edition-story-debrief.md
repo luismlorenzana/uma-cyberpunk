@@ -41,3 +41,17 @@ Use the [bridge Story packet](tasks/GH3-ship-combat-story.md) and the [game sort
 ## What happens in Game after delivery
 
 Game reimports each accepted handback independently and verifies the exact source, actors, and all 14 bridge insertions before selecting a new edition release. Relationship verification covers rank, berth, watch, absence, friendship, consent, rescheduling and a save reopening mid-scene. Mobile verification includes the actual installed app and its separate authenticated edition save. The ranked campaign keeps its own entry, content and saves.
+
+## December 14, 2026 · GH5 final Story intake
+
+Story accepted NE-FINAL on December 14. The candidate `nefinal-9506aba5547e-d3faf2e8-46fe992c-art2bee8e85` imports 1,911 chapters with no placeholders. Its 791 added chapters are 250 personal nights, 50 party evenings and 491 two-Uma visits. The 14 sorties have 78 authored cues. The original 1,120 chapter files use their existing pins.
+
+- Canonical Story SHA-256 `9506aba5547e1bd87eab4538d0f0a4003becf8ab01e31d6e75af9702b7951fe1`.
+- Bridge Story SHA-256 `123bd94e5a56754e2902ef54b5ab0d9ab2c5e6e5b53764bee695ca216eb38bdf`.
+- Accepted two-Uma register SHA-256 `d3faf2e8d453f04c91684a13860e54a73ff999c2d16bb0783af569e3c8de8b46`.
+- Accepted bridge register SHA-256 `46fe992c8198e719a06158ca9bff77c44b06b5284028a2ceb40cfbd2c851f94b`.
+- Ground scenario pin and the edition save scope carry over from the installed book.
+
+Personal nights save one outcome from the actual Story turn. All three outcomes count toward the five-person party evening. The Calendar can reopen a paused visit, including its saved dialogue line and earlier choices, and can rebook a missed appointment. Two-Uma visits keep the existing shared watch, separate agreement, presence, rank, and berth rules.
+
+The Art shipment binds 500 approved wardrobe files for 108 roster portraits, plus five matching neutral dialogue portraits and 37 approved expressions. Story supplies expression tags and art insertion cues for the new scenes. Further Art handbacks need their own approvals and matching placement files. The four-act ranked campaign and its save remain separate from Campaign Edition.

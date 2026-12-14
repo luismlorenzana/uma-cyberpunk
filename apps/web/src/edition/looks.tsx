@@ -1,4 +1,4 @@
-import { lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type Scene, type Speaker } from '@cyber/domain'
+import { lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
 import { useEffect, useState } from 'react'
 import { CONTENT } from '../content/client'
 import type { ScenePresentation } from '../story/ScenePlayer'
@@ -40,8 +40,8 @@ export function EditionAvatar({ file, initials }: { file?: EditionArtFile; initi
   </span>
 }
 
-export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene): ScenePresentation | undefined {
-  const look = lookFor(placeLookContext(scene.place), scene.look)
+export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene, context?: LookContext): ScenePresentation | undefined {
+  const look = lookFor(context ?? placeLookContext(scene.place), scene.look)
   const presentation = loaded.catalog.presentation
   const art = presentation?.scenes[`${chapter}/${scene.id}`]
   const backdrop = art?.backdrop ?? presentation?.backgrounds[`${world}/${scene.place}`]

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { editionPartyFlag, type Chapter, type EditionChapterPlan } from '@cyber/domain'
+import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan } from '@cyber/domain'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, beginEditionChapter, editionSaveKey, freshEdition, readEditionProgress } from './progress'
+import { advanceEditionChapter, beginEditionChapter, editionNightOutcome, editionSaveKey, editionSceneAnswers, freshEdition, readEditionProgress, recordEditionSceneAnswers } from './progress'
 
 const flags = [editionPartyFlag(1), editionPartyFlag(2)]
 const plan: EditionChapterPlan = { id: 'ne-boarding', kind: 'aboard', act: 'I', stage: 'ne1', world: 'port', number: 8,
@@ -71,4 +71,33 @@ it('repairs a half-recorded boarding from its pinned release and keeps the origi
   expect(repaired.flags).toEqual(flags)
   expect(repaired.runs).toEqual({})
   expect(beginEditionChapter(edition, repaired, plan)).toBeUndefined()
+})
+
+it('uses one authored personal-night outcome and keeps it after a reload', () => {
+  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', flags: [] } satisfies EditionChapterPlan
+  const scene = { ...chapter, id: visit.id }
+  const run = { chapter: visit.id, release: 'fixture', index: 0, flags: {}, victories: [] }
+  const starting = { ...freshEdition(), runs: { [run.chapter]: run } }
+  const friend = editionNightFlag(visit.member, 'friend')
+  const heart = editionNightFlag(visit.member, 'heart')
+  expect(advanceEditionChapter(starting, run, scene, visit)).toBe(starting)
+  expect(advanceEditionChapter(starting, { ...run, flags: { [friend]: true, [heart]: true } }, scene, visit)).toBe(starting)
+  const finished = advanceEditionChapter(starting, { ...run, flags: { [friend]: true } }, scene, visit)
+  expect(finished.completed).toEqual([visit.id])
+  expect(editionNightOutcome(finished, visit)).toBe('friend')
+  expect(finished.flags).toEqual([friend])
+})
+
+it('persists the active visit choices and clears the journal when going to the next scene', () => {
+  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', flags: [] } satisfies EditionChapterPlan
+  const scene = { ...chapter, id: visit.id, scenes: [chapter.scenes[0]!, { ...chapter.scenes[0]!, id: 'later' }] }
+  const run = { chapter: visit.id, release: 'fixture', index: 0, flags: {}, victories: [] }
+  const starting = { ...freshEdition(), runs: { [run.chapter]: run } }
+  const saved = recordEditionSceneAnswers(starting, run, [0, 2, 0, 1])
+  expect(editionSceneAnswers(saved.runs[run.chapter]!)).toEqual([0, 2, 0, 1])
+  expect(recordEditionSceneAnswers(saved, { ...run, release: 'older-fixture' }, [0, 2, 0, 1, 0])).toBe(saved)
+  const continued = advanceEditionChapter(saved, saved.runs[run.chapter]!, scene, visit)
+  expect(continued.runs[run.chapter]?.index).toBe(1)
+  expect(editionSceneAnswers(continued.runs[run.chapter]!)).toEqual([])
+  expect(recordEditionSceneAnswers(continued, run, [0, 2, 0, 1, 0])).toBe(continued)
 })

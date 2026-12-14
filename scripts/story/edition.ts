@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
-  bindEditionSorties, checksReport, editionArchive, editionBosses, EDITION_ACT_I, EDITION_LABELS, EDITION_POINTER,
+  bindEditionSorties, checksReport, editionArchive, editionBosses, EDITION_ACT_I, EDITION_LABELS, EDITION_NIGHT_OUTCOMES, EDITION_POINTER, editionNightFlag,
   parseEditionRelease, parsePack, validateEditionOperation, walkSteps,
   type Chapter, type EditionCatalog, type EditionChapterPlan, type EditionRelease, type EditionScenario, type MissionObjective, type StoryPack,
 } from '../../packages/domain/src/index'
@@ -122,6 +122,20 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
     if (hubs.length !== 1 || !hub || hub.index >= chapter.scenes.length - 1 || ![3, 4].includes(hub.step.options.length)
       || hub.step.options.some(option => !option.then.some(step => step.kind === 'line'))) {
       chapterError(chapter, 'Home needs one choice of three or four spoken branches before its closing scene')
+    }
+  }
+  if (plan.kind === 'shared' && [...walkSteps(steps, 'steps')].some(({ step }) => step.kind === 'flag')) {
+    chapterError(chapter, 'party evenings must not set relationship flags')
+  }
+  if (plan.kind === 'night' && plan.member) {
+    const expected = EDITION_NIGHT_OUTCOMES.map(outcome => editionNightFlag(plan.member!, outcome))
+    const flags = [...walkSteps(steps, 'steps')].flatMap(({ step }) => step.kind === 'flag' && step.set ? [step.flag] : [])
+    const turns = [...walkSteps(steps, 'steps')].flatMap(({ step }) => step.kind === 'captain'
+      ? [step.options] : []).filter(options => options.some(option => option.then.some(step => step.kind === 'flag')))
+    if (flags.length !== expected.length || !expected.every(flag => flags.includes(flag)) ||
+        turns.length !== 1 || turns[0]!.length !== expected.length || turns[0]!.some(option =>
+          option.then.filter(step => step.kind === 'flag' && step.set && expected.includes(step.flag)).length !== 1)) {
+      chapterError(chapter, 'a personal night needs one three-choice turn, with a distinct outcome in each branch')
     }
   }
   if (plan.flags.some(flag => !steps.some(step => step.kind === 'flag' && step.set && step.flag === flag))) chapterError(chapter, 'missing registered boarding flag')

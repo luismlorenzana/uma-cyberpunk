@@ -200,6 +200,13 @@ export function parseEditionRelease(value: unknown): EditionRelease {
 
 export function isEditionChapter(id: string): boolean { return /^ne-[a-z0-9][a-z0-9-]{0,60}$/.test(id) }
 
+export const EDITION_NIGHT_OUTCOMES = ['heart', 'friend', 'declined'] as const
+export type EditionNightOutcome = typeof EDITION_NIGHT_OUTCOMES[number]
+
+export function editionNightFlag(member: string, outcome: EditionNightOutcome) {
+  return `ne-night-${member}-${outcome}`
+}
+
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }
 
 export type EditionBoardingStatus = 'ashore' | 'partial' | 'aboard'
