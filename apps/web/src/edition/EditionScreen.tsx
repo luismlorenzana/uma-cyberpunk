@@ -1,5 +1,5 @@
 import { CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, validateEditionOperation,
-  type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type Mission, type Scene } from '@cyber/domain'
+  type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type LookContext, type Mission, type Scene } from '@cyber/domain'
 import type { Role } from '@cyber/battle'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
@@ -8,13 +8,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { installedEditionEnabled } from '../app/edition-config'
 import { signInEnabled } from '../app/firebase-config'
-import { ScenePlayer, scenePlaceName } from '../story/ScenePlayer'
+import { ScenePlayer, scenePlaceName, type SceneResume } from '../story/ScenePlayer'
 import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
-  editionSaveKey, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
+  editionSaveKey, editionSceneAnswers, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
 import { completeEditionPortWork } from './ports'
 import { advanceEditionStation, moveEditionStation, orderEditionCutter, queueEditionPart, transferEditionStores } from './fleet'
 import EditionBridgeScreen from './EditionBridgeScreen'
@@ -284,6 +284,9 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
       : undefined
     return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} title={title} exit={exit} squad={deployed}
       exitLabel={destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'}
+      lookContext={opened.plan.kind === 'shared' ? 'ship' : editionVisitKind(opened.plan) ? 'cabin' : undefined}
+      resume={editionVisitKind(opened.plan) ? { answers: editionSceneAnswers(active),
+        save: answers => update(state => recordEditionSceneAnswers(state, active, answers)) } : undefined}
       openBattle={(id, effects, rapport) => {
         const mission = chapter.missions.find(row => row.id === id)
         if (!mission) { setNotice('This operation has no deployment.'); exit(); return }
@@ -394,22 +397,24 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   </main>
 }
 
-function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad }: {
+function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, lookContext }: {
   scene: Scene; book: LoadedEdition; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
+  resume?: SceneResume
+  lookContext?: LookContext
   finish: (flags: Record<string, boolean>, rapport: number) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
 }) {
   const flags = useRef<Record<string, boolean>>({})
   const leaving = useRef(false)
   const rapport = useRef(0)
-  const presentation = useEditionSceneLooks(book, chapter, world, scene)
+  const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext)
   const effect = (step: EffectStep) => { if (step.kind === 'flag') flags.current[step.flag] = step.set }
   if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}
     onBond={effect => { if (effect.kind === 'rapport') rapport.current += effect.amount }}
     captainOverride={DEFAULT_CAPTAIN} presentation={presentation} heading={{ title }} onEffect={effect}
-    battleTitle={() => title} onExit={exit} exitLabel={exitLabel}
+    battleTitle={() => title} resume={resume} onExit={exit} exitLabel={exitLabel}
     onBattle={async mission => { if (!leaving.current) { leaving.current = true; openBattle(mission, flags.current, rapport.current) } }}
     onDone={() => { if (!leaving.current) { leaving.current = true; finish(flags.current, rapport.current) } }} />
 }

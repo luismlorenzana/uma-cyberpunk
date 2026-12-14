@@ -41,6 +41,10 @@ Five approved portrait outfits use the same source image hashes as the edition w
 
 The [Story debrief](edition-story-debrief.md) states the NE4, optional two-Uma visit, and bridge dialogue contracts and what is still open. A private bridge anchor export supplies 14 sortie rows and all 33 exact chapter step markers.
 
+## December 14 final Story
+
+The [GH5 receipt](edition-story-debrief.md#december-14-2026--gh5-final-story-intake) records the accepted NE-FINAL candidate, the 791 added chapters, and the relationship and bridge contracts. The main route, campaign entry and existing edition save scope carry over. The edition artwork is still being authored.
+
 ## Supplemental deliveries
 
 - `--approved-duets` takes a Story-accepted private register with each unique pair ID, exact edition seat IDs, chapter ID and SHA-256, and two authored consent flags. Each chapter goes in the private Story source. The checker requires both personal night chapters and separate choice steps that create the two flags. The game records the visit only when both new decisions agree. A refusal ends that visit and preserves the ability to book it again.

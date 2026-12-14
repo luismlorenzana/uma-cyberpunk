@@ -62,9 +62,14 @@ export function CompositionLayer({ layer }: { layer: NonNullable<ScenePresentati
     onError={() => setFailed(true)} data-scene-layer={layer.asset} />
 }
 
+export interface SceneResume {
+  answers: readonly number[]
+  save: (answers: number[]) => void
+}
+
 export interface SceneDecision { kind?: 'choice' | 'path'; selected?: number; commit: (index: number) => Promise<void> }
 
-export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
+export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, resume, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
   pack: StoryPack
   scene: Scene | { id: string; place: string; steps: Step[]; look?: Look }
   squad: readonly number[]
@@ -81,6 +86,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
   captainOverride?: Captain
   friendsOnlyFlag?: string
   decision?: SceneDecision
+  resume?: SceneResume
   onExit?: () => void
   exitLabel?: string
 }) {
@@ -138,9 +144,23 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
     const cuts = new Map(presentation?.backdropCues?.filter(cue => !cue.timing).map(cue => [cue.step, cue]))
     const closings = new Map(presentation?.backdropCues?.filter(cue => cue.timing === 'after').map(cue => [cue.step, cue]))
     let lastLine: Extract<Prompt, { kind: 'line' }> | undefined
+    const answers = [...resume?.answers ?? []]
+    let answered = 0
+    const restoring = () => answered < answers.length
     const ask = (p: Prompt) => new Promise<number>(r => {
       if (!live) return
-      resolve.current = r
+      if (resume && restoring()) { r(answers[answered++]!); return }
+      const confirm = (answer: number) => {
+        if (resume && live) {
+          answers.push(answer)
+          answered++
+          resume.save([...answers])
+        }
+        r(answer)
+      }
+      // Count skipped lines as well so restoring follows the same prompts and branch choices.
+      if (resume && skipping.current && p.kind === 'line') { confirm(0); return }
+      resolve.current = confirm
       if (p.kind !== 'line') setSaid(lastLine)
       setPrompt({ ...p })
     })
@@ -181,7 +201,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
         const cue = closings.get(step)
         if (!live || !cue) return
         if (!cue.url) { setSplash(undefined); return }
-        if (skipping.current || !lastLine) return
+        if ((!resume && skipping.current) || !lastLine) return
         setSplash(cue)
         return ask(lastLine).then(() => {})
       },
@@ -195,10 +215,10 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       },
       emote: async (actor, emote) => {
         if (live && presentation) setExpressions((old) => ({ ...old, [actor]: emote }))
-        await new Promise((r) => setTimeout(r, skipping.current ? 0 : 300))
+        if (!restoring() && !skipping.current) await new Promise((r) => setTimeout(r, 300))
       },
       illustration: (asset) => { if (live) setIllustration(asset) },
-      wait: async (ms) => { await new Promise((r) => setTimeout(r, Math.min(ms, 2000))) },
+      wait: async (ms) => { if (!restoring() && !skipping.current) await new Promise((r) => setTimeout(r, Math.min(ms, 2000))) },
       choose: (options) => choose('choice', { kind: 'choice', options }),
       call: (call) => ask({ kind: 'call', call }),
       battle: async (mission) => { await ask({ kind: 'battle', mission }); await onBattle(mission) },
@@ -214,7 +234,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       path: async () => ((await choose('path', { kind: 'path' })) === 1 ? 'heart' : 'trust') as BondPath,
       bond: (e) => { if (live) onBond?.(e) },
     }
-    void playScene(scene, ui, { pack, squad, skipping: () => skipping.current, stopSkipping: () => { skipping.current = false }, romance: captain.romance }).then(() => { if (live) onDone() })
+    void playScene(scene, ui, { pack, squad, skipping: () => !resume && skipping.current, stopSkipping: () => { skipping.current = false }, romance: captain.romance }).then(() => { if (live) onDone() })
     return () => { live = false }
     // One run a scene.
   }, [scene.id])

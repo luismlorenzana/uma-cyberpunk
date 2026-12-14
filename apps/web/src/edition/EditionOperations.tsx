@@ -6,7 +6,7 @@ import { editionPassageChapterBlock, editionVoyageAway } from './expeditions'
 import EditionVoyage from './EditionVoyage'
 import { editionRepairQuote, repairEditionCutter } from './ports'
 import type { LoadedEdition } from './load'
-import { editionChapterAvailable, editionVisitBlock, editionVisitKind, type EditionProgress } from './progress'
+import { editionChapterAvailable, editionHasVisitBooking, editionVisitBlock, editionVisitContacts, editionVisitKind, type EditionProgress } from './progress'
 
 const acts = ['II', 'III', 'IV'] as const
 const PAGE = 12
@@ -61,6 +61,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
     return title + (pair ? ' · Parties ' + pair.parties.join(' and ') :
       plan.kind === 'capital-op' || plan.kind === 'capital-settle' || plan.kind === 'node' ? ' · ' + scenePlaceName(plan.world) : '')
   }
+  const visitContacts = act === 'II' ? editionVisitContacts(progress, catalog) : undefined
   const rows = catalog.chapters.filter(plan => plan.act === act && (region === 'all' || catalog.parties.some(party => party.system === region &&
     (party.number === plan.party || party.pair === plan.pair ||
       plan.duet?.members.some(id => party.seats.some(seat => seat.id === id)) || (!plan.pair && !plan.party && !plan.duet && party.world === plan.world)))))
@@ -71,11 +72,11 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
       const candidates = pair ? editionEligiblePairs(catalog, plan, progress.completed, progress.flags).filter(entry => !editionVoyageAway(progress, entry.id)) : []
       const routeBlock = editionPassageChapterBlock(progress, catalog, plan)
       const visit = editionVisitKind(plan)
-      const visitBlock = visit && exists ? editionVisitBlock(progress, catalog, plan) : ''
-      const bookable = visit && exists && editionReady(plan, catalog, progress.completed, progress.flags)
-        && !progress.runs[plan.id] && !editionVisitBlock(progress, catalog, plan, true)
       const done = finished.has(plan.id)
-      const storyReady = exists && editionReady(plan, catalog, progress.completed, progress.flags)
+      const storyReady = exists && !missing.length && editionReady(plan, catalog, progress.completed, progress.flags)
+      const visitBlock = visit && storyReady ? editionVisitBlock(progress, catalog, plan, false, visitContacts) : ''
+      const bookable = visit && storyReady && !progress.runs[plan.id]
+        && !editionVisitBlock(progress, catalog, plan, true, visitContacts)
       const travelReady = !done && storyReady && !!plan.pair && plan.act === 'III'
       const ready = !done && storyReady && !visitBlock && !routeBlock && (!pair || candidates.length > 0)
       const reason = done ? 'Complete' : ready ? progress.runs[plan.id] ? 'Resume' : 'Ready' : !exists ? 'Awaiting Story' :
@@ -163,8 +164,8 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
             <strong>{titleOf(plan)}</strong><span>{reason}</span>
           </button>
           {travelReady && <button onClick={() => setItinerary(plan.pair)}>Open itinerary</button>}
-          {bookable && <button type="button" disabled={progress.appointments?.[plan.id] !== undefined} onClick={() => bookVisit(plan)}>
-            {progress.appointments?.[plan.id] !== undefined ? 'Night booked' : 'Book night'}
+          {bookable && <button type="button" disabled={editionHasVisitBooking(progress, plan.id)} onClick={() => bookVisit(plan)}>
+            {editionHasVisitBooking(progress, plan.id) ? 'Night booked' : 'Book night'}
           </button>}
           {ready && candidates.length > 0 && !progress.runs[plan.id] && <label className="edition-field" htmlFor={`${plan.id}-crew`}>Deploy sister pair
             <select id={`${plan.id}-crew`} value={selected} onChange={event => setChoices({ ...choices, [plan.id]: event.target.value })}>
