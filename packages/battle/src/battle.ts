@@ -18,7 +18,7 @@ import { advanceClocks, inputOf, nextTurn, roundAt } from './timeline'
 import { TUNING } from './tuning'
 import type { ActionResult, BattleAction, BattleInput, BattleState, Cue, DuoAction, FieldState, Objective, Role, UnitState } from './types'
 import { cloneV3, DUO_TECHS, duoError, duoKey, giveOrder, landStrike, orderError, partnerOf, startV3, v3 } from './v3'
-import { EXPEDITION_RULES_VERSION, EXPEDITION_SQUAD_SIZE, SUPPORTED_VERSIONS } from './version'
+import { EXPEDITION_RULES_VERSION, SUPPORTED_VERSIONS } from './version'
 import { modeCost, quickPatch, quickPatchTargets, validSpecialty } from './specialists'
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,63}$/
@@ -73,7 +73,7 @@ function checkInput(input: BattleInput): void {
   })
   const squad = input.units.filter((u) => u.side === 'squad').length, enemies = input.units.length - squad
   if (expedition) {
-    if (squad !== EXPEDITION_SQUAD_SIZE) throw new BattleInputError('units', `expected ${EXPEDITION_SQUAD_SIZE} expedition units`)
+    if (squad !== map.spawns.squad.length) throw new BattleInputError('units', `expected ${map.spawns.squad.length} expedition units`)
     if (input.bench?.length) throw new BattleInputError('bench', 'the full expedition deploys')
   } else {
     const capacity = input.rulesVersion === 5 && input.units.some(unit => unit.specialty) ? 10 : TUNING.map.squad

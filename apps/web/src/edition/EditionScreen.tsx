@@ -82,12 +82,12 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   const [opening, setOpening] = useState(false)
   const [offer, setOffer] = useState<EditionChapterPlan>()
   const [notice, setNotice] = useState('')
-  const backup = useEditionSync({ enabled: owner, slot, device: key, current: saved, progress, replace: snapshot => {
+  const backup = useEditionSync({ enabled: owner, slot, scoped: selected.catalog.parties.length === 40, device: key, current: saved, progress, replace: snapshot => {
     setOpened(undefined)
     update(() => snapshot)
     setDestination(editionBoardedPairCount(editionRoster(selected.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
   } })
-  const party = selected.catalog.parties[progress.party - 1]!
+  const party = selected.catalog.parties[progress.party - 1] ?? selected.catalog.parties[0]!
   const pair = selected.catalog.pairs.find(row => row.id === party.pair)!
   const member = party.seats.find(seat => seat.id === progress.member) ?? party.seats.find(seat => seat.id === party.leader)!
   const systems = [...new Set(selected.catalog.parties.map(row => row.system))]
@@ -230,7 +230,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
         <p>{mission.brief}</p>
         <p><strong>{groundObjective(battle.input.objective, battle.input.units)}</strong></p>
         {!opened.release.catalog.scenarios[mission.id] && <p>Preview layout</p>}
-        <h2>{battle.input.rulesVersion === 7 ? 'Ten-seat deployment' : 'Five-seat deployment'}</h2>
+        <h2>Deployment · {battle.input.units.filter(unit => unit.side === 'squad').length} seats</h2>
         {opened.plan.act !== 'I' && <p>Issued reinforcement meets the Level {EDITION_LATE_ARMOR_FLOOR} armor standard for this deployment.</p>}
         <ol>{editionFormation(opened.release.catalog, opened.plan, active.pair).map((seat, i) => {
           const kit = battle.input.units.find(row => row.id === `ally-${i}`)

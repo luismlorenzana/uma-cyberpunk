@@ -1,7 +1,7 @@
 // The map format (schema 1, CY4) and its parser. Heights stay digit rows, the same as uma-stage's room format, so the
 // board (CY7) builds them with no translation. `parseMap` checks every rule and names the path of any error.
 import { TUNING } from './tuning'
-import { EXPEDITION_SQUAD_SIZE } from './version'
+import { CAPITAL_SQUAD_SIZE, EXPEDITION_SQUAD_SIZE } from './version'
 import type { BattleMap, Prop, Tile } from './types'
 
 export class BattleInputError extends Error {
@@ -60,7 +60,12 @@ export function parseMap(value: unknown, path = 'map', rulesVersion = 4): Battle
   const tileRows = rows(o.tiles, `${path}.tiles`, width, depth, (c) => TILE_CHARS.has(c), 'one of . # = c')
   const s = object(o.spawns, `${path}.spawns`)
   const shape = { width, depth, tiles: tileRows }
-  const squadTiles = tiles(s.squad, `${path}.spawns.squad`, shape, rulesVersion >= 5 ? 10 : squad, rulesVersion >= 5 ? undefined : squad)
+  const expedition = o.schemaVersion === 2
+  const squadTiles = tiles(s.squad, `${path}.spawns.squad`, shape, rulesVersion >= 5 ? 10 : squad,
+    rulesVersion >= 5 || expedition ? undefined : squad)
+  if (expedition && squadTiles.length !== CAPITAL_SQUAD_SIZE && squadTiles.length !== EXPEDITION_SQUAD_SIZE) {
+    throw new BattleInputError(`${path}.spawns.squad`, 'expected an eight- or ten-seat formation')
+  }
   const enemyTiles = tiles(s.enemy, `${path}.spawns.enemy`, shape, maxEnemies)
   const seen = new Set<string>()
   for (const [i, t] of [...squadTiles, ...enemyTiles].entries()) {

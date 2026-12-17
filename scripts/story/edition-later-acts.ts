@@ -67,7 +67,7 @@ const sites = {
   },
 } satisfies Record<string, { capital: Location; node: Location; routes: [Location, Location][]; rescues: [string, string] }>
 
-function layout(id: string, site: Location, opponents: number, terminal: boolean): BattleMap {
+function layout(id: string, site: Location, opponents: number, terminal: boolean, seats: number): BattleMap {
   const width = 11, depth = 10
   const tiles = Array.from({ length: depth }, () => Array<string>(width).fill('.'))
   const wet: Tile[] = []
@@ -105,7 +105,8 @@ function layout(id: string, site: Location, opponents: number, terminal: boolean
       set(axis, 6, 'c')
       break
   }
-  const squad: Tile[] = Array.from({ length: 10 }, (_, i) => [3 + i % 5, i < 5 ? 8 : 9])
+  const line = seats / 2
+  const squad: Tile[] = Array.from({ length: seats }, (_, i) => [3 + i % line, i < line ? 8 : 9])
   const candidates: Tile[] = [focus, [2, 1], [8, 1], [4, 1], [6, 1], [1, 0], [9, 0], [5, 0]]
   const used = new Set(squad.map(String))
   if (terminal) used.add(String(focus))
@@ -161,6 +162,6 @@ export function laterEditionScenario(plan: EditionChapterPlan, catalog: EditionC
     const role: Role = profile?.[kind] ?? 'gunner'
     return { kind, role }
   })
-  return { map: layout(plan.id, site, bosses.length + regulars + Number(!!civilian), objective.kind === 'hack'),
+  return { map: layout(plan.id, site, bosses.length + regulars + Number(!!civilian), objective.kind === 'hack', plan.cast === 'any' ? 10 : plan.cast.length),
     objective, civilian, regulars, formation, people: ancestry?.people }
 }

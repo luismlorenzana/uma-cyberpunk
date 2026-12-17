@@ -1,5 +1,5 @@
 import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
-import { addEditionMaterials, CAMPAIGN_ACT_XP, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
+import { addEditionMaterials, CAMPAIGN_ACT_XP, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
 import { editionAwaySeats, editionPassageChapterBlock, editionVoyageAway, parseEditionPassageRelief, parseEditionVoyages, type EditionVoyage, type PassageRelief } from './expeditions'
@@ -135,7 +135,7 @@ export const editionVisitKind = (plan: EditionChapterPlan) => ['night', 'shared'
 
 export function editionNightOutcome(progress: EditionProgress, plan: EditionChapterPlan) {
   if (plan.kind !== 'night' || !plan.member || !progress.completed.includes(plan.id)) return
-  return EDITION_NIGHT_OUTCOMES.find(outcome => progress.flags.includes(editionNightFlag(plan.member!, outcome)))
+  return editionNightOutcomes(plan).find(outcome => progress.flags.includes(editionNightFlag(plan.member!, outcome)))
 }
 
 export function editionSceneAnswers(run: EditionRun) {
@@ -266,7 +266,10 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
   const { [chapter.id]: _, ...runs } = progress.runs
   if (plan.duet && plan.duet.yes.some(flag => run.flags[flag] !== true)) return { ...progress, runs }
   const nightFlags = plan.kind === 'night' && plan.member ? EDITION_NIGHT_OUTCOMES.map(outcome => editionNightFlag(plan.member!, outcome)) : []
-  if (nightFlags.length && nightFlags.filter(flag => run.flags[flag] === true).length !== 1) return progress
+  if (nightFlags.length) {
+    const outcomes = EDITION_NIGHT_OUTCOMES.filter(outcome => run.flags[editionNightFlag(plan.member!, outcome)] === true)
+    if (outcomes.length !== 1 || !editionNightOutcomes(plan).includes(outcomes[0]!)) return progress
+  }
   const flags = new Set(progress.flags.filter(flag => !nightFlags.includes(flag)))
   for (const [flag, set] of Object.entries(run.flags)) {
     if (set) flags.add(flag)

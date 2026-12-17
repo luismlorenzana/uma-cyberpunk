@@ -14,4 +14,5 @@
 export const RULES_VERSION = 6
 export const EXPEDITION_RULES_VERSION = 7
 export const EXPEDITION_SQUAD_SIZE = 10
+export const CAPITAL_SQUAD_SIZE = 8
 export const SUPPORTED_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, EXPEDITION_RULES_VERSION]

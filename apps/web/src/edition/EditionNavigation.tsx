@@ -74,7 +74,7 @@ export default function EditionNavigation({ loaded, progress, travel, operations
         <section><h4>Gate and expedition berths</h4><p>{settlements}/5 capitals settled. Clear the Gate and commission a cutter to reach the expedition lanes.</p>
           <button onClick={() => operations(undefined, false, 'III')}>Open expedition routes</button>
         </section>
-        <section><h4>Concord, Hush and Lark</h4><p>{regionsOpen}/25 expedition homecomings recorded.</p>
+        <section><h4>Concord, Hush and Lark</h4><p>{regionsOpen}/{catalog.pairs.length} expedition homecomings recorded.</p>
           <button onClick={() => operations(undefined, false, 'IV')}>Open finale routes</button>
         </section>
       </div>

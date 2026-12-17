@@ -1,8 +1,9 @@
+import { CAPITAL_SQUAD_SIZE, EXPEDITION_SQUAD_SIZE } from '@cyber/battle'
 import { COMMAND_ORDERS, COMMAND_STATIONS, replayCommand, type CommandAction, type CommandEncounter, type CommandInput, type CommandStation } from '../ship/command'
 import { parseCommandEncounter } from '../ship/command-parse'
 import { P } from './parse'
 import type { Speaker } from './types'
-import { editionBoardingStatus, editionFormation, type EditionCatalog, type EditionChapterPlan, type EditionSeat } from './edition'
+import { editionBoardingStatus, editionFormation, editionRosterShape, type EditionCatalog, type EditionChapterPlan, type EditionSeat } from './edition'
 
 export const EDITION_BRIDGE_STORY_PHASES = ['start', 'emitter-disabled', 'won', 'lost', 'retry', 'withdraw'] as const
 export type EditionBridgeStoryPhase = typeof EDITION_BRIDGE_STORY_PHASES[number]
@@ -45,6 +46,8 @@ const calls = { evade: 'Change course', brace: 'Brace shields', fire: 'Fire', in
 export function bindEditionSorties(catalog: EditionCatalog, source: unknown) {
   const register = source as { schemaVersion?: number; sorties?: SortieSpec[] }
   if (register?.schemaVersion !== 1 || register.sorties?.length !== 14) throw new Error('Edition requires the fourteen registered sorties')
+  const shape = editionRosterShape(catalog.parties.length)
+  if (!shape) throw new Error('Edition sorties require a registered roster layout')
   const sorties: Record<string, EditionSortie> = {}
   const bridgeByChapter: Record<string, string> = {}
   for (const row of register.sorties) {
@@ -68,12 +71,12 @@ export function bindEditionSorties(catalog: EditionCatalog, source: unknown) {
       const system = pair?.system ?? catalog.parties.find(entry => entry.world === plan.world)?.system
       return (!selector.system || selector.system === system) && (!selector.pairWaves || !!party && selector.pairWaves.includes(party.wave))
     })
-    const count = scope === 'reach-shared' ? 3 : scope === 'palinode-shared' ? 10 : 1
+    const count = scope === 'reach-shared' ? 3 : scope === 'palinode-shared' ? (shape.waves - 3) * shape.systems : 1
     if (matches.length !== count || matches.some(plan => bridgeByChapter[plan.id])) throw new Error(`${row.id}: bridge placement does not match its registered consumers`)
     for (const plan of matches) bridgeByChapter[plan.id] = row.id
     sorties[row.id] = { encounter, title: row.title, protectedObjective: row.protectedObjective, placement, scope, watches }
   }
-  if (Object.keys(bridgeByChapter).length !== 33) throw new Error('Edition requires five capitals, crossing, 25 landings and two finale bridge placements')
+  if (Object.keys(bridgeByChapter).length !== shape.systems + 1 + shape.pairs + 2) throw new Error('Edition bridge consumers do not cover the campaign routes')
   return { sorties, bridgeByChapter }
 }
 
@@ -139,10 +142,13 @@ export function editionBridgeManifest(catalog: EditionCatalog, plan: EditionChap
     ? editionFormation(catalog, { ...plan, cast: 'any' }, pair) : editionFormation(catalog, plan, pair)
 }
 
+export const editionBridgeHasFormation = (sortie: EditionSortie, seats: number) =>
+  seats === EXPEDITION_SQUAD_SIZE || (sortie.scope === 'system' && seats === CAPITAL_SQUAD_SIZE)
+
 export function snapshotEditionSortie(sortie: EditionSortie, seats: EditionSeat[], assignments: EditionBridgeRun['crew'],
   vessel: { id: string; name: string; integrity: number }, drills: Readonly<Record<string, number>> = {}): CommandInput | undefined {
   const crew = editionBridgeCrew(seats, assignments)
-  if (seats.length !== 10 || Object.keys(crew).length !== 4 || vessel.integrity < EDITION_HULL_FLOOR) return
+  if (!editionBridgeHasFormation(sortie, seats.length) || Object.keys(crew).length !== 4 || vessel.integrity < EDITION_HULL_FLOOR) return
   const officers = Object.fromEntries(COMMAND_STATIONS.map(station => {
     const seat = crew[station]!
     return [station, Number(seat.job === stations[station].job) + Number((drills[seat.id] ?? 0) >= 2)]

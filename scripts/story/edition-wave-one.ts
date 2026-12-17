@@ -108,6 +108,11 @@ export function bindEditionScenario(chapter: Chapter, mission: Mission, book: St
   const objective = scenario.objective
   if (objective.kind === 'escort') {
     const party = catalog.parties[spec.party! - 1]!
+    if (catalog.parties.length === 40) {
+      const named = party.seats.flatMap((seat, index) => mission.brief?.includes(seat.name) ? [index] : [])
+      if (named.length !== 1) throw new Error(`${chapter.id} mission.brief: name exactly one escort from this party`)
+      return { ...scenario, objective: { ...objective, unit: `ally-${named[0]}` } }
+    }
     const seat = party.seats.find((_, index) => objective.unit === `ally-${index}`)
     if (!seat || !mission.brief?.includes(seat.name)) throw new Error(`${chapter.id}: the escort seat must be the member named in the mission brief`)
   }

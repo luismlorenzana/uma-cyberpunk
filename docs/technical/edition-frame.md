@@ -1,5 +1,7 @@
 # Campaign edition frame
 
+The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
+
 GH1 builds the private edition preview through sister-party boarding. The four-act campaign remains the Home Screen entry. The edition uses the same dialogue player, map renderer and battle reducer, and its device progress has its own storage key. Story and publisher inputs for the existing campaign keep their current selection and format.
 
 ## Player flow

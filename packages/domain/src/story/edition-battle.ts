@@ -1,4 +1,4 @@
-import { EXPEDITION_RULES_VERSION, RULES_VERSION, parseMap, startBattle, type BattleInput, type BattleMap, type Objective, type Role, type UnitInput } from '@cyber/battle'
+import { CAPITAL_SQUAD_SIZE, EXPEDITION_RULES_VERSION, RULES_VERSION, parseMap, startBattle, type BattleInput, type BattleMap, type Objective, type Role, type UnitInput } from '@cyber/battle'
 import { bestRig, rigStats, STAND_IN_BANDS } from '../crew/crew'
 import { campaignArmor, campaignLevel } from '../campaign-progression'
 import { BACK_ROLE, loadoutOf, PARTS_BY_ID, RIG_SLOTS, SLOT_KIND, type Rig } from '../crew/parts'
@@ -95,9 +95,9 @@ function buildEditionBattle(catalog: EditionCatalog, seats: EditionSeat[], missi
   party?: number, fittings?: EditionFittings, issuedReinforcement = false): BattleInput {
   const { objective, regulars, formation, civilian } = scenario
   if (objective.kind !== objectiveKinds[mission.objective.kind]) throw new Error(`${mission.id}: scenario changes the mission objective`)
-  const rulesVersion = seats.length === 10 ? EXPEDITION_RULES_VERSION : RULES_VERSION
+  const rulesVersion = seats.length > 5 ? EXPEDITION_RULES_VERSION : RULES_VERSION
   const map = parseMap(scenario.map, `edition scenario ${mission.id}`, rulesVersion)
-  if (![5, 10].includes(seats.length) || map.spawns.squad.length !== seats.length || !Number.isSafeInteger(regulars) || regulars < 0 || regulars > 8) {
+  if (![5, CAPITAL_SQUAD_SIZE, 10].includes(seats.length) || map.spawns.squad.length !== seats.length || !Number.isSafeInteger(regulars) || regulars < 0 || regulars > 8) {
     throw new Error(`${mission.id}: board does not match its edition formation`)
   }
   if (formation && (formation.length !== regulars || formation.some(entry =>

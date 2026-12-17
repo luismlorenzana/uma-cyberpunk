@@ -16,6 +16,25 @@ const hash = /^[a-f0-9]{64}$/
 const key = /^[a-z0-9][a-z0-9-]{0,95}$/
 const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && value.length <= 420
 
+export function editionBridgeAnchorTemplate(catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>, storyRevision: string) {
+  const sorties = Object.entries(catalog.sorties ?? {}).map(([id, sortie]): DialogueRow => {
+    const consumers = Object.entries(catalog.bridgeByChapter ?? {}).filter(([, key]) => key === id).map(([chapter]) => {
+      const script = story.chapters[chapter]
+      const scenes = script && editionChapterScenes(script)
+      const scene = sortie.placement === 'deployment' ? scenes?.find(entry => entry.steps.some(step => step.kind === 'battle'))
+        : sortie.placement === 'entry' ? scenes?.[0] : scenes?.at(-1)
+      const marker = sortie.placement === 'deployment' ? scene?.steps.find(step => step.kind === 'battle')
+        : sortie.placement === 'entry' ? scene?.steps[0] : scene?.steps.at(-1)
+      const step = scene && [...walkSteps(scene.steps, 'steps')].find(entry => entry.step === marker)?.path
+      const chapterSha256 = pins[`stories/chapters/${chapter}.json`]
+      if (!scene || !step || !chapterSha256) throw new Error(`${chapter}: bridge insertion marker is missing`)
+      return { chapter, chapterSha256, scene: scene.id, step }
+    })
+    return { sortie: id, placement: sortie.placement, consumers, cues: [] }
+  })
+  return { schemaVersion: 1, storyRevision, approval: { status: 'draft' }, sorties }
+}
+
 export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>, storyRevision: string) {
   const bytes = readFileSync(file)
   const manifest = JSON.parse(bytes.toString('utf8')) as {
@@ -26,6 +45,7 @@ export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog,
     throw new Error('Bridge dialogue requires a Story-accepted register for every compiled sortie.')
   }
   const speakers = new Set([...(catalog.parties.flatMap(party => party.seats.map(seat => seat.speaker))), 'captain' as const])
+  const recut = catalog.parties.length === 40
   const ids = new Set<string>()
   const rows = new Set<string>()
   for (const row of manifest.sorties) {
@@ -48,7 +68,10 @@ export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog,
         throw new Error(`${anchor.chapter}: bridge dialogue insertion marker or Story hash differs.`)
       }
     }
+    if (!Array.isArray(row.cues)) throw new Error(`${row.sortie}: a cue list is required.`)
     const dialogue: NonNullable<EditionSortie['dialogue']> = {}
+    const capital = sortie.scope === 'system' && catalog.chapters.find(plan => plan.id === consumers[0])
+    const capitalLeaders = new Set(capital && capital.cast !== 'any' ? capital.cast : [])
     for (const cue of row.cues) {
       if (!key.test(cue.id) || ids.has(cue.id) || !EDITION_BRIDGE_STORY_PHASES.includes(cue.phase) || Object.hasOwn(dialogue, cue.phase) ||
           !Array.isArray(cue.lines) || cue.lines.length < 1 || cue.lines.length > 12 || cue.lines.some(line =>
@@ -56,10 +79,18 @@ export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog,
             line.station !== undefined && (!COMMAND_STATIONS.includes(line.station) || line.speaker !== undefined))) {
         throw new Error(`${row.sortie}: invalid dialogue cue, speaker or fallback.`)
       }
+      if (recut && (cue.id !== `${row.sortie.replace(/^ed-bridge-/, '')}-${cue.phase}` ||
+          cue.lines.some(line => line.speaker !== undefined && line.speaker !== 'captain' && !capitalLeaders.has(String(line.speaker))))) {
+        throw new Error(`${row.sortie} ${cue.id}: cue or named speaker differs from the re-cut bridge contract`)
+      }
       dialogue[cue.phase] = { id: cue.id, lines: cue.lines }
       ids.add(cue.id)
     }
     if (!dialogue.start || !dialogue.won) throw new Error(`${row.sortie}: start and win cues are required.`)
+    if (recut && (!dialogue.lost || !dialogue.retry || !dialogue.withdraw ||
+        Boolean(dialogue['emitter-disabled']) !== Boolean(sortie.encounter.assault))) {
+      throw new Error(`${row.sortie}: missing or unexpected bridge outcome cue`)
+    }
     sortie.dialogue = dialogue
     rows.add(row.sortie)
   }

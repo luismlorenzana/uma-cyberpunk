@@ -2,7 +2,7 @@
 export * from './types'
 export { TUNING, bandOf } from './tuning'
 export { roll, hash32 } from './rng'
-export { RULES_VERSION, EXPEDITION_RULES_VERSION, EXPEDITION_SQUAD_SIZE, SUPPORTED_VERSIONS } from './version'
+export { CAPITAL_SQUAD_SIZE, RULES_VERSION, EXPEDITION_RULES_VERSION, EXPEDITION_SQUAD_SIZE, SUPPORTED_VERSIONS } from './version'
 export { BattleInputError, parseMap, heightAt, tileAt, isSolid, inBounds } from './map'
 export { loadOf, capacityOf, isLight, maxHpOf, moveOf, evasionOf, armed, guardOf, armless, checkLoadout, MOUNTS } from './rig'
 export { timeline, upcomingAfter, nextTurn, roundAt, ticksToTurn } from './timeline'

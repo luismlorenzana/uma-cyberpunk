@@ -1,5 +1,5 @@
 import type { Role } from '@cyber/battle'
-import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, editionStores, stationDate, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
   type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type EditionRecipe, type Rig } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
@@ -238,6 +238,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, move, 
         </select></dd></div>
       <div><dt>Ground progression</dt><dd>Level {level} · {xp} XP{CAMPAIGN_XP_THRESHOLDS[level] !== undefined ? ` · next ${CAMPAIGN_XP_THRESHOLDS[level]} XP` : ''}</dd></div>
       <div><dt>Captain rapport</dt><dd>Rank {editionRapportRank(rapport)} · {rapport} rapport</dd></div>
+      {seat.romance === 'friend-only' && <div><dt>Relationship</dt><dd>Friendship</dd></div>}
+      {quarterView && seat.tastes && <div><dt>Favourites</dt><dd>{GIFT_NAME[seat.tastes.gift]} · {seat.tastes.topics.map(topic => TOPIC_NAME[topic]).join(' and ')}</dd></div>}
       <div><dt>Ship job</dt><dd>{POSTS[seat.job].name} · {progress.bridgeDrills?.[seat.id] ?? 0} bridge drills</dd></div>
       <div><dt>Quarters</dt><dd>{row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'}</dd></div>
       {ship && <div><dt>First Days Aboard</dt><dd>{status(ship)}</dd></div>}

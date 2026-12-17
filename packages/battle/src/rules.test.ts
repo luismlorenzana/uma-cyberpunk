@@ -106,6 +106,14 @@ describe('expedition rules', () => {
     expect(errorPath(() => createBattle({ ...input, units: [...input.units, unit('extra', 'squad', 9)] }))).toBe('units[18].spawn')
   })
 
+  it('deploys all eight capital seats and rejects a nine-seat board', () => {
+    const capital = { ...map, spawns: { ...map.spawns, squad: map.spawns.squad.slice(0, 8) } }
+    const deployed = input.units.filter(unit => unit.side === 'enemy' || unit.spawn < capital.spawns.squad.length)
+    expect(createBattle({ ...input, map: capital, units: deployed }).units.filter(unit => unit.side === 'squad')).toHaveLength(8)
+    expect(errorPath(() => createBattle({ ...input, map: capital, units: deployed.slice(1) }))).toBe('units')
+    expect(errorPath(() => parseMap({ ...map, spawns: { ...map.spawns, squad: map.spawns.squad.slice(0, 9) } }))).toBe('map.spawns.squad')
+  })
+
   it('fails a reach operation if its protected opponent is downed', () => {
     const protectedInput = { ...input, objective: { kind: 'reach', tile: [0, 0] },
       preserve: 'opponent-0', goalRequired: true } as const

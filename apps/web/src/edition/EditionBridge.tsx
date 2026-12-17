@@ -1,4 +1,4 @@
-import { COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionSortieResult,
+import { COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionBridgeHasFormation, editionSortieResult,
   type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
@@ -85,7 +85,7 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
       {readiness === 'building' && <><p>The yard is preparing the cutter.</p><button onClick={advance}>Advance watch</button></>}
       {needsSupplies && <><p>Need {budget.fuel} fuel, {budget.provisions} provisions and {budget.repairs} hull repair for this departure.</p><button onClick={provision}>Request berth support</button></>}
       {occupied && <p>Resume or return the active sortie before launching another.</p>}
-      <button className="edition-primary" disabled={readiness !== 'ready' || occupied || needsSupplies || seats.length !== 10} onClick={launch}>Launch sortie</button>
+      <button className="edition-primary" disabled={readiness !== 'ready' || occupied || needsSupplies || !editionBridgeHasFormation(sortie, seats.length)} onClick={launch}>Launch sortie</button>
     </>}
     {input && state && <>
       <div className="edition-construction-status" aria-label="Bridge status">
