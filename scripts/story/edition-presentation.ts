@@ -59,8 +59,10 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
         !story.worlds[row.world]?.locations.some(place => place.id === row.place)) throw new Error(`Invalid or duplicate background: ${location}`)
     presentation.backgrounds[location] = asset(row.asset).file
   }
+  const personalNights = new Set(relationshipRevision ? catalog.chapters.filter(chapter => chapter.kind === 'night').map(chapter => chapter.id) : [])
   for (const row of source.scenes ?? []) {
-    if (row.chapter.startsWith('ne-social-') && (!relationshipRevision || source.relationshipRevision !== relationshipRevision)) {
+    const relationshipScene = row.chapter.startsWith('ne-social-') || personalNights.has(row.chapter)
+    if (relationshipScene && (!relationshipRevision || source.relationshipRevision !== relationshipRevision)) {
       throw new Error(`${row.chapter}: scene art must pin the approved relationship register`)
     }
     const chapter = story.chapters[row.chapter]

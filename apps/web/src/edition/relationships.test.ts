@@ -6,7 +6,7 @@ import type { LoadedEdition } from './load'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, freshEdition, parseEditionProgress,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { beginEditionRelationship, consumeEditionRest, editionActivities, editionGroundReadiness, editionStanding,
-  finishEditionRelationshipScene, saveEditionRelationshipAnswers } from './relationships'
+  endEditionRelationship, finishEditionRelationshipScene, saveEditionRelationshipAnswers } from './relationships'
 
 const crew: EditionSeat[] = Array.from({ length: 10 }, (_, index) => ({ id: 'actor-' + index, board: 'uma',
   speaker: 'actor-' + index, name: 'Officer ' + index, role: 'vanguard', job: 'engineer', romance: 'yes' }))
@@ -58,10 +58,38 @@ describe('edition relationships', () => {
     expect(finishEditionRelationshipScene(completed, book, started.relationshipRun!, {}, 10)).toBe(completed)
   })
 
+  it('offers a chapter-triggered conversation only after its prerequisite, ahead of the portable talk', () => {
+    const before = start()
+    const chapters = book.story.chapters
+    const current = activities[1]!
+    const { ports: _ports, watch: _watch, ...context } = current
+    const triggered: LoadedEdition = { ...book, catalog: { ...book.catalog, relationships: {
+      ...book.catalog.relationships!, profiles: { [member]: [activities[0]!, context] },
+    } }, story: { ...book.story, chapters: { ...chapters, [context.chapter]: { ...chapters[context.chapter]!, needs: ['ne-fixture-return'] } } } }
+    expect(editionActivities(before, triggered, member)[0]?.chapter).toBe('ne-social-talk')
+    const returned = { ...before, completed: [...before.completed, 'ne-fixture-return'] }
+    expect(editionActivities(returned, triggered, member)[0]?.chapter).toBe(context.chapter)
+    expect(beginEditionRelationship(returned, triggered, member, 'ne-social-talk')).toBe(returned)
+  })
+
+  it('releases only the reserved milestone action when the player declines or ends it', () => {
+    const before = { ...start(), socialWatch: 2, night: { watch: 2, used: 1, contacts: ['another-seat'] } }
+    const started = beginEditionRelationship(before, book, member, 'ne-social-romance')
+    expect(started.night).toEqual({ watch: 2, used: 2, contacts: ['another-seat'] })
+    const reloaded = parseEditionProgress(JSON.parse(JSON.stringify(started)))!
+    expect(finish(reloaded, {}).night).toEqual(before.night)
+    expect(endEditionRelationship(reloaded, 'ne-social-romance').night).toEqual(before.night)
+    const nextWatch = { ...reloaded, socialWatch: 5, night: { watch: 5, used: 1, contacts: ['third-seat'] } }
+    expect(finish(nextWatch, {}).night).toBe(nextWatch.night)
+    const accepted = finish(reloaded, { 'ne-social-romance-accepted': true })
+    expect(accepted.night?.used).toBe(2)
+  })
+
   it('banks rapport, records consent separately, and waits for the first accepted night chapter before True Love', () => {
     const previous = start()
     expect(beginEditionRelationship(previous, book, member, 'ne-social-love')).toBe(previous)
     const declined = finish(beginEditionRelationship(previous, book, member, 'ne-social-romance'), {})
+    expect(declined.freeWatch?.used).toBe(0)
     expect(editionStanding(declined, member)).toBe('crew')
     expect(declined.memories?.['ne-social-romance:declined']?.declined).toBe(true)
     expect(beginEditionRelationship(declined, book, member, 'ne-social-romance')).toBe(declined)

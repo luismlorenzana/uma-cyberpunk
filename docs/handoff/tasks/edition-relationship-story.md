@@ -21,7 +21,7 @@ Milestone floors are 60 rapport for romance, 100 for deep trust, and 150 for Tru
 
 - Give each seat at least a contextual talk or a deliberate portable fallback. Cover trust for friend-only seats and nominate mutually confirmed milestones for romance-eligible seats. Keep character preferences, voice, presence and mature-persona eligibility in the private review.
 - Report approved profile count, activity count by kind, rest cases, deliberate exclusions and blockers with chapter, scene and step.
-- Verify each working party path with the existing portrait and background selections. If a scene calls for new art, return the exact outfit, expression and timed cut cues through the existing presentation register. For a supplemental chapter, pin that register with its `relationshipRevision` from the Game intake report.
+- Verify each working party path with the existing portrait and background selections. If a scene calls for new art, return the exact outfit, expression and timed cut cues through the existing presentation register. For a personal night or supplemental chapter in a release with relationships, pin that register with its `relationshipRevision` from the Game intake report.
 - Keep unapproved material in read-only local Story review. A Game fixture can exercise the importer and real edition screens. Selecting a hosted Story release requires the accepted base re-cut and the separately accepted relationship handback.
 
 Example Game intake command after handback:

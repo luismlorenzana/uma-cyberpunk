@@ -11,6 +11,8 @@ export interface EditionRelationshipRun {
   index: number
   answers: number[]
   scenes: string[]
+  startedWatch?: number
+  refundable?: true
   accepted?: true
   rapport?: number
 }
@@ -88,7 +90,8 @@ export function editionActivities(progress: EditionProgress, loaded: LoadedEditi
   const talks = rows.filter(row => row.kind === 'talk')
   const ready = talks.filter(talk => !editionActivityBlock(progress, loaded, seat, talk, contacts))
   const fitting = ready.length ? ready : talks
-  const specificity = (talk: EditionRelationshipActivity) => Number(!!talk.ports) + Number(!!talk.watch) + Number(!!talk.standing)
+  const specificity = (talk: EditionRelationshipActivity) => Number(!!talk.ports) + Number(!!talk.watch) + Number(!!talk.standing) +
+    Number(Boolean(loaded.story.chapters[talk.chapter]?.needs.length))
   const mostSpecific = Math.max(...fitting.map(specificity))
   const pool = fitting.filter(talk => specificity(talk) === mostSpecific)
   const seed = [...seat].reduce((total, letter) => (Math.imul(31, total) + letter.charCodeAt(0)) >>> 0, currentDay(progress))
@@ -105,18 +108,21 @@ export function editionReadyConversations(progress: EditionProgress, loaded: Loa
   })).sort((a, b) => Number(a.activity.kind === 'talk') - Number(b.activity.kind === 'talk'))
 }
 
-export function beginEditionRelationship(progress: EditionProgress, loaded: LoadedEdition, seat: string, chapter: string) {
+export function beginEditionRelationship(progress: EditionProgress, loaded: LoadedEdition, seat: string, chapter: string): EditionProgress {
   const activity = editionActivities(progress, loaded, seat).find(row => row.chapter === chapter)
   if (progress.socialWatch === undefined || !activity || editionActivityBlock(progress, loaded, seat, activity)) return progress
   const watch = editionRelationshipWatch(progress)
   const night = editionNightUsage(progress)
   const day = currentDay(progress)
-  const budget = watch % 3 === nightPhase ? { night: { ...night, used: night.used + 1, contacts: [...night.contacts, seat] } } :
+  const isTalk = activity.kind === 'talk'
+  const budget = watch % 3 === nightPhase ? { night: { ...night, used: night.used + 1,
+    contacts: isTalk ? [...night.contacts, seat] : night.contacts } } :
     { freeWatch: { watch, used: (progress.freeWatch?.watch === watch ? progress.freeWatch.used : 0) + 1 } }
   return { ...progress, ...budget,
     ...(activity.kind === 'talk' ? { talkDay: { ...progress.talkDay, [seat]: day } } :
       { milestoneDay: { ...progress.milestoneDay, [chapter]: day } }),
-    relationshipRun: { seat, chapter, release: loaded.release.release, index: 0, answers: [], scenes: [] } }
+    relationshipRun: { seat, chapter, release: loaded.release.release, index: 0, answers: [], scenes: [], startedWatch: watch,
+      ...(isTalk ? {} : { refundable: true }) } }
 }
 
 const validAnswer = (answer: number) => Number.isSafeInteger(answer) && answer >= 0 && answer < 100
@@ -126,13 +132,31 @@ const validScene = (scene: unknown): scene is string =>
   typeof scene === 'string' && scene.length <= 500 && decodeEditionAnswers(scene).every(validAnswer)
 
 function sameRun(a: EditionRelationshipRun | undefined, b: EditionRelationshipRun) {
-  return a?.chapter === b.chapter && a.release === b.release && a.seat === b.seat && a.index === b.index
+  return a?.chapter === b.chapter && a.release === b.release && a.seat === b.seat && a.index === b.index && a.startedWatch === b.startedWatch
 }
 
 export function saveEditionRelationshipAnswers(progress: EditionProgress, expected: EditionRelationshipRun, answers: number[]) {
   const run = progress.relationshipRun
   if (!run || !sameRun(run, expected) || answers.length > 500 || answers.length <= run.answers.length || !answers.every(validAnswer)) return progress
   return { ...progress, relationshipRun: { ...run, answers } }
+}
+
+function releaseMilestoneTime(progress: EditionProgress, run: EditionRelationshipRun): EditionProgress {
+  const watch = run.startedWatch
+  if (!run.refundable || watch === undefined || watch !== editionRelationshipWatch(progress)) return progress
+  if (watch % 3 === nightPhase && progress.night?.watch === watch && progress.night.used > 0) {
+    return { ...progress, night: { ...progress.night, used: progress.night.used - 1 } }
+  }
+  if (watch % 3 === freePhase && progress.freeWatch?.watch === watch && progress.freeWatch.used > 0) {
+    return { ...progress, freeWatch: { ...progress.freeWatch, used: progress.freeWatch.used - 1 } }
+  }
+  return progress
+}
+
+export function endEditionRelationship(progress: EditionProgress, chapter: string): EditionProgress {
+  const run = progress.relationshipRun
+  if (!run || run.chapter !== chapter) return progress
+  return releaseMilestoneTime({ ...progress, relationshipRun: undefined }, run)
 }
 
 export function finishEditionRelationshipScene(progress: EditionProgress, loaded: LoadedEdition, expected: EditionRelationshipRun,
@@ -155,7 +179,7 @@ export function finishEditionRelationshipScene(progress: EditionProgress, loaded
   const next: EditionProgress = { ...progress, relationshipRun: undefined,
     memories: progress.memories?.[key] ? progress.memories : { ...progress.memories, [key]: receipt } }
   if (activity.kind === 'talk') return { ...next, rapport: { ...progress.rapport, [run.seat]: (progress.rapport?.[run.seat] ?? 0) + Math.max(5, Math.min(15, total)) } }
-  if (declined) return next
+  if (declined) return releaseMilestoneTime(next, run)
   return { ...next, relationships: { ...progress.relationships, [run.seat]: { ...claimsOf(progress, run.seat), [activity.kind]: true } } }
 }
 
@@ -227,7 +251,8 @@ export function parseEditionRelationshipState(value: EditionProgress): Partial<E
     index(run.index) && Array.isArray(run.answers) && run.answers.length <= 500 && run.answers.every(validAnswer) &&
     Array.isArray(run.scenes) && run.scenes.length === run.index && run.scenes.every(validScene)
   const relationshipRun = validRun ? { ...run, accepted: run.accepted === true ? true as const : undefined,
-    rapport: index(run.rapport) ? run.rapport : 0 } : undefined
+    rapport: index(run.rapport) ? run.rapport : 0, startedWatch: index(run.startedWatch) ? run.startedWatch : undefined,
+    refundable: run.refundable === true ? true as const : undefined } : undefined
   return {
     ...(value.relationshipRun === undefined ? {} : { relationshipRun }),
     ...(value.freeWatch === undefined ? {} : { freeWatch: index(value.freeWatch?.watch) && index(value.freeWatch?.used) &&

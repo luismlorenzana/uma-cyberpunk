@@ -17,7 +17,7 @@ import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBr
   editionSaveKey, editionSceneAnswers, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
 import { completeEditionPortWork } from './ports'
 import { applyEditionGroundReadiness, beginEditionRelationship, consumeEditionRest, decodeEditionAnswers, editionGroundReadiness,
-  editionTracksMemory, finishEditionRelationshipScene, saveEditionRelationshipAnswers, type EditionMemory } from './relationships'
+  editionTracksMemory, endEditionRelationship, finishEditionRelationshipScene, saveEditionRelationshipAnswers, type EditionMemory } from './relationships'
 import { advanceEditionStation, moveEditionStation, orderEditionCutter, queueEditionPart, transferEditionStores } from './fleet'
 import EditionBridgeScreen from './EditionBridgeScreen'
 import EditionOperations from './EditionOperations'
@@ -415,7 +415,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
 
   if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
-    discardConversation={chapter => update(state => state.relationshipRun?.chapter === chapter ? { ...state, relationshipRun: undefined } : state)}
+    discardConversation={chapter => update(state => endEditionRelationship(state, chapter))}
     view={shipView} setView={setShipView} converse={(seat, chapter) => void converse(seat, chapter)} replay={id => void replayMemory(id)}
     advanceCalendar={() => saved.current.socialWatch === undefined ? updateEngineering() : update(advanceEditionRelationshipWatch)}
     move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={plan => void open(plan)}

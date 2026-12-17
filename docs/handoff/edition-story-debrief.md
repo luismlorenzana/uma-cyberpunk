@@ -93,3 +93,34 @@ The first import stopped at the reunion line below. A separate read-only parse i
 | `ne-p01-wuwa-bond` | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
 
 Phase B begins when `newEdition.status` starts with `Re-cut ACCEPTED`. Check the 1,140 base chapter files, 200 nights, 40 evenings, 410 visits, 14 sorties and every delivery hash against Story's NE4 and NE5 receipts. Then pack and select the hosted release through the checked edition workflow and verify the fresh save and friend-only outcomes in the installed game.
+
+## December 17, 2026 · GH7 RL1 scaffold verification
+
+The local release is `gh7-rl1-scaffold-fixture-20261217`. It uses the 40-party, 200-seat register at Ranker revision 575 and canon revision 1664. Story's handoff still identifies RC1 as in progress. The accepted RL1 register, RL1 delivery traces, and refreshed NE4 receipt are pending. The hosted edition still serves GH5, release `nefinal-9506aba5547e-d3faf2e8-46fe992c-art2bee8e85`.
+
+Game rebuilt the old relationship fixture on all 980 scaffold activity IDs. It compared the seat, eligibility, exact speaker and cast, numeric lead fallback, milestone kind and floor, chapter prerequisites, and approved duet coverage against the frozen registers. Forty parties and 168 string speakers resolved. The fixture includes 200 portable and 200 contextual talks, 200 Deep Trust milestones, 190 Romance milestones and 190 True Love milestones. It exercises 50 contextual talks per trigger type, including campaign chapters. The baseline passed with 1,140 chapters, 200 personal nights, 40 party evenings, 410 visits and 14 sorties. The fixture binds 198 stays and deliberately excludes two.
+
+### Pins
+
+| Input or output | SHA-256 or disposition |
+| --- | --- |
+| Story's frozen RL1 scaffold | `a57e8ebf0bee919bedd3b0904daae843aa18e619e5bcf3cdf16f9578b039d1b6` |
+| Story's frozen parties and plan | Match the GH6 receipt above, byte for byte. |
+| Fixture base Story | `98e34d49da734a202f79e73c17cb63bbf6e1f5ff3e98717567a396f2c98b53dc` |
+| Fixture bridge Story | `7112de8a396ba3fae0ffd2e816a14400e2779bea00fa44c175bd0eb8b9845b47`. Matches the earlier fixture after adding mornings. |
+| Fixture relationship register | `ae4ac58a5d8c7c75a7b94b52d7cf812c0761c6abedb4d7ffeefe022031d62602` |
+| Accepted Story receipt comparison | Pending `kit/handback/rl1.json` and the refreshed `kit/handback/ne4.json`. The fixture pins above identify local test content. |
+
+### Verification
+
+- Chapter-triggered contextual talks now take precedence after their prerequisite, with the portable talk available before it. A decline or defer frees the milestone's reserved social action that watch and leaves consent unset.
+- In touch-enabled Chrome at 667 × 375 and 844 × 390, the eight trace families passed on the local scaffold fixture. Played contextual and portable talks, Deep Trust for a friend-only seat, a declined Romance milestone followed by later acceptance, True Love after a night, a completed stay and morning, a declined night with no rest, a party evening, and a duet with two separate agreements. Verified pause and reload, read-only memory replay, an eight-Leader bridge win followed by ground deployment, and separate rest consumption. Operations did not advance the Captain's calendar.
+- Automated preparation and replay covered all 172 ground boards at five, eight and ten seats and all 14 bridge sorties. A fixture save with 1,870 memory receipts fit the existing backup limit. Workspace lint and the sequential CI test suite passed.
+- The importer now requires the current relationship pin for personal-night and supplemental scene art when the relationship register is included. Existing Story and relationship pins both have to match. The hosted presentation will be re-pinned after Story approval.
+
+### Story issues
+
+- `ne-p32-uma-home`, `scenes[1].steps[1].choice`. The current RC1 draft puts its Home choice in the final scene. The game expects the choice before a separate closing scene. The source parser now returns zero schema errors. The full base import still stops at this chapter.
+- NE4 receipt tooling can report a different portrait hold endpoint when a heart branch gains a morning. Its `art.holds[].hide` is calculated from the last step of the branch. In the fixture, `ne-night-p01-uma` moves the reported endpoint from `steps[1].captain[0].then[1]` to `steps[1].captain[0].then[2]` even though the original cue index remains present. At accepted handback, compare any such rows with the carried presentation and retain the approved cues. The final RL1 issue list and exact authored traces await delivery.
+
+On `Relationships ACCEPTED`, compare the accepted register SHA-256 and importer summary with the RL1 receipt, all 200 night file hashes with the refreshed NE4 receipt, and the changed-night hashes with the accepted re-cut snapshot. Re-pin carried presentation locally, then use the normal checked release workflow and verify the accepted traces on the installed path.
