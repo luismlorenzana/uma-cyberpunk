@@ -47,6 +47,8 @@ function checkInput(input: BattleInput): void {
     if (u.side !== 'squad' && u.side !== 'enemy') throw new BattleInputError(`${path}.side`, 'expected squad or enemy')
     for (const b of ['speed', 'stamina', 'power', 'guts', 'wit'] as const) if (!isBand(u.bands?.[b])) throw new BattleInputError(`${path}.bands.${b}`, 'expected 1–5')
     if (!(Number.isSafeInteger(u.chargeCap) && u.chargeCap >= TUNING.charge.cap && u.chargeCap <= 5)) throw new BattleInputError(`${path}.chargeCap`, `expected ${TUNING.charge.cap}–5`)
+    if (u.initialCharge !== undefined && (!Number.isSafeInteger(u.initialCharge) ||
+        u.initialCharge < TUNING.charge.start || u.initialCharge > u.chargeCap)) throw new BattleInputError(`${path}.initialCharge`, 'expected starting Charge within the unit cap')
     if (!DIRS.includes(u.facing)) throw new BattleInputError(`${path}.facing`, 'expected N, E, S or W')
     const pool = u.side === 'squad' ? map.spawns.squad : map.spawns.enemy
     if (!(Number.isSafeInteger(u.spawn) && u.spawn >= 0 && u.spawn < pool.length) || spawns[u.side].has(u.spawn)) throw new BattleInputError(`${path}.spawn`, 'expected an unused spawn of its side')
@@ -302,7 +304,7 @@ export function startBattle(input: BattleInput): { state: BattleState; cues: Cue
     const [x, y] = (u.side === 'squad' ? input.map.spawns.squad : input.map.spawns.enemy)[u.spawn]!
     const maxHp = maxHpOf(u)
     const unit: UnitState = {
-      id: u.id, side: u.side, x, y, facing: u.facing, hp: { ...maxHp }, maxHp, charge: TUNING.charge.start, clock: 0, link: u.link,
+      id: u.id, side: u.side, x, y, facing: u.facing, hp: { ...maxHp }, maxHp, charge: u.initialCharge ?? TUNING.charge.start, clock: 0, link: u.link,
       status: 'active', holdOnUsed: false, ammo: u.loadout.back.kind === 'launcher' ? u.loadout.back.ammo ?? 0 : 0, turns: 0,
     }
     if (u.hold === 'anchor' || u.hold === 'collar') unit.holdHp = u.holdHp ?? TUNING.holdHp

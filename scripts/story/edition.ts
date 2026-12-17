@@ -14,6 +14,7 @@ import { readEditionLooks } from './edition-looks'
 import { readEditionExpressionAlbum } from './edition-expressions'
 import { readEditionPresentation } from './edition-presentation'
 import { readEditionDuets, readEditionVisitPlan } from './edition-duets'
+import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
 import { readStoryFiles } from './files'
@@ -194,7 +195,7 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
   }
 }
 
-export function readEditionSource(dir: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string) {
+export function readEditionSource(dir: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
   const input = readStoryFiles(resolve(dir, 'stories'))
   if (!input || input.problems.length || !Object.hasOwn(input.files, 'casting.json')) throw new Error(input?.problems.map(p => p.message).join('\n') || 'Edition Story folder is missing or invalid')
   const pins = Object.fromEntries(Object.entries(input.raw).map(([file, bytes]) => [`stories/${file}`, hash(bytes)]))
@@ -258,7 +259,13 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
     catalog.looks = artwork.looks
     pins['art/approved-album.json'] = artwork.manifestSha256
   }
-  const presentation = placement ? readEditionPresentation(placement, storyRevision, book, catalog) : undefined
+  const relationships = relationshipFile ? readEditionRelationships(relationshipFile, storyRevision, catalog, book, files, pins) : undefined
+  if (relationships) {
+    catalog.relationships = relationships.catalog
+    pins['registers/approved-relationships.json'] = relationships.sha256
+  }
+  const presentation = placement ? readEditionPresentation(placement, storyRevision, relationships ? parseBook(files) : book, catalog, relationships?.sha256) : undefined
+  if (relationships && !placement) parseBook(files)
   if (presentation) {
     catalog.presentation = presentation.presentation
     pins['art/presentation.json'] = presentation.manifestSha256
@@ -309,13 +316,15 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
       ...(presentation ? { presentationImages: presentation.assets.length, presentationRevision: presentation.manifestSha256 } : {}),
       ...(expressionArt ? { approvedExpressionOutfits: expressionArt.outfits, approvedExpressions: expressionArt.expressions,
         skippedExpressionOutfits: expressionArt.skipped.length, expressionRevision: expressionArt.revision } : {}),
+      ...(relationships ? { relationshipRevision: relationships.sha256, relationshipProfiles: Object.keys(relationships.catalog.profiles).length,
+        relationshipActivities: relationships.activities, restBindings: Object.keys(relationships.catalog.rest).length } : {}),
       ...(duets ? { approvedDuets: catalog.chapters.filter(plan => plan.kind === 'duet').length } : {}),
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
 
-function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string) {
+function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
   const archive = editionArchive(release)
-  const { files, summary, artFiles } = readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum)
+  const { files, summary, artFiles } = readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
   if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + 410 ||
       summary.approvedDuets !== 410 || summary.authoredBridgeSorties !== 14)) {
     throw new Error('The authored re-cut release needs the full base Story, the approved visits, and the bridge cues')
@@ -370,10 +379,11 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const duets = option('--approved-duets')
     const bridgeCues = option('--approved-bridge-cues')
     const expressionAlbum = option('--approved-expression-album')
+    const relationships = option('--approved-relationships')
     const frame = process.argv.includes('--frame')
     if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(dir), null, 2))
-    else if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum).summary))
-    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum)))
+    else if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships).summary))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships)))
     else if (command === 'select' && release) console.log(JSON.stringify(select(out, release)))
     else throw new Error('Use campaign:edition check, anchors, pack <release>, or select <release>')
   } catch (error) {

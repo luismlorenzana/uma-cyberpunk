@@ -69,11 +69,12 @@ export interface SceneResume {
 
 export interface SceneDecision { kind?: 'choice' | 'path'; selected?: number; commit: (index: number) => Promise<void> }
 
-export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, onBond, presentation, pathFooter, decision, resume, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
+export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBattle, onDone, onBond, presentation, pathFooter, decision, resume, replay, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
   pack: StoryPack
   scene: Scene | { id: string; place: string; steps: Step[]; look?: Look }
   squad: readonly number[]
   onEffect: Parameters<typeof playScene>[1]['effect']
+  onStepComplete?: (step: Step) => void
   battleTitle?: (mission: string) => string
   heading?: SceneHeading
   onBattle: (mission: string) => Promise<void>
@@ -87,6 +88,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
   friendsOnlyFlag?: string
   decision?: SceneDecision
   resume?: SceneResume
+  replay?: { answers: readonly number[]; unavailable: () => void }
   onExit?: () => void
   exitLabel?: string
 }) {
@@ -103,6 +105,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
     <strong>{speakerName(said.speaker)}{said.style === 'thought' && ' · Thought'}</strong>
     <p>{fill(said.text)}</p>
   </div>
+  const [recordedChoice, setRecordedChoice] = useState<number>()
   const [auto, setAuto] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const logButton = useRef<HTMLButtonElement>(null)
@@ -146,9 +149,19 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
     let lastLine: Extract<Prompt, { kind: 'line' }> | undefined
     const answers = [...resume?.answers ?? []]
     let answered = 0
+    let replayIndex = 0
     const restoring = () => answered < answers.length
     const ask = (p: Prompt) => new Promise<number>(r => {
       if (!live) return
+      const recorded = replay?.answers[replayIndex++]
+      if (replay) {
+        const count = p.kind === 'choice' || p.kind === 'captain' ? p.options.length : p.kind === 'call' ? p.call.branches.length : p.kind === 'path' ? 2 : 1
+        if (recorded === undefined || !Number.isSafeInteger(recorded) || recorded < 0 || recorded >= count || p.kind === 'battle') {
+          replay.unavailable()
+          return
+        }
+        setRecordedChoice(p.kind === 'line' ? undefined : recorded)
+      }
       if (resume && restoring()) { r(answers[answered++]!); return }
       const confirm = (answer: number) => {
         if (resume && live) {
@@ -156,7 +169,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
           answered++
           resume.save([...answers])
         }
-        r(answer)
+        r(recorded ?? answer)
       }
       // Count skipped lines as well so restoring follows the same prompts and branch choices.
       if (resume && skipping.current && p.kind === 'line') { confirm(0); return }
@@ -198,10 +211,11 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
         }
       },
       afterStep: step => {
+        if (live) onStepComplete?.(step)
         const cue = closings.get(step)
         if (!live || !cue) return
         if (!cue.url) { setSplash(undefined); return }
-        if ((!resume && skipping.current) || !lastLine) return
+        if ((!resume && !replay && skipping.current) || !lastLine) return
         setSplash(cue)
         return ask(lastLine).then(() => {})
       },
@@ -234,13 +248,13 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
       path: async () => ((await choose('path', { kind: 'path' })) === 1 ? 'heart' : 'trust') as BondPath,
       bond: (e) => { if (live) onBond?.(e) },
     }
-    void playScene(scene, ui, { pack, squad, skipping: () => !resume && skipping.current, stopSkipping: () => { skipping.current = false }, romance: captain.romance }).then(() => { if (live) onDone() })
+    void playScene(scene, ui, { pack, squad, skipping: () => !resume && !replay && skipping.current, stopSkipping: () => { skipping.current = false }, romance: captain.romance }).then(() => { if (live) onDone() })
     return () => { live = false }
     // One run a scene.
   }, [scene.id])
 
   const skip = () => {
-    if (prompt?.kind !== 'line') return
+    if (replay || prompt?.kind !== 'line') return
     skipping.current = true
     advance()
   }
@@ -272,7 +286,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
           <div className="scene-toolbar" role="group" aria-label="Dialogue controls">
             {onExit && <button type="button" onClick={onExit}>{exitLabel ?? 'Leave tonight'}</button>}
             <button type="button" aria-pressed={auto} onClick={() => setAuto(value => !value)}>Auto</button>
-            <button type="button" disabled={prompt?.kind !== 'line'} onClick={skip}>Skip</button>
+            <button type="button" disabled={!!replay || prompt?.kind !== 'line'} onClick={skip}>Skip</button>
             <button ref={logButton} type="button" onClick={() => setShowLog(true)}>Log</button>
           </div>
         </header>
@@ -295,10 +309,10 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
           </section>}
           {prompt?.kind === 'choice' && <section data-choice className="scene-prompt scene-decisions" aria-label="Story choice">
             {saidLine}
-            <h2>Choose a response</h2>
+            <h2>{replay ? 'Recorded response' : 'Choose a response'}</h2>
             {choiceError && <p role="alert">{choiceError}</p>}
             <div className="scene-options">{prompt.options.map((option, index) =>
-              <button key={index} type="button" disabled={savingChoice} onClick={() => advance(index)}>
+              <button key={index} type="button" disabled={savingChoice || (replay !== undefined && index !== recordedChoice)} onClick={() => advance(index)}>
                 {fill(option.text)}{option.lead && <span className="scene-choice-tag">Lead</span>}
               </button>)}</div>
           </section>}
@@ -308,7 +322,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
               <strong>{speakerName(voter.outfit)}</strong><p>{fill(voter.argument)}</p>
             </div>)}
             <div className="scene-options">{prompt.call.branches.map((branch, index) =>
-              <button key={branch.id} type="button" onClick={() => advance(index)}>{fill(branch.text)}</button>)}</div>
+              <button key={branch.id} type="button" disabled={replay !== undefined && index !== recordedChoice} onClick={() => advance(index)}>{fill(branch.text)}</button>)}</div>
           </section>}
           {prompt?.kind === 'battle' && <section data-battle-step className="scene-prompt scene-operation" aria-label="Next operation">
             <div><p>Next operation</p><h2>{battleTitle?.(prompt.mission) ?? 'Prepare for battle'}</h2></div>
@@ -316,9 +330,9 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
           </section>}
           {prompt?.kind === 'captain' && <section data-captain className="scene-prompt scene-decisions" aria-label="Captain’s response">
             {saidLine}
-            <h2>{captain.name}’s response</h2>
+            <h2>{replay ? 'Recorded response' : captain.name + '’s response'}</h2>
             <div className="scene-options">{prompt.options.map((option, index) =>
-              <button key={index} type="button" data-tone={option.tone} onClick={() => advance(index)}>
+              <button key={index} type="button" data-tone={option.tone} disabled={replay !== undefined && index !== recordedChoice} onClick={() => advance(index)}>
                 <span className="scene-choice-tag">{TONE[option.tone].mark} {TONE[option.tone].name}</span> {fill(option.text)}
               </button>)}</div>
           </section>}
@@ -326,10 +340,10 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onBattle, onDone, on
             {saidLine}
             <h2>What do you answer?</h2>
             <div className="scene-options scene-paths">
-              <button type="button" disabled={savingChoice} data-choose="trust" onClick={() => advance(0)}>
+              <button type="button" disabled={savingChoice || (replay !== undefined && recordedChoice !== 0)} data-choose="trust" onClick={() => advance(0)}>
                 Trust<span>Choose friendship</span>
               </button>
-              <button type="button" disabled={savingChoice} data-choose="heart" onClick={() => advance(1)}>
+              <button type="button" disabled={savingChoice || (replay !== undefined && recordedChoice !== 1)} data-choose="heart" onClick={() => advance(1)}>
                 Heart<span>Choose romance</span>
               </button>
             </div>

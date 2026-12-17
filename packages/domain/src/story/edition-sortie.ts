@@ -2,6 +2,7 @@ import { CAPITAL_SQUAD_SIZE, EXPEDITION_SQUAD_SIZE } from '@cyber/battle'
 import { COMMAND_ORDERS, COMMAND_STATIONS, replayCommand, type CommandAction, type CommandEncounter, type CommandInput, type CommandStation } from '../ship/command'
 import { parseCommandEncounter } from '../ship/command-parse'
 import { P } from './parse'
+import type { EditionBridgeReadiness } from './edition-relationships'
 import type { Speaker } from './types'
 import { editionBoardingStatus, editionFormation, editionRosterShape, type EditionCatalog, type EditionChapterPlan, type EditionSeat } from './edition'
 
@@ -103,6 +104,7 @@ export interface EditionBridgeRun {
   dialoguePhase?: 'retry' | 'withdraw'
   withdrawnCast?: CommandInput['presentation']
   input?: CommandInput
+  readiness?: EditionBridgeReadiness
   actions: CommandAction[]
 }
 

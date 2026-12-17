@@ -12,6 +12,7 @@ import EditionDecks from './EditionDecks'
 import EditionWorkshop from './EditionWorkshop'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
+import EditionRelationshipBook from './EditionRelationshipBook'
 import { editionChapterAvailable, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionNightUsage, editionRapportRank, editionVisitBlock, editionVisitContacts, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
@@ -22,7 +23,7 @@ export const editionInitials = (name: string) => name.split(/\s+/).map(word => w
 interface ListedResident extends EditionResident { room?: EditionRoom }
 export type EditionShipView = 'decks' | 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation' | 'workshop' | 'crew-book'
 
-export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar }: {
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar, converse, replay, discardConversation }: {
   loaded: LoadedEdition
   progress: EditionProgress
   notice: string
@@ -49,6 +50,9 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   view: EditionShipView
   setView: (view: EditionShipView) => void
   advanceCalendar: () => void
+  discardConversation: (chapter: string) => void
+  converse: (seat: string, chapter: string) => void
+  replay: (memory: string) => void
 }) {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -135,7 +139,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       crew={editionCrewAtStation(progress, catalog).map(({ seat }) => ({ id: seat.id, name: seat.name }))} />
       : view === 'workshop' ? <EditionWorkshop progress={progress} present={editionCrewAtStation(progress, catalog).map(row => row.seat.id)}
         fabricate={fabricate} cancel={cancelFabrication} advance={() => updateEngineering()} />
-      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={advanceCalendar} cancel={cancelVisit} book={bookVisit} open={resumeBoarding} />
+      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={advanceCalendar} cancel={cancelVisit} book={bookVisit} open={resumeBoarding} converse={converse} discard={discardConversation} />
       : view === 'navigation' ? <EditionNavigation loaded={loaded} progress={progress} travel={travel} operations={operations} portWork={portWork} /> : <>
     {quarterView && <section className="edition-housing" aria-label="Housing capacity">
       <dl>
@@ -181,12 +185,12 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       </section>
       {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
         vacancies={vacancies} quarterView={quarterView} bookView={bookView} move={move} chooseRole={chooseRole} open={resumeBoarding} opening={opening}
-        book={bookVisit} contact={shortContact} fitRig={fitRig} />}
+        book={bookVisit} contact={shortContact} fitRig={fitRig} converse={converse} replay={replay} />}
     </div></>}
   </main>
 }
 
-function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookView, move, chooseRole, open, opening, book, contact, fitRig }: {
+function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookView, move, chooseRole, open, opening, book, contact, fitRig, converse, replay }: {
   row: ListedResident
   loaded: LoadedEdition
   progress: EditionProgress
@@ -199,6 +203,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   opening: boolean
   book: (plan: EditionChapterPlan) => void
   contact: (id: string) => void
+  converse: (seat: string, chapter: string) => void
+  replay: (memory: string) => void
   fitRig: (seat: string, role: Role, rig?: Rig) => void
 }) {
   const [destination, setDestination] = useState('')
@@ -219,7 +225,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   const canMove = vacancies.some(room => room.id === destination)
   const short = editionNightUsage(progress)
   const checkIn = row.boarding === 'aboard' && bond && progress.completed.includes(bond.id) &&
-    short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
+    !loaded.catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === 'talk') &&
+    (progress.socialWatch === undefined || progress.talkDay?.[seat.id] !== Math.floor(short.watch / 3)) && short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
     !Object.values(progress.appointments ?? {}).includes(short.watch) &&
     editionCrewAtStation(progress, loaded.catalog).some(resident => resident.seat.id === seat.id)
   const visitContacts = editionVisitContacts(progress, loaded.catalog)
@@ -279,6 +286,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
         {editionHasVisitBooking(progress, night.id) ? 'Night booked' : 'Book night'}
       </button>}
     </div>
+    {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} />}
     {shared && <section className="edition-housing" aria-label="Party evening">
       <h3>Party evening</h3>
       {progress.completed.includes(shared.id) ? <p>Complete</p> : <>

@@ -162,6 +162,8 @@ export interface UnitInput {
   bands: Bands
   /** Charge cap: 3, or 4 and 5 with licences (TC44). */
   chargeCap: number
+  /** Opening Charge from the frozen deployment. */
+  initialCharge?: number
   /** Joins allies' attacks (Crossfire) and covers them. */
   link: boolean
   leader?: boolean

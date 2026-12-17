@@ -3,6 +3,7 @@ import type { Tastes } from '../cabins/cabins'
 import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
 import type { EditionSortie } from './edition-sortie'
+import type { EditionRelationships } from './edition-relationships'
 import type { Look } from '../looks'
 import type { CommandOrder } from '../ship/command'
 import type { CampaignReleaseFile, CombatSpriteLoadout } from './campaign'
@@ -164,6 +165,7 @@ export interface EditionCatalog {
   bridgeByChapter?: Record<string, string>
   looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
   presentation?: EditionPresentation
+  relationships?: EditionRelationships
 }
 
 export interface EditionRelease {

@@ -1,5 +1,5 @@
 import { COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionBridgeHasFormation, editionSortieResult,
-  type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
+  type EditionBridgeReadiness, type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import { useEditionBridgeArt } from './looks'
@@ -11,11 +11,12 @@ const allocations = ['shields', 'guns', 'fighters'] as const
 const defaultAction: CommandAction = { order: 'intercept', shields: 1, guns: 0, fighters: 2 }
 
 export default function EditionBridge({ run, sortie, seats, readiness, budget, pairs, choosePair,
-  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied, catalog, readCue }: {
+  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied, catalog, readCue, relationshipReadiness }: {
   run: EditionBridgeRun
   sortie: EditionSortie
   seats: EditionSeat[]
   catalog: EditionCatalog
+  relationshipReadiness?: EditionBridgeReadiness
   readCue: (id: string, count: number) => void
   readiness: 'ready' | 'uncommissioned' | 'building'
   occupied: boolean
@@ -68,6 +69,10 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
         <button onClick={() => readCue(speech.id, speech.lines.length)}>Skip dialogue</button>
       </div>
     </section> : <>
+    {(relationshipReadiness?.bond || relationshipReadiness?.rest) && <section aria-label="Relationship readiness">
+      {relationshipReadiness.bond && <p>{relationshipReadiness.bond.name} · Bond support · +1 {relationshipReadiness.bond.section} shield at launch</p>}
+      {relationshipReadiness.rest && <p>{relationshipReadiness.rest.name} · Rested · +1 {relationshipReadiness.rest.section} shield at launch</p>}
+    </section>}
     {!input && <>
       {pairs.length > 0 && <div className="edition-field"><label htmlFor="edition-bridge-pair">Cutter crew</label>
         <select id="edition-bridge-pair" value={run.pair ?? ''} onChange={event => choosePair(event.target.value)}>

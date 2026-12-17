@@ -43,7 +43,7 @@ export function resumeCommand(value: unknown, actions: readonly unknown[]) {
   const p = new P('ship encounter')
   try {
     const fields = ['version', 'transport', 'enemy', 'reactor', 'threats', 'officers']
-    const o = p.object(value, 'input', [...fields, 'assault', 'contributions', 'presentation', 'vessel'], fields)
+    const o = p.object(value, 'input', [...fields, 'assault', 'contributions', 'presentation', 'vessel', 'openingShields'], fields)
     if ((o.version !== 1 && o.version !== 2 && o.version !== 3) || (o.version === 1 && o.assault !== undefined) || (o.version !== 3 && o.contributions !== undefined)) return null
     const officers = p.object(o.officers, 'officers', COMMAND_STATIONS)
     const participant = (value: unknown, field: string): CommandParticipant => {
@@ -62,7 +62,10 @@ export function resumeCommand(value: unknown, actions: readonly unknown[]) {
         ...(row.commander === undefined ? {} : { commander: participant(row.commander, 'presentation.commander') }) }
     })()
     const vessel = o.vessel === undefined ? undefined : p.object(o.vessel, 'input.vessel', ['id', 'name', 'integrity'])
-    const setup = { ...(vessel ? { vessel: { id: p.slug(vessel.id, 'vessel.id'), name: p.text(vessel.name, 'vessel.name', 80),
+    const openingShields = o.openingShields === undefined ? undefined : Object.fromEntries(
+      Object.entries(p.object(o.openingShields, 'input.openingShields', ['fore', 'aft'], []))
+        .map(([section, value]) => [section, p.int(value, 'input.openingShields.' + section, 0, 1)]))
+    const setup = { ...(openingShields ? { openingShields } : {}), ...(vessel ? { vessel: { id: p.slug(vessel.id, 'vessel.id'), name: p.text(vessel.name, 'vessel.name', 80),
       integrity: p.int(vessel.integrity, 'vessel.integrity', 1, COMMAND_HULL) } } : {}),
       ...(presentation ? { presentation } : {}), transport: durability(p, o.transport, 'transport'), enemy: durability(p, o.enemy, 'enemy'),
       reactor: p.int(o.reactor, 'reactor', 1, 12), threats: threats(p, o.threats, 'threats'),

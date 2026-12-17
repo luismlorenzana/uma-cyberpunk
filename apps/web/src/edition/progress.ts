@@ -2,6 +2,8 @@ import { replayBattle, type BattleAction, type BattleInput, type Role } from '@c
 import { addEditionMaterials, CAMPAIGN_ACT_XP, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
+import { editionTracksMemory, encodeEditionAnswers, finishEditionVisitJournal, parseEditionRelationshipState,
+  type EditionMemory, type EditionReadiness, type EditionRelationshipRun, type EditionRest } from './relationships'
 import { editionAwaySeats, editionPassageChapterBlock, editionVoyageAway, parseEditionPassageRelief, parseEditionVoyages, type EditionVoyage, type PassageRelief } from './expeditions'
 
 export interface EditionBattleRun {
@@ -11,6 +13,7 @@ export interface EditionBattleRun {
   started?: boolean
   locked?: boolean
   result?: 'squad' | 'enemy'
+  readiness?: Record<string, EditionReadiness>
 }
 
 export interface EditionRun {
@@ -24,6 +27,8 @@ export interface EditionRun {
   pair?: string
   rapport?: number
   sceneAnswers?: number[]
+  memoryScenes?: string[]
+  restCompleted?: true
 }
 
 export interface EditionProgress {
@@ -50,6 +55,14 @@ export interface EditionProgress {
   voyages?: Record<string, EditionVoyage>
   passageRelief?: Record<string, PassageRelief>
   socialWatch?: number
+  freeWatch?: { watch: number; used: number }
+  relationshipRun?: EditionRelationshipRun
+  talkDay?: Record<string, number>
+  milestoneDay?: Record<string, number>
+  relationships?: Record<string, Partial<Record<'trusted' | 'romance' | 'true-love', true>>>
+  rest?: Record<string, EditionRest>
+  restGranted?: string[]
+  memories?: Record<string, EditionMemory>
   night?: { watch: number; used: number; contacts: string[] }
   appointments?: Record<string, number>
   anchor?: string
@@ -85,7 +98,7 @@ export function parseEditionProgress(raw: unknown): EditionProgress | null {
       ...(value.roles ? { roles: Object.fromEntries(Object.entries(value.roles).filter(([, role]) => ROLES.includes(role))) } : {}),
       ...(value.recovery ? { recovery: scoreRecord(value.recovery) } : {}),
       ...(value.xp ? { xp: scoreRecord(value.xp) } : {}), ...(value.rapport ? { rapport: scoreRecord(value.rapport) } : {}),
-      ...(value.bridgeDrills ? { bridgeDrills: scoreRecord(value.bridgeDrills) } : {}) }
+      ...(value.bridgeDrills ? { bridgeDrills: scoreRecord(value.bridgeDrills) } : {}), ...parseEditionRelationshipState(value) }
   } catch { return null }
 }
 
@@ -230,9 +243,13 @@ export function editionAcceptRun(progress: EditionProgress, run: EditionRun, pla
 
 export function editionShortContact(progress: EditionProgress, catalog: EditionCatalog, id: string): EditionProgress {
   const night = editionNightUsage(progress)
+  const day = Math.floor(night.watch / 3)
+  if (progress.socialWatch !== undefined && (progress.talkDay?.[id] === day ||
+      catalog.relationships?.profiles[id]?.some(activity => activity.kind === 'talk'))) return progress
   if (night.watch % 3 !== 2 || night.used >= 2 || night.contacts.includes(id) ||
       Object.values(progress.appointments ?? {}).includes(night.watch) || editionVisitContacts(progress, catalog)(id)) return progress
   return { ...progress, night: { ...night, used: night.used + 1, contacts: [...night.contacts, id] },
+    ...(progress.socialWatch === undefined ? {} : { talkDay: { ...progress.talkDay, [id]: day } }),
     rapport: { ...progress.rapport, [id]: (progress.rapport?.[id] ?? 0) + 5 } }
 }
 
@@ -293,15 +310,19 @@ export function recordEditionGroundVictory(progress: EditionProgress, run: Editi
   return { ...progress, xp, workshop, ...(Object.keys(recovery).length ? { recovery } : {}), groundWins: [...(progress.groundWins ?? []), battle.mission] }
 }
 
-export function advanceEditionChapter(progress: EditionProgress, run: EditionRun, chapter: Chapter, plan: EditionChapterPlan): EditionProgress {
+export function advanceEditionChapter(progress: EditionProgress, run: EditionRun, chapter: Chapter, plan: EditionChapterPlan, catalog?: EditionCatalog): EditionProgress {
   const completed = progress.completed.includes(chapter.id)
   const repairing = plan.kind === 'aboard' && plan.flags.some(flag => !progress.flags.includes(flag))
-  if (progress.runs[chapter.id]?.index !== run.index || (completed && !repairing) || run.battle || run.bridge) return progress
+  const current = progress.runs[chapter.id]
+  if (current?.index !== run.index || current.release !== run.release || (completed && !repairing) || run.battle || run.bridge) return progress
+  if (progress.socialWatch !== undefined && editionTracksMemory(plan) && (run.index === 0 || current.memoryScenes?.length === run.index)) {
+    run = { ...run, memoryScenes: [...(current.memoryScenes ?? []), encodeEditionAnswers(editionSceneAnswers(current))] }
+  }
   const scenes = editionChapterScenes(chapter)
   if (run.index + 1 < scenes.length) return { ...progress, runs: { ...progress.runs, [chapter.id]: { ...run, index: run.index + 1, sceneAnswers: undefined } } }
   if (plan.flags.some(flag => !run.flags[flag]) || chapter.missions.some(mission => !run.victories.includes(mission.id))) return progress
   const { [chapter.id]: _, ...runs } = progress.runs
-  if (plan.duet && plan.duet.yes.some(flag => run.flags[flag] !== true)) return { ...progress, runs }
+  if (plan.duet && plan.duet.yes.some(flag => run.flags[flag] !== true)) return finishEditionVisitJournal({ ...progress, runs }, run, plan, catalog, true)
   const nightFlags = plan.kind === 'night' && plan.member ? EDITION_NIGHT_OUTCOMES.map(outcome => editionNightFlag(plan.member!, outcome)) : []
   if (nightFlags.length) {
     const outcomes = EDITION_NIGHT_OUTCOMES.filter(outcome => run.flags[editionNightFlag(plan.member!, outcome)] === true)
@@ -315,5 +336,7 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
   const boardingReleases = plan.kind === 'aboard' ? { ...progress.boardingReleases, [chapter.id]: run.release } : progress.boardingReleases
   const rapport = plan.kind === 'bond' && plan.member && run.rapport
     ? { ...progress.rapport, [plan.member]: (progress.rapport?.[plan.member] ?? 0) + run.rapport } : progress.rapport
-  return { ...progress, runs, rapport, completed: completed ? progress.completed : [...progress.completed, chapter.id], flags: [...flags], boardingReleases }
+  const next = { ...progress, runs, rapport, completed: completed ? progress.completed : [...progress.completed, chapter.id], flags: [...flags], boardingReleases }
+  return finishEditionVisitJournal(next, run, plan, catalog, plan.kind === 'night' && !!plan.member &&
+    run.flags[editionNightFlag(plan.member, 'declined')] === true)
 }

@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
+  type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter } from '@cyber/domain'
+import { launchEditionBridge } from './fleet'
+import type { LoadedEdition } from './load'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, freshEdition, parseEditionProgress,
+  reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
+import { beginEditionRelationship, consumeEditionRest, editionActivities, editionGroundReadiness, editionStanding,
+  finishEditionRelationshipScene, saveEditionRelationshipAnswers } from './relationships'
+
+const crew: EditionSeat[] = Array.from({ length: 10 }, (_, index) => ({ id: 'actor-' + index, board: 'uma',
+  speaker: 'actor-' + index, name: 'Officer ' + index, role: 'vanguard', job: 'engineer', romance: 'yes' }))
+const member = crew[0]!.id
+const bond = { id: 'ne-bond', kind: 'bond', member, needs: [] } as unknown as EditionChapterPlan
+const night = { id: 'ne-night', kind: 'night', member, flags: [], needs: [bond.id] } as unknown as EditionChapterPlan
+const flags: [string, string] = [editionPartyFlag(1), editionPartyFlag(2)]
+const flag = 'ne-night-actor-0-heart'
+const activities: EditionRelationshipActivity[] = [
+  { chapter: 'ne-social-talk', title: 'Talk', kind: 'talk', threshold: 0 },
+  { chapter: 'ne-social-port', title: 'At port', kind: 'talk', threshold: 0, watch: 'free', ports: ['port'] },
+  { chapter: 'ne-social-romance', title: 'Milestone', kind: 'romance', threshold: 60, accept: 'ne-social-romance-accepted' },
+  { chapter: 'ne-social-love', title: 'Milestone', kind: 'true-love', threshold: 150, accept: 'ne-social-love-accepted' },
+]
+const make = (id: string): Chapter => ({ schemaVersion: 1, id, world: 'port', number: 8, leads: [], needs: [], danger: 1,
+  scenes: [{ id: id + '-scene', place: 'dock', trigger: { talk: 'dock' }, cast: [], steps: [] }], missions: [], debrief: { steps: [] } })
+const book = {
+  release: { release: 'fixture' },
+  catalog: {
+    chapters: [bond, night],
+    parties: [0, 1].map(i => ({ number: i + 1, pair: 'fixture-pair', world: 'port', system: 'fixture',
+      sister: i ? 1 : 2, leader: crew[i * 5]!.id, wave: 1, seats: crew.slice(i * 5, (i + 1) * 5) })),
+    pairs: [{ id: 'fixture-pair', system: 'fixture', parties: [1, 2], aboard: 'ne-aboard', flags, seats: crew.map(seat => seat.id) }],
+    relationships: { profiles: { [member]: activities }, rest: { [night.id]: { seat: member, flag, morning: { scene: 'fixture', step: 'steps[0]' } } } },
+  },
+  story: { chapters: Object.fromEntries([night.id, ...activities.map(row => row.chapter)].map(id => [id, make(id)])) },
+} as unknown as LoadedEdition
+const start = () => reconcileEditionProgress({ ...freshEdition(), flags, completed: ['ne-aboard', bond.id], socialWatch: 1,
+  rapport: { [member]: 150 } }, book.catalog)
+
+function finish(state: EditionProgress, response: Record<string, boolean>, amount = 0) {
+  return finishEditionRelationshipScene(state, book, state.relationshipRun!, response, amount)
+}
+
+describe('edition relationships', () => {
+  it('selects contextual conversations, resumes the choice, and pays once without changing Engineering', () => {
+    const previous = start()
+    expect(editionActivities(previous, book, member)[0]?.chapter).toBe('ne-social-port')
+    expect(beginEditionRelationship(previous, book, member, 'ne-social-talk')).toBe(previous)
+    const started = beginEditionRelationship(previous, book, member, 'ne-social-port')
+    const paused = saveEditionRelationshipAnswers(started, started.relationshipRun!, [0, 1])
+    const loaded = parseEditionProgress(JSON.parse(JSON.stringify(paused)))!
+    expect(loaded.relationshipRun?.answers).toEqual([0, 1])
+    const completed = finish(loaded, {}, 10)
+    expect(completed.rapport?.[member]).toBe(160)
+    expect(completed.memories?.['ne-social-port']).toMatchObject({ release: 'fixture', scenes: ['01'] })
+    expect(completed.engineering).toBe(loaded.engineering)
+    expect(beginEditionRelationship(completed, book, member, 'ne-social-port')).toBe(completed)
+    expect(finishEditionRelationshipScene(completed, book, started.relationshipRun!, {}, 10)).toBe(completed)
+  })
+
+  it('banks rapport, records consent separately, and waits for the first accepted night chapter before True Love', () => {
+    const previous = start()
+    expect(beginEditionRelationship(previous, book, member, 'ne-social-love')).toBe(previous)
+    const declined = finish(beginEditionRelationship(previous, book, member, 'ne-social-romance'), {})
+    expect(editionStanding(declined, member)).toBe('crew')
+    expect(declined.memories?.['ne-social-romance:declined']?.declined).toBe(true)
+    expect(beginEditionRelationship(declined, book, member, 'ne-social-romance')).toBe(declined)
+    const tomorrow = { ...declined, socialWatch: 4 }
+    const partner = finish(beginEditionRelationship(tomorrow, book, member, 'ne-social-romance'), { 'ne-social-romance-accepted': true })
+    expect(editionStanding(partner, member)).toBe('romance')
+    expect(beginEditionRelationship(partner, book, member, 'ne-social-love')).toBe(partner)
+    const ready = { ...partner, completed: [...partner.completed, night.id] }
+    const committed = finish(beginEditionRelationship(ready, book, member, 'ne-social-love'), { 'ne-social-love-accepted': true })
+    expect(editionStanding(committed, member)).toBe('true-love')
+    expect(committed.rapport).toEqual(previous.rapport)
+    expect(editionGroundReadiness(committed, [member])).toEqual({ [member]: { core: true } })
+  })
+
+  it('awards rest only on a pinned stay, spends each deployment lane separately and expires with social time', () => {
+    const current: EditionRun = { chapter: night.id, release: 'fixture', index: 0, flags: {}, victories: [], sceneAnswers: [0] }
+    const previous = { ...start(), socialWatch: 2, runs: { [night.id]: current } }
+    const declined = advanceEditionChapter(previous, { ...current, flags: { 'ne-night-actor-0-declined': true } }, make(night.id), night, book.catalog)
+    expect(declined.rest).toBeUndefined()
+    expect(declined.memories?.['ne-night:declined']).toBeDefined()
+    const skippedMorning = advanceEditionChapter(previous, { ...current, flags: { [flag]: true } }, make(night.id), night, book.catalog)
+    expect(skippedMorning.rest).toBeUndefined()
+    const rested = advanceEditionChapter(previous, { ...current, flags: { [flag]: true }, restCompleted: true }, make(night.id), night, book.catalog)
+    expect(rested.restGranted).toEqual([night.id])
+    expect(editionGroundReadiness(rested, [member])).toEqual({ [member]: { charge: true } })
+    const ground = consumeEditionRest(rested, [member], 'ground')
+    expect(ground.rest?.[member]).toEqual({ untilDay: 1, ground: true })
+
+    const sortie: EditionSortie = { title: 'Test sortie', protectedObjective: 'Transport', scope: 'system', placement: 'deployment', watches: 1,
+      encounter: { id: 'test-sortie', cost: { fuel: 1, provisions: 1 }, transport: 8, enemy: 15, threats: [],
+        calls: { evade: 'Evade', brace: 'Brace', fire: 'Fire', intercept: 'Intercept', strike: 'Strike', reroute: 'Reroute' } } }
+    const run: EditionRun = { ...current, chapter: 'ne-capital', bridge: { sortie: 'test-sortie', placement: 'deployment', crew: { pilot: member }, actions: [] } }
+    const supported = { ...ground, relationships: { [member]: { trusted: true as const } }, runs: { [run.chapter]: run } }
+    const low = { ...supported, cutters: { shared: { commissioned: 0, integrity: 12, fuel: 0, provisions: 0 } } }
+    expect(launchEditionBridge(low, run.chapter, 'shared', crew.slice(0, 8), sortie)).toBe(low)
+    const launched = launchEditionBridge(supported, run.chapter, 'shared', crew.slice(0, 8), sortie)
+    const input = launched.runs[run.chapter]!.bridge!.input!
+    expect(commandStart(input).shields).toEqual({ fore: 4, aft: 4 })
+    expect(resumeCommand(JSON.parse(JSON.stringify({ ...input, threats: [{ section: 'fore', power: 3, fighters: 2 }] })), [])?.state.shields)
+      .toEqual({ fore: 4, aft: 4 })
+    expect(launched.rest?.[member]).toEqual({ untilDay: 1, ground: true, bridge: true })
+    expect(launched.socialWatch).toBe(supported.socialWatch)
+    expect(launchEditionBridge(launched, run.chapter, 'shared', crew.slice(0, 8), sortie)).toBe(launched)
+    expect(editionGroundReadiness(advanceEditionRelationshipWatch({ ...rested, socialWatch: 5 }), [member]))
+      .toEqual({})
+  })
+})

@@ -215,3 +215,14 @@ describe('illegal actions', () => {
     }
   })
 })
+
+
+it('starts a rested deployment with its frozen Charge on replay', () => {
+  const input = battle([unit('crew', 'squad', 0, { initialCharge: 2 }), unit('opponent', 'enemy', 0)])
+  const initial = startBattle(input).state
+  const legacy = startBattle({ ...input, units: [unit('crew', 'squad', 0), input.units[1]!] }).state
+  expect(initial.units[0]!.charge).toBe(legacy.units[0]!.charge + 1)
+  expect(replayBattle(JSON.parse(JSON.stringify(input)), []).state).toEqual(initial)
+  expect(errorPath(() => startBattle({ ...input, units: [{ ...input.units[0]!, initialCharge: 4 }, input.units[1]!] })))
+    .toBe('units[0].initialCharge')
+})

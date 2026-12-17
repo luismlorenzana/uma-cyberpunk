@@ -7,6 +7,7 @@ import { advanceEditionStation, editionBridgePairs, editionBridgeShortfall, edit
 import { editionUnderway } from './expeditions'
 import type { LoadedEdition } from './load'
 import { advanceEditionChapter, type EditionProgress, type EditionRun } from './progress'
+import { editionBridgeReadiness } from './relationships'
 
 export default function EditionBridgeScreen({ release, plan, progress, run, update, groundRun, close }: {
   release: LoadedEdition
@@ -52,6 +53,7 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
     <h1>Approach secured</h1><p>The earlier sortie opened this route.</p><button onClick={settle}>Continue operation</button>
   </main>
   return <EditionBridge run={bridge} sortie={sortie} seats={seats} catalog={catalog}
+    relationshipReadiness={bridge.input ? bridge.readiness : editionBridgeReadiness(progress, seats, bridge.crew)}
     occupied={!bridge.input && (editionUnderway(progress) || Object.values(progress.runs).some(active => !!active.bridge?.input))}
     readiness={!cutter ? 'uncommissioned' : cutter.commissioned > progress.engineering.absoluteWatch ? 'building' : 'ready'}
     budget={editionBridgeShortfall(progress, vessel, sortie, bridge.relief) ?? undefined}
