@@ -96,7 +96,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
 
   return <main className="edition-panel">
     <header className="edition-header">
-      <div><h1>Operations</h1><p>{date.month} {date.day} · {date.phase} {date.hour} · {settlements}/5 capitals · {returns}/{catalog.pairs.length} homecomings</p></div>
+      <div><h1>Operations</h1><p>{progress.socialWatch === undefined ? date.month + ' ' + date.day + ' · ' + date.phase + ' ' + date.hour : 'Operations watch ' + (progress.engineering.absoluteWatch + 1)} · {settlements}/5 capitals · {returns}/{catalog.pairs.length} homecomings</p></div>
       <nav className="edition-nav"><button onClick={goHome}>Homestretch</button><button aria-pressed={fleet && !itinerary} onClick={() => { changeFleet(itinerary ? true : !fleet); setItinerary(undefined) }}>Fleet</button></nav>
     </header>
     {notice && <p role="alert">{notice}</p>}

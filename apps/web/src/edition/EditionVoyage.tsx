@@ -10,11 +10,6 @@ import type { LoadedEdition } from './load'
 import { editionBerthWork, editionRepairQuote, finishEditionBerthWork, repairEditionCutter } from './ports'
 import type { EditionProgress } from './progress'
 
-const when = (watch: number) => {
-  const date = stationDate(watch)
-  return `${date.month} ${date.day} · ${date.hour}`
-}
-
 export default function EditionVoyage({ loaded, progress, pair, busy, open, update, back }: {
   loaded: LoadedEdition
   progress: EditionProgress
@@ -32,6 +27,11 @@ export default function EditionVoyage({ loaded, progress, pair, busy, open, upda
   const voyage = progress.voyages?.[pair]
   const cutter = progress.cutters?.[pair]
   const watch = progress.engineering.absoluteWatch
+  const when = (at: number) => {
+    if (progress.socialWatch !== undefined) return `on Operations watch ${at + 1}`
+    const date = stationDate(at)
+    return `${date.month} ${date.day} · ${date.hour}`
+  }
   const underway = voyage?.phase === 'outbound' || voyage?.phase === 'inbound'
   const berthed = voyage?.phase === 'berthed'
   const building = cutter && cutter.commissioned > watch

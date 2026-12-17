@@ -1,5 +1,7 @@
 # Full campaign edition implementation roadmap
 
+The [relationship rework](edition-relationship-rework.md) specifies the independent calendar, Crew Book, authored relationship progression and combat benefits for the re-cut.
+
 The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
 
 **December 13, 2026.** The delivery target is one fully playable edition inside the normal installed iPhone app, from Home through Lark and continued play aboard. The release includes all four pillars, a reclassable 250-Uma roster, the Homestretch and cutter fleet, and the complete ground and bridge campaign. Use one edition save from start to finish.

@@ -49,6 +49,7 @@ export interface EditionProgress {
   cutters?: Record<string, EditionCutter>
   voyages?: Record<string, EditionVoyage>
   passageRelief?: Record<string, PassageRelief>
+  socialWatch?: number
   night?: { watch: number; used: number; contacts: string[] }
   appointments?: Record<string, number>
   anchor?: string
@@ -70,8 +71,11 @@ export function parseEditionProgress(raw: unknown): EditionProgress | null {
       !Array.isArray(value.completed) || value.completed.some(id => typeof id !== 'string') ||
       !Array.isArray(value.flags) || value.flags.some(id => typeof id !== 'string') ||
       !value.runs || typeof value.runs !== 'object' || Array.isArray(value.runs)) return null
+    const { socialWatch, ...rest } = value
     const housing = parseEditionHousing(value.housing)
-    return { ...value, housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
+    return { ...rest,
+      ...(typeof socialWatch === 'number' && Number.isSafeInteger(socialWatch) && socialWatch >= 0 && socialWatch < Number.MAX_SAFE_INTEGER ? { socialWatch } : {}),
+      housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
       boardingReleases: value.boardingReleases ?? {},
       ...(value.workshop ? { workshop: parseEditionWorkshop(value.workshop) } : {}),
       ...(value.voyages ? { voyages: parseEditionVoyages(value.voyages) } : {}),
@@ -95,6 +99,9 @@ export function reconcileEditionProgress(progress: EditionProgress, catalog: Edi
   const current = progress.housing
   const same = current.installed.length === installed.length && current.installed.every((room, i) => room === installed[i])
   const housing = reconcileEditionHousing(same ? current : { ...current, installed }, editionRoster(catalog, progress.completed, progress.flags))
+  if (catalog.parties.length === 40 && progress.socialWatch === undefined) {
+    return { ...progress, housing, socialWatch: progress.engineering.absoluteWatch }
+  }
   return housing === progress.housing ? progress : { ...progress, housing }
 }
 
@@ -130,7 +137,9 @@ const scoreRecord = (scores: Record<string, number> | undefined) => Object.fromE
   Object.entries(scores ?? {}).filter(([, value]) => Number.isSafeInteger(value) && value >= 0),
 )
 
-export const editionRapportRank = (score: number) => [30, 60, 100, 150].filter(threshold => threshold <= score).length
+const RAPPORT_THRESHOLDS = [30, 60, 100, 150]
+export const editionRapportRank = (score: number) => RAPPORT_THRESHOLDS.filter(threshold => threshold <= score).length
+export const editionNextRapport = (score: number) => RAPPORT_THRESHOLDS.find(threshold => threshold > score)
 export const editionVisitKind = (plan: EditionChapterPlan) => ['night', 'shared', 'duet'].includes(plan.kind)
 
 export function editionNightOutcome(progress: EditionProgress, plan: EditionChapterPlan) {
@@ -151,12 +160,19 @@ export function recordEditionSceneAnswers(progress: EditionProgress, run: Editio
   return { ...progress, runs: { ...progress.runs, [run.chapter]: { ...current, sceneAnswers } } }
 }
 
+export const editionRelationshipWatch = (progress: EditionProgress) => progress.socialWatch ?? progress.engineering.absoluteWatch
+
+export function advanceEditionRelationshipWatch(progress: EditionProgress) {
+  const watch = progress.socialWatch
+  return watch === undefined || watch >= Number.MAX_SAFE_INTEGER - 1 ? progress : { ...progress, socialWatch: watch + 1 }
+}
+
 export function editionHasVisitBooking(progress: EditionProgress, id: string) {
-  return (progress.appointments?.[id] ?? -1) >= progress.engineering.absoluteWatch
+  return (progress.appointments?.[id] ?? -1) >= editionRelationshipWatch(progress)
 }
 
 export function editionNightUsage(progress: EditionProgress) {
-  const watch = progress.engineering.absoluteWatch
+  const watch = editionRelationshipWatch(progress)
   return progress.night?.watch === watch ? progress.night : { watch, used: 0, contacts: [] }
 }
 
@@ -172,10 +188,10 @@ export function editionVisitContacts(progress: EditionProgress, catalog: Edition
     }
     for (const actor of bridge?.input?.presentation?.present ?? []) assigned.add(String(actor.speaker))
   }
-  return (member: string) => {
+  return (member: string, bookAhead = false) => {
     const row = residents.get(member)
     if (!row || row.boarding !== 'aboard') return 'Finish boarding to meet aboard.'
-    if (away.has(member) || assigned.has(String(row.seat.speaker))) return 'This crew member is deployed.'
+    if (!bookAhead && (away.has(member) || assigned.has(String(row.seat.speaker)))) return 'This crew member is deployed.'
     if (!met.has(member)) return 'Meet the Captain first.'
     return ''
   }
@@ -186,7 +202,7 @@ export function editionVisitBlock(progress: EditionProgress, catalog: EditionCat
   const cast = plan.duet?.members ?? (plan.member ? [plan.member] : plan.cast === 'any' ? [] : plan.cast)
   if (!cast.length) return 'This visit has no assigned crew.'
   for (const id of cast) {
-    const block = contactBlock(id)
+    const block = contactBlock(id, booking && progress.socialWatch !== undefined)
     if (block) return block
   }
   if (plan.member && editionRapportRank(progress.rapport?.[plan.member] ?? 0) < 1) return 'Reach relationship rank 1.'
@@ -194,10 +210,11 @@ export function editionVisitBlock(progress: EditionProgress, catalog: EditionCat
   if (plan.duet && cast.some(id => editionRapportRank(progress.rapport?.[id] ?? 0) < 2)) return 'Both crew members need relationship rank 2.'
   if (plan.duet && cast.some(id => !progress.housing.assignments[id])) return 'Both crew members need assigned berths.'
   if (progress.runs[plan.id]) return ''
-  if (!booking && progress.engineering.absoluteWatch % 3 !== 2) return 'Available during Night.'
+  const watch = editionRelationshipWatch(progress)
+  if (!booking && watch % 3 !== 2) return 'Available during Night.'
   if (!booking && editionNightUsage(progress).used > 0) return 'The next long visit is available tomorrow night.'
-  if (!booking && Object.entries(progress.appointments ?? {}).some(([chapter, watch]) =>
-    chapter !== plan.id && watch === progress.engineering.absoluteWatch)) return 'This Night already has a booked visit.'
+  if (!booking && Object.entries(progress.appointments ?? {}).some(([chapter, booked]) =>
+    chapter !== plan.id && booked === watch)) return 'This Night already has a booked visit.'
   return ''
 }
 
@@ -219,17 +236,37 @@ export function editionShortContact(progress: EditionProgress, catalog: EditionC
     rapport: { ...progress.rapport, [id]: (progress.rapport?.[id] ?? 0) + 5 } }
 }
 
-export function editionScheduleVisit(progress: EditionProgress, loaded: LoadedEdition, plan: EditionChapterPlan) {
+function nextRelationshipNight(watch: number) {
+  return watch + (5 - watch % 3) % 3
+}
+
+function canBookNight(progress: EditionProgress, id: string, night: number) {
+  const now = editionRelationshipWatch(progress)
+  return Number.isSafeInteger(night) && night >= now && night % 3 === 2 &&
+    (night !== now || editionNightUsage(progress).used === 0) &&
+    !Object.entries(progress.appointments ?? {}).some(([chapter, watch]) => chapter !== id && watch === night)
+}
+
+export function editionBookingNights(progress: EditionProgress, id: string) {
+  const first = nextRelationshipNight(editionRelationshipWatch(progress))
+  return Array.from({ length: 7 }, (_, index) => first + index * 3)
+    .filter(night => night !== progress.appointments?.[id] && canBookNight(progress, id, night))
+}
+
+export function editionScheduleVisit(progress: EditionProgress, loaded: LoadedEdition, plan: EditionChapterPlan, requestedNight?: number) {
   if (!editionVisitKind(plan) || !loaded.story.chapters[plan.id] || progress.runs[plan.id] ||
       !editionReady(plan, loaded.catalog, progress.completed, progress.flags) || editionVisitBlock(progress, loaded.catalog, plan, true)) return progress
-  const appointments = { ...progress.appointments }
+  const prior = progress.appointments?.[plan.id]
+  const now = editionRelationshipWatch(progress)
+  if (requestedNight !== undefined) {
+    if (prior === requestedNight || !editionBookingNights(progress, plan.id).includes(requestedNight)) return progress
+    return { ...progress, appointments: { ...progress.appointments, [plan.id]: requestedNight } }
+  }
   if (editionHasVisitBooking(progress, plan.id)) return progress
-  const now = progress.engineering.absoluteWatch
-  let next = now + (5 - now % 3) % 3
-  if (next === now && editionNightUsage(progress).used) next += 3
-  const occupied = new Set(Object.values(appointments))
-  while (occupied.has(next)) next += 3
-  return { ...progress, appointments: { ...appointments, [plan.id]: next } }
+  let next = nextRelationshipNight(now)
+  while (Number.isSafeInteger(next) && !canBookNight(progress, plan.id, next)) next += 3
+  if (!Number.isSafeInteger(next)) return progress
+  return { ...progress, appointments: { ...progress.appointments, [plan.id]: next } }
 }
 
 export function editionCancelVisit(progress: EditionProgress, id: string) {

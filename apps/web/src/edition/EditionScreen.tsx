@@ -13,13 +13,13 @@ import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
-import { advanceEditionChapter, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
   editionSaveKey, editionSceneAnswers, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
 import { completeEditionPortWork } from './ports'
 import { advanceEditionStation, moveEditionStation, orderEditionCutter, queueEditionPart, transferEditionStores } from './fleet'
 import EditionBridgeScreen from './EditionBridgeScreen'
 import EditionOperations from './EditionOperations'
-import EditionHomestretch, { editionInitials, editionPartyTitle } from './EditionHomestretch'
+import EditionHomestretch, { editionInitials, editionPartyTitle, type EditionShipView } from './EditionHomestretch'
 import './edition.css'
 
 const EditionTactics = lazy(() => import('./EditionTactics'))
@@ -76,6 +76,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
   const [destination, setDestination] = useState<'party' | 'ship' | 'operations'>(() =>
     selected.catalog.sorties && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) ? 'ship' : 'party')
+  const [shipView, setShipView] = useState<EditionShipView>('decks')
   const [operationRegion, setOperationRegion] = useState('all')
   const [operationAct, setOperationAct] = useState<'II' | 'III' | 'IV'>('II')
   const [operationFleet, setOperationFleet] = useState(false)
@@ -189,8 +190,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     update(state => state.workshop ? { ...state, workshop: cancelEditionPart(state.workshop) } : state)
   }
 
-  function bookVisit(plan: EditionChapterPlan) {
-    update(state => editionScheduleVisit(state, selected, plan))
+  function bookVisit(plan: EditionChapterPlan, night?: number) {
+    update(state => editionScheduleVisit(state, selected, plan, night))
   }
 
   if (backup.conflict) return <main className="edition-panel">
@@ -325,6 +326,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
 
   if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
+    view={shipView} setView={setShipView}
+    advanceCalendar={() => saved.current.socialWatch === undefined ? updateEngineering() : update(advanceEditionRelationshipWatch)}
     move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={plan => void open(plan)}
     operations={(region, fleet, act) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); if (act) setOperationAct(act); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} fabricate={fabricate} cancelFabrication={cancelFabrication} bookVisit={bookVisit}
     travel={world => update(state => moveEditionStation(state, selected.catalog, world))}

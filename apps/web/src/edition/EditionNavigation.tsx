@@ -47,7 +47,7 @@ export default function EditionNavigation({ loaded, progress, travel, operations
         : aboard === localPairs.length ? 'Capital operation available' : 'Finish local boardings to open the capital operation'}</p>
       {sortie && !progress.clearedApproaches?.includes(sortie.encounter.id) &&
         <p>Capital cutter approach · {sortie.encounter.cost.fuel} fuel · {sortie.encounter.cost.provisions} provisions · 1 fuel held for return</p>}
-      {block ? <p>{block}</p> : <p>{EDITION_STATION_MOVE_FUEL} fuel · 1 watch · arrives {arrival.month} {arrival.day} {arrival.hour}</p>}
+      {block ? <p>{block}</p> : <p>{EDITION_STATION_MOVE_FUEL} fuel · 1 watch · arrives {progress.socialWatch === undefined ? arrival.month + ' ' + arrival.day + ' ' + arrival.hour : 'on Operations watch ' + (progress.engineering.absoluteWatch + 2)}</p>}
       <div className="edition-nav">
         <button disabled={!!block} onClick={() => travel(region.world)}>Move Homestretch</button>
         <button onClick={() => operations(region.system, false, 'II')}>Open system operations</button>
