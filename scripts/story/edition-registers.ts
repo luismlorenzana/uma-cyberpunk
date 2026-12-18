@@ -1,11 +1,13 @@
+import { createHash } from 'node:crypto'
 import {
-  EDITION_ACT_I, EDITION_BOARDS, EDITION_LABELS, editionPartyFlag, isEditionChapter, ROLES, type PostKind,
+  EDITION_ACT_I, EDITION_BOARDS, EDITION_LABELS, deriveTastes, editionPartyFlag, editionRosterShape, isEditionChapter, ROLES, STAND_IN_BANDS, type EditionRomance, type PostKind,
   type EditionCatalog, type EditionChapterPlan, type EditionEnemy, type EditionKind, type EditionParty, type EditionSeat, type StoryPack,
 } from '../../packages/domain/src/index'
 import { P } from '../../packages/domain/src/story/parse'
 
 type Row = Record<string, unknown>
 type Role = typeof ROLES[number]
+type Shape = NonNullable<ReturnType<typeof editionRosterShape>>
 const row = (value: unknown, at: string): Row => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${at}: expected an object`)
   return value as Row
@@ -21,16 +23,16 @@ const keys = (value: unknown, at: string, max = 12) => p.list(value, at, slug, m
 const check = (ok: unknown, at: string, message: string) => { if (!ok) p.fail(at, message) }
 const job: Record<Role, PostKind> = { vanguard: 'engineer', striker: 'mechanic', gunner: 'navigator', netrunner: 'signals', medic: 'medic' }
 
-function readParties(value: unknown, book: StoryPack): EditionParty[] {
+function readParties(value: unknown, book: StoryPack, shape: Shape): EditionParty[] {
   const all = list(value, 'parties', 50)
-  check(all.length === 50, 'parties', 'expected fifty parties')
+  const recut = shape.waves === 4
   const seats = new Set<string>()
   const outfits = new Map(book.casting.leads.map(lead => [lead.outfit, lead.world]))
   const heroines = new Set(book.casting.heroines.map(heroine => heroine.board))
   const parties = all.map((entry, i): EditionParty => {
     const at = `parties[${i}]`
-    const number = integer(entry.number, at, 50)
-    const wave = integer(entry.wave, at, 5)
+    const number = integer(entry.number, at, shape.parties)
+    const wave = integer(entry.wave, at, shape.waves)
     check(number === i + 1 && wave === Math.ceil(number / 10), at, 'party numbering or wave does not agree with the register')
     const system = slug(entry.system, at)
     const world = slug(entry.homeWorld, at)
@@ -41,9 +43,10 @@ function readParties(value: unknown, book: StoryPack): EditionParty[] {
     const place = optional(story.place, at)
     check(place === undefined || (place !== capital && locations.some(location => location.id === place)), at, 'home place is not a district on this world')
     const pair = slug(entry.pair, at)
-    const sister = integer(entry.sisterParty, at, 50)
+    const sister = integer(entry.sisterParty, at, shape.parties)
     const leader = slug(entry.leader, at)
     const members = list(entry.members, at, 5)
+    check(members.length === 5, at, 'expected five seats')
     const outfit = members.find(member => member.board === 'uma')?.outfit
     const firstRole = book.casting.roles?.[String(outfit)] ?? ROLES[(number - 1) % ROLES.length]!
     const remaining = ROLES.filter(role => role !== firstRole)
@@ -51,38 +54,47 @@ function readParties(value: unknown, book: StoryPack): EditionParty[] {
       const member = members.find(candidate => candidate.board === board)
       if (!member) return p.fail(at, `missing ${board} seat`)
       const id = slug(member.id, at)
-      const speaker = board === 'uma' ? integer(member.outfit, at) : id
+      const speaker = member.kind === 'outfit' ? integer(member.outfit, at) : id
       check(!seats.has(id) && id === String(speaker), at, 'duplicate or inconsistent seat identity')
       seats.add(id)
-      check(board === 'uma' ? member.kind === 'outfit' && outfits.get(Number(speaker)) === world
-        : member.kind === 'heroine' && heroines.has(id), at, 'seat is absent from the edition casting')
+      check(typeof speaker === 'number' ? board === 'uma' && outfits.get(speaker) === world
+        : (board !== 'uma' || recut) && member.kind === 'heroine' && heroines.has(id), at, 'seat is absent from the edition casting')
       check(member.leader === (id === leader), at, 'seat star does not match the party star')
       const role = board === 'uma' ? firstRole : remaining[j - 1]!
       const name = book.casting.labels?.[id] ?? p.text(member.storyName, at, 80)
-      return { id, board, speaker, name, role, job: job[role] }
+      const seat = { id, board, speaker, name, role, job: job[role] }
+      if (!recut) return seat
+      const romance = member.romance as EditionRomance
+      check(['yes', 'friend-only', 'adult-canon'].includes(romance), id, 'missing or invalid romance eligibility')
+      const seed = typeof speaker === 'number' ? speaker : createHash('sha256').update(id).digest().readUInt32BE(0)
+      const tastes = book.casting.tastes?.[id] ?? deriveTastes(seed, null, role, STAND_IN_BANDS)
+      return { ...seat, romance, tastes }
     })
     check(partySeats.some(seat => seat.id === leader), at, 'party has no starred seat')
     return { number, system, world, place, name: optionalName(story.name, at), wave, pair, sister, leader, seats: partySeats }
   })
-  check(outfits.size === 50 && heroines.size === 200 && seats.size === 250, 'casting', 'expected exactly 50 outfit seats and 200 board seats')
+  check(outfits.size === shape.outfits && heroines.size === shape.parties * 5 - shape.outfits &&
+    seats.size === shape.parties * 5 && [...outfits.keys()].every(outfit => seats.has(String(outfit))) &&
+    [...heroines].every(heroine => seats.has(heroine)), 'casting', 'cast and roster seats must match the edition layout')
   const systems = new Set(parties.map(party => party.system))
-  check(systems.size === 5, 'parties', 'expected five home systems')
+  check(systems.size === shape.systems, 'parties', 'expected five home systems')
   for (const system of systems) {
     const local = parties.filter(party => party.system === system)
-    check(local.length === 10 && new Set(local.map(party => party.world)).size === 1 &&
-      new Set(local.map(party => party.pair)).size === 5, system, 'expected ten parties in five same-world pairs')
-    for (let wave = 1; wave <= 5; wave++) check(local.filter(party => party.wave === wave).length === 2, system, 'expected one pair per wave')
+    check(local.length === shape.partiesPerSystem && new Set(local.map(party => party.world)).size === 1 &&
+      new Set(local.map(party => party.pair)).size === shape.waves, system, 'expected one same-world pair per wave')
+    for (let wave = 1; wave <= shape.waves; wave++) check(local.filter(party => party.wave === wave).length === 2, system, 'expected one pair per wave')
   }
   return parties
 }
 
-function readEnemies(value: unknown, parties: EditionParty[], book: StoryPack): EditionEnemy[] {
+function readEnemies(value: unknown, parties: EditionParty[], book: StoryPack, shape: Shape) {
   const courts = list(value, 'courts', 5)
   check(courts.length === 5, 'courts', 'expected five courts')
   const slugs = new Set<string>()
   const peopleIds = new Set<string>()
   const systems = new Set<string>()
   const result: EditionEnemy[] = []
+  const reserves = new Set<string>()
   for (const court of courts) {
     const system = slug(court.system, 'court.system')
     check(!systems.has(system) && parties.some(party => party.system === system), 'courts', 'duplicate or unknown court system')
@@ -96,13 +108,18 @@ function readEnemies(value: unknown, parties: EditionParty[], book: StoryPack): 
       const add = (rank: EditionEnemy['rank'], entry: Row, assignment: Row = {}) => {
         const story = storyRow(entry.story, id)
         const identity = optional(entry.slug ?? story.slug, id)
+        if (assignment.reserve !== undefined) {
+          check(shape.waves === 4 && assignment.reserve === 'dlc' && rank !== 'queen', id, 'unexpected reserve assignment')
+          if (identity) reserves.add(identity)
+          return
+        }
         const name = identity ? book.casting.labels?.[identity] : optionalName(entry.name ?? story.name, id)
         if (identity) {
           check(!slugs.has(identity) && book.casting.minor.includes(identity) && !!book.casting.labels?.[identity], id, 'enemy slug is duplicate or missing from casting')
           slugs.add(identity)
         }
         result.push({ system, people: id, rank, slug: identity, name, pair: optional(assignment.pair, id),
-          party: assignment.party === undefined ? undefined : integer(assignment.party, id, 50) })
+          party: assignment.party === undefined ? undefined : integer(assignment.party, id, shape.parties) })
       }
       add('queen', row(group.queen, id))
       for (const [rank, field, count] of [['general', 'generals', 3], ['lieutenant', 'lieutenants', 5]] as const) {
@@ -112,17 +129,23 @@ function readEnemies(value: unknown, parties: EditionParty[], book: StoryPack): 
       }
     }
   }
+  check(result.length === shape.enemies, 'enemies', 'active enemy slots do not match the edition')
+  for (const enemy of result) if (enemy.rank === 'general') {
+    check(!enemy.pair || parties.some(party => party.pair === enemy.pair && party.system === enemy.system),
+      enemy.slug ?? enemy.people, 'unknown active General pair')
+  }
   for (const party of parties) {
     const assigned = result.filter(enemy => enemy.rank === 'lieutenant' && enemy.party === party.number)
     check(assigned.length === 1 && assigned[0]?.system === party.system, String(party.number), 'expected one same-system lieutenant')
   }
-  return result
+  check([...reserves].every(slug => !slugs.has(slug)), 'enemies', 'an active opponent shares a reserve identity')
+  return { enemies: result, reserves }
 }
 
-function readPlan(value: unknown, parties: EditionParty[], book: StoryPack): EditionChapterPlan[] {
-  const entries = list(value, 'chapters', 1420)
-  check(entries.length === 1420, 'chapters', 'expected the full chapter plan')
-  const seatIds = new Set(parties.flatMap(party => party.seats.map(seat => seat.id)))
+function readPlan(value: unknown, parties: EditionParty[], book: StoryPack, shape: Shape): EditionChapterPlan[] {
+  const entries = list(value, 'chapters', shape.chapters)
+  check(entries.length === shape.chapters, 'chapters', 'expected the full chapter plan')
+  const seats = new Map(parties.flatMap(party => party.seats.map(seat => [seat.id, seat] as const)))
   const outfitIds = new Set(book.casting.leads.map(lead => lead.outfit))
   const ids = new Set<string>()
   const chapters = entries.map((entry): EditionChapterPlan => {
@@ -138,7 +161,7 @@ function readPlan(value: unknown, parties: EditionParty[], book: StoryPack): Edi
       id, 'unknown act, stage or chapter kind')
     const cast = entry.cast === 'any' ? 'any' : keys(entry.cast, id)
     const leads = p.list(entry.leads, id, (lead, at) => integer(lead, at), 2)
-    check((cast === 'any' || (cast.length && new Set(cast).size === cast.length && cast.every(seat => seatIds.has(seat)))) &&
+    check((cast === 'any' || (cast.length && new Set(cast).size === cast.length && cast.every(seat => seats.has(seat)))) &&
       leads.length && leads.every(outfit => outfitIds.has(outfit)), id, 'unknown or duplicate cast or lead')
     const needs = keys(entry.needs, id)
     const flags = entry.flags === undefined ? [] : keys(entry.flags, id)
@@ -146,9 +169,11 @@ function readPlan(value: unknown, parties: EditionParty[], book: StoryPack): Edi
     check(kind === 'aboard' ? flags.length === 2 : flags.length === 0, id, 'boarding flags belong only to pair boarding')
     const battles = p.int(entry.battles, id, 0, 1)
     check((act !== 'prologue' || battles === 0) && (!EDITION_ACT_I.some(mission => mission === kind) || battles === 1), id, 'invalid battle count')
+    const member = optional(entry.member, id)
+    const romance = kind === 'night' && member ? seats.get(member)?.romance : undefined
     return { id, act, stage, kind, world, cast, leads, needs, flags, battles,
-      party: entry.party === undefined ? undefined : integer(entry.party, id, 50),
-      pair: optional(entry.pair, id), member: optional(entry.member, id), number: integer(entry.number, id, 99), danger: integer(entry.danger, id, 99) }
+      party: entry.party === undefined ? undefined : integer(entry.party, id, shape.parties),
+      pair: optional(entry.pair, id), member, ...(romance ? { romance } : {}), number: integer(entry.number, id, 99), danger: integer(entry.danger, id, 99) }
   })
   const byId = new Map(chapters.map(chapter => [chapter.id, chapter]))
   const visiting = new Set<string>(), visited = new Set<string>()
@@ -166,7 +191,7 @@ function readPlan(value: unknown, parties: EditionParty[], book: StoryPack): Edi
 }
 
 const same = (a: readonly string[] | 'any', b: readonly string[]) => a !== 'any' && a.length === b.length && a.every(value => b.includes(value))
-export function compileEditionRegisters(partiesValue: unknown, enemiesValue: unknown, planValue: unknown, book: StoryPack): EditionCatalog {
+export function compileEditionRegisters(partiesValue: unknown, enemiesValue: unknown, planValue: unknown, book: StoryPack) {
   const partyRegister = row(partiesValue, 'party register')
   const enemyRegister = row(enemiesValue, 'enemy register')
   const planRegister = row(planValue, 'chapter plan')
@@ -177,9 +202,11 @@ export function compileEditionRegisters(partiesValue: unknown, enemiesValue: unk
   const canonRevision = integer(pins.canonRevision, 'canon revision')
   check(partyRevision === planPins.partyRevision && canonRevision === planPins.canonRevision &&
     pins.partyFileSha256 === planPins.partyFileSha256, 'plan pins', 'the registers come from different Ranker revisions')
-  const parties = readParties(partyRegister.parties, book)
-  const chapters = readPlan(planRegister.chapters, parties, book)
-  const enemies = readEnemies(enemyRegister.courts, parties, book)
+  const shape = editionRosterShape(Array.isArray(partyRegister.parties) ? partyRegister.parties.length : 0)
+  if (!shape) return p.fail('parties', 'expected a supported forty- or fifty-party layout')
+  const parties = readParties(partyRegister.parties, book, shape)
+  const chapters = readPlan(planRegister.chapters, parties, book, shape)
+  const { enemies, reserves } = readEnemies(enemyRegister.courts, parties, book, shape)
   const find = (id: string, matches: (plan: EditionChapterPlan) => boolean) => {
     const options = chapters.filter(matches)
     if (options.length !== 1) return p.fail(id, 'expected one plan record')
@@ -222,6 +249,22 @@ export function compileEditionRegisters(partiesValue: unknown, enemiesValue: unk
     }
     return { id: party.pair, system: party.system, parties: members, seats, aboard: boarding.id, flags }
   })
-  check(new Set(pairs.map(pair => pair.id)).size === 25, 'pairs', 'expected twenty-five distinct pairs')
-  return { schemaVersion: 1, partyRevision, canonRevision, parties, pairs, enemies, chapters, placeholders: [], scenarios: {} }
+  check(new Set(pairs.map(pair => pair.id)).size === shape.pairs, 'pairs', 'expected one distinct record per sister pair')
+  if (shape.waves === 4) {
+    const byNumber = new Map(parties.map(party => [party.number, party]))
+    const outfit = (party?: EditionParty) => party?.seats.find(seat => typeof seat.speaker === 'number')?.speaker as number | undefined
+    for (const party of parties) {
+      const lead = outfit(party) ?? outfit(byNumber.get(party.sister)) ??
+        parties.filter(other => other.system === party.system).map(outfit).find(value => value !== undefined)
+      check(lead, String(party.number), 'there is no home-system outfit to index the chapter')
+      const owned = chapters.filter(chapter => chapter.party === party.number)
+      for (const chapter of owned) check(chapter.leads[0] === lead, chapter.id, 'chapter lead must use its own, sister, or first system outfit')
+    }
+    for (const chapter of chapters.filter(chapter => chapter.kind === 'node' || chapter.kind === 'capital-op')) {
+      const leaders = parties.filter(party => party.world === chapter.world).map(party => party.leader)
+      check(leaders.length === shape.partiesPerSystem && same(chapter.cast, leaders), chapter.id, 'the capital must use its local Leaders')
+    }
+  }
+  const catalog: EditionCatalog = { schemaVersion: 1, partyRevision, canonRevision, parties, pairs, enemies, chapters, placeholders: [], scenarios: {} }
+  return { catalog, reserves }
 }

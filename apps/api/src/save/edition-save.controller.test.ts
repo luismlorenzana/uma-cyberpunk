@@ -26,6 +26,15 @@ it('keeps edition backups isolated and refuses stale, malformed and different-ca
     expect(await controller.load('owner-b')).toMatchObject({ revision: 0, progress: null })
     await expect(controller.put('owner-a', { ...upload, revision: 1, key: 'cyber.edition.v1.1.2.authored' })).rejects.toThrow(ConflictException)
     expect(await new EditionSaveStore(config).load('owner-a')).toEqual({ ...upload, revision: 1 })
+    const slot = 'cyber.edition.v1.575.1664.authored'
+    const recut = { ...upload, key: slot, progress: { ...upload.progress, party: 40, completed: [] } }
+    expect(await controller.load('owner-a', slot)).toMatchObject({ revision: 0, progress: null })
+    expect(() => controller.put('owner-a', upload, slot)).toThrow(BadRequestException)
+    expect(() => controller.put('owner-a', { ...recut, progress: { ...recut.progress, party: 41 } }, slot)).toThrow(BadRequestException)
+    expect(await controller.put('owner-a', recut, slot)).toMatchObject({ revision: 1 })
+    expect(await controller.load('owner-a', slot)).toEqual({ ...recut, revision: 1 })
+    expect(await controller.load('owner-a')).toEqual({ ...upload, revision: 1 })
+    expect(await controller.load('owner-b', slot)).toMatchObject({ revision: 0, progress: null })
   } finally {
     // Only the two files this fixture can create are removed.
     await Promise.all([rm(join(folder, 'ranked.json.campaign-edition'), { force: true }), rm(join(folder, 'ranked.json.campaign-edition.tmp'), { force: true })])

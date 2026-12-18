@@ -1,9 +1,10 @@
 import { expect, it, vi } from 'vitest'
-import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan } from '@cyber/domain'
+import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan, type EditionParty } from '@cyber/domain'
+import { advanceEditionStation } from './fleet'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, beginEditionChapter, editionNightOutcome, editionSaveKey, editionSceneAnswers, freshEdition, readEditionProgress, recordEditionSceneAnswers } from './progress'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionSceneAnswers } from './progress'
 
-const flags = [editionPartyFlag(1), editionPartyFlag(2)]
+const flags: [string, string] = [editionPartyFlag(1), editionPartyFlag(2)]
 const plan: EditionChapterPlan = { id: 'ne-boarding', kind: 'aboard', act: 'I', stage: 'ne1', world: 'port', number: 8,
   danger: 1, cast: [], leads: [], needs: ['ne-first-end', 'ne-second-end'], flags, battles: 0 }
 const chapter: Chapter = { schemaVersion: 1, id: plan.id, world: plan.world, number: plan.number, leads: [], needs: plan.needs,
@@ -88,6 +89,22 @@ it('uses one authored personal-night outcome and keeps it after a reload', () =>
   expect(finished.flags).toEqual([friend])
 })
 
+it('records a friend-only night for the party evening without recording romance', () => {
+  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', romance: 'friend-only', flags: [] } satisfies EditionChapterPlan
+  const scene = { ...chapter, id: visit.id }
+  const run = { chapter: visit.id, release: 'fixture', index: 0, flags: {}, victories: [] }
+  const starting = { ...freshEdition(), runs: { [run.chapter]: run } }
+  const heart = editionNightFlag(visit.member, 'heart')
+  expect(advanceEditionChapter(starting, { ...run, flags: { [heart]: true } }, scene, visit)).toBe(starting)
+  for (const outcome of ['friend', 'declined'] as const) {
+    const flag = editionNightFlag(visit.member, outcome)
+    const done = advanceEditionChapter(starting, { ...run, flags: { [flag]: true } }, scene, visit)
+    expect(done.completed).toEqual([visit.id])
+    expect(done.flags).toEqual([flag])
+    expect(editionNightOutcome(done, visit)).toBe(outcome)
+  }
+})
+
 it('persists the active visit choices and clears the journal when going to the next scene', () => {
   const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', flags: [] } satisfies EditionChapterPlan
   const scene = { ...chapter, id: visit.id, scenes: [chapter.scenes[0]!, { ...chapter.scenes[0]!, id: 'later' }] }
@@ -100,4 +117,44 @@ it('persists the active visit choices and clears the journal when going to the n
   expect(continued.runs[run.chapter]?.index).toBe(1)
   expect(editionSceneAnswers(continued.runs[run.chapter]!)).toEqual([])
   expect(recordEditionSceneAnswers(continued, run, [0, 2, 0, 1, 0])).toBe(continued)
+})
+
+
+it('separates the 40-party relationship and operational watches without moving existing bookings', () => {
+  const parties = Array.from({ length: 40 }, (_, index): EditionParty => ({
+    number: index + 1, system: 'fixture', world: 'port', wave: 1, pair: 'fixture-pair',
+    sister: index === 0 ? 2 : 1, leader: `seat-${index}-0`,
+    seats: Array.from({ length: 5 }, (_, slot) => {
+      const id = `seat-${index}-${slot}`
+      return { id, board: 'uma', speaker: id, name: id, role: 'vanguard', job: 'engineer' }
+    }),
+  }))
+  const catalog: LoadedEdition['catalog'] = { ...edition.catalog, chapters: [], parties, pairs: [{
+    id: 'fixture-pair', system: 'fixture', aboard: plan.id, flags, parties: [1, 2],
+    seats: parties.slice(0, 2).flatMap(party => party.seats.map(seat => seat.id)),
+  }] }
+  const start = freshEdition()
+  const prior = { ...start, completed: [plan.id], flags, appointments: { visit: 2 }, night: { watch: 2, used: 1, contacts: ['seat-one'] },
+    recovery: { 'seat-one': 2 }, engineering: { ...start.engineering, absoluteWatch: 2 } }
+  expect(advanceEditionRelationshipWatch(prior)).toBe(prior)
+  expect(editionRelationshipWatch(prior)).toBe(2)
+  const split = reconcileEditionProgress(prior, catalog)
+  expect(split.socialWatch).toBe(2)
+  const operated = advanceEditionStation(split, catalog)
+  expect(operated.engineering.absoluteWatch).toBe(3)
+  expect(editionHasVisitBooking(operated, 'visit')).toBe(true)
+  expect(editionNightUsage(operated)).toEqual(prior.night)
+  const social = advanceEditionRelationshipWatch(operated)
+  expect(social.engineering).toBe(operated.engineering)
+  expect(social.recovery).toBe(operated.recovery)
+  expect(editionHasVisitBooking(social, 'visit')).toBe(false)
+  expect(editionNightUsage(social).used).toBe(0)
+  expect(parseEditionProgress(JSON.parse(JSON.stringify(social)))?.socialWatch).toBe(3)
+})
+
+
+it('offers seven relationship nights without showing spent or reserved time as a move option', () => {
+  const progress = { ...freshEdition(), socialWatch: 2, night: { watch: 2, used: 1, contacts: [] },
+    appointments: { visit: 5, other: 8 }, engineering: { ...freshEdition().engineering, absoluteWatch: 50 } }
+  expect(editionBookingNights(progress, 'visit')).toEqual([11, 14, 17, 20])
 })

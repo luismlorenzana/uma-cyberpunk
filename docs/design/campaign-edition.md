@@ -1,5 +1,7 @@
 # Uma Cyberpunk campaign edition
 
+The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
+
 **Status on December 13, 2026.** The four pillars still define Uma Cyberpunk. The edition changes how the player reaches them. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 designed sorties across Acts II–IV.
 
 - [Full implementation roadmap](edition-implementation-roadmap.md) covers the 21 packages, handoffs and acceptance gates for the complete installed edition.

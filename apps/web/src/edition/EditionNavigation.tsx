@@ -47,7 +47,7 @@ export default function EditionNavigation({ loaded, progress, travel, operations
         : aboard === localPairs.length ? 'Capital operation available' : 'Finish local boardings to open the capital operation'}</p>
       {sortie && !progress.clearedApproaches?.includes(sortie.encounter.id) &&
         <p>Capital cutter approach · {sortie.encounter.cost.fuel} fuel · {sortie.encounter.cost.provisions} provisions · 1 fuel held for return</p>}
-      {block ? <p>{block}</p> : <p>{EDITION_STATION_MOVE_FUEL} fuel · 1 watch · arrives {arrival.month} {arrival.day} {arrival.hour}</p>}
+      {block ? <p>{block}</p> : <p>{EDITION_STATION_MOVE_FUEL} fuel · 1 watch · arrives {progress.socialWatch === undefined ? arrival.month + ' ' + arrival.day + ' ' + arrival.hour : 'on Operations watch ' + (progress.engineering.absoluteWatch + 2)}</p>}
       <div className="edition-nav">
         <button disabled={!!block} onClick={() => travel(region.world)}>Move Homestretch</button>
         <button onClick={() => operations(region.system, false, 'II')}>Open system operations</button>
@@ -74,7 +74,7 @@ export default function EditionNavigation({ loaded, progress, travel, operations
         <section><h4>Gate and expedition berths</h4><p>{settlements}/5 capitals settled. Clear the Gate and commission a cutter to reach the expedition lanes.</p>
           <button onClick={() => operations(undefined, false, 'III')}>Open expedition routes</button>
         </section>
-        <section><h4>Concord, Hush and Lark</h4><p>{regionsOpen}/25 expedition homecomings recorded.</p>
+        <section><h4>Concord, Hush and Lark</h4><p>{regionsOpen}/{catalog.pairs.length} expedition homecomings recorded.</p>
           <button onClick={() => operations(undefined, false, 'IV')}>Open finale routes</button>
         </section>
       </div>

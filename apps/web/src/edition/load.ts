@@ -1,4 +1,4 @@
-import { editionArchiveRequest, editionPresentationFiles, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { CONTENT } from '../content/client'
 
@@ -38,8 +38,11 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
     }
   }
   const catalog = entries['edition-catalog.json'] as EditionCatalog | undefined
-  if (catalog?.schemaVersion !== 1 || catalog.parties.length !== 50 || catalog.pairs.length !== 25 ||
-      catalog.chapters.filter(plan => plan.kind !== 'duet').length !== 1420 || catalog.enemies.length !== 90) throw new Error('Edition catalog is incomplete')
+  const shape = editionRosterShape(catalog?.parties?.length ?? 0)
+  if (catalog?.schemaVersion !== 1 || !shape || catalog.pairs.length !== shape.pairs ||
+      catalog.chapters.filter(plan => plan.kind !== 'duet').length !== shape.chapters || catalog.enemies.length !== shape.enemies) {
+    throw new Error('Edition catalog is incomplete')
+  }
   const picturePins = new Map((release.art ?? []).map(file => [file.path, file]))
   const files = Object.values(catalog.looks ?? {}).flatMap(seat => Object.values(seat))
   if (catalog.presentation) files.push(...editionPresentationFiles(catalog.presentation))

@@ -2,6 +2,7 @@ import { advanceEditionEngineering, advanceEditionWorkshop, commandTurn, edition
   editionStores, editionProjectStatus, editionWatchForecast, freshEditionWorkshop, orderEditionPart, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
   type CommandAction, type EditionRecipe, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import type { EditionProgress } from './progress'
+import { consumeEditionRest, editionBridgeReadiness } from './relationships'
 import { editionAwaySeats, editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
 
 export const EDITION_STATION_MOVE_FUEL = 1
@@ -137,12 +138,16 @@ export function launchEditionBridge(progress: EditionProgress, chapter: string, 
   const required = editionBridgeShortfall(progress, vessel, sortie)!
   const integrity = cutter.integrity + (relief ? required.repairs : 0)
   const name = vessel === EDITION_SHARED_CUTTER ? 'Shared cutter' : 'Expedition cutter'
-  const input = snapshotEditionSortie(sortie, seats, bridge.crew, { id: vessel, integrity, name }, progress.bridgeDrills)
-  if (!input) return progress
+  const setup = snapshotEditionSortie(sortie, seats, bridge.crew, { id: vessel, integrity, name }, progress.bridgeDrills)
+  if (!setup) return progress
+  const readiness = editionBridgeReadiness(progress, seats, bridge.crew)
+  const buffs = [readiness.bond, readiness.rest].flatMap(row => row ? [[row.section, 1]] : [])
+  const input = buffs.length ? { ...setup, openingShields: Object.fromEntries(buffs) } : setup
+  const launched = readiness.rest ? consumeEditionRest(progress, [readiness.rest.seat], 'bridge') : progress
   const next = { ...cutter, integrity, fuel: cutter.fuel + (relief ? required.fuel : 0) - sortie.encounter.cost.fuel,
     provisions: cutter.provisions + (relief ? required.provisions : 0) - sortie.encounter.cost.provisions }
-  return { ...progress, cutters: { ...progress.cutters, [vessel]: next },
-    runs: { ...progress.runs, [chapter]: { ...run, bridge: { ...bridge, vessel, input, relief: undefined, dialoguePhase: undefined, withdrawnCast: undefined } } } }
+  return { ...launched, cutters: { ...launched.cutters, [vessel]: next },
+    runs: { ...launched.runs, [chapter]: { ...run, bridge: { ...bridge, vessel, input, readiness, relief: undefined, dialoguePhase: undefined, withdrawnCast: undefined } } } }
 }
 
 export function issueEditionOrder(run: EditionBridgeRun, turn: number, action: CommandAction) {

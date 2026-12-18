@@ -10,7 +10,7 @@ interface Backup {
 }
 
 interface LastSync { revision: number; content: string }
-const path = '/api/campaign/edition/save'
+const editionSavePath = '/api/campaign/edition/save'
 const content = (progress: EditionProgress) => JSON.stringify(progress)
 
 function backup(value: Backup): Backup {
@@ -22,9 +22,10 @@ function backup(value: Backup): Backup {
   return { ...value, progress }
 }
 
-export function useEditionSync({ enabled, slot, device, current, progress, replace }: {
+export function useEditionSync({ enabled, slot, scoped, device, current, progress, replace }: {
   enabled: boolean
   slot: string
+  scoped: boolean
   device: string
   current: RefObject<EditionProgress>
   progress: EditionProgress
@@ -38,6 +39,7 @@ export function useEditionSync({ enabled, slot, device, current, progress, repla
   const conflictRef = useRef<Backup | undefined>(undefined)
   const queue = useRef<() => void>(() => {})
   const meta = device + '.backup'
+  const path = scoped ? `${editionSavePath}?slot=${encodeURIComponent(slot)}` : editionSavePath
   const readMeta = (): LastSync | null => {
     try { return JSON.parse(localStorage.getItem(meta) ?? 'null') as LastSync | null } catch { return null }
   }
@@ -115,7 +117,7 @@ export function useEditionSync({ enabled, slot, device, current, progress, repla
     }
     // State and replacement come from the current save, including during background requests.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, slot, device])
+  }, [enabled, slot, device, scoped])
   useEffect(() => { if (enabled) queue.current() }, [enabled, progress])
 
   async function resolveConflict(decision: 'phone' | 'backup') {

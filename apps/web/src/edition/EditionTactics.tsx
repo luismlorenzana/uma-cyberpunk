@@ -24,6 +24,12 @@ export default function EditionTactics({ layout, battle, save, close, retry, con
   const result = 'error' in finished ? undefined : finished.state.result?.winner
   if (result) return <section className="edition-panel" aria-label="Operation result">
     <h1>{result === 'squad' ? 'Operation complete' : 'Operation failed'}</h1>
+    {battle.readiness && Object.keys(battle.readiness).length > 0 && <ul aria-label="Relationship readiness">
+      {battle.input.units.flatMap(unit => {
+        const bonus = unit.ref && battle.readiness?.[unit.ref.id]
+        return bonus ? [<li key={unit.id}>{unit.label} · {[bonus.core && '+1 Core armor', bonus.charge && '+1 opening Charge'].filter(Boolean).join(' · ')}</li>] : []
+      })}
+    </ul>}
     {result === 'squad' && reward && <p>First clear · {reward.xp} XP per deployed crew member · {reward.materials} rig materials</p>}
     {result === 'squad' ? <button onClick={continueChapter}>Continue to aftermath</button> : <button onClick={retry}>Retry operation</button>}
     <button onClick={close}>Back to party</button>

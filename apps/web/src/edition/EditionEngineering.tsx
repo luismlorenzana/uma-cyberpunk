@@ -2,12 +2,14 @@ import { editionEngineeringAlloy, editionHabitatBuild, editionProjectStatus, edi
   EDITION_DUTIES, EDITION_HABITATS, EDITION_SERVICE_ROOMS, stationDate, STATION_MODULES,
   type EditionEngineering as Engineering, type EditionDuty, type EditionProject, type EditionServiceRoom } from '@cyber/domain'
 
-function watchLabel(watch: number) {
+function watchLabel(watch: number, separate: boolean) {
+  if (separate) return `Operations watch ${watch + 1}`
   const date = stationDate(watch)
   return `${date.month} ${date.day} · ${date.phase} ${date.hour}`
 }
 
-export default function EditionEngineering({ engineering, boardedPairs, capacity, waiting, update, setDuty, setPower, setAutoStaff, crew }: {
+export default function EditionEngineering({ engineering, boardedPairs, capacity, waiting, update, setDuty, setPower, setAutoStaff, crew, separate }: {
+  separate: boolean
   engineering: Engineering
   boardedPairs: number
   capacity: number
@@ -29,7 +31,7 @@ export default function EditionEngineering({ engineering, boardedPairs, capacity
   return <section className="edition-engineering" aria-label="Engineering">
     <h2>Habitat construction</h2>
     <div className="edition-construction-status">
-      <p><time>{watchLabel(engineering.absoluteWatch)}</time></p>
+      <p><time>{watchLabel(engineering.absoluteWatch, separate)}</time></p>
       <p aria-label="Construction stock"><strong>{alloy}</strong> Ship Alloy</p>
       <p><strong>{capacity}</strong> private cabins · <strong>{waiting}</strong> awaiting a room</p>
       <button type="button" disabled={!boardedPairs} onClick={() => update()}>Advance watch</button>
@@ -42,7 +44,7 @@ export default function EditionEngineering({ engineering, boardedPairs, capacity
           <p>{habitat.berths} private cabins{status === 'active' ? ' · Open' : ''}</p>
           {status !== 'active' && <p>{status === 'empty' ? `${habitat.cost} Ship Alloy · ${habitat.watches} watches`
             : `${remaining} ${remaining === 1 ? 'watch' : 'watches'} remaining`}</p>}
-          {status === 'building' && <p role="status">Opens {watchLabel(completesAt)} · {capacity} cabins after completion</p>}
+          {status === 'building' && <p role="status">Opens {watchLabel(completesAt, separate)} · {capacity} cabins after completion</p>}
           {status === 'empty' && <>
             {blocks.length > 0 ? <p>{blocks.join(' ')}</p> : <p>{capacity} cabins after completion</p>}
             <button type="button" className="edition-primary" disabled={blocks.length > 0} onClick={() => update(room)}>Build {habitat.label}</button>

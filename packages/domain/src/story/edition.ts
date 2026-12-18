@@ -1,7 +1,9 @@
 import type { BattleMap, Objective, Role } from '@cyber/battle'
+import type { Tastes } from '../cabins/cabins'
 import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
 import type { EditionSortie } from './edition-sortie'
+import type { EditionRelationships } from './edition-relationships'
 import type { Look } from '../looks'
 import type { CommandOrder } from '../ship/command'
 import type { CampaignReleaseFile, CombatSpriteLoadout } from './campaign'
@@ -64,6 +66,17 @@ export const EDITION_LABELS = {
 export type EditionKind = keyof typeof EDITION_LABELS
 export type EditionBoard = typeof EDITION_BOARDS[number]
 
+export type EditionRomance = 'yes' | 'friend-only' | 'adult-canon'
+
+/** Both published roster layouts remain readable so an archived chapter can reopen. */
+export function editionRosterShape(parties: number) {
+  const waves = parties === 40 ? 4 : parties === 50 ? 5 : undefined
+  if (!waves) return
+  return { waves, systems: 5, parties, partiesPerSystem: waves * 2, pairs: parties / 2,
+    chapters: waves === 4 ? 1140 : 1420, outfits: waves === 4 ? 32 : 50,
+    enemies: 15 + waves * 15, visits: waves === 4 ? 410 : undefined }
+}
+
 export interface EditionSeat {
   id: string
   board: EditionBoard
@@ -71,6 +84,8 @@ export interface EditionSeat {
   name: string
   role: Role
   job: PostKind
+  romance?: EditionRomance
+  tastes?: Tastes
 }
 
 export interface EditionParty {
@@ -113,6 +128,7 @@ export interface EditionChapterPlan {
   party?: number
   pair?: string
   member?: string
+  romance?: EditionRomance
   duet?: { id: string; members: [string, string]; yes: [string, string] }
   world: string
   number: number
@@ -149,6 +165,7 @@ export interface EditionCatalog {
   bridgeByChapter?: Record<string, string>
   looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
   presentation?: EditionPresentation
+  relationships?: EditionRelationships
 }
 
 export interface EditionRelease {
@@ -205,6 +222,10 @@ export type EditionNightOutcome = typeof EDITION_NIGHT_OUTCOMES[number]
 
 export function editionNightFlag(member: string, outcome: EditionNightOutcome) {
   return `ne-night-${member}-${outcome}`
+}
+
+export function editionNightOutcomes(seat?: Pick<EditionSeat, 'romance'>): readonly EditionNightOutcome[] {
+  return seat?.romance === 'friend-only' ? ['friend', 'declined'] : EDITION_NIGHT_OUTCOMES
 }
 
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }

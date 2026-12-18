@@ -21,6 +21,7 @@ export interface CommandEncounter {
 }
 
 interface CommandSetup {
+  openingShields?: Partial<Record<ShieldSection, number>>
   presentation?: CommandCast
   vessel?: { id: string; name: string; integrity: number }
   transport: number
@@ -58,7 +59,7 @@ export const MAX_DRILLS = 2
 
 export function commandStart(input: CommandInput): CommandState {
   return { turn: 0, hull: input.vessel?.integrity ?? COMMAND_HULL, transport: input.transport, enemy: input.enemy,
-    emitter: input.version !== 1 ? input.assault.emitter : null, shields: { fore: 3, aft: 3 }, power: input.reactor, result: null, last: null }
+    emitter: input.version !== 1 ? input.assault.emitter : null, shields: { fore: 3 + (input.openingShields?.fore ?? 0), aft: 3 + (input.openingShields?.aft ?? 0) }, power: input.reactor, result: null, last: null }
 }
 
 export function commandActionError(state: CommandState, action: CommandAction, input?: CommandInput): string | null {

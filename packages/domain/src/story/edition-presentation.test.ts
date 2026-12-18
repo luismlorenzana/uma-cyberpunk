@@ -49,3 +49,31 @@ it('binds only approved, byte-pinned appearances and actual scene steps for the 
     await rmdir(dir)
   }
 })
+
+
+it('pins personal night and supplemental art to the accepted relationship register', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'edition-relationship-art-'))
+  const file = join(dir, 'presentation.json')
+  try {
+    const storyRevision = '1'.repeat(64)
+    const relationshipRevision = '2'.repeat(64)
+    const ids = ['ne-personal-night', 'ne-social-fixture-talk']
+    const cue = { step: 'steps[0]', timing: 'after', portraits: 'show' }
+    const scenes = ids.map(chapter => ({ chapter, scene: 'berth', cuts: [cue] }))
+    const story = { chapters: Object.fromEntries(ids.map(id => [id, {
+      id, scenes: [{ id: 'berth', cast: [], steps: [{ kind: 'narrate', text: 'Fixture.' }] }], debrief: { steps: [] },
+    }])), worlds: {} } as unknown as StoryPack
+    const catalog = { parties: [], chapters: [{ id: ids[0], kind: 'night' }] } as unknown as EditionCatalog
+    const source = { schemaVersion: 1, storyRevision, assets: [], scenes }
+    for (const scene of scenes) {
+      await writeFile(file, JSON.stringify({ ...source, scenes: [scene] }))
+      expect(() => readEditionPresentation(file, storyRevision, story, catalog, relationshipRevision)).toThrow(/approved relationship register/)
+    }
+    await writeFile(file, JSON.stringify({ ...source, relationshipRevision }))
+    const bound = readEditionPresentation(file, storyRevision, story, catalog, relationshipRevision)
+    expect(Object.keys(bound.presentation.scenes)).toHaveLength(2)
+    expect(bound.presentation.scenes['ne-personal-night/berth']?.cuts?.[0]).toMatchObject(cue)
+    await writeFile(file, JSON.stringify({ ...source, scenes: [scenes[0]] }))
+    expect(readEditionPresentation(file, storyRevision, story, catalog).presentation.scenes['ne-personal-night/berth']).toBeDefined()
+  } finally { await rm(file, { force: true }); await rmdir(dir) }
+})

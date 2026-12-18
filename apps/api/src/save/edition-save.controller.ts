@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { BadRequestException, Body, ConflictException, Controller, Get, Header, Injectable, NotFoundException, Put } from '@nestjs/common'
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, Injectable, NotFoundException, Put, Query } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { getApps, initializeApp } from 'firebase-admin/app'
@@ -16,12 +16,18 @@ const empty: EditionBackup = { revision: 0, key: null, progress: null }
 const maxBytes = 768 * 1024
 const keyPattern = /^cyber\.edition\.v1\.[a-z0-9-]{1,64}\.[a-z0-9-]{1,64}\.authored$/
 
-function parseBackup(body: unknown): EditionBackup {
+function saveSlot(slot?: string) {
+  if (slot === undefined) return
+  if (typeof slot !== 'string' || !keyPattern.test(slot)) throw new BadRequestException('Invalid Campaign Edition save slot.')
+  return slot
+}
+
+function parseBackup(body: unknown, slot?: string): EditionBackup {
   const request = body as Partial<EditionBackup> | null
   const progress = request?.progress as { version?: unknown; party?: number; completed?: unknown; flags?: unknown; runs?: unknown } | null
-  if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key) ||
+  if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key) || (slot !== undefined && slot !== request.key) ||
     !Number.isSafeInteger(request.revision) || request.revision! < 0 || request.revision! >= Number.MAX_SAFE_INTEGER ||
-    !progress || progress.version !== 1 || !Number.isSafeInteger(progress.party) || progress.party! < 1 || progress.party! > 50 ||
+    !progress || progress.version !== 1 || !Number.isSafeInteger(progress.party) || progress.party! < 1 || progress.party! > (slot ? 40 : 50) ||
     !Array.isArray(progress.completed) || progress.completed.some(id => typeof id !== 'string') ||
     !Array.isArray(progress.flags) || progress.flags.some(id => typeof id !== 'string') ||
     !progress.runs || typeof progress.runs !== 'object' || Array.isArray(progress.runs) ||
@@ -60,24 +66,26 @@ export class EditionSaveStore {
     return run
   }
 
-  async load(uid: string): Promise<EditionBackup> {
-    const ref = this.collection?.doc(uid)
-    if (!ref) return this.local(rows => rows[uid] ?? empty)
+  async load(uid: string, slot?: string): Promise<EditionBackup> {
+    const id = slot ? `${uid}:${slot}` : uid
+    const ref = this.collection?.doc(id)
+    if (!ref) return this.local(rows => rows[id] ?? empty)
     const data = (await ref.get()).data()
     return data ? { revision: data.revision, key: data.key, progress: JSON.parse(data.progress) } : empty
   }
 
-  async put(uid: string, request: EditionBackup): Promise<EditionBackup> {
+  async put(uid: string, request: EditionBackup, slot?: string): Promise<EditionBackup> {
+    const id = slot ? `${uid}:${slot}` : uid
     function advance(current: EditionBackup): EditionBackup {
       if (current.revision !== request.revision || (current.key && current.key !== request.key)) {
         throw new ConflictException({ message: 'Edition save has changed', current })
       }
       return { ...request, revision: current.revision + 1 }
     }
-    const ref = this.collection?.doc(uid)
+    const ref = this.collection?.doc(id)
     if (!ref) return this.local(async rows => {
-      const next = advance(rows[uid] ?? empty)
-      rows[uid] = next
+      const next = advance(rows[id] ?? empty)
+      rows[id] = next
       const file = this.file
       await mkdir(dirname(file), { recursive: true })
       await writeFile(file + '.tmp', JSON.stringify(rows))
@@ -104,15 +112,16 @@ export class EditionSaveController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  load(@CurrentUid() uid: string) {
+  load(@CurrentUid() uid: string, @Query('slot') slot?: string) {
     this.enabled()
-    return this.saves.load(uid)
+    return this.saves.load(uid, saveSlot(slot))
   }
 
   @Put()
   @Header('Cache-Control', 'no-store')
-  put(@CurrentUid() uid: string, @Body() body: unknown) {
+  put(@CurrentUid() uid: string, @Body() body: unknown, @Query('slot') requestedSlot?: string) {
     this.enabled()
-    return this.saves.put(uid, parseBackup(body))
+    const slot = saveSlot(requestedSlot)
+    return this.saves.put(uid, parseBackup(body, slot), slot)
   }
 }
