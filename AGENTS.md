@@ -11,6 +11,9 @@ this before changing anything.
 3. [Game manual](docs/game/README.md) for rules and screens already built. Use the [archive](docs/handoff/archive/README.md) for old release evidence.
 4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
 5. For Story or Art, use the [authoring contract](docs/design/campaign-art-delivery.md), [art direction](docs/design/art-direction.md) and the active authoring packet.
+6. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
+   link to `../uma-story-authoring/content/cyberpunk/`, with the canon pages in `canon/` beside it. Never commit or
+   copy from it.
 
 ## Hard rules
 

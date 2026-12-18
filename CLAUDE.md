@@ -23,6 +23,17 @@
   - Check `git status` before every commit. `scripts/check-private-content.test.mjs` runs in CI.
 - **Deliver through a branch and PR.** Use Conventional Commits and verify CI. Prior role-specific push and art assignment notes are superseded by the [repo instructions](AGENTS.md) and four-act contracts.
 
+## Story canon
+
+- The three Uma books share one story canon, kept by the **Uma Story Canon** session in the sibling
+  `uma-story-authoring` checkout: private, git-ignored there, never committed here. This game's book has its own
+  session (Uma Cyberpunk Story).
+- Locally, `content/story-authoring/` links to this game's story folder, `../uma-story-authoring/content/cyberpunk/`
+  (UC51). It holds `README.md` and `BOOK.json` (every path), `CANON.md` (what the book and this game's code still
+  carry from the canon), `canon/index.html` (the canon pages, live at http://127.0.0.1:4327) and the book.
+- Read `content/story-authoring/CANON.md` before working on a story-facing system (combat, calendar, dates, romance,
+  roster labels). Cite canon calls by id (UC1–UC51); never copy canon or story text into this repo.
+
 ## Autonomy: what you do without asking
 
 The owner gave every session full autonomy to commit, publish and deploy (2026-11-08). Do the work end to end:
