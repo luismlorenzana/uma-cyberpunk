@@ -138,6 +138,8 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
   const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
   if (progress.completed.includes(plan.id) && (!pair || editionBoardingStatus(pair, progress.completed, progress.flags) !== 'partial')) return 'Complete'
   if (!editionChapterAvailable(loaded, progress, plan)) return 'Awaiting Story'
+  // Dates use accepted relationship claims, which are recorded outside completed chapters.
+  if (plan.date) return ''
   const missing = plan.needs.filter(id => !progress.completed.includes(id))
   if (missing.length) {
     const first = catalog.chapters.find(row => row.id === missing[0])
@@ -222,6 +224,8 @@ export function editionNightUsage(progress: EditionProgress) {
 }
 
 export const editionGroundDeployed = (battle?: EditionBattleRun) => !!(battle?.started || battle?.locked)
+export const editionHasActiveDeployment = (progress: EditionProgress) =>
+  Object.values(progress.runs).some(run => !!run.bridge?.input || editionGroundDeployed(run.battle))
 
 export function editionCrewDeployment(progress: EditionProgress) {
   const seats = editionAwaySeats(progress)

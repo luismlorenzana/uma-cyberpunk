@@ -1,7 +1,7 @@
 import { advanceEditionEngineering, advanceEditionWorkshop, commandTurn, editionBoardedPairCount, editionEligiblePairs, editionRoster, editionSortieResult,
   editionStores, editionProjectStatus, editionWatchForecast, freshEditionWorkshop, orderEditionPart, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
   type CommandAction, type EditionRecipe, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
-import { editionCrewDeployment, editionGroundDeployed, type EditionProgress } from './progress'
+import { editionCrewDeployment, editionGroundDeployed, editionHasActiveDeployment, type EditionProgress } from './progress'
 import { consumeEditionRest, editionBridgeReadiness, spendEditionMorale } from './relationships'
 import { editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
 
@@ -12,7 +12,7 @@ export function editionTravelBlock(progress: EditionProgress, catalog: EditionCa
   if (!parties.length) return 'Destination unavailable.'
   if (world === (progress.anchor ?? catalog.parties[0]?.world)) return 'Homestretch is here.'
   if (editionUnderway(progress)) return 'Dock the travelling cutter before moving Homestretch.'
-  if (Object.values(progress.runs).some(run => run.bridge?.input || editionGroundDeployed(run.battle))) return 'Resume or finish the active operation.'
+  if (editionHasActiveDeployment(progress)) return 'Resume or finish the active operation.'
   const systems = new Set(parties.map(party => party.system))
   const local = catalog.pairs.filter(pair => systems.has(pair.system))
   if (!local.some(pair => progress.completed.includes(pair.aboard) && pair.flags.every(flag => progress.flags.includes(flag)))) {

@@ -1,7 +1,7 @@
 import {
   editionEligiblePairs, editionReady, EDITION_HULL_FLOOR, type EditionCatalog, type EditionChapterPlan, type EditionCutter,
 } from '@cyber/domain'
-import type { EditionProgress } from './progress'
+import { editionHasActiveDeployment, type EditionProgress } from './progress'
 
 type PassageCost = { fuel: number; provisions: number; watches: number }
 export type PassageRelief = { fuel: number; provisions: number; repairs: number }
@@ -70,10 +70,6 @@ export function editionVoyageAway(progress: EditionProgress, pair: string) {
   return !!voyage && voyage.phase !== 'home'
 }
 
-function activeDeployment(progress: EditionProgress) {
-  return Object.values(progress.runs).some(run => !!run.bridge?.input || !!run.battle?.started)
-}
-
 export function editionRecalledSeat(voyage: EditionVoyage, watch: number) {
   const shuttle = voyage.shuttle
   if (!shuttle || voyage.phase === 'home') return
@@ -114,7 +110,7 @@ export function editionVoyageBlock(progress: EditionProgress, catalog: EditionCa
       !editionEligiblePairs(catalog, route.reach, progress.completed, progress.flags).some(row => row.id === pair)) {
     return 'Secure the Gate and finish both parties’ first days aboard.'
   }
-  if (editionUnderway(progress) || activeDeployment(progress)) return 'Dock the travelling cutter or finish the active operation.'
+  if (editionUnderway(progress) || editionHasActiveDeployment(progress)) return 'Dock the travelling cutter or finish the active operation.'
   if (!editionVoyageQuote(progress, catalog, pair)) return 'Commission this cutter first.'
   return ''
 }
@@ -153,7 +149,7 @@ export function departEditionVoyage(progress: EditionProgress, catalog: EditionC
 export function returnEditionVoyage(progress: EditionProgress, pair: string): EditionProgress {
   const voyage = progress.voyages?.[pair]
   const cutter = progress.cutters?.[pair]
-  if (!voyage || voyage.phase !== 'berthed' || !cutter || editionUnderway(progress) || activeDeployment(progress)) return progress
+  if (!voyage || voyage.phase !== 'berthed' || !cutter || editionUnderway(progress) || editionHasActiveDeployment(progress)) return progress
   const watches = voyage.reservedReturn.watches + (cutter.integrity < EDITION_HULL_FLOOR ? 1 : 0)
   const next: EditionVoyage = { ...voyage, phase: 'inbound', arrival: progress.engineering.absoluteWatch + watches, shuttle: undefined }
   return { ...progress, voyages: { ...progress.voyages, [pair]: next } }
@@ -170,7 +166,7 @@ export function shuttleEditionCrew(progress: EditionProgress, pair: string, seat
   const voyage = progress.voyages?.[pair]
   const watch = progress.engineering.absoluteWatch
   if (!voyage || voyage.phase !== 'berthed' || !voyage.manifest.includes(seat) ||
-      activeDeployment(progress) || (voyage.shuttle && voyage.shuttle.at > watch)) return progress
+      editionHasActiveDeployment(progress) || (voyage.shuttle && voyage.shuttle.at > watch)) return progress
   const recalled = editionRecalledSeat(voyage, watch)
   if (recalled && recalled !== seat) return progress
   const direction = recalled ? 'berth' : 'home'

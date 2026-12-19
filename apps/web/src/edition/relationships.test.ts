@@ -244,6 +244,8 @@ async function completeDate(progress: EditionProgress, choice: number) {
 describe('UC43 fixture date and readiness flow', () => {
   it('shares eligibility across booking, launch and reopen, and keeps a declined branch in the old book', async () => {
     const initial = datesAt()
+    expect(initial.completed).not.toContain(datePlan.needs[0])
+    expect(initial.relationships[member]?.romance).toBe(true)
     expect(editionVisitBlock(start(), socialBook.catalog, datePlan, true)).toMatch(/after Romance/)
     expect(editionVisitBlock({ ...initial, anchor: 'another-port' }, socialBook.catalog, alternate, true)).toMatch(/another port/)
     const occupied = { ...initial, appointments: { 'ne-other-night': 2 } }
