@@ -142,5 +142,6 @@ test('profile compatibility accepts new revisions and labels and refuses re-keye
   changed.catalog.parties[0].seats[0].speaker = 'other-actor'
   assert.throws(() => proveEditionCompatibility(prior, changed), /continuity differs: parties/)
   next.catalog.chapters[0].id = 'ne-rekeyed'
+  next.story.chapters = { 'ne-rekeyed': { ...chapter, id: 'ne-rekeyed' } }
   assert.throws(() => proveEditionCompatibility(prior, next), /continuity differs: ne-invented/)
 })
