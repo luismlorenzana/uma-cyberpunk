@@ -365,8 +365,10 @@ function pack(source: EditionSource, out: string, release: string, frame: boolea
   const binding = predecessor ? bindEditionPredecessor(out, predecessor, { catalog, story: parseBook(files) }) : undefined
   const names = Object.keys(files).sort(ordered)
   const pages: EditionRelease['pages'] = []
-  for (let i = 0; i < names.length; i += 40) {
-    const bytes = encode(Object.fromEntries(names.slice(i, i + 40).map(name => [name, files[name as keyof typeof files]])))
+  // The UC43 book adds 600 dates inside the same 80-page manifest limit.
+  const pageSize = catalog.social ? 48 : 40
+  for (let i = 0; i < names.length; i += pageSize) {
+    const bytes = encode(Object.fromEntries(names.slice(i, i + pageSize).map(name => [name, files[name as keyof typeof files]])))
     const sha256 = hash(bytes)
     const path = `edition/files/pack.${sha256}.json`
     pages.push({ path, sha256, bytes: bytes.byteLength })
