@@ -94,6 +94,10 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
 export function useEditionBridgeArt(catalog: LoadedEdition['catalog'], sortie: string, cue: EditionBridgeArtCue) {
   const cuts = catalog.presentation?.bridge[sortie]
   const file = cuts?.[cue] ?? cuts?.entry
+  return useEditionArtUrl(file)
+}
+
+export function useEditionArtUrl(file?: EditionArtFile) {
   const urls = useEditionArt(file ? [file] : [])
   return file && urls?.get(file.path)
 }

@@ -12,7 +12,7 @@ import {
 } from '@luismlorenzana/uma-stage'
 import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, LineBasicMaterial, LineLoop, Mesh,
-  MeshBasicMaterial, type MeshLambertMaterial, OrthographicCamera, PointLight, RingGeometry, Scene, ShapeGeometry, Shape, SRGBColorSpace, Vector3,
+  MeshBasicMaterial, type MeshLambertMaterial, OrthographicCamera, PointLight, RingGeometry, Scene, ShapeGeometry, Shape, SRGBColorSpace, type Texture, TextureLoader, Vector3,
   WebGLRenderer,
 } from 'three'
 import { levelOf, toRoomDesign } from './design'
@@ -135,6 +135,8 @@ export class BoardScene {
   private readonly combatEffects = new Map<string, { tile: Tile; sprite: CombatTileEffect }>()
   private nextEffect = 0
   private disposed = false
+  private backdrop?: Texture
+  private backdropRequest = 0
   private overlay: Mesh | null = null
   private states: Mesh | null = null
   private cursor: LineLoop | null = null
@@ -560,6 +562,24 @@ export class BoardScene {
     this.scene.background = new Color(g.background)
   }
 
+  setBackdrop(url?: string): void {
+    const request = ++this.backdropRequest
+    if (this.backdrop) {
+      this.backdrop.dispose()
+      this.backdrop = undefined
+      this.scene.background = new Color(this.grade.background)
+      this.wake()
+    }
+    if (!url) return
+    new TextureLoader().load(url, texture => {
+      if (this.disposed || request !== this.backdropRequest) { texture.dispose(); return }
+      texture.colorSpace = SRGBColorSpace
+      this.backdrop = texture
+      this.scene.background = texture
+      this.wake()
+    })
+  }
+
   /** Battery saver: 30 fps and no tilt-shift or bloom. */
   setSaver(saver: boolean): void { this.saver = saver; this.pacer.setFps(saver ? SAVER_FPS : null); this.wake() }
   /** The post layer's values in use (null under the saver, or before its first frame). */
@@ -723,6 +743,7 @@ export class BoardScene {
     if (this.raf) cancelAnimationFrame(this.raf)
     this.raf = 0
     this.effects?.dispose()
+    this.backdrop?.dispose()
     for (const id of [...this.figures.keys()]) this.removeFigure(id)
     for (const id of this.combatEffects.keys()) this.removeCombatEffect(id)
     this.setOverlay([])

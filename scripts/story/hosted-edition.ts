@@ -31,12 +31,38 @@ export async function verifyLocalEdition(root: string, release: string) {
   return { release, manifestSha256: editionDigest(bytes), payloads: refs.length, bytes: refs.reduce((sum, ref) => sum + ref.bytes, 0) }
 }
 
-async function verifyHostedPayloads(hosted: ArtStorage, manifest: EditionRelease) {
+type EditionReader = Pick<ArtStorage, 'read'>
+
+async function verifyHostedPayloads(hosted: EditionReader, manifest: EditionRelease, documents?: Record<string, unknown>) {
+  const pages = new Set(manifest.pages.map(ref => ref.path))
   await concurrent(references(manifest), async ref => {
     const remote = await hosted.read(object(ref.path))
     if (!remote) throw new Error(`Missing hosted edition payload ${ref.path}`)
     verify(ref, remote.bytes)
+    if (!documents || !pages.has(ref.path)) return
+    const page: unknown = JSON.parse(remote.bytes.toString('utf8'))
+    if (!page || typeof page !== 'object' || Array.isArray(page)) throw new Error('Edition page is unreadable')
+    for (const [key, value] of Object.entries(page)) {
+      if (Object.hasOwn(documents, key)) throw new Error('Duplicate edition document: ' + key)
+      documents[key] = value
+    }
   })
+}
+
+async function readHostedArchive(hosted: EditionReader, release: string, expectedSha256?: string) {
+  const exact = await hosted.read(object(editionArchive(release)))
+  if (!exact) throw new Error('Stage the playable edition before verifying its hosted archive')
+  const manifest = playableManifest(exact.bytes, release)
+  const manifestSha256 = editionDigest(exact.bytes)
+  if (expectedSha256 !== undefined && manifestSha256 !== expectedSha256) throw new Error('Edition archive hash differs from the candidate receipt')
+  return { manifest, manifestSha256 }
+}
+
+export async function readVerifiedEditionDocuments(hosted: EditionReader, release: string, expectedSha256: string) {
+  const { manifest } = await readHostedArchive(hosted, release, expectedSha256)
+  const documents: Record<string, unknown> = Object.create(null)
+  await verifyHostedPayloads(hosted, manifest, documents)
+  return { manifest, documents }
 }
 
 async function verifyHostedPrior(hosted: ArtStorage, manifest: EditionRelease) {
@@ -47,7 +73,7 @@ async function verifyHostedPrior(hosted: ArtStorage, manifest: EditionRelease) {
   await verifyHostedPayloads(hosted, playableManifest(archived.bytes, prior.release))
 }
 
-export async function readHostedEditionSelection(hosted: ArtStorage) {
+export async function readHostedEditionSelection(hosted: EditionReader) {
   const current = await hosted.read(pointer)
   return current ? { release: parseEditionRelease(JSON.parse(current.bytes.toString('utf8'))).release,
     manifestSha256: editionDigest(current.bytes), generation: current.generation }
@@ -75,11 +101,7 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
 }
 
 export async function verifyHostedEdition(hosted: ArtStorage, release: string, expectedSha256?: string) {
-  const exact = await hosted.read(object(editionArchive(release)))
-  if (!exact) throw new Error('Stage the playable edition before verifying its hosted archive')
-  const manifest = playableManifest(exact.bytes, release)
-  const manifestSha256 = editionDigest(exact.bytes)
-  if (expectedSha256 !== undefined && manifestSha256 !== expectedSha256) throw new Error('Edition archive hash differs from the candidate receipt')
+  const { manifest, manifestSha256 } = await readHostedArchive(hosted, release, expectedSha256)
   await verifyHostedPayloads(hosted, manifest)
   await verifyHostedPrior(hosted, manifest)
   return { release, manifestSha256, payloads: references(manifest).length }

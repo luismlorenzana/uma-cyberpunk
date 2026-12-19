@@ -21,6 +21,7 @@ interface Manifest {
     emote: string; asset: string; at?: { x: number; y: number }
   }[] }[]
   bridge?: { sortie: string; cue: EditionBridgeArtCue; asset: string }[]
+  boards?: { chapter: string; mission: string; asset: string }[]
   sprites?: (EditionFixedSprite & { approval: { status: string; manifestSha256: string } })[]
 }
 function validPublishedPin(file: { path: string; sha256: string; bytes: number }, extension: 'json' | 'png') {
@@ -117,6 +118,13 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
     if (Object.hasOwn(cues, row.cue)) throw new Error(`Duplicate bridge art cue: ${row.sortie}/${row.cue}`)
     cues[row.cue] = asset(row.asset).file
   }
+  for (const row of source.boards ?? []) {
+    const chapter = story.chapters[row.chapter]
+    const boards = presentation.boards ??= {}
+    if (!chapter?.missions.some(mission => mission.id === row.mission) || !catalog.scenarios[row.mission] ||
+        Object.hasOwn(boards, row.mission)) throw new Error(`Invalid or duplicate board art: ${row.chapter}/${row.mission}`)
+    boards[row.mission] = asset(row.asset).file
+  }
   for (const row of source.sprites ?? []) {
     const known = row.side === 'squad' ? catalog.parties.some(party => party.seats.some(seat => seat.id === row.actor))
       : row.side === 'enemy' && (row.actor === 'mute' || catalog.finaleOpponent?.slug === row.actor ||
@@ -138,5 +146,5 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
     const { actor, side, character, manifest, pages, set } = row
     bound.push({ actor, side, character, manifest, pages, set, ...(row.mission ? { mission: row.mission } : {}) })
   }
-  return { presentation, assets: [...verified.values()], manifestSha256: createHash('sha256').update(bytes).digest('hex') }
+  return { presentation, source, assetsById: verified, assets: [...verified.values()], manifestSha256: createHash('sha256').update(bytes).digest('hex') }
 }

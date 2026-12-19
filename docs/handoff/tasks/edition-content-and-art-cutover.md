@@ -15,6 +15,32 @@ GH8B is deployed at `8963925`. The private Story review handback and its one-dat
 
 For the first authored acceptance, use the exact scene, step and option in the private Story handback. Obtain the accepted `kit/handback/uc43.json`, complete dates and perks, verified relationship and visit registers, the updated bridge revision and anchors, and completed Prism intake. The matching Edition Art needs the berth and Spire Relay placements, the approved neutral and resolved outfit and expression cues, and the convoy entry and secured images. Date scenes pin the accepted dates digest. Board and bridge visuals keep the verified asset digests and their optional fallbacks. The private receipts identify the segment and retained predecessor for later staging.
 
+## Presentation preflight
+
+Keep the scope, placement register, source PNGs and JSON report in ignored private storage. Take the exact consumers and revisions from the accepted Story and Art handbacks. Run the same command for a staged archive or add `--local <pack-root>` to inspect the candidate before upload. Both forms read the selected predecessor and verify its immutable archive and all of its payloads.
+
+```sh
+pnpm exec tsx scripts/story/edition-presentation-preflight.ts <private-scope.json> <approved-placement.json> [--local <pack-root>]
+```
+
+The v1 scope uses these fields. The [invented scope in the publisher tests](../../../scripts/story/hosted-edition.test.mjs) is a complete example.
+
+| Field | Value |
+| --- | --- |
+| `schemaVersion`, `change` | `1` and either `story-and-art` or `presentation-only`. A presentation refresh requires equal Story and gameplay fingerprints. |
+| `archive`, `previous` | Candidate and predecessor `release` and `manifestSha256`, plus the predecessor pointer's string `generation`. |
+| `revisions` | Exact SHA-256 pins for `story`, `relationships`, `dates` and the accepted UC43 handback in `acceptance`. |
+| `date` | Chapter, world, place and exact relationship milestone. Give the opening scene and step, the finale scene and invitation, decision, affirmative flag and morning step paths, and the opening portrait's outfit and emote step. |
+| `bridge` | Sortie, entry and secured dialogue cue IDs, plus separate approved entry and secured assets. |
+| `ground` | Chapter, scene and deployment step, mission, world, place, objective and the approved board backdrop. The placement register binds it in `boards` with `{chapter, mission, asset}`. |
+
+Each Art pin contains the exact approved `id`, `sha256` and integer `bytes`. Opening, invitation and morning also name their placement as `location`, `scene` or `before` for a timed cut at the exact step. The same berth backdrop can cover the date and morning. Ship Casual can use an approved Street neutral when the scene permits it. An absent optional expression uses the approved neutral. Unplaced optional bridge cues use entry Art or the built-in bridge screen. Ground figures use available verified packs or built-in figures. The required secured image and ground backdrop each need their own approved placement.
+
+The report records the verified placements, allowed fallbacks, source pins, fingerprints and any required binding failures. The command exits unsuccessfully for a stale source or pointer, changed bytes, a missing required placement or an incorrect consumer. It only reads. An approved successor still goes through the existing generation-guarded selection and exact rollback workflow.
+
+The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight still needs the accepted UC43 receipt and full date and relationship revisions, the approved berth and portrait, both convoy images, and the matching ground-board Art.
+
+
 ## Stage
 
 - Take the accepted UC43 receipt and exact Ranker, story, relationship and register pins. Resolve each root through `BOOK.json` and verify GH8A’s chapter, cast, alias and branch binding checks. Document dropped candidate rows and their impact on playable dependency groups. Demonstrate the required chapters reach their aftermath and the declared Prism milestones in the local story scope.

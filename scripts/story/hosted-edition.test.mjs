@@ -8,6 +8,7 @@ import { require as loadTs } from 'tsx/cjs/api'
 
 const { verifyLocalEdition, stageHostedEdition, verifyHostedEdition, selectHostedEdition, readHostedEditionSelection } = loadTs('./hosted-edition.ts', import.meta.url)
 const { GenerationConflict, CAMPAIGN_PREFIX } = loadTs('../art/storage.ts', import.meta.url)
+const { campaignPreviewIndex } = loadTs('../../packages/domain/src/story/campaign.ts', import.meta.url)
 const { EDITION_POINTER, editionArchive } = loadTs('../../packages/domain/src/story/edition.ts', import.meta.url)
 const pin = (extension, dir, bytes) => {
   const sha256 = createHash('sha256').update(bytes).digest('hex')
@@ -199,4 +200,205 @@ test('accepted date intake binds exactly three scenesets, their invitation outco
   assert.throws(() => bindEditionDates(unsupported, catalog, story, {}, {}), /approved seat, stage, milestone/)
   await f.write('dates.json', '{}')
   assert.throws(() => readEditionUc43(undefined, join(f.root, 'register.json'), f.root, undefined), /accepted Story handback/)
+})
+
+const { readEditionPresentation } = loadTs('./edition-presentation.ts', import.meta.url)
+const { preflightEditionPresentation } = loadTs('./edition-presentation-preflight.ts', import.meta.url)
+const { parsePack } = loadTs('../../packages/domain/src/story/parse.ts', import.meta.url)
+
+async function presentationFixture(t) {
+  const f = await fixture(t)
+  const date = 'ne-date-invented-1', relationship = 'ne-social-invented-romance', operation = 'ne-capital-invented-op'
+  const mission = 'invented-landing', sortie = 'invented-convoy'
+  const revisions = { story: '1'.repeat(64), relationships: '2'.repeat(64), dates: '3'.repeat(64), acceptance: '4'.repeat(64) }
+  const files = {
+    'casting.json': { schemaVersion: 1, leads: [] },
+    'worlds/invented.json': { schemaVersion: 1, id: 'invented', locations: [{ id: 'pier', danger: 1 }, { id: 'yard', danger: 2 }], factions: [] },
+  }
+  const charter = { schemaVersion: 1, world: 'invented', number: 1, danger: 1, leads: [101], layer: 'scripted' }
+  const onDate = (id, steps) => ({ id, place: 'pier', trigger: { talk: 'pier' }, cast: [{ heroine: 'invented' }], steps })
+  files['chapters/' + date + '.json'] = {
+    ...charter, id: date, needs: [relationship],
+    scenes: [
+      onDate('meeting', [{ narrate: 'The pier lights flicker.' }, { emote: { actor: 'invented', emote: 'smile' } }]),
+      onDate('invitation', [{ line: { speaker: 'invented', text: 'Will you stay?' } }, { captain: [
+        { tone: 'warm', text: 'Yes', then: [{ flag: { flag: 'invented-ember', set: true } }, { narrate: 'Morning lights the pier.' }] },
+        { tone: 'steady', text: 'Another time', then: [{ narrate: 'She closes the door.' }] },
+      ] }]),
+    ],
+  }
+  files['chapters/' + relationship + '.json'] = {
+    ...charter, id: relationship, scenes: [onDate('romance', [{ captain: [
+      { tone: 'warm', text: 'Stay', then: [{ flag: { flag: 'invented-romance', set: true } }] },
+      { tone: 'steady', text: 'Leave' },
+    ] }])],
+  }
+  files['chapters/' + operation + '.json'] = {
+    ...charter, id: operation,
+    scenes: [{ id: 'deploy', place: 'yard', trigger: { arrive: 'yard' }, cast: [], steps: [{ battle: mission }] }],
+    missions: [{ id: mission, place: 'yard', objective: { kind: 'defeat-leader' }, brief: 'Hold the gate.', enemies: [] }],
+  }
+  const catalog = {
+    schemaVersion: 1, parties: [{ seats: [{ id: 'invented', speaker: 'invented' }] }], placeholders: [],
+    chapters: [{ id: date, kind: 'date', date: { seat: 'invented', watch: 'free', stage: 'romance', accept: 'invented-ember' } }],
+    relationships: { profiles: { invented: [{ kind: 'romance', chapter: relationship, accept: 'invented-romance' }] } },
+    scenarios: { [mission]: { objective: { kind: 'defeat-leader' }, regulars: 2 } },
+    bridgeByChapter: { [operation]: sortie },
+    sorties: { [sortie]: { encounter: { id: sortie }, placement: 'deployment', dialogue: { start: { id: 'convoy-start' }, won: { id: 'convoy-won' } } } },
+  }
+  const { pack, errors } = parsePack(files)
+  assert.deepEqual(errors, [])
+  const artwork = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZ0AAAAASUVORK5CYII=', 'base64')
+  const { default: sharp } = await import('sharp')
+  const oldArt = await sharp({ create: { width: 1, height: 1, channels: 3, background: '#e5a772' } }).png().toBuffer()
+  await f.write('standard.png', artwork)
+  await f.write('old.png', oldArt)
+  const standard = pin('png', 'art', artwork), older = pin('png', 'art', oldArt)
+  const asset = (id, file = standard, image = 'standard.png') =>
+    ({ id, image, sha256: file.sha256, width: 1, height: 1, approval: { status: 'approved', sha256: file.sha256 } })
+  const proof = (id, file = standard) => ({ id, sha256: file.sha256, bytes: file.bytes })
+  const source = {
+    schemaVersion: 1, storyRevision: revisions.story, relationshipRevision: revisions.relationships, datesRevision: revisions.dates,
+    assets: ['berth', 'portrait', 'entry', 'secured', 'board', 'alternate', 'expression'].map(id => asset(id)).concat(asset('old-board', older, 'old.png')),
+    backgrounds: [{ world: 'invented', place: 'pier', asset: 'berth' }],
+    portraits: [{ speaker: 'invented', outfit: 'street', neutral: 'portrait' }],
+    boards: [{ chapter: operation, mission, asset: 'board' }],
+    bridge: [{ sortie, cue: 'entry', asset: 'entry' }, { sortie, cue: 'secured', asset: 'secured' }],
+  }
+  const placement = join(f.root, 'presentation.json')
+  async function packRelease(release, sourceRows, previous, patch = () => {}) {
+    await f.write('presentation.json', JSON.stringify(sourceRows))
+    const compiled = readEditionPresentation(placement, revisions.story, pack, catalog, revisions.relationships, revisions.dates)
+    const docs = { ...structuredClone(files), 'edition-catalog.json': { ...structuredClone(catalog), presentation: compiled.presentation },
+      'source-pins.json': {
+        'story/revision': revisions.story, 'registers/approved-relationships.json': revisions.relationships,
+        'relationships/dates.json': revisions.dates, 'relationships/uc43-handback.json': revisions.acceptance,
+        ['relationships/dates/' + date + '.json']: '5'.repeat(64), 'art/presentation.json': compiled.manifestSha256,
+        ['relationships/chapters/' + relationship + '.json']: '6'.repeat(64),
+      } }
+    patch(docs)
+    const data = Buffer.from(JSON.stringify(docs))
+    const page = pin('json', 'files', data)
+    page.path = page.path.replace('files/', 'files/pack.')
+    const manifest = { schemaVersion: previous ? 2 : 1, campaign: 'edition', release, frame: false,
+      pages: [page], art: [...new Map(compiled.assets.map(row => [row.file.path, row.file])).values()],
+      ...(previous ? { continuity: { profile: { partyRevision: 1, canonRevision: 1 }, prior: { release: previous.release, sha256: previous.manifestSha256 } } } : {}) }
+    await f.write(page.path, data)
+    for (const image of manifest.art) await f.write(image.path, image.sha256 === older.sha256 ? oldArt : artwork)
+    await f.write(editionArchive(release), JSON.stringify(manifest))
+    return stageHostedEdition(f.root, f.remote, release)
+  }
+  const priorSource = { ...source, boards: [{ chapter: operation, mission, asset: 'old-board' }] }
+  await packRelease('approved-edition', priorSource)
+  await selectHostedEdition(f.remote, 'approved-edition', null)
+  const previous = await readHostedEditionSelection(f.remote)
+  const scope = {
+    schemaVersion: 1, change: 'presentation-only', previous, revisions,
+    date: { chapter: date, world: 'invented', place: 'pier', relationship: { chapter: relationship, scene: 'romance', step: 'steps[0].captain[0].then[0]', accept: 'invented-romance' },
+      opening: { scene: 'meeting', step: 'steps[0]', art: { ...proof('berth'), placement: 'location' } },
+      finale: { scene: 'invitation', invitation: 'steps[0]', decision: 'steps[1]',
+        accept: 'steps[1].captain[0].then[0]', morning: 'steps[1].captain[0].then[1]',
+        invitationArt: { ...proof('berth'), placement: 'location' }, morningArt: { ...proof('berth'), placement: 'location' } },
+      portrait: { step: 'steps[1]', outfit: 'street', neutral: proof('portrait') } },
+    ground: { chapter: operation, scene: 'deploy', step: 'steps[0]', mission, world: 'invented', place: 'yard', objective: 'defeat-leader', art: proof('board') },
+    bridge: { sortie, entryDialogue: 'convoy-start', securedDialogue: 'convoy-won', entry: proof('entry'), secured: proof('secured') },
+  }
+  async function candidate(release, rows = source, patch) {
+    const { manifestSha256 } = await packRelease(release, rows, previous, patch)
+    return { ...structuredClone(scope), archive: { release, manifestSha256 } }
+  }
+  return { ...f, placement, source, previous, candidate, standard, older, proof }
+}
+
+test('UC43 presentation preflight checks exact authored cues, optional fallbacks, and protected rollback', async t => {
+  const f = await presentationFixture(t)
+  const scope = await f.candidate('art-refresh')
+  const ranked = CAMPAIGN_PREFIX + campaignPreviewIndex('current')
+  f.objects.set(ranked, { bytes: Buffer.from('ranked fixture'), generation: '626' })
+  const rankedBefore = await f.remote.read(ranked)
+  const writes = f.writes.length
+  const report = await preflightEditionPresentation(f.remote, scope, f.placement)
+  assert.deepEqual(report.issues, [])
+  assert(report.passed)
+  assert.deepEqual(report.fingerprint, report.previousFingerprint)
+  assert.deepEqual(Object.keys(report.placements), ['date opening', 'date invitation', 'morning', 'date portrait', 'ground board', 'bridge entry', 'bridge secured'])
+  assert(report.fallbacks.some(row => row.consumer === 'date portrait' && row.reason.includes('Street')))
+  assert(report.fallbacks.some(row => row.consumer === 'date expression'))
+  assert(report.fallbacks.some(row => row.consumer === 'bridge lost' && row.reason === 'approved entry image'))
+  assert.equal(f.writes.length, writes)
+  assert.deepEqual(await readHostedEditionSelection(f.remote), scope.previous)
+  const selected = await selectHostedEdition(f.remote, scope.archive.release, scope.previous.release, scope.previous.generation)
+  assert.equal((await verifyHostedEdition(f.remote, scope.previous.release, scope.previous.manifestSha256)).manifestSha256, scope.previous.manifestSha256)
+  const rollback = await selectHostedEdition(f.remote, scope.previous.release, scope.archive.release, selected.generation)
+  assert.equal(rollback.manifestSha256, scope.previous.manifestSha256)
+  assert.deepEqual(await f.remote.read(ranked), rankedBefore)
+  assert.equal((await f.remote.read(CAMPAIGN_PREFIX + f.older.path)).bytes.length, f.older.bytes)
+})
+
+test('UC43 preflight refuses missing, stale, misrouted and tampered presentation bindings', async t => {
+  const f = await presentationFixture(t)
+  const check = (scope) => preflightEditionPresentation(f.remote, scope, f.placement)
+  const scope = await f.candidate('proposed')
+  const retry = async (patch, consumer, reason) => {
+    const copy = structuredClone(scope)
+    patch(copy)
+    const report = await check(copy)
+    assert.equal(report.passed, false)
+    assert(report.issues.some(row => row.consumer === consumer && reason.test(row.reason)), JSON.stringify(report.issues))
+  }
+  await retry(s => { s.date.finale.morning = 'steps[1].captain[1].then[0]' }, 'morning', /affirmative option/)
+  await retry(s => { s.date.relationship.accept = 'invented-alternate' }, 'date', /relationship milestone/)
+  await retry(s => { s.date.finale.morningArt.placement = 'before' }, 'morning', /wrong presentation layer/)
+  await retry(s => { s.bridge.entry.id = 'alternate' }, 'bridge entry', /identity/)
+  await retry(s => { s.bridge.secured.sha256 = '0'.repeat(64) }, 'bridge secured', /digest/)
+  await retry(s => { s.ground.step = 'steps[1]' }, 'ground board', /deployment step/)
+  await retry(s => { s.ground.art.bytes++ }, 'ground board', /byte count/)
+  await retry(s => { s.bridge.securedDialogue = 'wrong-dialogue' }, 'bridge sortie', /secured dialogue/)
+  await assert.rejects(check({ ...scope, previous: { ...scope.previous, generation: '99' } }), /generation/)
+  await assert.rejects(check({ ...scope, archive: { ...scope.archive, manifestSha256: 'a'.repeat(64) } }), /hash differs/)
+  const picture = CAMPAIGN_PREFIX + f.standard.path
+  const intact = f.objects.get(picture)
+  f.objects.set(picture, { ...intact, bytes: Buffer.alloc(f.standard.bytes) })
+  await assert.rejects(check(scope), /integrity check/)
+  f.objects.set(picture, intact)
+
+  const rows = structuredClone(f.source)
+  rows.bridge.pop()
+  rows.boards = []
+  const missing = await check(await f.candidate('missing-art', rows))
+  assert(missing.issues.some(row => row.consumer === 'bridge secured' && /missing/.test(row.reason)))
+  assert(missing.issues.some(row => row.consumer === 'ground board' && /missing/.test(row.reason)))
+  assert(!missing.fallbacks.some(row => row.consumer === 'bridge secured'))
+
+  const draft = await check(await f.candidate('unaccepted', f.source, docs => {
+    delete docs['source-pins.json']['relationships/uc43-handback.json']
+    docs['source-pins.json']['relationships/dates.json'] = '6'.repeat(64)
+    docs['source-pins.json']['registers/approved-relationships.json'] = '7'.repeat(64)
+  }))
+  assert.deepEqual(draft.issues.map(row => row.consumer),
+    ['registers/approved-relationships.json', 'relationships/dates.json', 'relationships/uc43-handback.json'])
+
+  const changed = await check(await f.candidate('changed-gameplay', f.source, docs => {
+    docs['edition-catalog.json'].scenarios[scope.ground.mission].regulars++
+    docs['chapters/' + scope.date.chapter + '.json'].scenes[0].steps[0].narrate = 'The pier lights dim.'
+  }))
+  assert.deepEqual(changed.issues.map(row => row.reason),
+    ['presentation-only refresh changed the Story fingerprint', 'presentation-only refresh changed the gameplay fingerprint'])
+  assert.deepEqual(await readHostedEditionSelection(f.remote), scope.previous)
+})
+
+test('UC43 preflight pins an optional authored expression and a morning cut to their actual cues', async t => {
+  const f = await presentationFixture(t)
+  const rows = structuredClone(f.source)
+  rows.portraits[0].expressions = [{ emote: 'smile', asset: 'expression' }]
+  rows.scenes = [{ chapter: 'ne-date-invented-1', scene: 'invitation',
+    cuts: [{ step: 'steps[1].captain[0].then[1]', timing: 'before', asset: 'alternate' }] }]
+  const scope = await f.candidate('dated-cuts', rows)
+  scope.date.finale.morningArt = { ...f.proof('alternate'), placement: 'before' }
+  scope.date.portrait.expression = f.proof('expression')
+  assert.deepEqual((await preflightEditionPresentation(f.remote, scope, f.placement)).issues, [])
+  rows.scenes[0].cuts[0].step = 'steps[1].captain[0].then[0]'
+  scope.archive = (await f.candidate('wrong-cut-address', rows)).archive
+  const report = await preflightEditionPresentation(f.remote, scope, f.placement)
+  assert(report.issues.some(row => row.consumer === 'morning' && row.reason.includes('cut address')))
 })
