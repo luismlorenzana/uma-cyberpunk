@@ -163,7 +163,7 @@ test('accepted date intake binds exactly three scenesets, their invitation outco
     const romance = romances[n === 3 ? 1 : 0]
     const flag = id + '-ember'
     const raw = {
-      schemaVersion: 1, id, world: 'home', layer: 'scripted', number: n, danger: 1, leads: [], needs: [romance.chapter],
+      schemaVersion: 1, id, world: 'home', layer: 'scripted', number: n, danger: 1, leads: [101], needs: [romance.chapter],
       scenes: [{
         id: 'invitation', place: 'dock', trigger: { talk: 'dock' }, cast: [{ heroine: seat }],
         steps: [{ line: { speaker: seat, text: 'I would like you to stay here with me.' } }, { choice: [
@@ -176,7 +176,7 @@ test('accepted date intake binds exactly three scenesets, their invitation outco
     await f.write('dates/' + id + '.json', bytes)
     const watch = n === 1 ? 'free' : n === 2 ? 'shore' : 'either'
     placement.push({ id, seat, n, stage: romance.kind, watch, worlds: ['home'], places: { home: ['dock'] },
-      requires: romance.accept, accept: flag, number: n, danger: 1, leads: [], needs: raw.needs })
+      requires: romance.accept, accept: flag, number: n, danger: 1, leads: [101], needs: raw.needs })
     rows.push({ chapter: id, seat, n, stage: romance.kind, watch, world: 'home', places: ['dock'],
       requires: romance.accept, accept: flag, title: 'Invented date ' + n, sha256: createHash('sha256').update(bytes).digest('hex') })
   }
