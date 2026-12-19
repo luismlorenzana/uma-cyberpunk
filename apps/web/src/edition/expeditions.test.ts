@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { battle, unit } from '../../../../packages/battle/src/fixtures'
 import { editionPartyFlag, type EditionCatalog, type EditionChapterPlan } from '@cyber/domain'
 import { departEditionVoyage, dockEditionVoyage, editionAwaySeats, editionPassageChapterBlock, editionVoyageBlock, editionVoyageQuote,
   requestEditionPassageRelief, returnEditionVoyage, shuttleEditionCrew } from './expeditions'
@@ -51,8 +52,9 @@ describe('edition expedition passage', () => {
   it('keeps cutter movement blocked at a retry briefing for a paid ground operation', () => {
     const state = setup()
     const boarded = requestEditionPassageRelief(state, catalog, 'pair-a')
-    const run = { release: 'fixture', chapter: reach.id, index: 0, flags: {}, victories: [],
-      battle: { mission: 'board', actions: [], started: false, locked: true } } as EditionRun
+    const input = battle([unit('lead', 'squad', 0), unit('rival', 'enemy', 2)])
+    const run: EditionRun = { release: 'fixture', chapter: reach.id, index: 0, flags: {}, victories: [],
+      battle: { mission: 'board', input, actions: [], started: false, locked: true } }
     const retry = { ...boarded, runs: { [run.chapter]: run } }
     expect(editionVoyageBlock(retry, catalog, 'pair-a')).toMatch(/finish the active operation/)
     expect(departEditionVoyage(retry, catalog, 'pair-a')).toBe(retry)
