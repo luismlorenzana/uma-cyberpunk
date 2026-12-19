@@ -78,7 +78,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
       const bookable = visit && storyReady && !progress.runs[plan.id]
         && !editionVisitBlock(progress, catalog, plan, true, visitContacts)
       const travelReady = !done && storyReady && !!plan.pair && plan.act === 'III'
-      const ready = !done && storyReady && !visitBlock && !routeBlock && (!pair || candidates.length > 0)
+      const ready = !!progress.runs[plan.id] || !done && storyReady && !visitBlock && !routeBlock && (!pair || candidates.length > 0)
       const reason = done ? 'Complete' : ready ? progress.runs[plan.id] ? 'Resume' : 'Ready' : !exists ? 'Awaiting Story' :
         missing.length ? `${missing.length} remaining · ${chapterById.has(missing[0]!) ? titleOf(chapterById.get(missing[0]!)!) : 'Previous chapter'}` :
         visitBlock || routeBlock || (pair && !candidates.length ? 'Choose a present sister pair with both ship chapters complete' : 'Finish boarding both parties')

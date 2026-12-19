@@ -1,5 +1,5 @@
 import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
-import { addEditionMaterials, CAMPAIGN_ACT_XP, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
+import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
 import { editionTracksMemory, encodeEditionAnswers, finishEditionVisitJournal, parseEditionRelationshipState,
@@ -33,6 +33,7 @@ export interface EditionRun {
 
 export interface EditionProgress {
   version: 1
+  book?: { release: string; sha256: string }
   party: number
   member?: string
   resident?: string
@@ -74,8 +75,10 @@ export const freshEdition = (): EditionProgress => ({
   version: 1, party: 1, completed: [], flags: [], runs: {}, housing: parseEditionHousing(null),
   engineering: parseEditionEngineering(null), boardingReleases: {},
 })
-export const editionSaveKey = ({ catalog, release }: LoadedEdition) =>
-  `cyber.edition.v1.${catalog.partyRevision}.${catalog.canonRevision}.${release.frame ? 'frame' : 'authored'}`
+export function editionSaveKey({ catalog, release }: LoadedEdition) {
+  const profile = release.continuity?.profile ?? catalog
+  return ['cyber.edition.v1', profile.partyRevision, profile.canonRevision, release.frame ? 'frame' : 'authored'].join('.')
+}
 
 export function parseEditionProgress(raw: unknown): EditionProgress | null {
   try {
@@ -84,6 +87,10 @@ export function parseEditionProgress(raw: unknown): EditionProgress | null {
       !Array.isArray(value.completed) || value.completed.some(id => typeof id !== 'string') ||
       !Array.isArray(value.flags) || value.flags.some(id => typeof id !== 'string') ||
       !value.runs || typeof value.runs !== 'object' || Array.isArray(value.runs)) return null
+    if (value.book !== undefined) {
+      if (typeof value.book?.release !== 'string' || typeof value.book.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.book.sha256)) return null
+      editionArchive(value.book.release)
+    }
     const { socialWatch, ...rest } = value
     const housing = parseEditionHousing(value.housing)
     return { ...rest,
@@ -123,11 +130,11 @@ export function editionChapterAvailable(loaded: LoadedEdition, progress: Edition
 }
 
 export function beginEditionChapter(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan, pair?: string): EditionRun | undefined {
+  const prior = progress.runs[plan.id]
+  if (prior) return prior
   if (!editionChapterAvailable(loaded, progress, plan) || !editionReady(plan, loaded.catalog, progress.completed, progress.flags) ||
     editionPassageChapterBlock(progress, loaded.catalog, plan)) return
   if (editionVisitKind(plan) && editionVisitBlock(progress, loaded.catalog, plan)) return
-  const prior = progress.runs[plan.id]
-  if (prior) return prior
   const needsPair = (plan.cast === 'any' && plan.battles > 0) || plan.kind === 'crossing' || !!plan.pair && plan.act === 'III'
   const validPairs = needsPair ? editionEligiblePairs(loaded.catalog, plan, progress.completed, progress.flags)
     .filter(pair => plan.pair || !editionVoyageAway(progress, pair.id)) : []

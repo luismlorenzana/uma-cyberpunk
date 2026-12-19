@@ -12,7 +12,7 @@ The [edition design handbook](../design/previews/edition-handbook.html) covers t
 
 ## Three-game rollout
 
-[GH8A · Edition release and save continuity](tasks/edition-release-and-save-boundary.md) comes first. [GH8B · Calendar, Operations and readiness](tasks/edition-calendar-and-readiness.md) uses its release contract. [GH8C · Edition Story and Art cutover](tasks/edition-content-and-art-cutover.md) takes the accepted Story slice and matching art through staging. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
+[GH8A’s compatibility contract](../technical/edition-release-boundary.md) is ready for GH8B and GH8C. [GH8B · Calendar, Operations and readiness](tasks/edition-calendar-and-readiness.md) uses its release contract. [GH8C · Edition Story and Art cutover](tasks/edition-content-and-art-cutover.md) takes the accepted Story slice and matching art through staging. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
 
 ## Ranked campaign records and follow-through
 
@@ -70,6 +70,7 @@ Keep the packet's implementation, script, art, release IDs and acceptance aligne
 
 | Delivery | Date | Result |
 | --- | --- | --- |
+| [GH8A · Edition release and save continuity](../technical/edition-release-boundary.md) | 2026-12-19 | Added the BOOK adapter and proven 40-party profile continuity with retained ground, bridge and memory archives. GH8C owns the accepted successor and hosted selection. |
 | [CY131–CY143 · Ranked roster campaign](ranked-roster-roadmap.md#release-verification) | 2026-11-30 | Selected the ranked campaign after the checked deployment. Verified both Lark crossings, the True Ending, 25 expeditions, all 50 solo paths and the 250-person roster. |
 | [CY109 · Ordered splash playback](archive/CY109.md) | 2026-11-28 | Verified timed cuts, Captain choices, Skip, missing-image fallback and replay in the four-act campaign at both landscape phone sizes. |
 | CY98–CY100 · Home, Roster and Operations | 2026-11-25 | Open and resume from the real ship, browse all 250 roster entries, and find authored chapters, objectives, operation costs and status by act. |

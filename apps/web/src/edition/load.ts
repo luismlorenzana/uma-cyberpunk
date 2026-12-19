@@ -2,7 +2,7 @@ import { editionArchiveRequest, editionPresentationFiles, editionRosterShape, ED
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { CONTENT } from '../content/client'
 
-export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack }
+export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string }
 
 const decode = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes))
 
@@ -14,14 +14,17 @@ async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
 export async function loadEdition(pinned?: string, uid?: string): Promise<LoadedEdition> {
   const path = pinned ? editionArchiveRequest(pinned, await sha256(new TextEncoder().encode(pinned))) : EDITION_POINTER
   const pointerKey = uid ? `cyber.edition.pointer.${uid}.${pinned ?? 'selected'}` : undefined
-  let release: EditionRelease
-  try { release = parseEditionRelease(decode(await CONTENT.pack(path))) }
+  let manifest: string
+  try { manifest = new TextDecoder().decode(await CONTENT.pack(path)) }
   catch (error) {
     if (!pointerKey || contentProblem(error) !== 'offline') throw error
     const cached = localStorage.getItem(pointerKey)
     if (!cached) throw error
-    release = parseEditionRelease(JSON.parse(cached))
+    manifest = cached
   }
+  const release = parseEditionRelease(JSON.parse(manifest))
+  const manifestSha256 = await sha256(new TextEncoder().encode(manifest))
+  if (!pinned && release.frame && import.meta.env.VITE_CYBER_INSTALLED_EDITION === '1') throw new Error('A fixture cannot open in the installed edition')
   if (pinned && release.release !== pinned) throw new Error('Edition archive does not match the saved chapter')
   const entries: Record<string, unknown> = Object.create(null)
   // Fetch the private pages in batches so a full Story drop does not start every request at once.
@@ -55,9 +58,8 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
   const { pack, errors } = parsePack(entries)
   if (!pack || errors.length) throw new Error('Edition story failed validation')
   if (pointerKey) try {
-    const pointer = JSON.stringify(release)
-    localStorage.setItem(pointerKey, pointer)
-    localStorage.setItem(`cyber.edition.pointer.${uid}.${release.release}`, pointer)
+    localStorage.setItem(pointerKey, manifest)
+    localStorage.setItem('cyber.edition.pointer.' + uid + '.' + release.release, manifest)
   } catch { /* A full cache still permits play in this session. */ }
-  return { release, catalog, story: pack }
+  return { release, catalog, story: pack, manifestSha256 }
 }

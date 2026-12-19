@@ -24,10 +24,12 @@ function saveSlot(slot?: string) {
 
 function parseBackup(body: unknown, slot?: string): EditionBackup {
   const request = body as Partial<EditionBackup> | null
-  const progress = request?.progress as { version?: unknown; party?: number; completed?: unknown; flags?: unknown; runs?: unknown } | null
+  const progress = request?.progress as { book?: { release?: unknown; sha256?: unknown }; version?: unknown; party?: number; completed?: unknown; flags?: unknown; runs?: unknown } | null
   if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key) || (slot !== undefined && slot !== request.key) ||
     !Number.isSafeInteger(request.revision) || request.revision! < 0 || request.revision! >= Number.MAX_SAFE_INTEGER ||
     !progress || progress.version !== 1 || !Number.isSafeInteger(progress.party) || progress.party! < 1 || progress.party! > (slot ? 40 : 50) ||
+    (progress.book !== undefined && (typeof progress.book?.release !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(progress.book.release) ||
+      typeof progress.book.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(progress.book.sha256))) ||
     !Array.isArray(progress.completed) || progress.completed.some(id => typeof id !== 'string') ||
     !Array.isArray(progress.flags) || progress.flags.some(id => typeof id !== 'string') ||
     !progress.runs || typeof progress.runs !== 'object' || Array.isArray(progress.runs) ||

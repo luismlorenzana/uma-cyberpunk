@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { require as loadTs } from 'tsx/cjs/api'
 
-const { verifyLocalEdition, stageHostedEdition, verifyHostedEdition, selectHostedEdition } = loadTs('./hosted-edition.ts', import.meta.url)
+const { verifyLocalEdition, stageHostedEdition, verifyHostedEdition, selectHostedEdition, readHostedEditionSelection } = loadTs('./hosted-edition.ts', import.meta.url)
 const { GenerationConflict, CAMPAIGN_PREFIX } = loadTs('../art/storage.ts', import.meta.url)
 const { EDITION_POINTER, editionArchive } = loadTs('../../packages/domain/src/story/edition.ts', import.meta.url)
 const pin = (extension, dir, bytes) => {
@@ -75,4 +75,73 @@ test('a placeholder frame or damaged local payload cannot stage its archive', as
   assert.equal(await f.remote.read(CAMPAIGN_PREFIX + f.archive), null)
   await f.write(f.archive, JSON.stringify({ ...f.manifest, frame: true }))
   await assert.rejects(stageHostedEdition(f.root, f.remote, f.release), /playable edition archive/)
+})
+
+test('a versioned candidate can carry the selected profile and roll back only with verified archive bytes', async t => {
+  const f = await fixture(t)
+  const prior = await stageHostedEdition(f.root, f.remote, f.release)
+  await selectHostedEdition(f.remote, f.release, null)
+  const before = await readHostedEditionSelection(f.remote)
+  const id = 'fixture-successor'
+  const successor = {
+    ...f.manifest, schemaVersion: 2, release: id,
+    continuity: { profile: { partyRevision: 575, canonRevision: 1664 }, prior: { release: f.release, sha256: prior.manifestSha256 } },
+  }
+  await f.write(editionArchive(id), JSON.stringify(successor))
+  const candidate = await stageHostedEdition(f.root, f.remote, id)
+  assert.equal((await readHostedEditionSelection(f.remote)).release, f.release)
+  await assert.rejects(verifyHostedEdition(f.remote, id, '0'.repeat(64)), /hash differs/)
+  await assert.rejects(selectHostedEdition(f.remote, id, 'incorrect', before.generation), /changed to/)
+  await assert.rejects(selectHostedEdition(f.remote, id, f.release, '0'), /generation changed/)
+  await assert.rejects(selectHostedEdition(f.remote, id, f.release), /recorded pointer generation/)
+  const archivePath = CAMPAIGN_PREFIX + f.archive
+  const archived = f.objects.get(archivePath)
+  f.objects.delete(archivePath)
+  await assert.rejects(selectHostedEdition(f.remote, id, f.release, before.generation), /predecessor archive/)
+  f.objects.set(archivePath, archived)
+  assert.equal((await verifyHostedEdition(f.remote, id, candidate.manifestSha256)).release, id)
+  const promoted = await selectHostedEdition(f.remote, id, f.release, before.generation)
+  assert.equal(promoted.manifestSha256, candidate.manifestSha256)
+  const rolledBack = await selectHostedEdition(f.remote, f.release, id, promoted.generation)
+  assert.equal(rolledBack.manifestSha256, prior.manifestSha256)
+  assert.equal((await verifyHostedEdition(f.remote, id)).release, id)
+})
+
+const { readEditionInput } = loadTs('./edition-source.ts', import.meta.url)
+const { proveEditionCompatibility } = loadTs('./edition-compatibility.ts', import.meta.url)
+
+test('BOOK schema 1 composes the declared source roles and reports missing roles', async t => {
+  const f = await fixture(t)
+  const book = { schema: 1, game: 'cyberpunk', roles: {
+    text: ['one/chapters', 'two/worlds', 'three/relationships'], registers: ['four/registers', 'five/casting.json'],
+  } }
+  await f.write('game/BOOK.json', JSON.stringify(book))
+  await assert.rejects(async () => readEditionInput({ book: join(f.root, 'game/BOOK.json') }), /chapters, worlds, relationships, registers, casting/)
+  for (const file of ['one/chapters/ne-invented.json', 'two/worlds/invented.json', 'three/relationships/register.json',
+    'four/registers/approved-duets.json', 'four/registers/bridge-cues.json', 'five/casting.json']) await f.write(file, '{}')
+  const resolved = readEditionInput({ book: join(f.root, 'game/BOOK.json') })
+  assert.deepEqual(Object.keys(resolved.input.files), ['casting.json', 'chapters/ne-invented.json', 'worlds/invented.json'])
+  assert.deepEqual(resolved.receipt.roles, { chapters: 'one/chapters', worlds: 'two/worlds', relationships: 'three/relationships',
+    registers: 'four/registers', casting: 'five/casting.json' })
+  assert.equal(resolved.supplements.relationships, join(f.root, 'three/relationships/register.json'))
+  assert.match(resolved.receipt.bookSha256, /^[a-f0-9]{64}$/)
+})
+
+test('profile compatibility accepts new revisions and labels and refuses re-keyed seats or chapters', () => {
+  const id = 'ne-invented'
+  const chapter = { id, world: 'haven', scenes: [], needs: [], leads: [], missions: [] }
+  const catalog = { partyRevision: 575, canonRevision: 1664, placeholders: [], pairs: [], enemies: [], chapters: [{ id, flags: [] }],
+    parties: Array.from({ length: 40 }, (_, i) => ({ number: i + 1, seats: [{ id: 'seat-' + i, speaker: 'actor-' + i, name: 'Crew' }] })) }
+  const prior = { catalog, story: { chapters: { [id]: chapter } } }
+  const next = structuredClone(prior)
+  next.catalog.partyRevision++
+  next.catalog.canonRevision++
+  next.catalog.parties[0].seats[0].name = 'Officer'
+  assert.deepEqual(proveEditionCompatibility(prior, next), { priorChapters: 1, successorChapters: 1 })
+  const changed = structuredClone(next)
+  changed.catalog.parties[0].seats[0].speaker = 'other-actor'
+  assert.throws(() => proveEditionCompatibility(prior, changed), /continuity differs: parties/)
+  next.catalog.chapters[0].id = 'ne-rekeyed'
+  next.story.chapters = { 'ne-rekeyed': { ...chapter, id: 'ne-rekeyed' } }
+  assert.throws(() => proveEditionCompatibility(prior, next), /continuity differs: ne-invented/)
 })

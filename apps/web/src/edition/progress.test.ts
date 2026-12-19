@@ -1,8 +1,11 @@
+import { replayBattle, type BattleAction } from '@cyber/battle'
+import { battle, unit } from '../../../../packages/battle/src/fixtures'
+import { adoptEditionBook, editionProfileBook, openEditionArchive, openEditionMemory, openEditionRun } from './archive'
 import { expect, it, vi } from 'vitest'
 import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan, type EditionParty } from '@cyber/domain'
 import { advanceEditionStation } from './fleet'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionSceneAnswers } from './progress'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, recordEditionSceneAnswers, type EditionRun } from './progress'
 
 const flags: [string, string] = [editionPartyFlag(1), editionPartyFlag(2)]
 const plan: EditionChapterPlan = { id: 'ne-boarding', kind: 'aboard', act: 'I', stage: 'ne1', world: 'port', number: 8,
@@ -157,4 +160,73 @@ it('offers seven relationship nights without showing spent or reserved time as a
   const progress = { ...freshEdition(), socialWatch: 2, night: { watch: 2, used: 1, contacts: [] },
     appointments: { visit: 5, other: 8 }, engineering: { ...freshEdition().engineering, absoluteWatch: 50 } }
   expect(editionBookingNights(progress, 'visit')).toEqual([11, 14, 17, 20])
+})
+
+it('rehydrates the GH6 slot using the old ground board and preserves archived night choices through a safe carry', async () => {
+  const mission = { id: 'fixture-deploy' } as Chapter['missions'][number]
+  const groundPlan = { ...plan, kind: 'strike' as const, id: 'ne-ground', flags: [] }
+  const visit = { ...chapter, id: 'ne-visit' }
+  const old: LoadedEdition = {
+    ...edition, manifestSha256: 'a'.repeat(64),
+    release: { ...edition.release, schemaVersion: 1, release: 'fixture-gh6', frame: false },
+    catalog: { ...edition.catalog, partyRevision: 575, canonRevision: 1664, chapters: [groundPlan] },
+    story: { ...edition.story, chapters: { [groundPlan.id]: { ...chapter, id: groundPlan.id, missions: [mission] }, [visit.id]: visit } },
+  }
+  const next: LoadedEdition = {
+    ...old, manifestSha256: 'b'.repeat(64),
+    release: { ...old.release, release: 'fixture-successor', schemaVersion: 2,
+      continuity: { profile: { partyRevision: 575, canonRevision: 1664 }, prior: { release: old.release.release, sha256: old.manifestSha256! } } },
+    catalog: { ...old.catalog, partyRevision: 576, chapters: [{ ...groundPlan, danger: 4 }] },
+  }
+  const input = battle([unit('leader', 'squad', 0, { ref: { id: 'seat-a', kind: 'standin' } }), unit('opponent', 'enemy', 0)],
+    { seed: 'saved-ground', objective: { kind: 'hold', rounds: 3 } })
+  const actions: BattleAction[] = [
+    { kind: 'turn', unit: replayBattle(input, []).state.active!, act: { kind: 'wait' }, face: 'N' },
+  ]
+  const run: EditionRun = { chapter: groundPlan.id, release: old.release.release, index: 0, flags: {}, victories: [],
+    battle: { mission: mission.id, input, actions, started: true, locked: true } }
+  const memory = { chapter: visit.id, release: old.release.release, scenes: ['AB'], title: 'Saved visit', participants: ['seat-a'] }
+  const legacy = { ...freshEdition(), socialWatch: 6, engineering: { ...freshEdition().engineering, absoluteWatch: 10 },
+    flags, completed: ['ne-aboard'], housing: { installed: [], assignments: { 'seat-a': 'berth-a' } },
+    runs: { [run.chapter]: run }, appointments: { [visit.id]: 8 }, memories: { [visit.id]: memory } }
+  const state = parseEditionProgress(JSON.parse(JSON.stringify(legacy)))!
+  const load = vi.fn(async () => old)
+  const backup = vi.fn()
+  expect(editionSaveKey(next)).toBe('cyber.edition.v1.575.1664.authored')
+  expect(await openEditionArchive(next, load, editionProfileBook(next, state)!)).toBe(old)
+  expect(adoptEditionBook(next, old, state, backup)).toBe(state)
+  const stored = beginEditionChapter(next, state, next.catalog.chapters[0]!)!
+  const opened = await openEditionRun(next, load, stored)
+  expect(opened.plan).toBe(groundPlan)
+  const replay = replayBattle(input, actions)
+  expect(replay.error).toBeNull()
+  expect(replayBattle(stored.battle!.input, stored.battle!.actions)).toEqual(replay)
+  const finished = [...stored.battle!.actions]
+  for (let i = 0; i < 20; i++) {
+    const { state } = replayBattle(stored.battle!.input, finished)
+    if (state.result) break
+    finished.push({ kind: 'turn', unit: state.active!, act: { kind: 'none' }, face: 'N' })
+  }
+  const won = { ...stored, battle: { ...stored.battle!, actions: finished } }
+  const recorded = recordEditionGroundVictory(state, won, opened.plan.act)
+  expect(recorded.groundWins).toEqual([mission.id])
+  expect(recorded.xp?.['seat-a']).toBeGreaterThan(0)
+  expect(recordEditionGroundVictory(recorded, won, opened.plan.act)).toBe(recorded)
+  expect(recorded.socialWatch).toBe(state.socialWatch)
+  for (const error of ['offline', 'missing archive']) {
+    await expect(openEditionRun(next, async () => { throw new Error(error) }, stored)).rejects.toThrow(error)
+    expect(state.runs[run.chapter]!.release).toBe(old.release.release)
+  }
+  const booked = { ...state, runs: {} }
+  expect(adoptEditionBook(next, old, booked, backup)).toBe(booked)
+  const safe = { ...booked, appointments: {} }
+  expect(() => adoptEditionBook(next, old, safe, () => { throw new Error('Storage full') })).toThrow('Storage full')
+  expect(safe.book).toBeUndefined()
+  const carried = adoptEditionBook(next, old, safe, backup)
+  expect(backup).toHaveBeenCalledWith(next.release.continuity!.prior, safe)
+  expect(carried).toEqual({ ...safe, book: { release: next.release.release, sha256: next.manifestSha256 } })
+  expect(await openEditionMemory(next, load, carried.memories![visit.id]!)).toBe(old)
+  expect(editionProfileBook(old, carried)).toEqual(carried.book)
+  expect(await openEditionArchive(old, async () => next, carried.book!)).toBe(next)
+  await expect(openEditionArchive(next, load, { release: old.release.release, sha256: '0'.repeat(64) })).rejects.toThrow('saved reference')
 })

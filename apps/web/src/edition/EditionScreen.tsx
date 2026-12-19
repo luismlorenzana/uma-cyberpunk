@@ -12,6 +12,7 @@ import { ScenePlayer, scenePlaceName, type SceneResume } from '../story/ScenePla
 import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
+import { adoptEditionBook, editionProfileBook, openEditionArchive, openEditionMemory, openEditionRun } from './archive'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
   editionSaveKey, editionSceneAnswers, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
@@ -68,11 +69,30 @@ function EditionAccount({ layout, selected }: { layout: StageLayout; selected: L
   return <EditionCampaign key={key} layout={layout} selected={selected} deviceKey={key} owner={!!uid} offlineUid={uid ?? 'local-preview'} />
 }
 
-function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }: {
+function EditionCampaign({ layout, selected: available, deviceKey: key, owner, offlineUid }: {
   layout: StageLayout; selected: LoadedEdition; deviceKey: string; owner: boolean; offlineUid: string
 }) {
-  const slot = editionSaveKey(selected)
-  const [progress, setProgress] = useState(() => reconcileEditionProgress(readEditionProgress(key), selected.catalog))
+  const slot = editionSaveKey(available)
+  const [progress, setProgress] = useState(() => readEditionProgress(key))
+  const book = editionProfileBook(available, progress)
+  const releaseId = book?.release
+  const releaseDigest = book?.sha256
+  const [archiveRead, setArchiveRead] = useState<{ release: string; sha256: string; book?: LoadedEdition }>()
+  const [retryArchive, setRetryArchive] = useState(0)
+  const read = archiveRead?.release === releaseId && archiveRead?.sha256 === releaseDigest ? archiveRead : undefined
+  const isAvailable = !book || releaseId === available.release.release && releaseDigest === available.manifestSha256
+  const profileBook = isAvailable ? available : read?.book
+  // Rendering and save reconciliation are gated below until this reference is verified.
+  const selected = profileBook ?? available
+  useEffect(() => {
+    if (isAvailable || !releaseId || !releaseDigest) return
+    let active = true
+    void openEditionArchive(available, id => loadEdition(id, offlineUid), { release: releaseId, sha256: releaseDigest }).then(
+      book => { if (active) setArchiveRead({ release: releaseId, sha256: releaseDigest, book }) },
+      () => { if (active) setArchiveRead({ release: releaseId, sha256: releaseDigest }) },
+    )
+    return () => { active = false }
+  }, [available, isAvailable, offlineUid, releaseId, releaseDigest, retryArchive])
   const saved = useRef(progress)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
@@ -91,8 +111,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     setOpened(undefined)
     setConversation(undefined)
     setMemory(undefined)
-    update(() => snapshot)
-    setDestination(editionBoardedPairCount(editionRoster(selected.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
+    persist(snapshot)
+    setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
   } })
   const party = selected.catalog.parties[progress.party - 1] ?? selected.catalog.parties[0]!
   const pair = selected.catalog.pairs.find(row => row.id === party.pair)!
@@ -101,8 +121,26 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   const local = selected.catalog.parties.filter(row => row.system === party.system)
 
   useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify(saved.current)) } catch { setStorageUnavailable(true) }
-  }, [key])
+    if (!profileBook) return
+    const before = saved.current
+    let after = reconcileEditionProgress(before, profileBook.catalog)
+    if (backup.ready) {
+      try {
+        after = adoptEditionBook(available, profileBook, after, (prior, snapshot) => {
+          localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
+        })
+      } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
+    }
+    if (after !== before) persist(after)
+    // Read and write the current snapshot, including concurrent sync replacements.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available, profileBook, backup.ready, progress, key])
+
+  function persist(next: EditionProgress) {
+    saved.current = next
+    setProgress(next)
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch { setStorageUnavailable(true) }
+  }
 
   function update(change: (value: EditionProgress) => EditionProgress) {
     const previous = saved.current
@@ -110,9 +148,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     if (result === previous) return
     const next = result.housing !== previous.housing || result.engineering !== previous.engineering || result.completed !== previous.completed || result.flags !== previous.flags
       ? reconcileEditionProgress(result, selected.catalog) : result
-    saved.current = next
-    setProgress(next)
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch { setStorageUnavailable(true) }
+    persist(next)
   }
   function writeRun(run: EditionRun) { update(state => ({ ...state, runs: { ...state.runs, [run.chapter]: run } })) }
   function selectParty(number: number) { update(state => ({ ...state, party: number, member: undefined })) }
@@ -149,28 +185,24 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   }
 
   async function open(plan: EditionChapterPlan, pairId?: string, accepted = false) {
-    const run = beginEditionChapter(selected, saved.current, plan, pairId)
+    if (opening) return
+    const snapshot = saved.current
+    const run = beginEditionChapter(selected, snapshot, plan, pairId)
     if (!run) return
     if (!accepted && editionVisitKind(plan) && !saved.current.runs[plan.id]) { setOffer(plan); return }
     setOffer(undefined)
     setOpening(true)
     setNotice('')
     try {
-      const release = run.release === selected.release.release ? selected : await loadEdition(run.release, offlineUid)
-      if (editionSaveKey(release) !== slot || !release.story.chapters[plan.id]) throw new Error('Saved chapter is unavailable')
-      update(state => editionAcceptRun(state, run, plan))
-      if (!saved.current.runs[plan.id]) return
-      setOpened({ plan, release })
+      const archived = await openEditionRun(selected, id => loadEdition(id, offlineUid), run)
+      if (saved.current !== snapshot) return
+      if (!snapshot.runs[run.chapter]) update(state => editionAcceptRun(state, run, archived.plan))
+      if (!saved.current.runs[run.chapter]) return
+      setOpened(archived)
     } catch (error) {
       console.warn('Edition chapter:', error)
       setNotice('The saved chapter pack is unavailable. Try again once it is restored.')
     } finally { setOpening(false) }
-  }
-
-  async function socialRelease(id: string) {
-    const release = selected.release.release === id ? selected : await loadEdition(id, offlineUid)
-    if (editionSaveKey(release) !== slot) throw new Error('Different Campaign Edition')
-    return release
   }
 
   async function converse(seat: string, chapter: string) {
@@ -181,7 +213,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
       update(state => beginEditionRelationship(state, selected, seat, chapter))
       const active = saved.current.relationshipRun
       if (!active || active.seat !== seat || active.chapter !== chapter) return
-      const release = await socialRelease(active.release)
+      const release = await openEditionArchive(selected, id => loadEdition(id, offlineUid), active)
+      if (saved.current.relationshipRun !== active) return
       if (!release.story.chapters[chapter] || !release.catalog.relationships?.profiles[seat]?.some(row => row.chapter === chapter)) throw new Error('Conversation not in release')
       setConversation(release)
     } catch {
@@ -195,9 +228,8 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
     setOpening(true)
     setNotice('')
     try {
-      const release = await socialRelease(receipt.release)
-      const chapter = release.story.chapters[receipt.chapter]
-      if (!chapter || chapter.missions.length || editionChapterScenes(chapter).length !== receipt.scenes.length) throw new Error('Memory not in release')
+      const release = await openEditionMemory(selected, id => loadEdition(id, offlineUid), receipt)
+      if (saved.current.memories?.[id] !== receipt) return
       setMemory({ receipt, release, index: 0 })
     } catch {
       setNotice('This memory needs the release in which you played it.')
@@ -248,6 +280,15 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
         <button onClick={() => void backup.resolveConflict('backup')}>Use online backup</button></>}
       <button onClick={backup.dismissConflict}>Continue on this device</button>
     </div>
+  </main>
+
+  if (!profileBook) return <main className="edition-panel">
+    <h1>Campaign edition</h1>
+    {read && !profileBook ? <>
+      <p role="alert">The saved book is unavailable. Try again when its archive is restored.</p>
+      <button onClick={() => { setArchiveRead(undefined); setRetryArchive(value => value + 1) }}>Try again</button>
+    </> : <p role="status">Opening the saved book…</p>}
+    <Link to="/campaign">Live campaign</Link>
   </main>
 
   const social = progress.relationshipRun
@@ -433,7 +474,7 @@ function EditionCampaign({ layout, selected, deviceKey: key, owner, offlineUid }
   function chapterCard(plan: EditionChapterPlan) {
     const repairing = plan.id === boarding.id && boardingStatus === 'partial'
     const done = !repairing && progress.completed.includes(plan.id)
-    const ready = editionReady(plan, selected.catalog, progress.completed, progress.flags)
+    const ready = !!progress.runs[plan.id] || editionReady(plan, selected.catalog, progress.completed, progress.flags)
     const present = editionChapterAvailable(selected, progress, plan)
     const lock = !present ? 'Awaiting Story' : plan.kind === 'aboard' ? 'Finish both sister parties’ Act I'
       : plan.kind === 'reunion' ? 'Finish all five errands' : 'Finish the previous chapter'

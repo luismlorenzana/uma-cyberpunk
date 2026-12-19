@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { editionArchive, EDITION_POINTER, parseEditionRelease, type EditionRelease } from '../../packages/domain/src/story/edition'
+import { editionDigest } from './edition-source'
 import { concurrent } from '../art/concurrent'
 import { immutable, verify } from '../art/publish'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from '../art/storage'
@@ -20,7 +21,14 @@ export async function verifyLocalEdition(root: string, release: string) {
   const manifest = playableManifest(bytes, release)
   const refs = references(manifest)
   await concurrent(refs, async ref => verify(ref, await readFile(resolve(root, ref.path))))
-  return { release, payloads: refs.length, bytes: refs.reduce((sum, ref) => sum + ref.bytes, 0) }
+  const prior = manifest.continuity?.prior
+  if (prior) {
+    const priorBytes = await readFile(resolve(root, editionArchive(prior.release)))
+    if (editionDigest(priorBytes) !== prior.sha256) throw new Error('The verified predecessor archive has changed')
+    const predecessor = playableManifest(priorBytes, prior.release)
+    await concurrent(references(predecessor), async ref => verify(ref, await readFile(resolve(root, ref.path))))
+  }
+  return { release, manifestSha256: editionDigest(bytes), payloads: refs.length, bytes: refs.reduce((sum, ref) => sum + ref.bytes, 0) }
 }
 
 async function verifyHostedPayloads(hosted: ArtStorage, manifest: EditionRelease) {
@@ -29,6 +37,21 @@ async function verifyHostedPayloads(hosted: ArtStorage, manifest: EditionRelease
     if (!remote) throw new Error(`Missing hosted edition payload ${ref.path}`)
     verify(ref, remote.bytes)
   })
+}
+
+async function verifyHostedPrior(hosted: ArtStorage, manifest: EditionRelease) {
+  const prior = manifest.continuity?.prior
+  if (!prior) return
+  const archived = await hosted.read(object(editionArchive(prior.release)))
+  if (!archived || editionDigest(archived.bytes) !== prior.sha256) throw new Error('The verified predecessor archive is missing or has changed')
+  await verifyHostedPayloads(hosted, playableManifest(archived.bytes, prior.release))
+}
+
+export async function readHostedEditionSelection(hosted: ArtStorage) {
+  const current = await hosted.read(pointer)
+  return current ? { release: parseEditionRelease(JSON.parse(current.bytes.toString('utf8'))).release,
+    manifestSha256: editionDigest(current.bytes), generation: current.generation }
+    : { release: null, manifestSha256: null, generation: '0' }
 }
 
 export async function stageHostedEdition(root: string, hosted: ArtStorage, release: string) {
@@ -46,45 +69,64 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
     if (remote) verify(ref, remote.bytes)
     else await immutable(hosted, key, local)
   })
+  await verifyHostedPrior(hosted, manifest)
   await immutable(hosted, object(archive), bytes)
-  return { release, payloads: refs.length, selected: false }
+  return { release, manifestSha256: editionDigest(bytes), payloads: refs.length, selected: false }
 }
 
-export async function verifyHostedEdition(hosted: ArtStorage, release: string) {
+export async function verifyHostedEdition(hosted: ArtStorage, release: string, expectedSha256?: string) {
   const exact = await hosted.read(object(editionArchive(release)))
   if (!exact) throw new Error('Stage the playable edition before verifying its hosted archive')
   const manifest = playableManifest(exact.bytes, release)
+  const manifestSha256 = editionDigest(exact.bytes)
+  if (expectedSha256 !== undefined && manifestSha256 !== expectedSha256) throw new Error('Edition archive hash differs from the candidate receipt')
   await verifyHostedPayloads(hosted, manifest)
-  return { release, payloads: references(manifest).length }
+  await verifyHostedPrior(hosted, manifest)
+  return { release, manifestSha256, payloads: references(manifest).length }
 }
 
-export async function selectHostedEdition(hosted: ArtStorage, release: string, expectedCurrent: string | null) {
+export async function selectHostedEdition(hosted: ArtStorage, release: string, expectedCurrent: string | null, expectedGeneration?: string) {
   const exact = await hosted.read(object(editionArchive(release)))
   if (!exact) throw new Error('Stage the playable edition before selecting it')
   const manifest = playableManifest(exact.bytes, release)
   const previous = await hosted.read(pointer)
-  const current = previous ? parseEditionRelease(JSON.parse(previous.bytes.toString('utf8'))).release : null
-  if (current !== release && current !== expectedCurrent) throw new Error(`Edition selection changed to ${current ?? 'empty'}`)
+  const prior = previous && parseEditionRelease(JSON.parse(previous.bytes.toString('utf8')))
+  const current = prior?.release ?? null
+  const generation = previous?.generation ?? '0'
+  if (current !== release && current !== expectedCurrent) throw new Error('Edition selection changed to ' + (current ?? 'empty'))
+  if (expectedGeneration !== undefined && generation !== expectedGeneration) throw new Error('Edition selection generation changed')
+  const manifestSha256 = editionDigest(exact.bytes)
   await verifyHostedPayloads(hosted, manifest)
-  if (previous?.bytes.equals(exact.bytes)) return { release, previous: current, selected: false }
+  await verifyHostedPrior(hosted, manifest)
+  if (previous?.bytes.equals(exact.bytes)) return { release, manifestSha256, previous: current, selected: false, generation }
   if (current === release) throw new Error('The selected edition disagrees with its immutable archive')
-  await hosted.put(pointer, exact.bytes, previous?.generation ?? '0')
+
+  if (manifest.continuity || prior?.continuity) {
+    if (expectedGeneration === undefined) throw new Error('A versioned selection requires the recorded pointer generation')
+    const predecessor = manifest.continuity?.prior
+    const rollback = prior?.continuity?.prior
+    const compatible = previous && predecessor?.release === current && predecessor.sha256 === editionDigest(previous.bytes)
+    const reverting = rollback?.release === release && rollback.sha256 === manifestSha256
+    if (!compatible && !reverting) throw new Error('Selection does not match the verified predecessor or rollback archive')
+  }
+  await hosted.put(pointer, exact.bytes, generation)
   const readback = await hosted.read(pointer)
   if (!readback?.bytes.equals(exact.bytes)) throw new Error('Edition pointer readback failed')
-  return { release, previous: current, selected: true }
+  return { release, manifestSha256, previous: current, selected: true, generation: readback.generation }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  const [action, release, value, ...extra] = process.argv.slice(2)
+  const [action, release, value, generation, ...extra] = process.argv.slice(2)
   const run = async () => {
     const hosted = new GcsArtStorage()
+    if (action === 'selection' && !release) return readHostedEditionSelection(hosted)
     if (release && !extra.length) {
-      if (action === 'verify-local' && value) return verifyLocalEdition(resolve(value), release)
-      if (action === 'stage' && value) return stageHostedEdition(resolve(value), hosted, release)
-      if (action === 'verify' && !value) return verifyHostedEdition(hosted, release)
-      if (action === 'select' && value) return selectHostedEdition(hosted, release, value === 'empty' ? null : value)
+      if (action === 'verify-local' && value && !generation) return verifyLocalEdition(resolve(value), release)
+      if (action === 'stage' && value && !generation) return stageHostedEdition(resolve(value), hosted, release)
+      if (action === 'verify' && !generation) return verifyHostedEdition(hosted, release, value)
+      if (action === 'select' && value) return selectHostedEdition(hosted, release, value === 'empty' ? null : value, generation)
     }
-    throw new Error('Use verify-local <release> <local-root>, stage <release> <local-root>, verify <release>, or select <release> <expected-current|empty>')
+    throw new Error('Use verify-local <release> <local-root>, stage <release> <local-root>, verify <release> [sha256], selection, or select <release> <expected-current|empty> [generation]')
   }
   void run().then(result => console.log(JSON.stringify(result)), (error: Error) => { console.error(error.message); process.exitCode = 1 })
 }

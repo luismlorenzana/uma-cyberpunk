@@ -168,8 +168,14 @@ export interface EditionCatalog {
   relationships?: EditionRelationships
 }
 
+export interface EditionContinuity {
+  profile: { partyRevision: number; canonRevision: number }
+  prior: { release: string; sha256: string }
+}
+
 export interface EditionRelease {
-  schemaVersion: 1
+  schemaVersion: 1 | 2
+  continuity?: EditionContinuity
   campaign: 'edition'
   release: string
   frame: boolean
@@ -191,10 +197,21 @@ export function editionArchiveRequest(release: string, digest: string): string {
 
 export function parseEditionRelease(value: unknown): EditionRelease {
   const release = value as Partial<EditionRelease> | null
-  if (!release || release.schemaVersion !== 1 || release.campaign !== 'edition' ||
+  if (!release || (release.schemaVersion !== 1 && release.schemaVersion !== 2) || release.campaign !== 'edition' ||
       typeof release.release !== 'string' || typeof release.frame !== 'boolean' ||
       !Array.isArray(release.pages) || !release.pages.length || release.pages.length > 80) throw new Error('Invalid edition manifest')
   editionArchive(release.release)
+  const continuity = release.continuity
+  if (release.schemaVersion === 1 || release.frame ? continuity !== undefined : !continuity) throw new Error('Invalid edition continuity')
+  if (continuity) {
+    const { profile, prior } = continuity
+    if (release.frame || !profile || !prior || !Number.isSafeInteger(profile.partyRevision) || profile.partyRevision < 1 ||
+        !Number.isSafeInteger(profile.canonRevision) || profile.canonRevision < 1 ||
+        typeof prior.release !== 'string' || prior.release === release.release || !/^[a-f0-9]{64}$/.test(prior.sha256)) {
+      throw new Error('Invalid edition continuity')
+    }
+    editionArchive(prior.release)
+  }
   const paths = new Set<string>()
   for (const page of release.pages) {
     if (!page || typeof page.sha256 !== 'string' || !EDITION_PAYLOAD.test(page.path) ||
