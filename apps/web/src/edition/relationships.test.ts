@@ -184,7 +184,8 @@ const dateChapter: Chapter = { ...make(dateId), scenes: [{ ...dateScene, steps: 
 ] }] }
 const alternate: EditionChapterPlan = { ...datePlan, id: 'ne-date-' + member + '-2', date: { ...datePlan.date!, watch: 'shore' } }
 const groundPlan: EditionChapterPlan = { ...night, id: 'ne-test-ground', kind: 'strike', act: 'I', party: 1, flags: [], cast: crew.slice(0, 5).map(seat => seat.id) }
-const mission = { id: 'test-ground', objective: { kind: 'hold' }, enemies: [] } as Mission
+const mission: Mission = { id: 'test-ground', place: 'dock', objective: { kind: 'hold' }, brief: 'Hold the dock.',
+  enemies: [], fixedSquad: null, side: [] }
 const sortie: EditionSortie = { title: 'Test approach', protectedObjective: 'Craft', scope: 'system', placement: 'entry', watches: 1,
   encounter: {
     id: 'test-approach', cost: { fuel: 1, provisions: 1 }, transport: 8, enemy: 15, threats: [{ section: 'fore', power: 9, fighters: 8 }],
