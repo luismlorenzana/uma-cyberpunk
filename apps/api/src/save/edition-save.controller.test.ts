@@ -1,11 +1,14 @@
 import 'reflect-metadata'
-import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, rmdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
+import { newSave } from '@cyber/domain'
 import { expect, it } from 'vitest'
 import { EditionSaveController, EditionSaveStore } from './edition-save.controller'
+import { FourActSaveController } from './save.controller'
+import { saveRepository } from './save.module'
 
 it('keeps edition backups isolated and refuses stale, malformed and different-catalog writes', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'edition-save-'))
@@ -26,26 +29,35 @@ it('keeps edition backups isolated and refuses stale, malformed and different-ca
     expect(await controller.load('owner-b')).toMatchObject({ revision: 0, progress: null })
     await expect(controller.put('owner-a', { ...upload, revision: 1, key: 'cyber.edition.v1.1.2.authored' })).rejects.toThrow(ConflictException)
     expect(await new EditionSaveStore(config).load('owner-a')).toEqual({ ...upload, revision: 1 })
-    const rankedPath = join(folder, 'ranked.json')
-    await writeFile(rankedPath, '{"fixtureRankedRevision":7}')
+    const ranked = new FourActSaveController(saveRepository(config, 'four-act'))
+    const rankedFirst = newSave('owner-a', '2026-12-18T10:00:00.000Z')
     const slot = 'cyber.edition.v1.575.1664.authored'
     const recut = { ...upload, key: slot, progress: { ...upload.progress, party: 40, completed: [] } }
     expect(await controller.load('owner-a', slot)).toMatchObject({ revision: 0, progress: null })
     expect(() => controller.put('owner-a', upload, slot)).toThrow(BadRequestException)
     expect(() => controller.put('owner-a', { ...recut, progress: { ...recut.progress, party: 41 } }, slot)).toThrow(BadRequestException)
-    expect(await controller.put('owner-a', recut, slot)).toMatchObject({ revision: 1 })
+    const [firstEdition, firstRanked] = await Promise.all([
+      controller.put('owner-a', recut, slot), ranked.put('owner-a', { baseRevision: 0, save: rankedFirst }),
+    ])
+    expect(firstEdition.revision).toBe(1)
+    expect(firstRanked.revision).toBe(1)
     expect(await controller.load('owner-a', slot)).toEqual({ ...recut, revision: 1 })
     const carried = { ...recut, revision: 1, progress: { ...recut.progress,
       book: { release: 'fixture-successor', sha256: 'a'.repeat(64) } } }
-    expect(await controller.put('owner-a', carried, slot)).toMatchObject({ revision: 2 })
+    const rankedNext = newSave('owner-a', '2026-12-18T11:00:00.000Z')
+    const [nextEdition, nextRanked] = await Promise.all([
+      controller.put('owner-a', carried, slot), ranked.put('owner-a', { baseRevision: 1, save: rankedNext }),
+    ])
+    expect(nextEdition.revision).toBe(2)
+    expect(nextRanked.revision).toBe(2)
     await expect(controller.put('owner-a', { ...recut, revision: 1 }, slot)).rejects.toThrow(ConflictException)
     expect(await controller.load('owner-a', slot)).toEqual({ ...carried, revision: 2 })
-    expect(await readFile(rankedPath, 'utf8')).toBe('{"fixtureRankedRevision":7}')
+    expect(await ranked.load('owner-a')).toMatchObject({ revision: 2, save: { account: { updatedAt: rankedNext.account.updatedAt } } })
     expect(await controller.load('owner-a')).toEqual({ ...upload, revision: 1 })
     expect(await controller.load('owner-b', slot)).toMatchObject({ revision: 0, progress: null })
   } finally {
-    await rm(join(folder, 'ranked.json'), { force: true })
-    await Promise.all([rm(join(folder, 'ranked.json.campaign-edition'), { force: true }), rm(join(folder, 'ranked.json.campaign-edition.tmp'), { force: true })])
+    await Promise.all(['.campaign-edition', '.campaign-edition.tmp', '.campaign-four-act', '.campaign-four-act.tmp',
+      '.campaign-four-act.rescue.json'].map(suffix => rm(join(folder, 'ranked.json' + suffix), { force: true })))
     await rmdir(folder)
   }
 })

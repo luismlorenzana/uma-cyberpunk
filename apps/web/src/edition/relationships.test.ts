@@ -2,7 +2,7 @@ import { openEditionRun } from './archive'
 import { describe, expect, it } from 'vitest'
 import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
   type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter } from '@cyber/domain'
-import { launchEditionBridge } from './fleet'
+import { issueEditionOrder, launchEditionBridge, settleEditionBridge } from './fleet'
 import type { LoadedEdition } from './load'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, freshEdition, parseEditionProgress,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
@@ -120,7 +120,9 @@ describe('edition relationships', () => {
     expect(ground.rest?.[member]).toEqual({ untilDay: 1, ground: true })
 
     const sortie: EditionSortie = { title: 'Test sortie', protectedObjective: 'Transport', scope: 'system', placement: 'deployment', watches: 1,
-      encounter: { id: 'test-sortie', cost: { fuel: 1, provisions: 1 }, transport: 8, enemy: 15, threats: [],
+      encounter: { id: 'test-sortie', cost: { fuel: 1, provisions: 1 }, transport: 8, enemy: 15, threats: [
+        { section: 'fore', power: 3, fighters: 1 }, { section: 'aft', power: 3, fighters: 1 },
+      ],
         calls: { evade: 'Evade', brace: 'Brace', fire: 'Fire', intercept: 'Intercept', strike: 'Strike', reroute: 'Reroute' } } }
     const run: EditionRun = { ...current, chapter: 'ne-capital', bridge: { sortie: 'test-sortie', placement: 'deployment', crew: { pilot: member }, actions: [] } }
     const supported = { ...ground, relationships: { [member]: { trusted: true as const } }, runs: { [run.chapter]: run } }
@@ -139,16 +141,26 @@ describe('edition relationships', () => {
       bridgeByChapter: { [run.chapter]: 'test-sortie' } }, story: { ...book.story, chapters: { [run.chapter]: make(run.chapter) } } }
     const nextBook = { ...previousBook, release: { ...previousBook.release, release: 'new-fixture' },
       catalog: { ...previousBook.catalog, sorties: { 'test-sortie': { ...sortie, encounter: { ...sortie.encounter, cost: { fuel: 4, provisions: 4 } } } } } }
-    const saved = parseEditionProgress(JSON.parse(JSON.stringify(launched)))!
+    const ordered = { order: 'evade' as const, shields: 0, guns: 0, fighters: 0 }
+    const committed = launched.runs[run.chapter]!
+    const departing = { ...committed, bridge: issueEditionOrder(committed.bridge!, 0, ordered) }
+    const saved = parseEditionProgress(JSON.parse(JSON.stringify({ ...launched, runs: { [run.chapter]: departing } })))!
     const paused = saved.runs[run.chapter]!
     const reopened = await openEditionRun(nextBook, async () => previousBook, paused)
     expect(reopened.release).toBe(previousBook)
     expect(reopened.release.catalog.sorties?.['test-sortie']?.encounter.cost).toEqual({ fuel: 1, provisions: 1 })
     expect(paused.bridge?.input).toEqual(input)
-    expect(saved.cutters?.shared).toEqual(launched.cutters?.shared)
+    expect(resumeCommand(paused.bridge!.input!, paused.bridge!.actions)?.state.turn).toBe(1)
+    expect(saved.cutters?.shared).toMatchObject({ integrity: 12, fuel: 4, provisions: 5 })
     expect(saved.engineering.absoluteWatch).toBe(launched.engineering.absoluteWatch)
     expect(saved.socialWatch).toBe(supported.socialWatch)
     expect(launchEditionBridge(saved, run.chapter, 'shared', crew.slice(0, 8), sortie)).toBe(saved)
+    const finishing = { ...paused, bridge: issueEditionOrder(paused.bridge!, 1, ordered) }
+    const settled = settleEditionBridge({ ...saved, runs: { [run.chapter]: finishing } }, reopened.release.catalog, run.chapter)
+    expect(settled.clearedApproaches).toEqual(['test-sortie'])
+    expect(settled.engineering.absoluteWatch).toBe(saved.engineering.absoluteWatch + 1)
+    expect(settled.socialWatch).toBe(saved.socialWatch)
+    expect(settleEditionBridge(settled, reopened.release.catalog, run.chapter)).toBe(settled)
     expect(editionGroundReadiness(advanceEditionRelationshipWatch({ ...rested, socialWatch: 5 }), [member]))
       .toEqual({})
   })

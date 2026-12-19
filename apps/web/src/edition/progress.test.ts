@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan, type EditionParty } from '@cyber/domain'
 import { advanceEditionStation } from './fleet'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionSceneAnswers, type EditionRun } from './progress'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, recordEditionSceneAnswers, type EditionRun } from './progress'
 
 const flags: [string, string] = [editionPartyFlag(1), editionPartyFlag(2)]
 const plan: EditionChapterPlan = { id: 'ne-boarding', kind: 'aboard', act: 'I', stage: 'ne1', world: 'port', number: 8,
@@ -178,7 +178,8 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
       continuity: { profile: { partyRevision: 575, canonRevision: 1664 }, prior: { release: old.release.release, sha256: old.manifestSha256! } } },
     catalog: { ...old.catalog, partyRevision: 576, chapters: [{ ...groundPlan, danger: 4 }] },
   }
-  const input = battle([unit('leader', 'squad', 0), unit('opponent', 'enemy', 0)], { seed: 'saved-ground' })
+  const input = battle([unit('leader', 'squad', 0, { ref: { id: 'seat-a', kind: 'standin' } }), unit('opponent', 'enemy', 0)],
+    { seed: 'saved-ground', objective: { kind: 'hold', rounds: 3 } })
   const actions: BattleAction[] = [
     { kind: 'turn', unit: replayBattle(input, []).state.active!, act: { kind: 'wait' }, face: 'N' },
   ]
@@ -200,6 +201,18 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
   const replay = replayBattle(input, actions)
   expect(replay.error).toBeNull()
   expect(replayBattle(stored.battle!.input, stored.battle!.actions)).toEqual(replay)
+  const finished = [...stored.battle!.actions]
+  for (let i = 0; i < 20; i++) {
+    const { state } = replayBattle(stored.battle!.input, finished)
+    if (state.result) break
+    finished.push({ kind: 'turn', unit: state.active!, act: { kind: 'none' }, face: 'N' })
+  }
+  const won = { ...stored, battle: { ...stored.battle!, actions: finished } }
+  const recorded = recordEditionGroundVictory(state, won, opened.plan.act)
+  expect(recorded.groundWins).toEqual([mission.id])
+  expect(recorded.xp?.['seat-a']).toBeGreaterThan(0)
+  expect(recordEditionGroundVictory(recorded, won, opened.plan.act)).toBe(recorded)
+  expect(recorded.socialWatch).toBe(state.socialWatch)
   for (const error of ['offline', 'missing archive']) {
     await expect(openEditionRun(next, async () => { throw new Error(error) }, stored)).rejects.toThrow(error)
     expect(state.runs[run.chapter]!.release).toBe(old.release.release)
