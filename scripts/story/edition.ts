@@ -14,6 +14,7 @@ import { readEditionLooks } from './edition-looks'
 import { readEditionExpressionAlbum } from './edition-expressions'
 import { readEditionPresentation } from './edition-presentation'
 import { readEditionDuets, readEditionVisitPlan } from './edition-duets'
+import { bindEditionDates, readEditionUc43 } from './edition-dates'
 import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
@@ -205,9 +206,10 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
 
 export function readEditionSource(source: EditionSource, frame: boolean, scenarios?: string, album?: string, placement?: string,
   approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string) {
-  const { input, registers, supplements, receipt } = readEditionInput(resolveSource(source),
+  const { input, registers, supplements, receipt, handbackPath } = readEditionInput(resolveSource(source),
     { duets: approvedDuets, bridgeCues: approvedBridgeCues, relationships: approvedRelationships }, frame)
   const { duets, bridgeCues, relationships: relationshipFile } = supplements
+  const uc43 = receipt && !frame ? readEditionUc43(handbackPath, relationshipFile, registers, duets) : undefined
   if (!input || input.problems.length || !Object.hasOwn(input.files, 'casting.json')) throw new Error(input?.problems.map(p => p.message).join('\n') || 'Edition Story folder is missing or invalid')
   const pins = Object.fromEntries(Object.entries(input.raw).map(([file, bytes]) => [`stories/${file}`, hash(bytes)]))
   const read = (file: string) => readRegister(registers, file, pins)
@@ -215,7 +217,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
   const { catalog, reserves } = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), book)
   if (catalog.chapters.some(plan => plan.kind === 'duet')) throw new Error('Two-Uma visits are a separate approved supplement.')
   const shape = editionRosterShape(catalog.parties.length)!
-  const visitPlan = shape.visits ? readEditionVisitPlan(read('registers/duets.json'), catalog) : undefined
+  const visitPlan = shape.visits ? readEditionVisitPlan(read('registers/duets.json'), catalog, uc43 ? 480 : undefined) : undefined
   if (duets) {
     const delivery = readEditionDuets(duets, catalog, book, pins, visitPlan)
     catalog.chapters.push(...delivery.rows)
@@ -270,12 +272,18 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     catalog.looks = artwork.looks
     pins['art/approved-album.json'] = artwork.manifestSha256
   }
-  const relationships = relationshipFile ? readEditionRelationships(relationshipFile, storyRevision, catalog, book, files, pins) : undefined
+  const relationships = relationshipFile ? readEditionRelationships(relationshipFile, storyRevision, catalog, book, files, pins, uc43?.priorStoryRevision) : undefined
   if (relationships) {
     catalog.relationships = relationships.catalog
     pins['registers/approved-relationships.json'] = relationships.sha256
   }
-  const presentation = placement ? readEditionPresentation(placement, storyRevision, relationships ? parseBook(files) : book, catalog, relationships?.sha256) : undefined
+  if (uc43) {
+    const dates = bindEditionDates(uc43, catalog, book, files, pins)
+    catalog.social = dates.social
+    catalog.chapters.push(...dates.plans)
+    Object.assign(pins, uc43.pins)
+  }
+  const presentation = placement ? readEditionPresentation(placement, storyRevision, relationships ? parseBook(files) : book, catalog, relationships?.sha256, uc43?.pins['relationships/dates.json']) : undefined
   if (relationships && !placement) parseBook(files)
   if (presentation) {
     catalog.presentation = presentation.presentation
@@ -337,6 +345,9 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
         skippedExpressionOutfits: expressionArt.skipped.length, expressionRevision: expressionArt.revision } : {}),
       ...(relationships ? { relationshipRevision: relationships.sha256, relationshipProfiles: Object.keys(relationships.catalog.profiles).length,
         relationshipActivities: relationships.activities, restBindings: Object.keys(relationships.catalog.rest).length } : {}),
+      ...(uc43 ? { dateChapters: catalog.chapters.filter(plan => plan.kind === 'date').length,
+        datesRevision: uc43.pins['relationships/dates.json'], perksRevision: uc43.pins['relationships/perks.json'],
+        uc43Receipt: uc43.pins['relationships/uc43-handback.json'] } : {}),
       ...(duets ? { approvedDuets: catalog.chapters.filter(plan => plan.kind === 'duet').length } : {}),
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
@@ -344,8 +355,9 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
 function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
   const archive = editionArchive(release)
   const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
-  if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + 410 ||
-      summary.approvedDuets !== 410 || summary.authoredBridgeSorties !== 14)) {
+  const expectedVisits = catalog.social ? 480 : 410
+  if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits ||
+      summary.approvedDuets !== expectedVisits || summary.authoredBridgeSorties !== 14)) {
     throw new Error('The authored re-cut release needs the full base Story, the approved visits, and the bridge cues')
   }
   if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')

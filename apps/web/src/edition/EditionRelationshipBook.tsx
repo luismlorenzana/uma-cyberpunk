@@ -1,15 +1,18 @@
-import { EDITION_LABELS } from '@cyber/domain'
+import { EDITION_LABELS, type EditionChapterPlan } from '@cyber/domain'
+import EditionDateActions from './EditionDateActions'
 import type { LoadedEdition } from './load'
 import type { EditionProgress } from './progress'
-import { editionActivities, editionActivityBlock, editionGroundReadiness, editionStanding, editionStandingLabel } from './relationships'
+import { editionActivities, editionActivityBlock, editionGroundReadiness, editionMorale, editionMoraleTier, editionStanding, editionStandingLabel, EDITION_MORALE_MAX } from './relationships'
 
-export default function EditionRelationshipBook({ loaded, progress, seat, busy, converse, replay }: {
+export default function EditionRelationshipBook({ loaded, progress, seat, busy, converse, replay, open, book }: {
   loaded: LoadedEdition
   progress: EditionProgress
   seat: string
   busy: boolean
   converse: (seat: string, chapter: string) => void
   replay: (memory: string) => void
+  open: (plan: EditionChapterPlan) => void
+  book: (plan: EditionChapterPlan, watch: number) => void
 }) {
   const rows = editionActivities(progress, loaded, seat)
   const pending = progress.relationshipRun
@@ -19,17 +22,27 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
   const activities = new Map((loaded.catalog.relationships?.profiles[seat] ?? []).map(activity => [activity.chapter, activity]))
   const memories = Object.entries(progress.memories ?? {}).flatMap(([id, entry]) => {
     const plan = plans.get(entry.chapter)
-    const title = entry.participants?.includes(seat) ? entry.title : activities.get(entry.chapter)?.title ?? (plan && EDITION_LABELS[plan.kind])
-    return title ? [{ id, title, declined: entry.declined }] : []
+    const title = entry.participants?.includes(seat) ? entry.title : activities.get(entry.chapter)?.title ?? (plan && (plan.date?.title ?? EDITION_LABELS[plan.kind]))
+    return title ? [{ id, title, declined: entry.declined, outcome: entry.outcome }] : []
   }).reverse()
-  const readiness = editionGroundReadiness(progress, [seat])[seat]
+  const datePlans = [...plans.values()].filter(plan => plan.date?.seat === seat)
+  const social = loaded.catalog.social
+  const readiness = editionGroundReadiness(progress, [seat], !!social)[seat]
+  const tier = editionMoraleTier(progress, seat)
+  const perk = social?.perks[seat]?.[tier]
+  const morale = editionMorale(progress, seat)
   const bridge = progress.rest?.[seat]
   const bridgeRest = bridge && !bridge.bridge && bridge.untilDay >= Math.floor((progress.socialWatch ?? 0) / 3)
   const role = editionStanding(progress, seat)
   return <>
     <section aria-label="Bond" className="edition-housing">
       <h3>{editionStandingLabel[role]}</h3>
-      {readiness?.core && <p>Bond support · +1 Core armor on the ground. Can add one shield when assigned to the bridge.</p>}
+      {social && <>
+        <p>Morale {morale}/{EDITION_MORALE_MAX}</p>
+        <meter aria-label="Morale" min={0} max={EDITION_MORALE_MAX} value={morale} />
+        {perk && <p>{perk}</p>}
+      </>}
+      {!social && readiness?.core && <p>Bond support · +1 Core armor on the ground. Can add one shield when assigned to the bridge.</p>}
       {readiness?.charge && <p>Rested · +1 opening Charge on the next ground deployment.</p>}
       {bridgeRest && <p>Rested · eligible for an opening shield on the next assigned bridge sortie.</p>}
       {mine && <button disabled={busy} onClick={() => converse(seat, mine.chapter)}>Resume conversation</button>}
@@ -43,11 +56,16 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
         </div>
       })}
     </section>
+    {!!datePlans.length && <section aria-label="Weekly dates" className="edition-housing">
+      <h3>Weekly dates</h3>
+      {datePlans.map(plan => <EditionDateActions key={plan.id} loaded={loaded} progress={progress} plan={plan}
+        busy={busy} open={open} book={book} />)}
+    </section>}
     <section aria-label="Memories" className="edition-housing">
       <h3>Memories</h3>
       {memories.length === 0 && <p>Completed scenes will appear here.</p>}
       <ul className="edition-crew-list">{memories.map(memory => <li key={memory.id}>
-        <button disabled={busy} onClick={() => replay(memory.id)}>Replay {memory.title}{memory.declined ? ' · Declined' : ''}</button>
+        <button disabled={busy} onClick={() => replay(memory.id)}>Replay {memory.title}{memory.declined ? ' · Declined' : memory.outcome ? ' · Stayed' : ''}</button>
       </li>)}</ul>
     </section>
   </>

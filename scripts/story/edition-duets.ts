@@ -20,7 +20,7 @@ interface VisitPlan extends Omit<DuetRow, 'chapterSha256'> {
 
 const same = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((value, i) => value === b[i])
 
-export function readEditionVisitPlan(source: unknown, catalog: EditionCatalog) {
+export function readEditionVisitPlan(source: unknown, catalog: EditionCatalog, acceptedVisits?: 480) {
   const register = source as { schemaVersion?: number; pairs?: VisitPlan[]; excluded?: string[] }
   if (register?.schemaVersion !== 1 || !Array.isArray(register.pairs) || !Array.isArray(register.excluded)) {
     throw new Error('Expected the frozen two-Uma visit plan')
@@ -48,7 +48,7 @@ export function readEditionVisitPlan(source: unknown, catalog: EditionCatalog) {
     ids.add(row.id)
     if (!excluded.has(row.id)) playable.set(row.chapter, row)
   }
-  if (playable.size !== shape?.visits || excluded.size !== register.excluded.length ||
+  if (playable.size !== (acceptedVisits ?? shape?.visits) || excluded.size !== register.excluded.length ||
       [...excluded].some(id => !ids.has(id))) throw new Error('Frozen visit coverage does not match this edition')
   return playable
 }

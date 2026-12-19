@@ -3,7 +3,7 @@ import type { Tastes } from '../cabins/cabins'
 import type { PostKind } from '../ship/duties'
 import type { Chapter, Mission, Speaker } from './types'
 import type { EditionSortie } from './edition-sortie'
-import type { EditionRelationships } from './edition-relationships'
+import type { EditionDate, EditionRelationships, EditionSocial } from './edition-relationships'
 import type { Look } from '../looks'
 import type { CommandOrder } from '../ship/command'
 import type { CampaignReleaseFile, CombatSpriteLoadout } from './campaign'
@@ -60,7 +60,7 @@ export const EDITION_LABELS = {
   ship: 'First Days Aboard', bond: 'Meet the Captain', 'capital-op': 'Capital Operation', 'capital-settle': 'Capital Settlement',
   reveal: 'The Reveal', crossing: 'The Crossing', reach: 'Expedition Landing', end: 'Expedition Battle',
   homecoming: 'Homecoming', node: 'Capital Node', concord: 'The Concord', hush: 'The Hush', lark: 'Lark',
-  night: 'Night Visit', shared: 'Shared Evening', duet: 'Two-Uma Visit',
+  night: 'Night Visit', shared: 'Shared Evening', duet: 'Two-Uma Visit', date: 'Date',
 } as const
 
 export type EditionKind = keyof typeof EDITION_LABELS
@@ -130,6 +130,7 @@ export interface EditionChapterPlan {
   member?: string
   romance?: EditionRomance
   duet?: { id: string; members: [string, string]; yes: [string, string] }
+  date?: EditionDate
   world: string
   number: number
   danger: number
@@ -166,6 +167,7 @@ export interface EditionCatalog {
   looks?: Record<string, Partial<Record<Look, EditionArtFile>>>
   presentation?: EditionPresentation
   relationships?: EditionRelationships
+  social?: EditionSocial
 }
 
 export interface EditionContinuity {

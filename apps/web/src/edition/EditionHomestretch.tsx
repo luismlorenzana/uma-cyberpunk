@@ -13,7 +13,7 @@ import EditionWorkshop from './EditionWorkshop'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
 import EditionRelationshipBook from './EditionRelationshipBook'
-import { editionChapterAvailable, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionNightUsage, editionRapportRank, editionVisitBlock, editionVisitContacts, type EditionProgress } from './progress'
+import { editionChapterAvailable, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionNightUsage, editionRapportRank, editionReservedWatch, editionVisitBlock, editionVisitContacts, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
 const roomLabel = (room: EditionRoom | undefined) => room?.label ?? 'Awaiting a room'
@@ -201,7 +201,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   chooseRole: (seat: string, role: Role) => void
   open: (plan: EditionChapterPlan) => void
   opening: boolean
-  book: (plan: EditionChapterPlan) => void
+  book: (plan: EditionChapterPlan, watch?: number) => void
   contact: (id: string) => void
   converse: (seat: string, chapter: string) => void
   replay: (memory: string) => void
@@ -227,7 +227,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   const checkIn = row.boarding === 'aboard' && bond && progress.completed.includes(bond.id) &&
     !loaded.catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === 'talk') &&
     (progress.socialWatch === undefined || progress.talkDay?.[seat.id] !== Math.floor(short.watch / 3)) && short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
-    !Object.values(progress.appointments ?? {}).includes(short.watch) &&
+    !editionReservedWatch(progress, short.watch) &&
     editionCrewAtStation(progress, loaded.catalog).some(resident => resident.seat.id === seat.id)
   const visitContacts = editionVisitContacts(progress, loaded.catalog)
   const bookable = night && !!loaded.story.chapters[night.id] && editionReady(night, loaded.catalog, progress.completed, progress.flags) &&
@@ -286,7 +286,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
         {editionHasVisitBooking(progress, night.id) ? 'Night booked' : 'Book night'}
       </button>}
     </div>
-    {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} />}
+    {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} open={open} book={book} />}
     {shared && <section className="edition-housing" aria-label="Party evening">
       <h3>Party evening</h3>
       {progress.completed.includes(shared.id) ? <p>Complete</p> : <>

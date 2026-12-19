@@ -23,4 +23,29 @@ export interface EditionRelationships {
 export interface EditionBridgeReadiness {
   bond?: { name: string; section: ShieldSection }
   rest?: { name: string; section: ShieldSection; seat: string }
+  morale?: EditionMoraleUse & { name: string; section: ShieldSection; seat: string; shields: number }
+}
+
+export const EDITION_PERK_TIERS = ['early', 'middle', 'romance', 'top'] as const
+export type EditionPerkTier = typeof EDITION_PERK_TIERS[number]
+
+export interface EditionDate {
+  seat: string
+  title: string
+  watch: 'free' | 'shore' | 'either'
+  stage: 'romance' | 'true-love'
+  accept: string
+}
+
+export interface EditionSocial {
+  schemaVersion: 1
+  perks: Record<string, Record<EditionPerkTier, string>>
+  /** The receipt allows routes to open for these existing seats with their original IDs. */
+  expandedSeats: string[]
+}
+
+export interface EditionMoraleUse {
+  before: number
+  spent: number
+  tier: EditionPerkTier
 }

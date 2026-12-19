@@ -1,0 +1,44 @@
+import { stationDate, type EditionChapterPlan } from '@cyber/domain'
+import { useState } from 'react'
+import type { LoadedEdition } from './load'
+import { editionHasVisitBooking, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
+
+export function editionDateTime(watch: number) {
+  const date = stationDate(watch)
+  return date.month + ' ' + date.day + ' · ' + date.phase
+}
+
+export default function EditionDateActions({ loaded, progress, plan, busy, open, book }: {
+  loaded: LoadedEdition
+  progress: EditionProgress
+  plan: EditionChapterPlan
+  busy?: boolean
+  open: (plan: EditionChapterPlan) => void
+  book: (plan: EditionChapterPlan, watch: number) => void
+}) {
+  const [requested, setRequested] = useState<number>()
+  if (!plan.date || !loaded.story.chapters[plan.id]) return null
+  const booking = progress.appointments?.[plan.id]
+  const booked = editionHasVisitBooking(progress, plan.id)
+  const paused = !!progress.runs[plan.id]
+  const choosing = !booked && !paused
+  const slots = choosing ? editionVisitSlots(progress, loaded.catalog, plan) : []
+  const watch = requested !== undefined && slots.includes(requested) ? requested : slots[0]
+  const reason = editionVisitBlock(progress, loaded.catalog, plan, choosing)
+  const today = booking === editionRelationshipWatch(progress)
+  return <div className="edition-operation-row">
+    <div><strong>{plan.date.title}</strong>
+      <p>{plan.date.watch === 'shore' ? 'Shore leave' : plan.date.watch === 'free' ? 'Aboard' : 'Port date'}
+        {booked && booking !== undefined ? ' · ' + editionDateTime(booking) : ''}{reason ? ' · ' + reason : ''}</p>
+    </div>
+    <div className="edition-nav">
+      {(paused || booked && today) && <button disabled={busy || !!reason} onClick={() => open(plan)}>{paused ? 'Resume date' : 'Open date'}</button>}
+      {choosing && watch !== undefined && <>
+        <label className="edition-field">Free watch<select value={watch} onChange={event => setRequested(Number(event.target.value))}>
+          {slots.map(at => <option key={at} value={at}>{editionDateTime(at)}</option>)}
+        </select></label>
+        <button disabled={busy} onClick={() => book(plan, watch)}>Book date</button>
+      </>}
+    </div>
+  </div>
+}

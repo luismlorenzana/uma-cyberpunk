@@ -3,7 +3,7 @@ import { editionBridgeManifest, editionSortieResult, EDITION_RETURN_FUEL, EDITIO
 import { scenePlaceName } from '../story/ScenePlayer'
 import EditionBridge from './EditionBridge'
 import { advanceEditionStation, editionBridgePairs, editionBridgeShortfall, editionCutter, issueEditionOrder, launchEditionBridge,
-  orderEditionCutter, provisionEditionBridge, settleEditionBridge } from './fleet'
+  orderEditionCutter, provisionEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { editionUnderway } from './expeditions'
 import type { LoadedEdition } from './load'
 import { advanceEditionChapter, type EditionProgress, type EditionRun } from './progress'
@@ -53,7 +53,7 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
     <h1>Approach secured</h1><p>The earlier sortie opened this route.</p><button onClick={settle}>Continue operation</button>
   </main>
   return <EditionBridge run={bridge} sortie={sortie} seats={seats} catalog={catalog}
-    relationshipReadiness={bridge.input ? bridge.readiness : editionBridgeReadiness(progress, seats, bridge.crew)}
+    relationshipReadiness={bridge.input ? bridge.readiness : editionBridgeReadiness(progress, seats, bridge.crew, !!catalog.social)}
     occupied={!bridge.input && (editionUnderway(progress) || Object.values(progress.runs).some(active => !!active.bridge?.input))}
     readiness={!cutter ? 'uncommissioned' : cutter.commissioned > progress.engineering.absoluteWatch ? 'building' : 'ready'}
     budget={editionBridgeShortfall(progress, vessel, sortie, bridge.relief) ?? undefined}
@@ -70,12 +70,12 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
         edit({ ...bridge, crew: { ...crew, [post]: seat } })
       }
     }}
-    launch={() => update(state => launchEditionBridge(state, plan.id, vessel, seats, sortie))}
+    launch={() => update(state => launchEditionBridge(state, plan.id, vessel, seats, sortie, !!catalog.social))}
     provision={() => update(state => provisionEditionBridge(state, plan.id, vessel, sortie))}
     commission={() => update(state => orderEditionCutter(state, catalog, vessel))}
     advance={() => update(state => advanceEditionStation(state, catalog))}
     order={(turn, action) => edit(issueEditionOrder(bridge, turn, action))}
-    retry={() => { if (editionSortieResult(bridge)?.result === 'lost') edit({ ...bridge, actions: [], dialoguePhase: 'retry' }) }}
+    retry={() => edit(retryEditionBridge(bridge))}
     withdraw={() => update(state => {
       const active = state.runs[plan.id]
       const spent = editionCutter(state, vessel)
