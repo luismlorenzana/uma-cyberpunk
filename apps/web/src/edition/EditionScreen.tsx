@@ -374,6 +374,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       </main>
       return <Suspense fallback={<p className="edition-panel" role="status">Opening the board…</p>}>
         <EditionTactics layout={layout} battle={battle} close={exit} sprites={opened.release.catalog.presentation?.sprites}
+          backdrop={opened.release.catalog.presentation?.boards?.[battle.mission]}
           reward={opened.plan.act === 'prologue' || progress.groundWins?.includes(mission.id) ? undefined : {
             xp: CAMPAIGN_ACT_XP[({ I: 1, II: 2, III: 3, IV: 4 } as const)[opened.plan.act]],
             materials: editionGroundMaterials(opened.plan.act),

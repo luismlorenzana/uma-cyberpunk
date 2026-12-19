@@ -99,6 +99,7 @@ export interface BattleViewProps {
   standInKit?: 'biome' | 'town'
   combatSprites?: CampaignRelease['combatSprites']
   editionSprites?: readonly EditionFixedSprite[]
+  boardBackdrop?: string
   onCommit: (s: Session) => void
   onStoryCues?: (cues: readonly Cue[]) => Promise<void>
   onTalkReply?: (target: string, reason: 'refused' | 'notYet') => void
@@ -171,7 +172,7 @@ export function BattleView(props: BattleViewProps) {
   return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} splashSources={splashSources.current} /></AlbumArtProvider>
 }
 
-function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, splashSources }: BattleViewProps & {
+function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, boardBackdrop, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, splashSources }: BattleViewProps & {
   looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string>
   splashSources: ReadonlyMap<string, Promise<string | undefined>>
 }) {
@@ -464,6 +465,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
 
   useEffect(() => { scene.current?.resize(layout.width, layout.height, window.devicePixelRatio || 1) }, [layout.width, layout.height])
   useEffect(() => { scene.current?.setSaver(saver) }, [saver])
+  useEffect(() => { scene.current?.setBackdrop(boardBackdrop) }, [boardBackdrop])
   useEffect(() => { controlRef.current = control }, [control])
   useEffect(() => { paint(ui, session.current.state) }, [reachAll])
 

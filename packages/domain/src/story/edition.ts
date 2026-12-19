@@ -34,6 +34,7 @@ export interface EditionPresentation {
   scenes: Record<string, EditionSceneArt>
   portraits: Record<string, Partial<Record<Look, EditionPortraitArt>>>
   bridge: Record<string, Partial<Record<EditionBridgeArtCue, EditionArtFile>>>
+  boards?: Record<string, EditionArtFile>
   sprites?: EditionFixedSprite[]
 }
 
@@ -47,6 +48,7 @@ export function editionPresentationFiles(presentation: EditionPresentation): Edi
       look.neutral, ...look.expressions.map(expression => expression.file),
     ])),
     ...Object.values(presentation.bridge).flatMap(cues => Object.values(cues)),
+    ...Object.values(presentation.boards ?? {}),
   ]
 }
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/

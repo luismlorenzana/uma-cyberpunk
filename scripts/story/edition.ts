@@ -283,24 +283,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     catalog.chapters.push(...dates.plans)
     Object.assign(pins, uc43.pins)
   }
-  const presentation = placement ? readEditionPresentation(placement, storyRevision, relationships ? parseBook(files) : book, catalog, relationships?.sha256, uc43?.pins['relationships/dates.json']) : undefined
-  if (relationships && !placement) parseBook(files)
-  if (presentation) {
-    catalog.presentation = presentation.presentation
-    pins['art/presentation.json'] = presentation.manifestSha256
-  }
-  const expressionArt = expressionAlbum ? readEditionExpressionAlbum(expressionAlbum, catalog) : undefined
-  if (expressionArt) {
-    const presentation = catalog.presentation ??= { backgrounds: {}, scenes: {}, portraits: {}, bridge: {} }
-    for (const [speaker, outfits] of Object.entries(expressionArt.portraits)) {
-      // Explicit edition placements take precedence over otherwise matching album outfits.
-      presentation.portraits[speaker] = { ...outfits, ...presentation.portraits[speaker] }
-    }
-    pins['art/expression-album.json'] = expressionArt.manifestSha256
-    pins['art/expression-approvals.json'] = expressionArt.approvalSha256
-  }
-  const artFiles = [...new Map([...(artwork?.assets ?? []), ...(presentation?.assets ?? []), ...(expressionArt?.assets ?? [])]
-    .map(item => [item.file.path, item])).values()]
+  const presentationBook = relationships ? parseBook(files) : book
   const placeholderIds = new Set(catalog.placeholders)
   for (const chapter of Object.values(compiled.chapters)) {
     const spec = plan.get(chapter.id)!
@@ -321,6 +304,24 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     }
   }
   if (authored.size) throw new Error(`Scenario has no imported edition mission: ${[...authored.keys()].join(', ')}`)
+  const presentation = placement ? readEditionPresentation(placement, storyRevision, presentationBook, catalog, relationships?.sha256, uc43?.pins['relationships/dates.json']) : undefined
+  if (presentation) {
+    catalog.presentation = presentation.presentation
+    pins['art/presentation.json'] = presentation.manifestSha256
+  }
+  const expressionArt = expressionAlbum ? readEditionExpressionAlbum(expressionAlbum, catalog) : undefined
+  if (expressionArt) {
+    const presentation = catalog.presentation ??= { backgrounds: {}, scenes: {}, portraits: {}, bridge: {} }
+    for (const [speaker, outfits] of Object.entries(expressionArt.portraits)) {
+      // Explicit edition placements take precedence over otherwise matching album outfits.
+      presentation.portraits[speaker] = { ...outfits, ...presentation.portraits[speaker] }
+    }
+    pins['art/expression-album.json'] = expressionArt.manifestSha256
+    pins['art/expression-approvals.json'] = expressionArt.approvalSha256
+  }
+  const artFiles = [...new Map([...(artwork?.assets ?? []), ...(presentation?.assets ?? []), ...(expressionArt?.assets ?? [])]
+    .map(item => [item.file.path, item])).values()]
+  pins['story/revision'] = storyRevision
   const scenarioRevision = pins['game/edition-scenarios.json'] = hash(encode(catalog.scenarios))
   const rolePins = {
     casting: /^stories\/casting\.json$/, chapters: /^stories\/chapters\//, worlds: /^stories\/worlds\//,

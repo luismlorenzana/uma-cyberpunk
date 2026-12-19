@@ -12,10 +12,12 @@ function canonical(value: unknown): unknown {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonical(entry)]))
   return value
 }
+export const jsonFingerprint = (value: unknown) => sha(bytesOf(canonical(value)))
+
 export function gameplayFingerprint(files: Record<string, unknown>): string {
   const config = { ...files['campaign.json'] as Record<string, unknown> }
   delete config.assets; delete config.art; delete config.portraitFaces; delete config.wardrobe
-  return sha(bytesOf(canonical({ ...files, 'campaign.json': config })))
+  return jsonFingerprint({ ...files, 'campaign.json': config })
 }
 export function verify(ref: CampaignReleaseFile, bytes: Buffer): void {
   if (bytes.length !== ref.bytes || sha(bytes) !== ref.sha256) throw new Error(`${ref.path}: integrity check failed`)

@@ -1,13 +1,14 @@
-import type { EditionFixedSprite } from '@cyber/domain'
+import type { EditionArtFile, EditionFixedSprite } from '@cyber/domain'
 import type { StageLayout } from '@luismlorenzana/uma-stage'
 import { useState } from 'react'
 import { BattleView } from '../battle/BattleView'
 import { groundObjective } from '../battle/ground-objective'
 import { resume, type Session } from '../battle/session'
+import { useEditionArtUrl } from './looks'
 import { editionGroundReadinessText } from './relationships'
 import type { EditionBattleRun } from './progress'
 
-export default function EditionTactics({ layout, battle, save, close, retry, continueChapter, reward, sprites }: {
+export default function EditionTactics({ layout, battle, save, close, retry, continueChapter, reward, sprites, backdrop }: {
   layout: StageLayout
   battle: EditionBattleRun
   save: (next: Session) => void
@@ -16,7 +17,9 @@ export default function EditionTactics({ layout, battle, save, close, retry, con
   continueChapter: () => void
   reward?: { xp: number; materials: number }
   sprites?: readonly EditionFixedSprite[]
+  backdrop?: EditionArtFile
 }) {
+  const backdropUrl = useEditionArtUrl(backdrop)
   const [session] = useState(() => resume(battle.input, battle.actions))
   if ('error' in session) return <div className="edition-panel" role="alert">
     <p>This operation could not resume.</p><button onClick={retry}>Restart operation</button><button onClick={close}>Back to party</button>
@@ -36,6 +39,6 @@ export default function EditionTactics({ layout, battle, save, close, retry, con
     <button onClick={close}>Back to party</button>
   </section>
   return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }}
-    debug={false} fitBoard editionSprites={sprites} objectiveLabel={groundObjective(battle.input.objective, battle.input.units)}
+    debug={false} fitBoard editionSprites={sprites} boardBackdrop={backdropUrl} objectiveLabel={groundObjective(battle.input.objective, battle.input.units)}
     onCommit={save} onEnd={save} quitLabel="Pause" onQuit={close} />
 }
