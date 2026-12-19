@@ -1,5 +1,5 @@
 import type { Role } from '@cyber/battle'
-import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, editionReady, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, EDITION_LABELS, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
   type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type EditionRecipe, type Rig } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
@@ -13,7 +13,7 @@ import EditionWorkshop from './EditionWorkshop'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
 import EditionRelationshipBook from './EditionRelationshipBook'
-import { editionChapterAvailable, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionNightUsage, editionRapportRank, editionReservedWatch, editionVisitBlock, editionVisitContacts, type EditionProgress } from './progress'
+import { editionCanShortContact, editionChapterAvailable, editionChapterBlock, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionRapportRank, editionVisitBlock, editionVisitContacts, editionVisitKind, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
 const roomLabel = (room: EditionRoom | undefined) => room?.label ?? 'Awaiting a room'
@@ -23,7 +23,7 @@ export const editionInitials = (name: string) => name.split(/\s+/).map(word => w
 interface ListedResident extends EditionResident { room?: EditionRoom }
 export type EditionShipView = 'decks' | 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation' | 'workshop' | 'crew-book'
 
-export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar, converse, replay, discardConversation }: {
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, openParty, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar, converse, replay, discardConversation }: {
   loaded: LoadedEdition
   progress: EditionProgress
   notice: string
@@ -31,6 +31,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   opening: boolean
   close: () => void
   select: (seat: string) => void
+  openParty: (party: number, seat: string) => void
   move: (seat: string, room: string) => boolean
   updateEngineering: (room?: EditionProject) => void
   setDuty: (room: EditionDuty, actor?: string) => void
@@ -114,11 +115,10 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       <h2>Incomplete boarding</h2>
       {repairs.map(pair => {
         const chapter = plans.get(pair.aboard)
-        const ready = chapter && editionChapterAvailable(loaded, progress, chapter) &&
-          editionReady(chapter, catalog, progress.completed, progress.flags)
-        return <div key={pair.id}><button type="button" disabled={!ready || opening}
+        const block = chapter ? editionChapterBlock(loaded, progress, chapter) : 'Awaiting Story'
+        return <div key={pair.id}><button type="button" disabled={!!block || opening}
           onClick={() => { if (chapter) resumeBoarding(chapter) }}>Resume boarding · Parties {pair.parties.join(' and ')}</button>
-          {!ready && <span>{chapter && !editionChapterAvailable(loaded, progress, chapter) ? ' · Awaiting Story' : ' · Finish both Act I routes'}</span>}
+          {block && <span> · {block}</span>}
         </div>
       })}
     </section>}
@@ -185,12 +185,13 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       </section>
       {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
         vacancies={vacancies} quarterView={quarterView} bookView={bookView} move={move} chooseRole={chooseRole} open={resumeBoarding} opening={opening}
-        book={bookVisit} contact={shortContact} fitRig={fitRig} converse={converse} replay={replay} />}
+        book={bookVisit} contact={shortContact} fitRig={fitRig} converse={converse} replay={replay}
+        openParty={openParty} openCalendar={() => switchView('calendar')} />}
     </div></>}
   </main>
 }
 
-function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookView, move, chooseRole, open, opening, book, contact, fitRig, converse, replay }: {
+function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookView, move, chooseRole, open, opening, book, contact, fitRig, converse, replay, openParty, openCalendar }: {
   row: ListedResident
   loaded: LoadedEdition
   progress: EditionProgress
@@ -200,6 +201,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   move: (seat: string, room: string) => boolean
   chooseRole: (seat: string, role: Role) => void
   open: (plan: EditionChapterPlan) => void
+  openParty: (party: number, seat: string) => void
+  openCalendar: () => void
   opening: boolean
   book: (plan: EditionChapterPlan, watch?: number) => void
   contact: (id: string) => void
@@ -223,28 +226,21 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   const rapport = progress.rapport?.[seat.id] ?? 0
   const nextRapport = editionNextRapport(rapport)
   const canMove = vacancies.some(room => room.id === destination)
-  const short = editionNightUsage(progress)
-  const checkIn = row.boarding === 'aboard' && bond && progress.completed.includes(bond.id) &&
-    !loaded.catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === 'talk') &&
-    (progress.socialWatch === undefined || progress.talkDay?.[seat.id] !== Math.floor(short.watch / 3)) && short.watch % 3 === 2 && short.used < 2 && !short.contacts.includes(seat.id) &&
-    !editionReservedWatch(progress, short.watch) &&
-    editionCrewAtStation(progress, loaded.catalog).some(resident => resident.seat.id === seat.id)
   const visitContacts = editionVisitContacts(progress, loaded.catalog)
-  const bookable = night && !!loaded.story.chapters[night.id] && editionReady(night, loaded.catalog, progress.completed, progress.flags) &&
-    !progress.completed.includes(night.id) && !progress.runs[night.id] && !editionVisitBlock(progress, loaded.catalog, night, true, visitContacts)
-  const nightBlock = bookView && night && !progress.completed.includes(night.id)
-    ? !loaded.story.chapters[night.id] ? 'Awaiting Story' : !editionReady(night, loaded.catalog, progress.completed, progress.flags)
-      ? 'Complete Meet the Captain first.' : editionVisitBlock(progress, loaded.catalog, night, false, visitContacts)
-    : ''
+  const checkIn = editionCanShortContact(progress, loaded.catalog, seat.id, visitContacts)
+  const chapterStatus = (plan: EditionChapterPlan) => {
+    const block = editionChapterBlock(loaded, progress, plan)
+    return block || (editionVisitKind(plan) ? editionVisitBlock(progress, loaded.catalog, plan, false, visitContacts) : '')
+  }
+  const nightBlock = night ? chapterStatus(night) : ''
+  const eveningBlock = shared ? chapterStatus(shared) : ''
+  const canBook = (plan: EditionChapterPlan) => !progress.runs[plan.id] && !editionChapterBlock(loaded, progress, plan) &&
+    !editionVisitBlock(progress, loaded.catalog, plan, true, visitContacts)
   const nightBooking = night && editionHasVisitBooking(progress, night.id) ? stationDate(progress.appointments![night.id]!) : undefined
-  const eveningBlock = shared && (!loaded.story.chapters[shared.id] ? 'Awaiting Story' :
-    !editionReady(shared, loaded.catalog, progress.completed, progress.flags) ? 'Finish the five personal nights.' :
-    editionVisitBlock(progress, loaded.catalog, shared, false, visitContacts))
-  const canBookEvening = shared && !!loaded.story.chapters[shared.id] && !progress.completed.includes(shared.id) &&
-    !progress.runs[shared.id] && editionReady(shared, loaded.catalog, progress.completed, progress.flags) &&
-    !editionVisitBlock(progress, loaded.catalog, shared, true, visitContacts)
-  const status = (chapter: EditionChapterPlan) => progress.completed.includes(chapter.id) ? 'Complete'
-    : !loaded.story.chapters[chapter.id] ? 'Awaiting Story' : 'Part of Act II'
+  const status = (chapter: EditionChapterPlan) => chapterStatus(chapter) || (progress.runs[chapter.id] ? 'Paused · Ready to resume' : 'Ready')
+  const presence = visitContacts(seat.id)
+  const readyActions = [ship, bond, night].filter(plan => plan && (progress.runs[plan.id] || editionChapterAvailable(loaded, progress, plan)) &&
+    !progress.completed.includes(plan.id))
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -269,22 +265,22 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
       {(quarterView || bookView) && seat.tastes && <div><dt>Favourites</dt><dd>{GIFT_NAME[seat.tastes.gift]} · {seat.tastes.topics.map(topic => TOPIC_NAME[topic]).join(' and ')}</dd></div>}
       {bookView && nextRapport !== undefined && <div><dt>Next rank</dt><dd>{nextRapport - rapport} rapport to go</dd></div>}
       {!bookView && <div><dt>Ship job</dt><dd>{POSTS[seat.job].name} · {progress.bridgeDrills?.[seat.id] ?? 0} bridge drills</dd></div>}
-      <div><dt>Quarters</dt><dd>{row.boarding === 'aboard' ? roomLabel(row.room) : 'Not yet aboard'}</dd></div>
+      <div><dt>Presence</dt><dd>{row.boarding !== 'aboard' ? row.boarding === 'partial' ? 'Boarding incomplete' : 'Ashore'
+        : presence === 'This crew member is deployed.' ? 'Deployed' : 'Aboard'}</dd></div>
+      {row.boarding === 'aboard' && <div><dt>Quarters</dt><dd>{roomLabel(row.room)}</dd></div>}
       {ship && <div><dt>First Days Aboard</dt><dd>{status(ship)}</dd></div>}
       {bond && <div><dt>Meet the Captain</dt><dd>{status(bond)}</dd></div>}
-      {nightBooking && bookView && <div><dt>Booked Night</dt><dd>{nightBooking.month} {nightBooking.day} · {nightBooking.hour}</dd></div>}
+      {nightBooking && <div><dt>Booked Night</dt><dd>{nightBooking.month} {nightBooking.day} · {nightBooking.hour}</dd></div>}
       {nightOutcome && <div><dt>Night visit</dt><dd>{{ heart: 'Romance', friend: 'Friendship', declined: 'Said goodnight' }[nightOutcome]}</dd></div>}
     </dl>
-    {nightBlock && <p>{nightBlock}</p>}
+    {night && !nightOutcome && <p>Night Visit · {nightBlock || (progress.runs[night.id] ? 'Paused · Ready to resume' : 'Ready')}</p>}
     <div className="edition-nav">
-      {[ship, bond, night].flatMap(chapter => chapter && !progress.completed.includes(chapter.id) && loaded.story.chapters[chapter.id] ?
-        [<button key={chapter.id} type="button" disabled={opening || !editionReady(chapter, loaded.catalog, progress.completed, progress.flags)
-          || chapter.kind === 'night' && !!editionVisitBlock(progress, loaded.catalog, chapter, false, visitContacts)}
-          onClick={() => open(chapter)}>{chapter.kind === 'ship' ? 'First Days Aboard' : chapter.kind === 'bond' ? 'Meet the Captain' : progress.runs[chapter.id] ? 'Resume visit' : 'Night Visit'}</button>] : [])}
+      {row.boarding !== 'aboard' && <button type="button" onClick={() => openParty(party.number, seat.id)}>Open party route</button>}
+      {readyActions.flatMap(plan => plan ? [<button key={plan.id} type="button" disabled={opening || !!chapterStatus(plan)}
+        onClick={() => open(plan)}>{progress.runs[plan.id] ? 'Resume ' : ''}{EDITION_LABELS[plan.kind]}</button>] : [])}
       {checkIn && <button type="button" onClick={() => contact(seat.id)}>Short check-in</button>}
-      {bookable && <button type="button" disabled={editionHasVisitBooking(progress, night.id)} onClick={() => book(night)}>
-        {editionHasVisitBooking(progress, night.id) ? 'Night booked' : 'Book night'}
-      </button>}
+      {night && canBook(night) && !nightBooking && <button type="button" onClick={() => book(night)}>Book night</button>}
+      {bookView && nightBooking && <button type="button" onClick={openCalendar}>Open Calendar</button>}
     </div>
     {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} open={open} book={book} />}
     {shared && <section className="edition-housing" aria-label="Party evening">
@@ -293,7 +289,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
         {eveningBlock && <p>{eveningBlock}</p>}
         <div className="edition-nav">
           <button disabled={!!eveningBlock || opening} onClick={() => open(shared)}>{progress.runs[shared.id] ? 'Resume evening' : 'Open party evening'}</button>
-          {canBookEvening && <button disabled={editionHasVisitBooking(progress, shared.id)} onClick={() => book(shared)}>
+          {canBook(shared) && <button disabled={editionHasVisitBooking(progress, shared.id)} onClick={() => book(shared)}>
             {editionHasVisitBooking(progress, shared.id) ? 'Night booked' : 'Book party evening'}
           </button>}
         </div>
@@ -304,14 +300,12 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
       {duets.map(plan => {
         const other = plan.duet?.members.find(id => id !== seat.id)
         const finished = progress.completed.includes(plan.id)
-        const prepared = editionReady(plan, loaded.catalog, progress.completed, progress.flags)
-        const block = !prepared ? 'Complete both individual night visits first.' : editionVisitBlock(progress, loaded.catalog, plan, false, visitContacts)
-        const canBook = prepared && !progress.runs[plan.id] && !editionVisitBlock(progress, loaded.catalog, plan, true, visitContacts)
+        const block = chapterStatus(plan)
         return <div key={plan.id} className="edition-operation-row">
           <p>{names.get(other ?? '')} · {finished ? 'Complete' : block || 'Ready'}</p>
           {!finished && <div className="edition-nav">
             <button disabled={!!block || opening} onClick={() => open(plan)}>Open two-Uma visit</button>
-            {canBook && <button disabled={editionHasVisitBooking(progress, plan.id)} onClick={() => book(plan)}>
+            {canBook(plan) && <button disabled={editionHasVisitBooking(progress, plan.id)} onClick={() => book(plan)}>
               {editionHasVisitBooking(progress, plan.id) ? 'Night booked' : 'Book night'}
             </button>}
           </div>}

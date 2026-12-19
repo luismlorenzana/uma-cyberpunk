@@ -1,4 +1,4 @@
-import { CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionReady, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, walkSteps,
+import { CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, walkSteps,
   type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type LookContext, type Scene } from '@cyber/domain'
 import type { Role } from '@cyber/battle'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
@@ -15,8 +15,8 @@ import { useEditionSync } from './sync'
 import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
   pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
-  editionSaveKey, editionSceneAnswers, editionVisitBlock, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterBlock, finishEditionGround,
+  editionSaveKey, editionSceneAnswers, editionVisitBlock, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import { completeEditionPortWork } from './ports'
 import { beginEditionRelationship, decodeEditionAnswers, editionGroundReadinessText,
@@ -151,7 +151,13 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     persist(pinEditionBook(selected, next))
   }
   function writeRun(run: EditionRun) { update(state => ({ ...state, runs: { ...state.runs, [run.chapter]: run } })) }
-  function selectParty(number: number) { update(state => ({ ...state, party: number, member: undefined })) }
+  function selectParty(number: number, member?: string) { update(state => ({ ...state, party: number, member })) }
+  function goToCrewBook(seat: string) {
+    update(state => ({ ...state, resident: seat }))
+    setShipView(saved.current.socialWatch === undefined ? 'roster' : 'crew-book')
+    setDestination('ship')
+    setNotice('')
+  }
 
   function moveCabin(seat: string, room: string) {
     const current = saved.current
@@ -189,10 +195,9 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const snapshot = saved.current
     const run = beginEditionChapter(selected, snapshot, plan, pairId)
     if (!run) {
-      if (accepted) {
-        setOffer(undefined)
-        setNotice(editionVisitBlock(snapshot, selected.catalog, plan) || 'This visit is unavailable.')
-      }
+      setOffer(undefined)
+      setNotice(editionChapterBlock(selected, snapshot, plan) ||
+        (editionVisitKind(plan) ? editionVisitBlock(snapshot, selected.catalog, plan) : '') || 'This chapter is unavailable.')
       return
     }
     if (!accepted && editionVisitKind(plan) && !saved.current.runs[plan.id]) { setOffer(plan); return }
@@ -334,6 +339,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const chapter = opened.release.story.chapters[active.chapter]!
     const title = opened.plan.date?.title ?? EDITION_LABELS[opened.plan.kind]
     const exit = () => setOpened(undefined)
+    const backLabel = destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
     if (active.bridge) return <EditionBridgeScreen release={opened.release} plan={opened.plan} progress={progress} run={active}
       update={change => update(state => {
         const next = change(state)
@@ -344,7 +350,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     if (battle) {
       const mission = chapter.missions.find(row => row.id === battle.mission)!
       if (!battle.started) return <main className="edition-panel">
-        <button onClick={exit}>Back to party</button>
+        <button onClick={exit}>{backLabel}</button>
         <h1>{title}</h1>
         <p>{mission.brief}</p>
         <p><strong>{groundObjective(battle.input.objective, battle.input.units)}</strong></p>
@@ -373,7 +379,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
           commitEditionGround(state, opened.release.catalog, opened.plan, mission))}>Deploy</button>
       </main>
       return <Suspense fallback={<p className="edition-panel" role="status">Opening the board…</p>}>
-        <EditionTactics layout={layout} battle={battle} close={exit} sprites={opened.release.catalog.presentation?.sprites}
+        <EditionTactics layout={layout} battle={battle} close={exit} backLabel={backLabel} sprites={opened.release.catalog.presentation?.sprites}
           backdrop={opened.release.catalog.presentation?.boards?.[battle.mission]}
           reward={opened.plan.act === 'prologue' || progress.groundWins?.includes(mission.id) ? undefined : {
             xp: CAMPAIGN_ACT_XP[({ I: 1, II: 2, III: 3, IV: 4 } as const)[opened.plan.act]],
@@ -387,26 +393,21 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
             } })
           }}
           continueChapter={() => {
-            const now = saved.current.runs[active.chapter] ?? active
-            const next = { ...now, battle: undefined, victories: [...new Set([...now.victories, mission.id])] }
-            update(state => {
-              if (state.runs[active.chapter]?.battle !== now.battle) return state
-              const awarded = recordEditionGroundVictory(state, now, opened.plan.act)
-              return awarded === state ? state : advanceEditionChapter(awarded, next, chapter, opened.plan)
-            })
+            update(state => finishEditionGround(state, battle, chapter, opened.plan, opened.release.catalog))
+            if (!saved.current.runs[active.chapter]) exit()
           }} />
       </Suspense>
     }
     const scenes = editionChapterScenes(chapter)
     const scene = scenes[active.index]
     if (!scene || ('after' in scene.trigger && !active.victories.includes(scene.trigger.after))) {
-      return <main className="edition-panel" role="alert"><p>This chapter could not resume.</p><button onClick={exit}>Back to party</button></main>
+      return <main className="edition-panel" role="alert"><p>This chapter could not resume.</p><button onClick={exit}>{backLabel}</button></main>
     }
     const deployed = opened.plan.cast === 'any' && active.pair
       ? editionFormation(opened.release.catalog, opened.plan, active.pair).flatMap(seat => typeof seat.speaker === 'number' ? [seat.speaker] : [])
       : undefined
     return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} title={title} exit={exit} squad={deployed}
-      exitLabel={destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'}
+      exitLabel={backLabel}
       lookContext={opened.plan.kind === 'shared' || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined}
       resume={(editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
         save: answers => update(state => recordEditionSceneAnswers(state, active, answers)) } : undefined}
@@ -450,6 +451,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
 
   if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
     opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
+    openParty={(number, seat) => { selectParty(number, seat); setDestination('party'); setNotice('') }}
     discardConversation={chapter => update(state => endEditionRelationship(state, chapter))}
     view={shipView} setView={setShipView} converse={(seat, chapter) => void converse(seat, chapter)} replay={id => void replayMemory(id)}
     advanceCalendar={() => saved.current.socialWatch === undefined ? updateEngineering() : update(advanceEditionRelationshipWatch)}
@@ -467,13 +469,9 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const boardingStatus = editionBoardingStatus(pair, progress.completed, progress.flags)
   function chapterCard(plan: EditionChapterPlan) {
     const repairing = plan.id === boarding.id && boardingStatus === 'partial'
-    const done = !repairing && progress.completed.includes(plan.id)
-    const ready = !!progress.runs[plan.id] || editionReady(plan, selected.catalog, progress.completed, progress.flags)
-    const present = editionChapterAvailable(selected, progress, plan)
-    const lock = !present ? 'Awaiting Story' : plan.kind === 'aboard' ? 'Finish both sister parties’ Act I'
-      : plan.kind === 'reunion' ? 'Finish all five errands' : 'Finish the previous chapter'
-    const label = done ? 'Complete' : ready && present ? repairing ? 'Resume boarding' : progress.runs[plan.id] ? 'Resume' : 'Ready' : lock
-    return <button key={plan.id} disabled={opening || done || !ready || !present} onClick={() => void open(plan)} className="edition-chapter">
+    const lock = editionChapterBlock(selected, progress, plan)
+    const label = lock || (repairing ? 'Resume boarding' : progress.runs[plan.id] ? 'Resume' : 'Ready')
+    return <button key={plan.id} disabled={opening || !!lock} onClick={() => void open(plan)} className="edition-chapter">
       <strong>{EDITION_LABELS[plan.kind]}</strong><span>{label}</span>
     </button>
   }
@@ -519,7 +517,10 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       <section><h2>{member.name} · Prologue</h2>{solo.map(chapterCard)}</section>
       <section><h2>Reunion and Act I</h2>{group.map(chapterCard)}</section>
       <section><h2>Homestretch</h2>{chapterCard(boarding)}
-        <p>{boardingStatus === 'aboard' ? 'Both parties are aboard. Open Homestretch to see their quarters.' : 'Act II opens after the sister parties board together.'}</p>
+        {boardingStatus === 'aboard' ? <>
+          <p>Both parties are aboard.</p>
+          <button type="button" onClick={() => goToCrewBook(member.id)}>{progress.socialWatch === undefined ? 'Open crew profile' : 'Open Crew Book'}</button>
+        </> : <p>Board together after both sister parties finish Act I.</p>}
       </section>
     </div>
   </main>

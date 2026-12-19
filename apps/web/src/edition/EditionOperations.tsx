@@ -1,4 +1,4 @@
-import { editionEligiblePairs, editionReady, editionStores, EDITION_LABELS, EDITION_SHARED_CUTTER, stationDate, type EditionChapterPlan } from '@cyber/domain'
+import { editionEligiblePairs, editionStores, EDITION_LABELS, EDITION_SHARED_CUTTER, stationDate, type EditionChapterPlan } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import { editionCommissionReady, editionCutter } from './fleet'
@@ -6,7 +6,7 @@ import { editionPassageChapterBlock, editionVoyageAway } from './expeditions'
 import EditionVoyage from './EditionVoyage'
 import { editionRepairQuote, repairEditionCutter } from './ports'
 import type { LoadedEdition } from './load'
-import { editionChapterAvailable, editionHasVisitBooking, editionVisitBlock, editionVisitContacts, editionVisitKind, type EditionProgress } from './progress'
+import { editionChapterBlock, editionHasVisitBooking, editionVisitBlock, editionVisitContacts, editionVisitKind, type EditionProgress } from './progress'
 
 const acts = ['II', 'III', 'IV'] as const
 const PAGE = 12
@@ -46,7 +46,6 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
   const repair = editionRepairQuote(progress, catalog, cargo)
   const loading = hold && hold.commissioned <= progress.engineering.absoluteWatch && !editionVoyageAway(progress, cargo) &&
     !Object.values(progress.runs).some(run => run.bridge?.input && run.bridge.vessel === cargo)
-  const chapterById = new Map(catalog.chapters.map(plan => [plan.id, plan]))
   const titleOf = (plan: EditionChapterPlan) => {
     const title = EDITION_LABELS[plan.kind]
     const ownParty = catalog.parties.find(party => party.number === plan.party)
@@ -66,24 +65,26 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
     (party.number === plan.party || party.pair === plan.pair ||
       plan.duet?.members.some(id => party.seats.some(seat => seat.id === id)) || (!plan.pair && !plan.party && !plan.duet && party.world === plan.world)))))
     .map(plan => {
-      const exists = editionChapterAvailable(loaded, progress, plan)
-      const missing = plan.needs.filter(id => !finished.has(id))
+      const storyBlock = editionChapterBlock(loaded, progress, plan)
       const pair = (plan.cast === 'any' && plan.battles > 0) || plan.kind === 'crossing'
       const candidates = pair ? editionEligiblePairs(catalog, plan, progress.completed, progress.flags).filter(entry => !editionVoyageAway(progress, entry.id)) : []
       const routeBlock = editionPassageChapterBlock(progress, catalog, plan)
       const visit = editionVisitKind(plan)
       const done = finished.has(plan.id)
-      const storyReady = exists && !missing.length && editionReady(plan, catalog, progress.completed, progress.flags)
+      const storyReady = !storyBlock
       const visitBlock = visit && storyReady ? editionVisitBlock(progress, catalog, plan, false, visitContacts) : ''
       const bookable = visit && storyReady && !progress.runs[plan.id]
         && !editionVisitBlock(progress, catalog, plan, true, visitContacts)
       const travelReady = !done && storyReady && !!plan.pair && plan.act === 'III'
       const ready = !!progress.runs[plan.id] || !done && storyReady && !visitBlock && !routeBlock && (!pair || candidates.length > 0)
-      const reason = done ? 'Complete' : ready ? progress.runs[plan.id] ? 'Resume' : 'Ready' : !exists ? 'Awaiting Story' :
-        missing.length ? `${missing.length} remaining · ${chapterById.has(missing[0]!) ? titleOf(chapterById.get(missing[0]!)!) : 'Previous chapter'}` :
-        visitBlock || routeBlock || (pair && !candidates.length ? 'Choose a present sister pair with both ship chapters complete' : 'Finish boarding both parties')
+      const reason = ready ? progress.runs[plan.id] ? 'Resume' : 'Ready' :
+        storyBlock || visitBlock || routeBlock || 'Choose a present sister pair with both ship chapters complete'
       return { plan, ready, candidates, reason, done, bookable, travelReady }
     })
+  const paused = catalog.chapters.filter(plan => {
+    const run = progress.runs[plan.id]
+    return !!(run && (run.battle || run.bridge) && (plan.act === 'II' || plan.act === 'III' || plan.act === 'IV'))
+  })
   const visible = rows.filter(row => {
     const crew = ['ship', 'bond', 'night', 'shared', 'duet'].includes(row.plan.kind)
     return (act !== 'II' || lane === 'all' || crew === (lane === 'crew')) &&
@@ -100,6 +101,12 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
       <nav className="edition-nav"><button onClick={goHome}>Homestretch</button><button aria-pressed={fleet && !itinerary} onClick={() => { changeFleet(itinerary ? true : !fleet); setItinerary(undefined) }}>Fleet</button></nav>
     </header>
     {notice && <p role="alert">{notice}</p>}
+    {paused.length > 0 && <section aria-label="Paused operations" className="edition-housing">
+      <h2>Paused operations</h2>
+      <div className="edition-nav">{paused.map(plan => <button key={plan.id} disabled={busy} onClick={() => open(plan)}>
+        Resume {titleOf(plan)} · {progress.runs[plan.id]?.bridge ? 'Bridge' : 'Ground'}
+      </button>)}</div>
+    </section>}
     {itinerary ? <EditionVoyage key={itinerary} loaded={loaded} progress={progress} pair={itinerary} busy={busy} open={open} update={update}
       back={() => setItinerary(undefined)} /> : fleet ? <section aria-label="Cutter fleet">
       <h2>Cutter fleet</h2><p>Two commissioning berths. The yard takes one watch when powered and two at the baseline.</p>
