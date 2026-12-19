@@ -121,14 +121,16 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const local = selected.catalog.parties.filter(row => row.system === party.system)
 
   useEffect(() => {
-    if (!backup.ready || !profileBook) return
+    if (!profileBook) return
     const before = saved.current
     let after = reconcileEditionProgress(before, profileBook.catalog)
-    try {
-      after = adoptEditionBook(available, profileBook, after, (prior, snapshot) => {
-        localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
-      })
-    } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
+    if (backup.ready) {
+      try {
+        after = adoptEditionBook(available, profileBook, after, (prior, snapshot) => {
+          localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
+        })
+      } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
+    }
     if (after !== before) persist(after)
     // Read and write the current snapshot, including concurrent sync replacements.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -280,7 +282,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     </div>
   </main>
 
-  if (!profileBook || !backup.ready) return <main className="edition-panel">
+  if (!profileBook) return <main className="edition-panel">
     <h1>Campaign edition</h1>
     {read && !profileBook ? <>
       <p role="alert">The saved book is unavailable. Try again when its archive is restored.</p>
