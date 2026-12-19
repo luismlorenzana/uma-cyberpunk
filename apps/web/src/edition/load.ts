@@ -43,7 +43,7 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
   const catalog = entries['edition-catalog.json'] as EditionCatalog | undefined
   const shape = editionRosterShape(catalog?.parties?.length ?? 0)
   if (catalog?.schemaVersion !== 1 || !shape || catalog.pairs.length !== shape.pairs ||
-      catalog.chapters.filter(plan => plan.kind !== 'duet').length !== shape.chapters || catalog.enemies.length !== shape.enemies) {
+      catalog.chapters.filter(plan => plan.kind !== 'duet' && plan.kind !== 'date').length !== shape.chapters || catalog.enemies.length !== shape.enemies) {
     throw new Error('Edition catalog is incomplete')
   }
   const picturePins = new Map((release.art ?? []).map(file => [file.path, file]))

@@ -2,7 +2,7 @@ import { advanceEditionEngineering, advanceEditionWorkshop, commandTurn, edition
   editionStores, editionProjectStatus, editionWatchForecast, freshEditionWorkshop, orderEditionPart, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
   type CommandAction, type EditionRecipe, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import type { EditionProgress } from './progress'
-import { consumeEditionRest, editionBridgeReadiness } from './relationships'
+import { consumeEditionRest, editionBridgeReadiness, spendEditionMorale } from './relationships'
 import { editionAwaySeats, editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
 
 export const EDITION_STATION_MOVE_FUEL = 1
@@ -123,7 +123,7 @@ export function transferEditionStores(progress: EditionProgress, id: string, kin
     cutters: { ...progress.cutters, [id]: { ...cutter, [kind]: cutterAmount } } }
 }
 
-export function launchEditionBridge(progress: EditionProgress, chapter: string, vessel: string, seats: EditionSeat[], sortie: EditionSortie): EditionProgress {
+export function launchEditionBridge(progress: EditionProgress, chapter: string, vessel: string, seats: EditionSeat[], sortie: EditionSortie, useMorale = false): EditionProgress {
   const run = progress.runs[chapter]
   const bridge = run?.bridge
   const cutter = editionCutter(progress, vessel)
@@ -140,14 +140,20 @@ export function launchEditionBridge(progress: EditionProgress, chapter: string, 
   const name = vessel === EDITION_SHARED_CUTTER ? 'Shared cutter' : 'Expedition cutter'
   const setup = snapshotEditionSortie(sortie, seats, bridge.crew, { id: vessel, integrity, name }, progress.bridgeDrills)
   if (!setup) return progress
-  const readiness = editionBridgeReadiness(progress, seats, bridge.crew)
-  const buffs = [readiness.bond, readiness.rest].flatMap(row => row ? [[row.section, 1]] : [])
+  const readiness = editionBridgeReadiness(progress, seats, bridge.crew, useMorale)
+  const buffs = readiness.morale ? [[readiness.morale.section, readiness.morale.shields]] :
+    [readiness.bond, readiness.rest].flatMap(row => row ? [[row.section, 1]] : [])
   const input = buffs.length ? { ...setup, openingShields: Object.fromEntries(buffs) } : setup
-  const launched = readiness.rest ? consumeEditionRest(progress, [readiness.rest.seat], 'bridge') : progress
+  const launched = readiness.morale ? spendEditionMorale(progress, [[readiness.morale.seat, readiness.morale]]) :
+    readiness.rest ? consumeEditionRest(progress, [readiness.rest.seat], 'bridge') : progress
   const next = { ...cutter, integrity, fuel: cutter.fuel + (relief ? required.fuel : 0) - sortie.encounter.cost.fuel,
     provisions: cutter.provisions + (relief ? required.provisions : 0) - sortie.encounter.cost.provisions }
   return { ...launched, cutters: { ...launched.cutters, [vessel]: next },
     runs: { ...launched.runs, [chapter]: { ...run, bridge: { ...bridge, vessel, input, readiness, relief: undefined, dialoguePhase: undefined, withdrawnCast: undefined } } } }
+}
+
+export function retryEditionBridge(run: EditionBridgeRun): EditionBridgeRun {
+  return editionSortieResult(run)?.result === 'lost' ? { ...run, actions: [], dialoguePhase: 'retry' } : run
 }
 
 export function issueEditionOrder(run: EditionBridgeRun, turn: number, action: CommandAction) {

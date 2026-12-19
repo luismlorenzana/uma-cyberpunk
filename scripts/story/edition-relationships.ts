@@ -16,12 +16,13 @@ function conditionalFlag(steps: readonly Step[], id: string) {
 }
 
 export function readEditionRelationships(file: string, storyRevision: string, catalog: EditionCatalog, book: StoryPack,
-  files: Record<string, unknown>, pins: Record<string, string>) {
+  files: Record<string, unknown>, pins: Record<string, string>, acceptedUc43Prior?: string) {
   const bytes = readFileSync(file)
   const p = new P('edition relationships')
   const source = p.object(JSON.parse(bytes.toString('utf8')), 'register', ['schemaVersion', 'storyRevision', 'approval', 'profiles', 'rest'])
-  const approval = p.object(source.approval, 'approval', ['status'])
-  if (source.schemaVersion !== 1 || approval.status !== 'accepted' || source.storyRevision !== storyRevision || catalog.parties.length !== 40) {
+  const approval = p.object(source.approval, 'approval', acceptedUc43Prior ? ['status', 'by', 'uc43'] : ['status'], ['status'])
+  const storyMatches = source.storyRevision === storyRevision || (acceptedUc43Prior && source.storyRevision === acceptedUc43Prior)
+  if (source.schemaVersion !== 1 || approval.status !== 'accepted' || !storyMatches || catalog.parties.length !== 40) {
     return p.fail('register', 'expected a Story-approved relationship register pinned to the 40-party edition')
   }
   const seats = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat] as const)))

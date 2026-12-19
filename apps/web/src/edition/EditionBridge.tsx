@@ -69,8 +69,9 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
         <button onClick={() => readCue(speech.id, speech.lines.length)}>Skip dialogue</button>
       </div>
     </section> : <>
-    {(relationshipReadiness?.bond || relationshipReadiness?.rest) && <section aria-label="Relationship readiness">
+    {(relationshipReadiness?.bond || relationshipReadiness?.rest || relationshipReadiness?.morale) && <section aria-label="Relationship readiness">
       {relationshipReadiness.bond && <p>{relationshipReadiness.bond.name} · Bond support · +1 {relationshipReadiness.bond.section} shield at launch</p>}
+      {relationshipReadiness.morale && <p>{relationshipReadiness.morale.name} · Morale {relationshipReadiness.morale.spent} · +{relationshipReadiness.morale.shields} {relationshipReadiness.morale.section} shield at launch</p>}
       {relationshipReadiness.rest && <p>{relationshipReadiness.rest.name} · Rested · +1 {relationshipReadiness.rest.section} shield at launch</p>}
     </section>}
     {!input && <>

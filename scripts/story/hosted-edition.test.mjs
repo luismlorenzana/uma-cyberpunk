@@ -145,3 +145,58 @@ test('profile compatibility accepts new revisions and labels and refuses re-keye
   next.story.chapters = { 'ne-rekeyed': { ...chapter, id: 'ne-rekeyed' } }
   assert.throws(() => proveEditionCompatibility(prior, next), /continuity differs: ne-invented/)
 })
+
+
+const { bindEditionDates, readEditionUc43 } = loadTs('./edition-dates.ts', import.meta.url)
+
+test('accepted date intake binds exactly three scenesets, their invitation outcome and the perk tiers', async t => {
+  const f = await fixture(t)
+  const seat = 'invented-heroine'
+  const tiers = ['early', 'middle', 'romance', 'top']
+  const romances = ['romance', 'true-love'].map(kind => ({
+    chapter: 'ne-social-' + kind, kind, accept: 'ne-social-' + kind + '-accepted',
+  }))
+  const rows = []
+  const placement = []
+  for (const n of [1, 2, 3]) {
+    const id = 'ne-date-' + seat + '-' + n
+    const romance = romances[n === 3 ? 1 : 0]
+    const flag = id + '-ember'
+    const raw = {
+      schemaVersion: 1, id, world: 'home', layer: 'scripted', number: n, danger: 1, leads: [101], needs: [romance.chapter],
+      scenes: [{
+        id: 'invitation', place: 'dock', trigger: { talk: 'dock' }, cast: [{ heroine: seat }],
+        steps: [{ line: { speaker: seat, text: 'I would like you to stay here with me.' } }, { choice: [
+          { text: 'Stay', then: [{ flag: { flag, set: true } }, { narrate: 'Morning light reaches the dock.' }] },
+          { text: 'Another night', then: [{ line: { speaker: seat, text: 'Of course. I am glad you came tonight.' } }] },
+        ] }],
+      }],
+    }
+    const bytes = Buffer.from(JSON.stringify(raw))
+    await f.write('dates/' + id + '.json', bytes)
+    const watch = n === 1 ? 'free' : n === 2 ? 'shore' : 'either'
+    placement.push({ id, seat, n, stage: romance.kind, watch, worlds: ['home'], places: { home: ['dock'] },
+      requires: romance.accept, accept: flag, number: n, danger: 1, leads: [101], needs: raw.needs })
+    rows.push({ chapter: id, seat, n, stage: romance.kind, watch, world: 'home', places: ['dock'],
+      requires: romance.accept, accept: flag, title: 'Invented date ' + n, sha256: createHash('sha256').update(bytes).digest('hex') })
+  }
+  const source = { root: f.root, dates: { schemaVersion: 1, dates: rows }, placement, expanded: [],
+    perks: { schemaVersion: 1, slots: tiers, seats: { [seat]: Object.fromEntries(tiers.map(tier => [tier, 'I can cover this position.'])) } } }
+  const catalog = { parties: [{ seats: [{ id: seat, speaker: seat }] }], chapters: [], relationships: { profiles: { [seat]: romances } } }
+  const story = { worlds: { home: { locations: [{ id: 'dock' }] } } }
+  const files = {}
+  const pins = {}
+  const bound = bindEditionDates(source, catalog, story, files, pins)
+  assert.equal(bound.plans.length, 3)
+  assert.equal(bound.plans[1].date.watch, 'shore')
+  assert.deepEqual(Object.keys(bound.social.perks[seat]), tiers)
+  assert.equal(pins['relationships/dates/' + rows[2].chapter + '.json'], rows[2].sha256)
+  const wrong = structuredClone(source)
+  wrong.dates.dates[0].sha256 = '0'.repeat(64)
+  assert.throws(() => bindEditionDates(wrong, catalog, story, {}, {}), /receipt pin differs/)
+  const unsupported = structuredClone(source)
+  unsupported.dates.dates[0].requires = romances[1].accept
+  assert.throws(() => bindEditionDates(unsupported, catalog, story, {}, {}), /approved seat, stage, milestone/)
+  await f.write('dates.json', '{}')
+  assert.throws(() => readEditionUc43(undefined, join(f.root, 'register.json'), f.root, undefined), /accepted Story handback/)
+})

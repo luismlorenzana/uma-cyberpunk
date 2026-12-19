@@ -1,8 +1,8 @@
-import { editionBridgeCrew, editionChapterScenes, EDITION_LABELS, type CommandStation, type EditionChapterPlan, type EditionRelationshipActivity,
-  type EditionBridgeReadiness, type EditionSeat, type EditionStanding, type ShieldSection } from '@cyber/domain'
-import type { UnitInput } from '@cyber/battle'
+import { editionBridgeCrew, editionChapterScenes, editionNightFlag, EDITION_LABELS, type CommandStation, type EditionChapterPlan, type EditionRelationshipActivity,
+  type EditionBridgeReadiness, type EditionDate, type EditionMoraleUse, type EditionPerkTier, type EditionSeat, type EditionStanding, type ShieldSection } from '@cyber/domain'
+import { TUNING, type UnitInput } from '@cyber/battle'
 import type { LoadedEdition } from './load'
-import { editionNightUsage, editionRelationshipWatch, editionVisitContacts, type EditionProgress, type EditionRun } from './progress'
+import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitContacts, editionWeek, type EditionProgress, type EditionRun } from './progress'
 
 export interface EditionRelationshipRun {
   seat: string
@@ -23,6 +23,13 @@ export interface EditionMemory {
   title?: string
   participants?: string[]
   declined?: true
+  outcome?: string
+}
+export interface EditionDateReceipt {
+  chapter: string
+  release: string
+  week: number
+  outcome: string
 }
 export interface EditionRest {
   untilDay: number
@@ -32,6 +39,7 @@ export interface EditionRest {
 export interface EditionReadiness {
   core?: true
   charge?: true
+  morale?: EditionMoraleUse & { charge: number }
 }
 
 const freePhase = 1
@@ -80,7 +88,7 @@ export function editionActivityBlock(progress: EditionProgress, loaded: LoadedEd
   const phase = watch % 3
   if (activity.watch ? phase !== (activity.watch === 'free' ? freePhase : nightPhase) : phase === 0) return 'Available during ' + (activity.watch === 'night' ? 'Night.' : 'Free watch.')
   const used = phase === nightPhase ? editionNightUsage(progress).used : progress.freeWatch?.watch === watch ? progress.freeWatch.used : 0
-  if (used >= allowance || phase === nightPhase && Object.values(progress.appointments ?? {}).includes(watch)) return 'This watch is booked.'
+  if (used >= allowance || editionReservedWatch(progress, watch)) return 'This watch is booked.'
   return ''
 }
 
@@ -178,13 +186,16 @@ export function finishEditionRelationshipScene(progress: EditionProgress, loaded
   const key = declined ? run.chapter + ':declined' : run.chapter
   const next: EditionProgress = { ...progress, relationshipRun: undefined,
     memories: progress.memories?.[key] ? progress.memories : { ...progress.memories, [key]: receipt } }
-  if (activity.kind === 'talk') return { ...next, rapport: { ...progress.rapport, [run.seat]: (progress.rapport?.[run.seat] ?? 0) + Math.max(5, Math.min(15, total)) } }
+  if (activity.kind === 'talk') {
+    const talked = { ...next, rapport: { ...progress.rapport, [run.seat]: (progress.rapport?.[run.seat] ?? 0) + Math.max(5, Math.min(15, total)) } }
+    return loaded.catalog.social ? refillMorale(talked, run.seat, 10) : talked
+  }
   if (declined) return releaseMilestoneTime(next, run)
   return { ...next, relationships: { ...progress.relationships, [run.seat]: { ...claimsOf(progress, run.seat), [activity.kind]: true } } }
 }
 
 export const editionTracksMemory = (plan: EditionChapterPlan) =>
-  ['bond', 'night', 'shared', 'duet', 'ship'].includes(plan.kind)
+  ['bond', 'night', 'shared', 'duet', 'ship', 'date'].includes(plan.kind)
 
 export function finishEditionVisitJournal(progress: EditionProgress, run: EditionRun, plan: EditionChapterPlan,
   catalog: LoadedEdition['catalog'] | undefined, declined = false): EditionProgress {
@@ -198,10 +209,43 @@ export function finishEditionVisitJournal(progress: EditionProgress, run: Editio
   const reward = catalog?.relationships?.rest[run.chapter]
   const earnedRest = !declined && reward && run.restCompleted === true && run.flags[reward.flag] === true && !progress.restGranted?.includes(run.chapter)
   if (!earnedRest) return memory === progress.memories ? progress : { ...progress, memories: memory }
+  if (catalog?.social) {
+    return plan.kind === 'night' && reward.flag === editionNightFlag(reward.seat, 'heart')
+      ? refillMorale({ ...progress, memories: memory, restGranted: [...(progress.restGranted ?? []), run.chapter] }, reward.seat, EDITION_MORALE_MAX)
+      : { ...progress, memories: memory }
+  }
   const untilDay = currentDay(progress) + 1
   const before = progress.rest?.[reward.seat]
   const rest = before && before.untilDay > untilDay ? progress.rest : { ...progress.rest, [reward.seat]: { untilDay } }
   return { ...progress, memories: memory, rest, restGranted: [...(progress.restGranted ?? []), run.chapter] }
+}
+
+export const EDITION_MORALE_MAX = 100
+const moraleCost = 25
+const moraleTiers: Record<EditionStanding, EditionPerkTier> = { crew: 'early', trusted: 'middle', romance: 'romance', 'true-love': 'top' }
+export const editionMoraleTier = (progress: EditionProgress, seat: string) => moraleTiers[editionStanding(progress, seat)]
+export const editionMorale = (progress: EditionProgress, seat: string) => progress.morale?.[seat] ?? 0
+
+function refillMorale(progress: EditionProgress, seat: string, gain: number) {
+  const before = editionMorale(progress, seat)
+  const value = Math.min(EDITION_MORALE_MAX, before + gain)
+  return value === before ? progress : { ...progress, morale: { ...progress.morale, [seat]: value } }
+}
+
+export function finishEditionDate(progress: EditionProgress, run: EditionRun, date: EditionDate) {
+  if (run.dateWatch === undefined || !Number.isSafeInteger(run.dateWatch) || run.dateWatch % 3 !== freePhase || !run.memoryScenes?.length) return progress
+  const stayed = run.flags[date.accept] === true
+  const outcome = stayed ? date.accept : 'declined'
+  const key = stayed ? run.chapter : run.chapter + ':declined'
+  const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes,
+    outcome, ...(stayed ? {} : { declined: true }) }
+  const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }
+  const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
+    memories: { ...progress.memories, [key]: memory } }
+  if (stayed) return refillMorale(next, date.seat, EDITION_MORALE_MAX)
+  // Only release the Night that this date reserved, including a decline replayed after the Free watch ended.
+  const night = run.dateWatch + 1
+  return progress.night?.watch === night && editionRelationshipWatch(progress) <= night ? { ...next, night: undefined } : next
 }
 
 function hasRest(progress: EditionProgress, seat: string, lane: 'ground' | 'bridge') {
@@ -210,25 +254,47 @@ function hasRest(progress: EditionProgress, seat: string, lane: 'ground' | 'brid
 }
 const hasBond = (progress: EditionProgress, seat: string) => !!(claimsOf(progress, seat)?.trusted || claimsOf(progress, seat)?.['true-love'])
 
-export function editionGroundReadiness(progress: EditionProgress, seats: string[]) {
-  return Object.fromEntries(seats.flatMap(seat => {
-    const core = hasBond(progress, seat)
-    const charge = hasRest(progress, seat, 'ground')
-    return core || charge ? [[seat, { ...(core ? { core: true as const } : {}), ...(charge ? { charge: true as const } : {}) }]] : []
-  })) as Record<string, EditionReadiness>
+function moraleUse(progress: EditionProgress, seat: string): EditionMoraleUse | undefined {
+  const before = editionMorale(progress, seat)
+  return before < moraleCost ? undefined : { before, spent: moraleCost, tier: editionMoraleTier(progress, seat) }
+}
+
+export function editionGroundReadiness(progress: EditionProgress, seats: string[], useMorale = false) {
+  const readiness: Record<string, EditionReadiness> = Object.create(null)
+  for (const seat of seats) {
+    const rest = hasRest(progress, seat, 'ground')
+    const morale = useMorale && !rest ? moraleUse(progress, seat) : undefined
+    const full = morale?.before === EDITION_MORALE_MAX
+    const core = useMorale ? !!morale && full && morale.tier !== 'early' : hasBond(progress, seat)
+    if (rest || morale || core) readiness[seat] = { ...(core ? { core: true } : {}), ...(rest ? { charge: true } : {}),
+      ...(morale ? { morale: { ...morale, charge: full && (morale.tier === 'romance' || morale.tier === 'top') ? 2 : 1 } } : {}) }
+  }
+  return readiness
 }
 
 export function applyEditionGroundReadiness(unit: UnitInput, bonus?: EditionReadiness): UnitInput {
   if (!bonus) return unit
+  const charge = bonus.morale?.charge ?? (bonus.charge ? 1 : 0)
   return { ...unit, ...(bonus.core ? { loadout: { ...unit.loadout, core: { ...unit.loadout.core, hp: (unit.loadout.core.hp ?? 0) + 1 } } } : {}),
-    ...(bonus.charge ? { initialCharge: 2 } : {}) }
+    ...(charge ? { initialCharge: Math.min(unit.chargeCap, (unit.initialCharge ?? TUNING.charge.start) + charge) } : {}) }
 }
 
-export function editionBridgeReadiness(progress: EditionProgress, seats: EditionSeat[], assignments?: Partial<Record<CommandStation, string>>): EditionBridgeReadiness {
+export function editionBridgeReadiness(progress: EditionProgress, seats: EditionSeat[], assignments?: Partial<Record<CommandStation, string>>,
+  useMorale = false): EditionBridgeReadiness {
   const officers = Object.entries(editionBridgeCrew(seats, assignments)) as [CommandStation, EditionSeat][]
-  const bond = officers.find(([, seat]) => hasBond(progress, seat.id))
   const rest = officers.find(([, seat]) => hasRest(progress, seat.id, 'bridge'))
-  const section: ShieldSection = bond?.[0] === 'engineering' || bond?.[0] === 'shields' ? 'aft' : 'fore'
+  const sectionOf = (station?: CommandStation): ShieldSection => station === 'engineering' || station === 'shields' ? 'aft' : 'fore'
+  if (useMorale && !rest) {
+    let readiness: EditionBridgeReadiness['morale']
+    for (const [station, seat] of officers) {
+      const use = moraleUse(progress, seat.id)
+      if (use && (!readiness || use.before > readiness.before)) readiness = { ...use, seat: seat.id, name: seat.name, section: sectionOf(station),
+        shields: use.before === EDITION_MORALE_MAX && (use.tier === 'romance' || use.tier === 'top') ? 2 : 1 }
+    }
+    return readiness ? { morale: readiness } : {}
+  }
+  const bond = useMorale ? undefined : officers.find(([, seat]) => hasBond(progress, seat.id))
+  const section = sectionOf(bond?.[0])
   return { ...(bond ? { bond: { name: bond[1].name, section } } : {}),
     ...(rest ? { rest: { name: rest[1].name, seat: rest[1].id, section: section === 'fore' ? 'aft' : 'fore' } } : {}) }
 }
@@ -239,6 +305,20 @@ export function consumeEditionRest(progress: EditionProgress, seats: string[], l
   const rest = { ...progress.rest }
   for (const seat of spent) rest[seat] = { ...rest[seat]!, [lane]: true }
   return { ...progress, rest }
+}
+
+export function spendEditionMorale(progress: EditionProgress, uses: [string, EditionMoraleUse][]) {
+  if (!uses.length) return progress
+  const morale = { ...progress.morale }
+  for (const [seat, use] of uses) morale[seat] = Math.max(0, (morale[seat] ?? 0) - use.spent)
+  return { ...progress, morale }
+}
+
+export function editionGroundReadinessText(boost?: EditionReadiness) {
+  if (!boost) return ''
+  const charge = boost.morale?.charge ?? (boost.charge ? 1 : 0)
+  return [boost.morale && 'Morale ' + boost.morale.spent, boost.charge && 'Rested',
+    boost.core && '+1 Core armor', charge && '+' + charge + ' opening Charge'].filter(Boolean).join(' · ')
 }
 
 const asRecord = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : []
@@ -264,6 +344,13 @@ export function parseEditionRelationshipState(value: EditionProgress): Partial<E
     ...optional('rest', value.rest === undefined ? undefined : Object.fromEntries(asRecord(value.rest).flatMap(([id, entry]) => {
       const row = entry as EditionRest | null
       return row && index(row.untilDay) ? [[id, { untilDay: row.untilDay, ...(row.ground === true ? { ground: true } : {}), ...(row.bridge === true ? { bridge: true } : {}) }]] : []
+    }))),
+    ...optional('morale', value.morale === undefined ? undefined : Object.fromEntries(asRecord(value.morale).filter(([, score]) =>
+      index(score) && (score as number) <= EDITION_MORALE_MAX))),
+    ...optional('dateReceipts', value.dateReceipts === undefined ? undefined : Object.fromEntries(asRecord(value.dateReceipts).filter(([, entry]) => {
+      const row = entry as EditionDateReceipt | null
+      return row && typeof row.chapter === 'string' && typeof row.release === 'string' && index(row.week) &&
+        (row.outcome === 'declined' || row.outcome === row.chapter + '-ember')
     }))),
     ...optional('restGranted', value.restGranted === undefined ? undefined : Array.isArray(value.restGranted) ? value.restGranted.filter(id => typeof id === 'string') : []),
     ...optional('memories', value.memories === undefined ? undefined : Object.fromEntries(asRecord(value.memories).filter(([, entry]) => {

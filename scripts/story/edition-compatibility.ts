@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { editionArchive, editionChapterScenes, parseEditionRelease, parsePack, walkSteps,
+import { editionArchive, editionChapterScenes, editionNightFlag, parseEditionRelease, parsePack, walkSteps,
   type EditionCatalog, type EditionContinuity, type StoryPack } from '../../packages/domain/src/index'
 import { editionDigest } from './edition-source'
 
 type Book = { catalog: EditionCatalog; story: StoryPack }
 
-function identity({ catalog, story }: Book) {
-  const chapters = new Map(catalog.chapters.map(row => [row.id, row]))
+function identity({ catalog, story }: Book, omitExpanded?: ReadonlySet<string>) {
+  const chapters = new Map(catalog.chapters.map(row => [row.id, row.kind === 'night' && row.member && omitExpanded?.has(row.member)
+    ? { ...row, romance: undefined } : row]))
   const social = Object.entries(catalog.relationships?.profiles ?? {}).flatMap(([seat, rows]) =>
     rows.map(({ title: _, ...row }) => [row.chapter, { seat, ...row }] as const))
   const routes = new Map(social)
   const partitions = {
     parties: catalog.parties.map(({ name: _, place: _place, seats, ...party }) => ({ ...party, seats: seats.map(
-      ({ name: _name, tastes: _tastes, ...seat }) => seat) })),
+      ({ name: _name, tastes: _tastes, ...seat }) => omitExpanded?.has(seat.id) ? { ...seat, romance: undefined } : seat) })),
     pairs: catalog.pairs,
     enemies: catalog.enemies.map(({ name: _, ...enemy }) => enemy),
     finaleOpponent: catalog.finaleOpponent?.slug,
@@ -23,11 +24,13 @@ function identity({ catalog, story }: Book) {
   const identities = new Map(Object.values(story.chapters).map(chapter => {
     const plan = chapters.get(chapter.id) ?? routes.get(chapter.id)
     if (!plan) throw new Error('Missing edition identity for ' + chapter.id)
+    const registered = chapters.get(chapter.id)
+    const expandedNight = registered?.kind === 'night' && registered.member && omitExpanded?.has(registered.member) ? registered.member : undefined
     return [chapter.id, { plan, world: chapter.world, needs: chapter.needs, leads: chapter.leads,
       missions: chapter.missions.map(mission => [mission.id, mission.objective.kind]),
       outcomes: editionChapterScenes(chapter).flatMap(scene => [...walkSteps(scene.steps, 'steps')].flatMap(({ step }) =>
-        step.kind === 'flag' ? [[step.flag, step.set]] : [])),
-      rest: catalog.relationships?.rest[chapter.id],
+        step.kind === 'flag' && !(expandedNight && step.set && step.flag === editionNightFlag(expandedNight, 'heart')) ? [[step.flag, step.set]] : [])),
+      rest: expandedNight ? undefined : catalog.relationships?.rest[chapter.id],
     }] as const
   }))
   return { partitions, identities, chapters }
@@ -37,8 +40,19 @@ function identity({ catalog, story }: Book) {
 export function proveEditionCompatibility(prior: Book, next: Book) {
   if (prior.catalog.parties.length !== 40 || next.catalog.parties.length !== 40 ||
       prior.catalog.placeholders.length || next.catalog.placeholders.length) throw new Error('Continuity requires two authored 40-party books')
-  const before = identity(prior)
-  const after = identity(next)
+  const expanded = new Set(!prior.catalog.social ? next.catalog.social?.expandedSeats : undefined)
+  if (expanded.size) {
+    const priorSeats = new Map(prior.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.romance] as const)))
+    const nextSeats = new Map(next.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.romance] as const)))
+    for (const id of expanded) {
+      const eligibility = nextSeats.get(id)
+      if (priorSeats.get(id) !== 'friend-only' || (eligibility !== 'yes' && eligibility !== 'adult-canon')) {
+        throw new Error('Invalid Story-approved route expansion: ' + id)
+      }
+    }
+  }
+  const before = identity(prior, expanded)
+  const after = identity(next, expanded)
   const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   for (const key of Object.keys(before.partitions) as (keyof typeof before.partitions)[]) {
     if (!equal(before.partitions[key], after.partitions[key])) throw new Error('Edition profile continuity differs: ' + key)

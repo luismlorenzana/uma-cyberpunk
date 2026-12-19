@@ -1,12 +1,15 @@
-import { openEditionRun } from './archive'
+import { openEditionMemory, openEditionRun } from './archive'
 import { describe, expect, it } from 'vitest'
 import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
-  type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter } from '@cyber/domain'
-import { issueEditionOrder, launchEditionBridge, settleEditionBridge } from './fleet'
+  type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter, type Mission } from '@cyber/domain'
+import { advanceEditionStation, issueEditionOrder, launchEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
+import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, freshEdition, parseEditionProgress,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionAcceptRun, editionReservedWatch, editionScheduleVisit,
+  editionVisitBlock, editionVisitSlots, freshEdition, parseEditionProgress, recordEditionSceneAnswers,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
-import { beginEditionRelationship, consumeEditionRest, editionActivities, editionGroundReadiness, editionStanding,
+import { beginEditionRelationship, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
+  editionBridgeReadiness, editionGroundReadiness, editionMorale, editionStanding,
   endEditionRelationship, finishEditionRelationshipScene, saveEditionRelationshipAnswers } from './relationships'
 
 const crew: EditionSeat[] = Array.from({ length: 10 }, (_, index) => ({ id: 'actor-' + index, board: 'uma',
@@ -163,5 +166,175 @@ describe('edition relationships', () => {
     expect(settleEditionBridge(settled, reopened.release.catalog, run.chapter)).toBe(settled)
     expect(editionGroundReadiness(advanceEditionRelationshipWatch({ ...rested, socialWatch: 5 }), [member]))
       .toEqual({})
+  })
+})
+
+
+const dateId = 'ne-date-' + member + '-1'
+const accept = dateId + '-ember'
+const datePlan: EditionChapterPlan = { ...night, id: dateId, kind: 'date', world: 'port', cast: [member], needs: ['ne-social-romance'],
+  date: { seat: member, title: 'A walk by the windows', stage: 'romance', watch: 'free', accept } }
+const dateScene = make(dateId).scenes[0]!
+const dateChapter: Chapter = { ...make(dateId), scenes: [{ ...dateScene, steps: [
+  { kind: 'line', speaker: member, text: 'Would you like to stay for the evening?' },
+  { kind: 'choice', options: [
+    { text: 'Stay', then: [{ kind: 'flag', flag: accept, set: true }, { kind: 'narrate', text: 'Morning reaches the windows.' }] },
+    { text: 'Another time', then: [{ kind: 'line', speaker: member, text: 'Of course. I will see you tomorrow.' }] },
+  ] },
+] }] }
+const alternate: EditionChapterPlan = { ...datePlan, id: 'ne-date-' + member + '-2', date: { ...datePlan.date!, watch: 'shore' } }
+const groundPlan: EditionChapterPlan = { ...night, id: 'ne-test-ground', kind: 'strike', act: 'I', party: 1, flags: [], cast: crew.slice(0, 5).map(seat => seat.id) }
+const mission: Mission = { id: 'test-ground', place: 'dock', objective: { kind: 'hold' }, brief: 'Hold the dock.',
+  enemies: [], fixedSquad: null, side: [] }
+const sortie: EditionSortie = { title: 'Test approach', protectedObjective: 'Craft', scope: 'system', placement: 'entry', watches: 1,
+  encounter: {
+    id: 'test-approach', cost: { fuel: 1, provisions: 1 }, transport: 8, enemy: 15, threats: [{ section: 'fore', power: 9, fighters: 8 }],
+    calls: { evade: 'Evade', brace: 'Brace', fire: 'Fire', intercept: 'Intercept', strike: 'Strike', reroute: 'Reroute' },
+  } }
+const bridgePlan: EditionChapterPlan = { ...groundPlan, id: 'ne-test-bridge', kind: 'capital-op', act: 'II' }
+const socialBook: LoadedEdition = {
+  ...book, release: { ...book.release, release: 'fixture-calendar' }, catalog: {
+    ...book.catalog, chapters: [...book.catalog.chapters, datePlan, alternate, groundPlan, bridgePlan], scenarios: {}, enemies: [],
+    sorties: { [sortie.encounter.id]: sortie }, bridgeByChapter: { [bridgePlan.id]: sortie.encounter.id },
+    social: { schemaVersion: 1, perks: {}, expandedSeats: [] },
+  },
+  story: { ...book.story, chapters: { ...book.story.chapters, [dateId]: dateChapter, [alternate.id]: { ...dateChapter, id: alternate.id },
+    [groundPlan.id]: { ...make(groundPlan.id), missions: [mission] }, [bridgePlan.id]: make(bridgePlan.id) } },
+}
+const datesAt = () => ({ ...start(), relationships: { [member]: { romance: true as const } } })
+const reload = (progress: EditionProgress) => parseEditionProgress(JSON.parse(JSON.stringify(progress)))!
+
+function openBookedDate(progress: EditionProgress, plan = datePlan) {
+  const run = beginEditionChapter(socialBook, progress, plan)!
+  return editionAcceptRun(progress, run, plan, socialBook.catalog)
+}
+
+function completeDate(progress: EditionProgress, choice: number) {
+  const current = progress.runs[dateId]!
+  const answered = recordEditionSceneAnswers(progress, current, [choice])
+  return advanceEditionChapter(answered, { ...answered.runs[dateId]!, flags: choice === 0 ? { [accept]: true } : {} },
+    dateChapter, datePlan, socialBook.catalog)
+}
+
+describe('UC43 fixture date and readiness flow', () => {
+  it('shares eligibility across booking, launch and reopen, and keeps a declined branch in the old book', async () => {
+    const initial = datesAt()
+    expect(editionVisitBlock(start(), socialBook.catalog, datePlan, true)).toMatch(/after Romance/)
+    expect(editionVisitBlock({ ...initial, anchor: 'another-port' }, socialBook.catalog, alternate, true)).toMatch(/another port/)
+    const occupied = { ...initial, appointments: { 'ne-other-night': 2 } }
+    expect(editionVisitSlots(occupied, socialBook.catalog, datePlan)[0]).toBe(4)
+    expect(editionScheduleVisit(occupied, socialBook, datePlan, 1)).toBe(occupied)
+    const booked = editionScheduleVisit(initial, socialBook, datePlan, 1)
+    expect(booked.appointments).toEqual({ [dateId]: 1 })
+    expect(editionScheduleVisit(booked, socialBook, alternate, 4)).toBe(booked)
+    expect(editionReservedWatch(booked, 2)).toBe(true)
+    expect(editionActivityBlock(booked, socialBook, member, activities[1]!)).toBe('This watch is booked.')
+    const ground = prepareEditionGround(socialBook.catalog, groundPlan, mission, initial, {
+      release: socialBook.release.release, chapter: groundPlan.id, index: 0, flags: {}, victories: [],
+    })
+    const deployed = { ...booked, runs: { [groundPlan.id]: ground } }
+    const absent = commitEditionGround(deployed, socialBook.catalog, groundPlan, mission)
+    expect(editionVisitBlock(absent, socialBook.catalog, datePlan, true)).toMatch(/deployed/)
+    expect(editionVisitBlock(absent, socialBook.catalog, datePlan)).toMatch(/deployed/)
+    expect(beginEditionChapter(socialBook, absent, datePlan)).toBeUndefined()
+
+    const opened = openBookedDate(booked)
+    expect(opened.freeWatch).toEqual({ watch: 1, used: 2 })
+    expect(opened.night).toEqual({ watch: 2, used: 2, contacts: [] })
+    const active = opened.runs[dateId]!
+    const paused = reload(recordEditionSceneAnswers(opened, active, [1]))
+    const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-newer' } }
+    const pinned = await openEditionRun(successor, async () => socialBook, paused.runs[dateId]!)
+    expect(pinned.release).toBe(socialBook)
+    expect(beginEditionChapter(successor, { ...paused, anchor: 'another-port' }, datePlan)).toBe(paused.runs[dateId])
+    const declined = advanceEditionChapter(paused, paused.runs[dateId]!, dateChapter, pinned.plan, pinned.release.catalog)
+    expect(declined.dateReceipts?.[member]).toMatchObject({ outcome: 'declined', week: 0, release: socialBook.release.release })
+    expect(declined.morale).toBeUndefined()
+    expect(declined.night).toBeUndefined()
+    expect(declined.freeWatch?.used).toBe(2)
+    expect(declined.engineering).toEqual(initial.engineering)
+    const memory = declined.memories![dateId + ':declined']!
+    expect(await openEditionMemory(successor, async () => socialBook, memory)).toBe(socialBook)
+    expect(decodeEditionAnswers(memory.scenes[0]!)).toEqual([1])
+    expect(advanceEditionChapter(declined, paused.runs[dateId]!, dateChapter, datePlan, socialBook.catalog)).toBe(declined)
+    expect(editionScheduleVisit(declined, socialBook, datePlan, 4)).toBe(declined)
+    const nextWeek = { ...declined, socialWatch: 22 }
+    expect(editionScheduleVisit(nextWeek, socialBook, datePlan, 22).appointments?.[dateId]).toBe(22)
+  })
+
+  it('freezes the one qualifying Morale spend across ground and bridge while the Captain’s schedule stays put', async () => {
+    const initial = datesAt()
+    const booked = editionScheduleVisit(initial, socialBook, datePlan, 1)
+    const stayed = completeDate(openBookedDate(booked), 0)
+    expect(editionMorale(stayed, member)).toBe(100)
+    expect(stayed.dateReceipts?.[member]?.outcome).toBe(accept)
+    expect(stayed.rest).toBeUndefined()
+    expect(stayed.socialWatch).toBe(1)
+    const initialGround = prepareEditionGround(socialBook.catalog, groundPlan, mission, stayed, {
+      release: socialBook.release.release, chapter: groundPlan.id, index: 0, flags: {}, victories: [],
+    })
+    expect(initialGround.battle?.input.units[0]?.initialCharge).toBe(3)
+    expect(initialGround.battle?.input.units[1]?.initialCharge).toBeUndefined()
+    const ground = commitEditionGround({ ...stayed, runs: { [groundPlan.id]: initialGround } }, socialBook.catalog, groundPlan, mission)
+    expect(editionMorale(ground, member)).toBe(75)
+    expect(ground.runs[groundPlan.id]?.battle?.readiness?.[member]?.morale).toEqual({ before: 100, spent: 25, tier: 'romance', charge: 2 })
+    const pausedGround = reload(ground)
+    const reusable = retryEditionGround(pausedGround.runs[groundPlan.id]!)
+    const retried = commitEditionGround({ ...pausedGround, runs: { [groundPlan.id]: reusable } }, socialBook.catalog, groundPlan, mission)
+    expect(retried.runs[groundPlan.id]?.battle?.input).toEqual(pausedGround.runs[groundPlan.id]?.battle?.input)
+    expect(editionMorale(retried, member)).toBe(75)
+    expect(retried.engineering.absoluteWatch).toBe(initial.engineering.absoluteWatch)
+    const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-next' } }
+    expect((await openEditionRun(successor, async () => socialBook, retried.runs[groundPlan.id]!)).release).toBe(socialBook)
+
+    const bridge: EditionRun = { release: socialBook.release.release, chapter: bridgePlan.id, index: 0, flags: {}, victories: [],
+      bridge: { sortie: sortie.encounter.id, placement: 'entry', crew: { pilot: member, shields: crew[1]!.id,
+        gunnery: crew[4]!.id, engineering: crew[6]!.id }, actions: [] } }
+    const passenger = crew[7]!.id
+    const onBridge = { ...retried, morale: { ...retried.morale, [passenger]: 100 }, runs: { [bridgePlan.id]: bridge } }
+    const stationSeats = crew.slice(0, 8)
+    const ineligible = { ...onBridge, morale: { [member]: 24, [passenger]: 100 } }
+    expect(editionBridgeReadiness(ineligible, stationSeats, bridge.bridge!.crew, true)).toEqual({})
+    const noBonus = launchEditionBridge(ineligible, bridgePlan.id, 'shared', stationSeats, sortie, true)
+    expect(noBonus.runs[bridgePlan.id]?.bridge?.input?.openingShields).toBeUndefined()
+    const launched = launchEditionBridge(onBridge, bridgePlan.id, 'shared', stationSeats, sortie, true)
+    const active = launched.runs[bridgePlan.id]!
+    const failed = issueEditionOrder(active.bridge!, 0, { order: 'evade', shields: 0, guns: 0, fighters: 0 })
+    const paid = reload({ ...launched, runs: { [bridgePlan.id]: { ...active, bridge: failed } } })
+    expect(editionMorale(paid, member)).toBe(50)
+    expect(editionMorale(paid, passenger)).toBe(100)
+    expect(active.bridge?.input?.openingShields).toEqual({ fore: 1 })
+    expect(paid.cutters?.shared).toMatchObject({ fuel: 4, provisions: 5 })
+    expect((await openEditionRun(successor, async () => socialBook, paid.runs[bridgePlan.id]!)).release).toBe(socialBook)
+    const again = retryEditionBridge(paid.runs[bridgePlan.id]!.bridge!)
+    expect(again.actions).toEqual([])
+    expect(again.input).toEqual(active.bridge?.input)
+    const won = issueEditionOrder(again, 0, { order: 'intercept', shields: 0, guns: 0, fighters: 3 })
+    const settled = settleEditionBridge({ ...paid, runs: { [bridgePlan.id]: { ...active, bridge: won } } }, socialBook.catalog, bridgePlan.id)
+    expect(settled.clearedApproaches).toEqual([sortie.encounter.id])
+    expect(settled.engineering.absoluteWatch).toBe(initial.engineering.absoluteWatch + 1)
+    expect(settleEditionBridge(settled, socialBook.catalog, bridgePlan.id)).toBe(settled)
+    expect(settled.morale).toEqual(paid.morale)
+    expect(settled.socialWatch).toBe(initial.socialWatch)
+    expect(settled.night).toEqual(stayed.night)
+    const tomorrow = advanceEditionRelationshipWatch(settled)
+    expect(tomorrow.engineering).toBe(settled.engineering)
+    expect(tomorrow.cutters).toBe(settled.cutters)
+    expect(advanceEditionStation(tomorrow, socialBook.catalog).socialWatch).toBe(tomorrow.socialWatch)
+  })
+
+  it('uses the old stay once per lane and earns only Morale from an approved new morning', () => {
+    const before = { ...datesAt(), morale: { [member]: 70 }, rest: { [member]: { untilDay: 1 } } }
+    expect(editionGroundReadiness(before, [member], true)[member]).toEqual({ charge: true })
+    expect(editionBridgeReadiness(before, crew.slice(0, 8), { pilot: member }, true).morale).toBeUndefined()
+    const run: EditionRun = { chapter: night.id, release: socialBook.release.release, index: 0, flags: { [flag]: true }, victories: [], restCompleted: true }
+    const state = { ...before, runs: { [night.id]: run } }
+    const morning = advanceEditionChapter(state, run, make(night.id), night, socialBook.catalog)
+    expect(editionMorale(morning, member)).toBe(100)
+    expect(morning.rest).toBe(before.rest)
+    expect(morning.restGranted).toEqual([night.id])
+    expect(advanceEditionChapter(morning, run, make(night.id), night, socialBook.catalog)).toBe(morning)
+    const spent = consumeEditionRest(morning, [member], 'ground')
+    expect(editionGroundReadiness(spent, [member], true)[member]?.morale).toBeDefined()
   })
 })

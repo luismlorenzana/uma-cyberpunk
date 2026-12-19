@@ -32,7 +32,14 @@ export function resolveEditionBook(file: string) {
     roots[role] = location
   }
   if (unavailable.length) throw new Error('Missing or invalid BOOK.json roles: ' + unavailable.join(', '))
-  return { content, bookSha256: editionDigest(bytes), roots: roots as Record<Role, string> }
+  const kitPaths = Array.isArray(book.roles?.kit) ? book.roles.kit : []
+  const kit = kitPaths.length === 1 && typeof kitPaths[0] === 'string' && !isAbsolute(kitPaths[0]) ? resolve(content, kitPaths[0]) : undefined
+  const handback = kit && resolve(kit, 'handback/uc43.json')
+  const handbackPath = handback && existsSync(handback) ? realpathSync(handback) : undefined
+  if (handbackPath && (relative(content, handbackPath).startsWith('..' + sep) || isAbsolute(relative(content, handbackPath)))) {
+    throw new Error('UC43 handback is outside the declared BOOK sources')
+  }
+  return { content, bookSha256: editionDigest(bytes), roots: roots as Record<Role, string>, handbackPath }
 }
 
 export function readEditionInput(source: { dir: string } | { book: string }, overrides: {
@@ -41,10 +48,10 @@ export function readEditionInput(source: { dir: string } | { book: string }, ove
   if ('dir' in source) {
     const input = readStoryFiles(resolve(source.dir, 'stories'))
     if (!input) throw new Error('Edition Story folder is missing')
-    return { input, registers: resolve(source.dir, 'registers'), supplements: overrides, receipt: undefined }
+    return { input, registers: resolve(source.dir, 'registers'), supplements: overrides, receipt: undefined, handbackPath: undefined }
   }
 
-  const { content, roots, bookSha256 } = resolveEditionBook(source.book)
+  const { content, roots, bookSha256, handbackPath } = resolveEditionBook(source.book)
   const input: StoryInput = { files: {}, raw: {}, problems: [] }
   function take(path: string, name: string) {
     const bytes = readFileSync(path)
@@ -76,5 +83,5 @@ export function readEditionInput(source: { dir: string } | { book: string }, ove
       role, relative(content, roots[role]).split(sep).join('/'),
     ])),
   }
-  return { input, registers: roots.registers, supplements, receipt }
+  return { input, registers: roots.registers, supplements, receipt, handbackPath }
 }

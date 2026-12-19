@@ -11,6 +11,7 @@ interface Manifest {
   schemaVersion: 1
   storyRevision: string
   relationshipRevision?: string
+  datesRevision?: string
   assets: ApprovedEditionPng[]
   backgrounds?: { world: string; place: string; asset: string }[]
   scenes?: { chapter: string; scene: string; backdrop?: string; cuts?: {
@@ -29,7 +30,7 @@ function validPublishedPin(file: { path: string; sha256: string; bytes: number }
 const key = /^[a-z0-9][a-z0-9-]{0,95}$/
 const bridgeCues: readonly EditionBridgeArtCue[] = ['entry', ...COMMAND_ORDERS, 'emitter-disabled', 'secured', 'lost']
 
-export function readEditionPresentation(manifest: string, storyRevision: string, story: StoryPack, catalog: EditionCatalog, relationshipRevision?: string) {
+export function readEditionPresentation(manifest: string, storyRevision: string, story: StoryPack, catalog: EditionCatalog, relationshipRevision?: string, datesRevision?: string) {
   const path = realpathSync(manifest)
   const root = dirname(path)
   const bytes = readFileSync(path)
@@ -61,6 +62,9 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
   }
   const personalNights = new Set(relationshipRevision ? catalog.chapters.filter(chapter => chapter.kind === 'night').map(chapter => chapter.id) : [])
   for (const row of source.scenes ?? []) {
+    if (row.chapter.startsWith('ne-date-') && (!datesRevision || source.datesRevision !== datesRevision)) {
+      throw new Error(row.chapter + ': date scene art must pin the approved date register')
+    }
     const relationshipScene = row.chapter.startsWith('ne-social-') || personalNights.has(row.chapter)
     if (relationshipScene && (!relationshipRevision || source.relationshipRevision !== relationshipRevision)) {
       throw new Error(`${row.chapter}: scene art must pin the approved relationship register`)

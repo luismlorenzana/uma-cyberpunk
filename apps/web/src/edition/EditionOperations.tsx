@@ -62,7 +62,7 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
       plan.kind === 'capital-op' || plan.kind === 'capital-settle' || plan.kind === 'node' ? ' · ' + scenePlaceName(plan.world) : '')
   }
   const visitContacts = act === 'II' ? editionVisitContacts(progress, catalog) : undefined
-  const rows = catalog.chapters.filter(plan => plan.act === act && (region === 'all' || catalog.parties.some(party => party.system === region &&
+  const rows = catalog.chapters.filter(plan => plan.kind !== 'date' && plan.act === act && (region === 'all' || catalog.parties.some(party => party.system === region &&
     (party.number === plan.party || party.pair === plan.pair ||
       plan.duet?.members.some(id => party.seats.some(seat => seat.id === id)) || (!plan.pair && !plan.party && !plan.duet && party.world === plan.world)))))
     .map(plan => {
