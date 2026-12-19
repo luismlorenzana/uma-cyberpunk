@@ -1,9 +1,9 @@
 import { advanceEditionEngineering, advanceEditionWorkshop, commandTurn, editionBoardedPairCount, editionEligiblePairs, editionRoster, editionSortieResult,
   editionStores, editionProjectStatus, editionWatchForecast, freshEditionWorkshop, orderEditionPart, EDITION_STORES_MAX, EDITION_HULL_FLOOR, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, snapshotEditionSortie,
   type CommandAction, type EditionRecipe, type EditionBridgeRun, type EditionCatalog, type EditionChapterPlan, type EditionCutter, type EditionSeat, type EditionSortie } from '@cyber/domain'
-import type { EditionProgress } from './progress'
+import { editionCrewDeployment, editionGroundDeployed, editionHasActiveDeployment, type EditionProgress } from './progress'
 import { consumeEditionRest, editionBridgeReadiness, spendEditionMorale } from './relationships'
-import { editionAwaySeats, editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
+import { editionRecalledSeat, editionUnderway, editionVoyageAway } from './expeditions'
 
 export const EDITION_STATION_MOVE_FUEL = 1
 
@@ -12,7 +12,7 @@ export function editionTravelBlock(progress: EditionProgress, catalog: EditionCa
   if (!parties.length) return 'Destination unavailable.'
   if (world === (progress.anchor ?? catalog.parties[0]?.world)) return 'Homestretch is here.'
   if (editionUnderway(progress)) return 'Dock the travelling cutter before moving Homestretch.'
-  if (Object.values(progress.runs).some(run => run.bridge?.input || run.battle?.started)) return 'Resume or finish the active operation.'
+  if (editionHasActiveDeployment(progress)) return 'Resume or finish the active operation.'
   const systems = new Set(parties.map(party => party.system))
   const local = catalog.pairs.filter(pair => systems.has(pair.system))
   if (!local.some(pair => progress.completed.includes(pair.aboard) && pair.flags.every(flag => progress.flags.includes(flag)))) {
@@ -36,11 +36,8 @@ export function editionCutter(progress: EditionProgress, id: string): EditionCut
 
 export function editionCrewAtStation(progress: EditionProgress, catalog: EditionCatalog) {
   const roster = editionRoster(catalog, progress.completed, progress.flags)
-  const deployed = new Set([...editionAwaySeats(progress), ...Object.values(progress.runs).flatMap(run => [
-    ...(run.bridge?.input?.presentation?.present ?? []).map(actor => String(actor.speaker)),
-    ...(run.battle?.started ? run.battle.input.units.filter(unit => unit.side === 'squad').flatMap(unit => unit.ref?.id ?? []) : []),
-  ])])
-  return roster.filter(row => row.boarding === 'aboard' && !deployed.has(row.seat.id) && !deployed.has(String(row.seat.speaker)))
+  const { seats, speakers } = editionCrewDeployment(progress)
+  return roster.filter(row => row.boarding === 'aboard' && !seats.has(row.seat.id) && !speakers.has(String(row.seat.speaker)))
 }
 
 export function advanceEditionStation(progress: EditionProgress, catalog: EditionCatalog) {
@@ -50,7 +47,7 @@ export function advanceEditionStation(progress: EditionProgress, catalog: Editio
   if (engineering === progress.engineering) return progress
   const { assigned } = editionWatchForecast(progress.engineering, count, present)
   const workshop = progress.workshop && advanceEditionWorkshop(progress.workshop, !!assigned.fabrication)
-  const deployed = new Set(Object.values(progress.runs).flatMap(run => run.battle?.started
+  const deployed = new Set(Object.values(progress.runs).flatMap(run => run.battle && editionGroundDeployed(run.battle)
     ? run.battle.input.units.filter(unit => unit.side === 'squad').flatMap(unit => unit.ref?.id ?? []) : []))
   const recovery = progress.recovery && Object.fromEntries(Object.entries(progress.recovery).flatMap(([seat, remaining]) => {
     const left = remaining - (deployed.has(seat) ? 0 : assigned.infirmary && present.includes(seat) ? 2 : 1)

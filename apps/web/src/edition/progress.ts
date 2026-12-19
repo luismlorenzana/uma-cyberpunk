@@ -1,5 +1,5 @@
 import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
-import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
+import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionBoardingStatus, EDITION_LABELS, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
 import { editionStanding, editionTracksMemory, finishEditionDate, encodeEditionAnswers, finishEditionVisitJournal, parseEditionRelationshipState,
@@ -132,12 +132,36 @@ export function editionChapterAvailable(loaded: LoadedEdition, progress: Edition
   return !!(loaded.story.chapters[plan.id] || progress.runs[plan.id] || progress.boardingReleases[plan.id])
 }
 
+export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan) {
+  if (progress.runs[plan.id]) return ''
+  const catalog = loaded.catalog
+  const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
+  if (progress.completed.includes(plan.id) && (!pair || editionBoardingStatus(pair, progress.completed, progress.flags) !== 'partial')) return 'Complete'
+  if (!editionChapterAvailable(loaded, progress, plan)) return 'Awaiting Story'
+  // Dates use accepted relationship claims, which are recorded outside completed chapters.
+  if (plan.date) return ''
+  const missing = plan.needs.filter(id => !progress.completed.includes(id))
+  if (missing.length) {
+    const first = catalog.chapters.find(row => row.id === missing[0])
+    if (!first) return 'Finish the required chapter'
+    const party = catalog.parties.find(row => row.number === first.party)
+    const seat = party?.seats.find(row => row.id === first.member)
+    if (first.kind === 'aboard') {
+      const boarding = catalog.pairs.find(row => row.aboard === first.id)
+      if (boarding) return 'Board Parties ' + boarding.parties.join(' and ') + (missing.length > 1 ? ' · ' + missing.length + ' pairs left' : '')
+    }
+    const requirement = EDITION_LABELS[first.kind] + (seat ? ' · ' + seat.name : first.party ? ' · Party ' + first.party : '')
+    return 'Finish ' + requirement + (missing.length > 1 ? ' · ' + missing.length + ' left' : '')
+  }
+  return editionReady(plan, catalog, progress.completed, progress.flags) ? '' : 'Finish shared boarding'
+}
+
 export function beginEditionChapter(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan, pair?: string): EditionRun | undefined {
   const prior = progress.runs[plan.id]
   if (prior) return prior
-  if (!editionChapterAvailable(loaded, progress, plan)) return
+  if (editionChapterBlock(loaded, progress, plan)) return
   if (editionVisitKind(plan) ? editionVisitBlock(progress, loaded.catalog, plan) :
-      !editionReady(plan, loaded.catalog, progress.completed, progress.flags) || editionPassageChapterBlock(progress, loaded.catalog, plan)) return
+      editionPassageChapterBlock(progress, loaded.catalog, plan)) return
   const needsPair = (plan.cast === 'any' && plan.battles > 0) || plan.kind === 'crossing' || !!plan.pair && plan.act === 'III'
   const validPairs = needsPair ? editionEligiblePairs(loaded.catalog, plan, progress.completed, progress.flags)
     .filter(pair => plan.pair || !editionVoyageAway(progress, pair.id)) : []
@@ -199,22 +223,31 @@ export function editionNightUsage(progress: EditionProgress) {
   return progress.night?.watch === watch ? progress.night : { watch, used: 0, contacts: [] }
 }
 
+export const editionGroundDeployed = (battle?: EditionBattleRun) => !!(battle?.started || battle?.locked)
+export const editionHasActiveDeployment = (progress: EditionProgress) =>
+  Object.values(progress.runs).some(run => !!run.bridge?.input || editionGroundDeployed(run.battle))
+
+export function editionCrewDeployment(progress: EditionProgress) {
+  const seats = editionAwaySeats(progress)
+  const speakers = new Set<string>()
+  for (const { battle, bridge } of Object.values(progress.runs)) {
+    if (battle && editionGroundDeployed(battle)) for (const unit of battle.input.units) {
+      if (unit.side === 'squad' && unit.ref) seats.add(unit.ref.id)
+    }
+    for (const actor of bridge?.input?.presentation?.present ?? []) speakers.add(String(actor.speaker))
+  }
+  return { seats, speakers }
+}
+
 export function editionVisitContacts(progress: EditionProgress, catalog: EditionCatalog) {
   const residents = new Map(editionRoster(catalog, progress.completed, progress.flags).map(row => [row.seat.id, row]))
   const completed = new Set(progress.completed)
   const met = new Set(catalog.chapters.flatMap(plan => plan.kind === 'bond' && plan.member && completed.has(plan.id) ? [plan.member] : []))
-  const away = editionAwaySeats(progress)
-  const assigned = new Set<string>()
-  for (const { battle, bridge } of Object.values(progress.runs)) {
-    if (battle?.started) for (const unit of battle.input.units) {
-      if (unit.ref) away.add(unit.ref.id)
-    }
-    for (const actor of bridge?.input?.presentation?.present ?? []) assigned.add(String(actor.speaker))
-  }
+  const deployed = editionCrewDeployment(progress)
   return (member: string, bookAhead = false) => {
     const row = residents.get(member)
     if (!row || row.boarding !== 'aboard') return 'Finish boarding to meet aboard.'
-    if (!bookAhead && (away.has(member) || assigned.has(String(row.seat.speaker)))) return 'This crew member is deployed.'
+    if (!bookAhead && (deployed.seats.has(member) || deployed.speakers.has(String(row.seat.speaker)))) return 'This crew member is deployed.'
     if (!met.has(member)) return 'Meet the Captain first.'
     return ''
   }
@@ -309,13 +342,18 @@ export function editionAcceptRun(progress: EditionProgress, run: EditionRun, pla
   return { ...progress, night: { ...night, used: 2 }, appointments, runs: { ...progress.runs, [run.chapter]: run } }
 }
 
-export function editionShortContact(progress: EditionProgress, catalog: EditionCatalog, id: string): EditionProgress {
+export function editionCanShortContact(progress: EditionProgress, catalog: EditionCatalog, id: string, contact = editionVisitContacts(progress, catalog)) {
   const night = editionNightUsage(progress)
   const day = Math.floor(night.watch / 3)
-  if (progress.socialWatch !== undefined && (progress.talkDay?.[id] === day ||
-      catalog.relationships?.profiles[id]?.some(activity => activity.kind === 'talk'))) return progress
-  if (night.watch % 3 !== 2 || night.used >= 2 || night.contacts.includes(id) ||
-      editionReservedWatch(progress, night.watch) || editionVisitContacts(progress, catalog)(id)) return progress
+  return night.watch % 3 === 2 && night.used < 2 && !night.contacts.includes(id) && !editionReservedWatch(progress, night.watch) && !contact(id) &&
+    (progress.socialWatch === undefined || progress.talkDay?.[id] !== day &&
+      !catalog.relationships?.profiles[id]?.some(activity => activity.kind === 'talk'))
+}
+
+export function editionShortContact(progress: EditionProgress, catalog: EditionCatalog, id: string): EditionProgress {
+  if (!editionCanShortContact(progress, catalog, id)) return progress
+  const night = editionNightUsage(progress)
+  const day = Math.floor(night.watch / 3)
   return { ...progress, night: { ...night, used: night.used + 1, contacts: [...night.contacts, id] },
     ...(progress.socialWatch === undefined ? {} : { talkDay: { ...progress.talkDay, [id]: day } }),
     rapport: { ...progress.rapport, [id]: (progress.rapport?.[id] ?? 0) + 5 } }
@@ -386,6 +424,20 @@ export function recordEditionGroundVictory(progress: EditionProgress, run: Editi
   }
   const workshop = addEditionMaterials(progress.workshop ?? freshEditionWorkshop(), editionGroundMaterials(act))
   return { ...progress, xp, workshop, ...(Object.keys(recovery).length ? { recovery } : {}), groundWins: [...(progress.groundWins ?? []), battle.mission] }
+}
+
+export function finishEditionGround(progress: EditionProgress, expected: EditionBattleRun, chapter: Chapter, plan: EditionChapterPlan,
+  catalog: EditionCatalog) {
+  const run = progress.runs[plan.id]
+  if (run?.battle !== expected || expected.result !== 'squad') return progress
+  const awarded = recordEditionGroundVictory(progress, run, plan.act)
+  if (awarded === progress) {
+    if (plan.act !== 'prologue' && !progress.groundWins?.includes(expected.mission)) return progress
+    const replay = replayBattle(expected.input, expected.actions)
+    if (replay.error || replay.state.result?.winner !== 'squad') return progress
+  }
+  const next = { ...run, battle: undefined, victories: [...new Set([...run.victories, expected.mission])] }
+  return advanceEditionChapter(awarded, next, chapter, plan, catalog)
 }
 
 export function advanceEditionChapter(progress: EditionProgress, run: EditionRun, chapter: Chapter, plan: EditionChapterPlan, catalog?: EditionCatalog): EditionProgress {

@@ -8,7 +8,7 @@ import {
 import { advanceEditionStation, editionCommissionReady, orderEditionCutter } from './fleet'
 import type { LoadedEdition } from './load'
 import { editionBerthWork, editionRepairQuote, finishEditionBerthWork, repairEditionCutter } from './ports'
-import type { EditionProgress } from './progress'
+import { editionHasActiveDeployment, type EditionProgress } from './progress'
 
 export default function EditionVoyage({ loaded, progress, pair, busy, open, update, back }: {
   loaded: LoadedEdition
@@ -45,7 +45,7 @@ export default function EditionVoyage({ loaded, progress, pair, busy, open, upda
   const recalled = voyage && editionRecalledSeat(voyage, watch)
   const movingCrew = voyage?.shuttle && voyage.shuttle.at > watch
   const crew = catalog.parties.filter(party => roster.parties.includes(party.number)).flatMap(party => party.seats)
-  const canHandleCrew = !Object.values(progress.runs).some(run => !!run.bridge?.input || !!run.battle?.started)
+  const canHandleCrew = !editionHasActiveDeployment(progress)
   const stage = [reach, end, homecoming].find(plan => !progress.completed.includes(plan.id))
   const stageReady = stage && editionReady(stage, catalog, progress.completed, progress.flags) && !editionPassageChapterBlock(progress, catalog, stage)
   const port = story.chapters[reach.id]?.scenes[0]?.place

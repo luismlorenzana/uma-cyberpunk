@@ -1,7 +1,7 @@
 import { stationDate, type EditionChapterPlan } from '@cyber/domain'
 import { useState } from 'react'
 import type { LoadedEdition } from './load'
-import { editionHasVisitBooking, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
+import { editionChapterAvailable, editionHasVisitBooking, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
 
 export function editionDateTime(watch: number) {
   const date = stationDate(watch)
@@ -17,7 +17,7 @@ export default function EditionDateActions({ loaded, progress, plan, busy, open,
   book: (plan: EditionChapterPlan, watch: number) => void
 }) {
   const [requested, setRequested] = useState<number>()
-  if (!plan.date || !loaded.story.chapters[plan.id]) return null
+  if (!plan.date || !editionChapterAvailable(loaded, progress, plan)) return null
   const booking = progress.appointments?.[plan.id]
   const booked = editionHasVisitBooking(progress, plan.id)
   const paused = !!progress.runs[plan.id]

@@ -5,18 +5,20 @@ import { expect, it, vi } from 'vitest'
 import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan, type EditionParty } from '@cyber/domain'
 import { advanceEditionStation } from './fleet'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, recordEditionSceneAnswers, type EditionRun } from './progress'
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionChapterBlock, finishEditionGround, editionBookingNights, editionHasVisitBooking, editionNightOutcome, editionNightUsage, editionRelationshipWatch, editionSaveKey, editionSceneAnswers, freshEdition, parseEditionProgress, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, recordEditionSceneAnswers, type EditionRun } from './progress'
 
 const flags: [string, string] = [editionPartyFlag(1), editionPartyFlag(2)]
 const plan: EditionChapterPlan = { id: 'ne-boarding', kind: 'aboard', act: 'I', stage: 'ne1', world: 'port', number: 8,
   danger: 1, cast: [], leads: [], needs: ['ne-first-end', 'ne-second-end'], flags, battles: 0 }
 const chapter: Chapter = { schemaVersion: 1, id: plan.id, world: plan.world, number: plan.number, leads: [], needs: plan.needs,
   danger: 1, scenes: [{ id: 'board', place: 'dock', trigger: { talk: 'dock' }, cast: [], steps: [] }], missions: [], debrief: { steps: [] } }
-const edition = { release: { release: 'fixture', frame: true }, catalog: { partyRevision: 1, canonRevision: 1, pairs: [{ id: 'fixture-pair', aboard: plan.id, flags }] },
+const edition = { release: { release: 'fixture', frame: true }, catalog: { partyRevision: 1, canonRevision: 1, parties: [],
+    chapters: [...plan.needs.map((id, i) => ({ id, kind: 'lieutenant', party: i + 1 })), plan], pairs: [{ id: 'fixture-pair', aboard: plan.id, flags }] },
   story: { chapters: { [plan.id]: chapter } } } as unknown as LoadedEdition
 
 it('reunites sisters only after both missions and commits both flags once', () => {
   const first = { ...freshEdition(), completed: [plan.needs[0]!] }
+  expect(editionChapterBlock(edition, first, plan)).toBe('Finish Drive Off the Lieutenant · Party 2')
   expect(beginEditionChapter(edition, first, plan)).toBeUndefined()
   const ready = { ...first, completed: plan.needs }
   const run = beginEditionChapter(edition, ready, plan)!
@@ -212,6 +214,16 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
   expect(recorded.groundWins).toEqual([mission.id])
   expect(recorded.xp?.['seat-a']).toBeGreaterThan(0)
   expect(recordEditionGroundVictory(recorded, won, opened.plan.act)).toBe(recorded)
+  const cleared = { ...won.battle, result: 'squad' as const }
+  const credited = { ...recorded, runs: { [run.chapter]: { ...won, battle: cleared } } }
+  const continued = finishEditionGround(credited, cleared, old.story.chapters[run.chapter]!, opened.plan, old.catalog)
+  expect(continued.completed).toContain(run.chapter)
+  expect(continued.xp).toBe(recorded.xp)
+  expect(continued.workshop).toBe(recorded.workshop)
+  expect(finishEditionGround(continued, cleared, old.story.chapters[run.chapter]!, opened.plan, old.catalog)).toBe(continued)
+  const forged = { ...cleared, actions: [] }
+  const interrupted = { ...credited, runs: { [run.chapter]: { ...won, battle: forged } } }
+  expect(finishEditionGround(interrupted, forged, old.story.chapters[run.chapter]!, opened.plan, old.catalog)).toBe(interrupted)
   expect(recorded.socialWatch).toBe(state.socialWatch)
   for (const error of ['offline', 'missing archive']) {
     await expect(openEditionRun(next, async () => { throw new Error(error) }, stored)).rejects.toThrow(error)

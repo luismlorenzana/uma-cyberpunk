@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { battle, unit } from '../../../../packages/battle/src/fixtures'
 import { editionPartyFlag, type EditionCatalog, type EditionChapterPlan } from '@cyber/domain'
-import { departEditionVoyage, dockEditionVoyage, editionAwaySeats, editionPassageChapterBlock, editionVoyageQuote,
+import { departEditionVoyage, dockEditionVoyage, editionAwaySeats, editionPassageChapterBlock, editionVoyageBlock, editionVoyageQuote,
   requestEditionPassageRelief, returnEditionVoyage, shuttleEditionCrew } from './expeditions'
-import { freshEdition, parseEditionProgress } from './progress'
+import { freshEdition, parseEditionProgress, type EditionRun } from './progress'
 import { repairEditionCutter } from './ports'
 
 const manifest = Array.from({ length: 10 }, (_, index) => `seat-${index}`)
@@ -46,6 +47,17 @@ describe('edition expedition passage', () => {
     const homePort = dockEditionVoyage(atWatch(outbound, 3), 'pair-a')
     expect(editionPassageChapterBlock(homePort, catalog, home)).toBe('')
     expect(homePort.completed).toEqual(start.completed)
+  })
+
+  it('keeps cutter movement blocked at a retry briefing for a paid ground operation', () => {
+    const state = setup()
+    const boarded = requestEditionPassageRelief(state, catalog, 'pair-a')
+    const input = battle([unit('lead', 'squad', 0), unit('rival', 'enemy', 2)])
+    const run: EditionRun = { release: 'fixture', chapter: reach.id, index: 0, flags: {}, victories: [],
+      battle: { mission: 'board', input, actions: [], started: false, locked: true } }
+    const retry = { ...boarded, runs: { [run.chapter]: run } }
+    expect(editionVoyageBlock(retry, catalog, 'pair-a')).toMatch(/finish the active operation/)
+    expect(departEditionVoyage(retry, catalog, 'pair-a')).toBe(retry)
   })
 
   it('lets a berthed crew recall and rejoin one seat and apply one exact emergency patch', () => {

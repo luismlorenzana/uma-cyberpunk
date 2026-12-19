@@ -4,7 +4,7 @@ import {
 } from '@cyber/domain'
 import { advanceEditionStation, editionCrewAtStation, editionCutter } from './fleet'
 import { editionExpedition, editionVoyageAway } from './expeditions'
-import type { EditionProgress } from './progress'
+import { editionGroundDeployed, type EditionProgress } from './progress'
 
 const commissions = [
   { task: 'Salvage relay fittings', fuel: 2, provisions: 0, materials: 2 },
@@ -52,7 +52,7 @@ export function editionBerthWork(progress: EditionProgress, catalog: EditionCata
   if (!route || voyage?.phase !== 'berthed' || !cutter) return
   const deep = route.outbound.watches > 1
   const block = progress.berthWork?.includes(vessel) ? 'This berth task is complete.'
-    : Object.values(progress.runs).some(run => run.bridge?.input && run.bridge.vessel === vessel || run.battle?.started && run.pair === vessel) ? 'Finish the active operation first.'
+    : Object.values(progress.runs).some(run => run.bridge?.input && run.bridge.vessel === vessel || editionGroundDeployed(run.battle) && run.pair === vessel) ? 'Finish the active operation first.'
       : cutter.provisions < 1 ? 'Need one unreserved provision.' : ''
   return { title: deep ? 'Recover a navigation beacon' : 'Survey the supply lane', materials: deep ? 3 : 2, block }
 }
@@ -75,7 +75,7 @@ export function editionRepairQuote(progress: EditionProgress, catalog: EditionCa
   const away = editionVoyageAway(progress, vessel)
   const active = Object.values(progress.runs).some(run =>
     run.bridge?.input && run.bridge.vessel === vessel ||
-    !!run.battle?.started && run.pair === vessel)
+    editionGroundDeployed(run.battle) && run.pair === vessel)
   const present = editionCrewAtStation(progress, catalog).map(row => row.seat.id)
   const yard = !away && editionProjectStatus(progress.engineering, 'shipyard') === 'active' &&
     !!editionWatchForecast(progress.engineering, 0, present).assigned.shipyard

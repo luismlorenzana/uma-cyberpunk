@@ -60,15 +60,16 @@ export const editionStandingLabel: Record<EditionStanding, string> = {
 }
 
 export function editionActivityBlock(progress: EditionProgress, loaded: LoadedEdition, seat: string, activity: EditionRelationshipActivity, contacts = editionVisitContacts(progress, loaded.catalog)) {
+  const claims = claimsOf(progress, seat)
+  if (activity.kind !== 'talk' && claims?.[activity.kind]) return 'Complete'
   if (progress.relationshipRun) return 'Resume the conversation in progress.'
   const contact = contacts(seat)
   if (contact) return contact
   const chapter = loaded.story.chapters[activity.chapter]
-  if (!chapter || !chapter.needs.every(id => progress.completed.includes(id))) return 'Finish the required chapter first.'
+  if (!chapter) return 'Awaiting Story.'
+  if (!chapter.needs.every(id => progress.completed.includes(id))) return 'Finish the required chapter first.'
   const score = progress.rapport?.[seat] ?? 0
-  const claims = claimsOf(progress, seat)
   if (activity.kind !== 'talk') {
-    if (claims?.[activity.kind]) return 'Complete'
     if (activity.kind === 'true-love') {
       if (!claims?.romance) return 'Confirm the relationship first.'
       const night = loaded.catalog.chapters.find(plan => plan.kind === 'night' && plan.member === seat)
@@ -86,9 +87,12 @@ export function editionActivityBlock(progress: EditionProgress, loaded: LoadedEd
   if (activity.ports && (!port || !activity.ports.includes(port))) return 'Available at another port.'
   const watch = editionRelationshipWatch(progress)
   const phase = watch % 3
-  if (activity.watch ? phase !== (activity.watch === 'free' ? freePhase : nightPhase) : phase === 0) return 'Available during ' + (activity.watch === 'night' ? 'Night.' : 'Free watch.')
+  if (activity.watch ? phase !== (activity.watch === 'free' ? freePhase : nightPhase) : phase === 0) {
+    return 'Available during ' + (activity.watch === 'night' ? 'Night.' : activity.watch === 'free' ? 'Free watch.' : 'Free watch or Night.')
+  }
   const used = phase === nightPhase ? editionNightUsage(progress).used : progress.freeWatch?.watch === watch ? progress.freeWatch.used : 0
-  if (used >= allowance || editionReservedWatch(progress, watch)) return 'This watch is booked.'
+  if (editionReservedWatch(progress, watch)) return 'This watch is booked.'
+  if (used >= allowance) return 'No conversation time left this watch.'
   return ''
 }
 
