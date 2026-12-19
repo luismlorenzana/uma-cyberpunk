@@ -1,6 +1,6 @@
 # GH8C · UC43 Story and Art cutover
 
-Prepare the accepted UC43 Campaign Edition successor for hosted selection. Own source receipts, map and portrait/appearance bindings, staged archives and release verification. The already published Campaign Edition and Ranked book are recovery references. [Coordination plan](../../three-game-rollout.md) · [GH8A](edition-release-and-save-boundary.md) · [GH8B](edition-calendar-and-readiness.md)
+Prepare the accepted UC43 Campaign Edition successor for hosted selection. Own source receipts, map and portrait/appearance bindings, staged archives and release verification. The already published Campaign Edition and Ranked book are recovery references. [Coordination plan](../../three-game-rollout.md) · [GH8A compatibility contract](../../technical/edition-release-boundary.md) · [GH8B](edition-calendar-and-readiness.md)
 
 ## Stage
 

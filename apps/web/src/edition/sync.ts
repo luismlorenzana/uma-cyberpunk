@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError, request } from '../api/client'
 import { onAppForeground } from '../app/foreground'
-import { parseEditionProgress, type EditionProgress } from './progress'
+import { freshEdition, parseEditionProgress, type EditionProgress } from './progress'
 
 interface Backup {
   revision: number
@@ -33,6 +33,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
 }) {
   const [conflict, setConflict] = useState<Backup>()
   const [error, setError] = useState('')
+  const [ready, setReady] = useState(!enabled)
   const methods = useRef({ replace })
   methods.current = { replace }
   const saving = useRef(false)
@@ -53,7 +54,9 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
       const remote = backup(await request<Backup>(path, { cache: 'no-store' }))
       const local = current.current
       const last = readMeta()
-      const dirty = last ? content(local) !== last.content : local.completed.length > 0 || Object.keys(local.runs).length > 0 || local.flags.length > 0
+      const baseline = { ...freshEdition(), socialWatch: 0 }
+      const dirty = last ? content(local) !== last.content : Object.entries(local).some(([field, value]) =>
+        value !== undefined && JSON.stringify(value) !== JSON.stringify(baseline[field as keyof EditionProgress]))
       if (remote.progress) {
         const matches = remote.key === slot && content(remote.progress) === content(local)
         if (matches) {
@@ -76,7 +79,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
       if (dirty) await upload(remote.revision, local)
       setError('')
     } catch (failure) { handle(failure) }
-    finally { saving.current = false }
+    finally { saving.current = false; setReady(true) }
   }
 
   async function upload(revision: number, uploaded: EditionProgress) {
@@ -139,6 +142,6 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     finally { saving.current = false }
   }
 
-  return { conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict,
+  return { ready, conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict,
     dismissConflict: () => setConflict(undefined) }
 }

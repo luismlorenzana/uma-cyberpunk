@@ -1,6 +1,6 @@
 # Campaign edition frame
 
-The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
+The [GH8A release and profile contract](edition-release-boundary.md) governs successor books and saved archive retrieval. The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
 
 GH1 builds the private edition preview through sister-party boarding. The four-act campaign remains the Home Screen entry. The edition uses the same dialogue player, map renderer and battle reducer, and its device progress has its own storage key. Story and publisher inputs for the existing campaign keep their current selection and format.
 
@@ -22,7 +22,7 @@ Use the same commands for later drops. The output goes to the ignored `content/e
 ```powershell
 pnpm campaign:edition check --dir <private-edition-root> --frame
 pnpm campaign:edition pack <edition-release> --dir <private-edition-root> --frame
-pnpm campaign:edition select <edition-release>
+pnpm campaign:edition select <edition-release> --frame
 ```
 
 Use `--frame` to fill missing Prologue and Act I chapters with generated preview scenes. Leave it off for Story previews. An authored chapter replaces its placeholder on re-import. The pack keeps the full plan, so missing Story chapters can show their status. Frame and authored previews use separate device progress. Progress also separates different Ranker revisions. Paused chapters and battles retain their exact immutable release and resume against its archived pack.

@@ -1,6 +1,6 @@
 # GH8B · Captain’s Calendar, Operations and Morale
 
-Bring the shipped Campaign Edition social mechanics onto the current date, relationship and readiness contract. Keep the separation already shipped between the Captain’s Calendar and Operations. [Coordination plan](../../three-game-rollout.md) · [GH8A](edition-release-and-save-boundary.md) · [Relationship design](../../design/edition-relationship-rework.md)
+Bring the shipped Campaign Edition social mechanics onto the current date, relationship and readiness contract. Keep the separation already shipped between the Captain’s Calendar and Operations. [Coordination plan](../../three-game-rollout.md) · [GH8A compatibility contract](../../technical/edition-release-boundary.md) · [Relationship design](../../design/edition-relationship-rework.md)
 
 ## Build
 

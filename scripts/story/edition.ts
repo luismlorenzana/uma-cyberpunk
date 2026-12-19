@@ -17,7 +17,8 @@ import { readEditionDuets, readEditionVisitPlan } from './edition-duets'
 import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
-import { readStoryFiles } from './files'
+import { bindEditionPredecessor } from './edition-compatibility'
+import { readEditionInput } from './edition-source'
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
@@ -25,10 +26,14 @@ const ordered = (a: string, b: string) => a.localeCompare(b, 'en')
 const actionKinds = new Set<string>(['strike', 'collared', 'lieutenant'])
 const hasFrame = (plan: EditionChapterPlan) => plan.act === 'prologue' || plan.act === 'I'
 const chapterIdAt = (file: string) => /^stories\/chapters\/(.+)\.json$/.exec(file)?.[1] ?? ''
-const sortieRegister = () => JSON.parse(readFileSync(new URL('../../docs/design/edition-ship-sorties.json', import.meta.url), 'utf8'))
+function sortieRegister(pins?: Record<string, string>) {
+  const bytes = readFileSync(new URL('../../docs/design/edition-ship-sorties.json', import.meta.url))
+  if (pins) pins['game/edition-ship-sorties.json'] = hash(bytes)
+  return JSON.parse(bytes.toString('utf8')) as unknown
+}
 
 function readRegister(dir: string, relative: string, pins: Record<string, string>) {
-  const bytes = readFileSync(resolve(dir, relative))
+  const bytes = readFileSync(resolve(dir, relative.slice('registers/'.length)))
   pins[relative] = hash(bytes)
   return JSON.parse(bytes.toString('utf8')) as unknown
 }
@@ -40,14 +45,17 @@ function editionStoryRevisions(pins: Record<string, string>, plan: ReadonlyMap<s
     plan.get(chapterIdAt(file))?.stage !== 'ne4'))) }
 }
 
-function readEditionAnchorTemplate(dir: string) {
-  const input = readStoryFiles(resolve(dir, 'stories'))
+type EditionSource = string | { book: string }
+const resolveSource = (source: EditionSource) => typeof source === 'string' ? { dir: source } : source
+
+function readEditionAnchorTemplate(source: EditionSource) {
+  const { input, registers } = readEditionInput(resolveSource(source), {}, true)
   if (!input || input.problems.length) throw new Error('Edition Story files cannot be read')
   const pins: Record<string, string> = {}
   const metadata = Object.fromEntries(Object.entries(input.files).filter(([file]) => !file.startsWith('chapters/')))
   const { pack: base } = parsePack(metadata)
   if (!base) throw new Error('Edition casting and worlds cannot be parsed')
-  const read = (file: string) => readRegister(dir, file, pins)
+  const read = (file: string) => readRegister(registers, file, pins)
   const { catalog } = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), base)
   if (catalog.parties.length === 40) read('registers/duets.json')
   const plan = new Map(catalog.chapters.map(row => [row.id, row]))
@@ -195,11 +203,14 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
   }
 }
 
-export function readEditionSource(dir: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
-  const input = readStoryFiles(resolve(dir, 'stories'))
+export function readEditionSource(source: EditionSource, frame: boolean, scenarios?: string, album?: string, placement?: string,
+  approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string) {
+  const { input, registers, supplements, receipt } = readEditionInput(resolveSource(source),
+    { duets: approvedDuets, bridgeCues: approvedBridgeCues, relationships: approvedRelationships }, frame)
+  const { duets, bridgeCues, relationships: relationshipFile } = supplements
   if (!input || input.problems.length || !Object.hasOwn(input.files, 'casting.json')) throw new Error(input?.problems.map(p => p.message).join('\n') || 'Edition Story folder is missing or invalid')
   const pins = Object.fromEntries(Object.entries(input.raw).map(([file, bytes]) => [`stories/${file}`, hash(bytes)]))
-  const read = (file: string) => readRegister(dir, file, pins)
+  const read = (file: string) => readRegister(registers, file, pins)
   const book = parseBook(input.files)
   const { catalog, reserves } = compileEditionRegisters(read('registers/parties.json'), read('registers/enemies.json'), read('registers/plan.json'), book)
   if (catalog.chapters.some(plan => plan.kind === 'duet')) throw new Error('Two-Uma visits are a separate approved supplement.')
@@ -239,7 +250,7 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
   const seen = new Set<string>()
   const hasLater = Object.values(book.chapters).some(chapter => plan.get(chapter.id)?.stage === 'ne3')
   if (hasLater) {
-    Object.assign(catalog, bindEditionSorties(catalog, sortieRegister()))
+    Object.assign(catalog, bindEditionSorties(catalog, sortieRegister(pins)))
     // The final chapter has one authored opponent outside the registered court seats.
     const finale = catalog.chapters.find(row => row.kind === 'hush')
     const chapter = finale && book.chapters[finale.id]
@@ -302,15 +313,23 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
     }
   }
   if (authored.size) throw new Error(`Scenario has no imported edition mission: ${[...authored.keys()].join(', ')}`)
-  return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins }, catalog, artFiles,
+  const scenarioRevision = pins['game/edition-scenarios.json'] = hash(encode(catalog.scenarios))
+  const rolePins = {
+    casting: /^stories\/casting\.json$/, chapters: /^stories\/chapters\//, worlds: /^stories\/worlds\//,
+    registers: /^registers\//, relationships: /^(relationships\/|registers\/approved-relationships\.json$)/,
+  }
+  const sourceReceipt = receipt && { ...receipt, revisions: Object.fromEntries(Object.entries(rolePins).map(([role, pattern]) =>
+    [role, hash(encode(Object.entries(pins).filter(([path]) => pattern.test(path)).sort()))])) }
+  return { files: { ...files, 'edition-catalog.json': catalog, 'source-pins.json': pins,
+    ...(sourceReceipt ? { 'edition-source.json': sourceReceipt } : {}) }, catalog, artFiles,
     summary: { planned: plan.size, authored: Object.keys(book.chapters).length, placeholders: catalog.placeholders.length,
       baseChapters: shape.chapters, partyRevision: catalog.partyRevision, canonRevision: catalog.canonRevision,
       bridgeConsumers: Object.keys(catalog.bridgeByChapter ?? {}).length,
       parties: catalog.parties.length, pairs: catalog.pairs.length, seats: catalog.parties.reduce((n, party) => n + party.seats.length, 0),
-      storyRevision, bridgeStoryRevision,
+      storyRevision, bridgeStoryRevision, ...(sourceReceipt ? { source: sourceReceipt } : {}),
       personalNights: Object.keys(book.chapters).filter(id => plan.get(id)?.kind === 'night').length,
       partyEvenings: Object.keys(book.chapters).filter(id => plan.get(id)?.kind === 'shared').length,
-      scenarioRevision: hash(encode(catalog.scenarios)), bridgeSorties: Object.keys(catalog.sorties ?? {}).length, enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length,
+      scenarioRevision, bridgeSorties: Object.keys(catalog.sorties ?? {}).length, enemySlots: catalog.enemies.length, authoredScenarios: Object.keys(catalog.scenarios).length,
       ...(artwork ? { approvedLookFiles: artwork.assets.length, rosterPortraits: Object.values(artwork.looks).filter(row => row.street).length,
         ambiguousLooks: artwork.ambiguous.length, artRevision: artwork.manifestSha256 } : {}),
       ...(presentation ? { presentationImages: presentation.assets.length, presentationRevision: presentation.manifestSha256 } : {}),
@@ -322,13 +341,16 @@ export function readEditionSource(dir: string, frame: boolean, scenarios?: strin
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
 
-function pack(dir: string, out: string, release: string, frame: boolean, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
+function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
   const archive = editionArchive(release)
-  const { files, summary, artFiles } = readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
+  const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
   if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + 410 ||
       summary.approvedDuets !== 410 || summary.authoredBridgeSorties !== 14)) {
     throw new Error('The authored re-cut release needs the full base Story, the approved visits, and the bridge cues')
   }
+  if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
+  if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
+  const binding = predecessor ? bindEditionPredecessor(out, predecessor, { catalog, story: parseBook(files) }) : undefined
   const names = Object.keys(files).sort(ordered)
   const pages: EditionRelease['pages'] = []
   for (let i = 0; i < names.length; i += 40) {
@@ -343,16 +365,17 @@ function pack(dir: string, out: string, release: string, frame: boolean, scenari
     if (bytes.length !== file.bytes || hash(bytes) !== file.sha256) throw new Error('Approved art changed during edition packing')
     writeRelease(resolve(out, file.path), bytes)
   }
-  const manifest = parseEditionRelease({ schemaVersion: 1, campaign: 'edition', release, frame, pages,
+  const manifest = parseEditionRelease({ schemaVersion: binding || typeof source !== 'string' ? 2 : 1, campaign: 'edition', release, frame, pages,
+    ...(binding ? { continuity: binding.continuity } : {}),
     ...(artFiles.length ? { art: artFiles.map(asset => asset.file) } : {}) })
   writeRelease(resolve(out, archive), encode(manifest))
-  return { ...summary, release, frame, pages: pages.length }
+  return { ...summary, ...binding, release, frame, pages: pages.length }
 }
 
-function select(out: string, release: string) {
+function select(out: string, release: string, frame: boolean) {
   const bytes = readFileSync(resolve(out, editionArchive(release)))
   const manifest = parseEditionRelease(JSON.parse(bytes.toString('utf8')))
-  if (manifest.release !== release) throw new Error('Edition archive has a different release ID')
+  if (manifest.release !== release || manifest.frame !== frame) throw new Error('Edition archive does not match the requested release and mode')
   for (const page of [...manifest.pages, ...(manifest.art ?? [])]) {
     const body = readFileSync(resolve(out, page.path))
     if (body.length !== page.bytes || hash(body) !== page.sha256) throw new Error(`${page.path}: failed edition integrity check`)
@@ -371,7 +394,14 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     return value
   }
   try {
-    const dir = option('--dir') ?? process.env.UMA_CYBER_EDITION ?? '../uma-story-authoring/content/cyberpunk-edition'
+    const explicitDir = option('--dir')
+    const explicitBook = option('--book')
+    if (explicitDir && explicitBook) throw new Error('Choose either --book or --dir')
+    const dir = explicitDir ?? process.env.UMA_CYBER_EDITION
+    const localBook = 'content/story-authoring/BOOK.json'
+    const book = explicitBook ?? (!dir && existsSync(localBook) ? localBook : undefined)
+    const source = book ? { book } : dir ?? '../uma-story-authoring/content/cyberpunk-edition'
+    const predecessor = option('--predecessor')
     const out = resolve(option('--out') ?? 'content/edition-release')
     const scenarios = option('--scenarios')
     const album = option('--approved-looks')
@@ -381,10 +411,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const expressionAlbum = option('--approved-expression-album')
     const relationships = option('--approved-relationships')
     const frame = process.argv.includes('--frame')
-    if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(dir), null, 2))
-    else if (command === 'check') console.log(JSON.stringify(readEditionSource(dir, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships).summary))
-    else if (command === 'pack' && release) console.log(JSON.stringify(pack(dir, out, release, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships)))
-    else if (command === 'select' && release) console.log(JSON.stringify(select(out, release)))
+    if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(source), null, 2))
+    else if (command === 'check') console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships).summary))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, predecessor, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships)))
+    else if (command === 'select' && release) console.log(JSON.stringify(select(out, release, frame)))
     else throw new Error('Use campaign:edition check, anchors, pack <release>, or select <release>')
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

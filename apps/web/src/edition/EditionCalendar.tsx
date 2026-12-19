@@ -60,7 +60,7 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
     {!!paused.length && <section aria-label="Paused visits"><h3>Paused visits</h3>
       {paused.map(plan => <div key={plan.id} className="edition-operation-row">
         <p>{EDITION_LABELS[plan.kind]} · {title(plan)}</p>
-        <button disabled={!!editionVisitBlock(progress, loaded.catalog, plan)} onClick={() => open(plan)}>Resume visit</button>
+        <button onClick={() => open(plan)}>Resume visit</button>
       </div>)}
     </section>}
     <h3>Booked visits</h3>

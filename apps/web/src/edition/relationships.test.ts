@@ -1,3 +1,4 @@
+import { openEditionRun } from './archive'
 import { describe, expect, it } from 'vitest'
 import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
   type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter } from '@cyber/domain'
@@ -104,7 +105,7 @@ describe('edition relationships', () => {
     expect(editionGroundReadiness(committed, [member])).toEqual({ [member]: { core: true } })
   })
 
-  it('awards rest only on a pinned stay, spends each deployment lane separately and expires with social time', () => {
+  it('awards rest only on a pinned stay, resumes the paid bridge input on its old archive and expires with social time', async () => {
     const current: EditionRun = { chapter: night.id, release: 'fixture', index: 0, flags: {}, victories: [], sceneAnswers: [0] }
     const previous = { ...start(), socialWatch: 2, runs: { [night.id]: current } }
     const declined = advanceEditionChapter(previous, { ...current, flags: { 'ne-night-actor-0-declined': true } }, make(night.id), night, book.catalog)
@@ -133,6 +134,21 @@ describe('edition relationships', () => {
     expect(launched.rest?.[member]).toEqual({ untilDay: 1, ground: true, bridge: true })
     expect(launched.socialWatch).toBe(supported.socialWatch)
     expect(launchEditionBridge(launched, run.chapter, 'shared', crew.slice(0, 8), sortie)).toBe(launched)
+    const capital = { ...bond, id: run.chapter }
+    const previousBook = { ...book, catalog: { ...book.catalog, chapters: [capital], sorties: { 'test-sortie': sortie },
+      bridgeByChapter: { [run.chapter]: 'test-sortie' } }, story: { ...book.story, chapters: { [run.chapter]: make(run.chapter) } } }
+    const nextBook = { ...previousBook, release: { ...previousBook.release, release: 'new-fixture' },
+      catalog: { ...previousBook.catalog, sorties: { 'test-sortie': { ...sortie, encounter: { ...sortie.encounter, cost: { fuel: 4, provisions: 4 } } } } } }
+    const saved = parseEditionProgress(JSON.parse(JSON.stringify(launched)))!
+    const paused = saved.runs[run.chapter]!
+    const reopened = await openEditionRun(nextBook, async () => previousBook, paused)
+    expect(reopened.release).toBe(previousBook)
+    expect(reopened.release.catalog.sorties?.['test-sortie']?.encounter.cost).toEqual({ fuel: 1, provisions: 1 })
+    expect(paused.bridge?.input).toEqual(input)
+    expect(saved.cutters?.shared).toEqual(launched.cutters?.shared)
+    expect(saved.engineering.absoluteWatch).toBe(launched.engineering.absoluteWatch)
+    expect(saved.socialWatch).toBe(supported.socialWatch)
+    expect(launchEditionBridge(saved, run.chapter, 'shared', crew.slice(0, 8), sortie)).toBe(saved)
     expect(editionGroundReadiness(advanceEditionRelationshipWatch({ ...rested, socialWatch: 5 }), [member]))
       .toEqual({})
   })
