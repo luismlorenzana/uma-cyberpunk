@@ -10,6 +10,10 @@ The [edition design handbook](../design/previews/edition-handbook.html) covers t
 
 [GH1](../technical/edition-frame.md) builds the frame. [GH2](../technical/edition-wave-one.md) verifies the full Prologue and Act I with 150 boards. GH3 has [separate housing and Engineering proof](https://github.com/luismlorenzana/uma-cyberpunk/pull/122) and owns integration, Acts II–IV and the installed rollout. NE3-R is Story-accepted. NE4 covers Quarters nights and party evenings. The [GH3 ship-combat sequence](tasks/GH3-ship-combat.md) and [Story packet](tasks/GH3-ship-combat-story.md) define the 14 bridge sorties for Acts II–IV.
 
+## Three-game rollout
+
+[GH8A · Edition release and save continuity](tasks/edition-release-and-save-boundary.md) comes first. [GH8B · Calendar, Operations and readiness](tasks/edition-calendar-and-readiness.md) uses its release contract. [GH8C · Edition Story and Art cutover](tasks/edition-content-and-art-cutover.md) takes the accepted Story slice and matching art through staging. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
+
 ## Ranked campaign records and follow-through
 
 The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.
