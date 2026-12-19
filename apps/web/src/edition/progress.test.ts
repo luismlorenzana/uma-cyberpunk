@@ -1,6 +1,6 @@
 import { replayBattle, type BattleAction } from '@cyber/battle'
 import { battle, unit } from '../../../../packages/battle/src/fixtures'
-import { adoptEditionBook, editionProfileBook, openEditionArchive, openEditionMemory, openEditionRun } from './archive'
+import { adoptEditionBook, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun, reconcileEditionBook } from './archive'
 import { expect, it, vi } from 'vitest'
 import { editionNightFlag, editionPartyFlag, type Chapter, type EditionChapterPlan, type EditionParty } from '@cyber/domain'
 import { advanceEditionStation } from './fleet'
@@ -193,7 +193,7 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
   const load = vi.fn(async () => old)
   const backup = vi.fn()
   expect(editionSaveKey(next)).toBe('cyber.edition.v1.575.1664.authored')
-  expect(await openEditionArchive(next, load, editionProfileBook(next, state)!)).toBe(old)
+  expect((await openEditionProfile(next, load, state.book)).book).toBe(old)
   expect(adoptEditionBook(next, old, state, backup)).toBe(state)
   const stored = beginEditionChapter(next, state, next.catalog.chapters[0]!)!
   const opened = await openEditionRun(next, load, stored)
@@ -226,7 +226,41 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
   expect(backup).toHaveBeenCalledWith(next.release.continuity!.prior, safe)
   expect(carried).toEqual({ ...safe, book: { release: next.release.release, sha256: next.manifestSha256 } })
   expect(await openEditionMemory(next, load, carried.memories![visit.id]!)).toBe(old)
-  expect(editionProfileBook(old, carried)).toEqual(carried.book)
   expect(await openEditionArchive(old, async () => next, carried.book!)).toBe(next)
+
+  const latest: LoadedEdition = {
+    ...next, manifestSha256: 'c'.repeat(64),
+    release: { ...next.release, release: 'fixture-latest', continuity: {
+      profile: next.release.continuity!.profile,
+      prior: { release: next.release.release, sha256: next.manifestSha256! },
+    } },
+  }
+  const archives = vi.fn(async (id: string) => {
+    const book = [old, next, latest].find(book => book.release.release === id)
+    if (!book) throw new Error('Archive missing')
+    return book
+  })
+  const verified = await openEditionProfile(latest, archives)
+  expect(verified).toEqual({ book: old, successors: [next, latest] })
+  expect((await openEditionRun(verified.book, archives, stored)).release).toBe(old)
+  const snapshots = vi.fn()
+  expect(reconcileEditionBook(verified, safe, false, snapshots)).toBe(safe)
+  expect(snapshots).not.toHaveBeenCalled()
+  const pinned = reconcileEditionBook(verified, state, true, snapshots)
+  expect(pinned.book).toEqual(next.release.continuity!.prior)
+  expect(pinned.runs).toEqual(state.runs)
+  expect(snapshots).not.toHaveBeenCalled()
+
+  const updated = reconcileEditionBook(verified, safe, true, snapshots)
+  expect(updated.book).toEqual({ release: latest.release.release, sha256: latest.manifestSha256 })
+  expect(snapshots.mock.calls.map(([ref]) => ref.release)).toEqual([old.release.release, next.release.release])
+  expect(await openEditionProfile(old, archives, updated.book)).toEqual({ book: latest, successors: [] })
+
+  const brokenChain = async (id: string) => {
+    if (id === next.release.release) throw new Error('Archive missing')
+    return archives(id)
+  }
+  await expect(openEditionProfile(latest, brokenChain)).rejects.toThrow('Archive missing')
+  expect(await openEditionProfile(latest, brokenChain, pinned.book)).toEqual({ book: old, successors: [] })
   await expect(openEditionArchive(next, load, { release: old.release.release, sha256: '0'.repeat(64) })).rejects.toThrow('saved reference')
 })

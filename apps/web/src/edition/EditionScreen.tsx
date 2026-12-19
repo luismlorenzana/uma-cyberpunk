@@ -12,7 +12,8 @@ import { ScenePlayer, scenePlaceName, type SceneResume } from '../story/ScenePla
 import { groundObjective } from '../battle/ground-objective'
 import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
-import { adoptEditionBook, editionProfileBook, openEditionArchive, openEditionMemory, openEditionRun } from './archive'
+import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
+  pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterAvailable,
   editionSaveKey, editionSceneAnswers, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, recordEditionGroundVictory, type EditionProgress, type EditionRun } from './progress'
@@ -74,25 +75,25 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
 }) {
   const slot = editionSaveKey(available)
   const [progress, setProgress] = useState(() => readEditionProgress(key))
-  const book = editionProfileBook(available, progress)
-  const releaseId = book?.release
-  const releaseDigest = book?.sha256
-  const [archiveRead, setArchiveRead] = useState<{ release: string; sha256: string; book?: LoadedEdition }>()
+  const pin = progress.book
+  const [archiveRead, setArchiveRead] = useState<{
+    selected: LoadedEdition; pin?: EditionProgress['book']; archive?: EditionProfileArchive
+  }>()
   const [retryArchive, setRetryArchive] = useState(0)
-  const read = archiveRead?.release === releaseId && archiveRead?.sha256 === releaseDigest ? archiveRead : undefined
-  const isAvailable = !book || releaseId === available.release.release && releaseDigest === available.manifestSha256
-  const profileBook = isAvailable ? available : read?.book
-  // Rendering and save reconciliation are gated below until this reference is verified.
+  const read = archiveRead?.selected === available && archiveRead.pin?.release === pin?.release
+    && archiveRead.pin?.sha256 === pin?.sha256 ? archiveRead : undefined
+  const useSelected = editionProfileUsesSelected(available, pin)
+  const profileBook = useSelected ? available : read?.archive?.book
   const selected = profileBook ?? available
   useEffect(() => {
-    if (isAvailable || !releaseId || !releaseDigest) return
+    if (useSelected) return
     let active = true
-    void openEditionArchive(available, id => loadEdition(id, offlineUid), { release: releaseId, sha256: releaseDigest }).then(
-      book => { if (active) setArchiveRead({ release: releaseId, sha256: releaseDigest, book }) },
-      () => { if (active) setArchiveRead({ release: releaseId, sha256: releaseDigest }) },
+    void openEditionProfile(available, id => loadEdition(id, offlineUid), pin).then(
+      archive => { if (active) setArchiveRead({ selected: available, pin, archive }) },
+      () => { if (active) setArchiveRead({ selected: available, pin }) },
     )
     return () => { active = false }
-  }, [available, isAvailable, offlineUid, releaseId, releaseDigest, retryArchive])
+  }, [available, useSelected, offlineUid, pin, retryArchive])
   const saved = useRef(progress)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
@@ -124,17 +125,15 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     if (!profileBook) return
     const before = saved.current
     let after = reconcileEditionProgress(before, profileBook.catalog)
-    if (backup.ready) {
-      try {
-        after = adoptEditionBook(available, profileBook, after, (prior, snapshot) => {
-          localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
-        })
-      } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
-    }
+    try {
+      after = reconcileEditionBook(read?.archive ?? { book: profileBook, successors: [] }, after, backup.ready, (prior, snapshot) => {
+        localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
+      })
+    } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
     if (after !== before) persist(after)
     // Read and write the current snapshot, including concurrent sync replacements.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [available, profileBook, backup.ready, progress, key])
+  }, [profileBook, read, backup.ready, progress, key])
 
   function persist(next: EditionProgress) {
     saved.current = next
@@ -148,7 +147,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     if (result === previous) return
     const next = result.housing !== previous.housing || result.engineering !== previous.engineering || result.completed !== previous.completed || result.flags !== previous.flags
       ? reconcileEditionProgress(result, selected.catalog) : result
-    persist(next)
+    persist(pinEditionBook(selected, next))
   }
   function writeRun(run: EditionRun) { update(state => ({ ...state, runs: { ...state.runs, [run.chapter]: run } })) }
   function selectParty(number: number) { update(state => ({ ...state, party: number, member: undefined })) }

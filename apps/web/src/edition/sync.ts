@@ -50,6 +50,8 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
   async function sync() {
     if (!enabled || conflictRef.current || saving.current) return
     saving.current = true
+    setReady(false)
+    let reconciled = false
     try {
       const remote = backup(await request<Backup>(path, { cache: 'no-store' }))
       const local = current.current
@@ -62,6 +64,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
         if (matches) {
           recordMeta(remote.revision, local)
           setError('')
+          reconciled = true
           return
         }
         if (remote.key !== slot || (dirty && (last?.revision ?? 0) !== remote.revision)) {
@@ -73,13 +76,15 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
           recordMeta(remote.revision, remote.progress)
           methods.current.replace(remote.progress)
           setError('')
+          reconciled = true
           return
         }
       }
       if (dirty) await upload(remote.revision, local)
       setError('')
+      reconciled = true
     } catch (failure) { handle(failure) }
-    finally { saving.current = false; setReady(true) }
+    finally { saving.current = false; setReady(reconciled) }
   }
 
   async function upload(revision: number, uploaded: EditionProgress) {
@@ -138,6 +143,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
       conflictRef.current = undefined
       setConflict(undefined)
       setError('')
+      setReady(true)
     } catch (failure) { handle(failure) }
     finally { saving.current = false }
   }
