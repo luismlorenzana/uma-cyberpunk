@@ -993,7 +993,7 @@ test('Ranked-style archived wardrobe resolves current same-speaker media after t
   const { applyCampaignArchiveMedia, createCyberArchiveMediaResolver, CYBER_BASE_POINTER } =
     loadTs('../../packages/domain/src/index.ts', import.meta.url)
   const f = await fixture(config => {
-    config.assets.push({ id: 'legacy-wardrobe', file: 'legacy-wardrobe.png' })
+    config.assets.push({ id: 'legacy-wardrobe', file: 'legacy-wardrobe.png' }, { id: 'unused-archive-copy', file: 'unused-archive-copy.png' })
     config.wardrobe = { members: [{ speaker: 9000001, looks: Object.fromEntries([
       ['street', 'legacy-wardrobe'], ['ship-casual', 'pilot'], ['quarters', 'pilot'], ['pilot', 'pilot'], ['armor', 'pilot'],
     ].map(([role, asset]) => [role, { asset }])) }], scenes: [], crops: [] }
@@ -1002,7 +1002,7 @@ test('Ranked-style archived wardrobe resolves current same-speaker media after t
   const current = Buffer.from('invented approved current base')
   const pin = (bytes, ext) => ({ path: 'campaign/files/pack.' + sha(bytes) + '.' + ext, sha256: sha(bytes), bytes: bytes.length })
   const old = pin(archived, 'png'), sprite = pin(current, 'png')
-  const assets = f.release.assets.map(a => a.id === 'legacy-wardrobe' ? { ...old, id: a.id } : a)
+  const assets = f.release.assets.map(a => ['legacy-wardrobe', 'unused-archive-copy'].includes(a.id) ? { ...old, id: a.id } : a)
   const release = { ...f.release, assets }
   const manifest = encode(release)
   const archive = 'campaign/releases/baseline.json'
@@ -1017,12 +1017,15 @@ test('Ranked-style archived wardrobe resolves current same-speaker media after t
   f.storage.add(PREFIX + base.path, encode(approval))
   f.storage.add(PREFIX + sprite.path, current)
   const scope = { schemaVersion: 1, archive: { path: archive, sha256: sha(manifest) }, base,
-    images: [{ original: old, replacement: { kind: 'current', actorId: 'fixture-actor', slot: 'spring' } }] }
+    images: [{ original: old, replacement: { kind: 'current', actorId: 'fixture-actor', slot: 'spring' }, unusedAliases: ['unused-archive-copy'] }] }
+  const falseUnused = { ...scope, images: [{ ...scope.images[0], unusedAliases: ['legacy-wardrobe'] }] }
+  await assert.rejects(selectCyberArchiveMedia(f.storage, encode(falseUnused), '0'), /still has a configuration or authored reference/)
   assert.equal((await selectCyberArchiveMedia(f.storage, encode(scope), '0')).images, 1)
   const original = await loadSelected(f.storage)
   const rules = createCyberArchiveMediaResolver(scope, archive, sha(manifest), release, approval)
   const projected = applyCampaignArchiveMedia(original.book, new Map(assets.map(file => [file.id, file])), rules)
   assert.equal(projected.assets.get('legacy-wardrobe').path, sprite.path)
+  assert(!projected.assets.has('unused-archive-copy'))
   assert.equal(projected.book.story, original.book.story)
   assert.equal(projected.book.wardrobe, original.book.wardrobe)
   assert.equal((await rollbackArt(f.storage, 'baseline', true)).release, 'baseline')
@@ -1030,4 +1033,56 @@ test('Ranked-style archived wardrobe resolves current same-speaker media after t
   assert(built.release.assets.some(row => row.id === 'legacy-wardrobe' && row.path === sprite.path))
   assert(!built.release.assets.some(row => row.path === old.path))
   assert.deepEqual((await f.storage.read(PREFIX + archive)).bytes, manifest)
+})
+
+test('supplemental archival armor uses exact signed outfit, character and approved PNG pins', async () => {
+  const { stageCyberArchiveArmor } = loadTs('./archive-media.ts', import.meta.url)
+  const f = await fixture()
+  const prefix = 'character-art/uma-cyberpunk/uma/base-art/'
+  const digest = sha(f.newer)
+  const path = prefix + 'images/invented-body-armor.' + digest.slice(0, 16) + '.png'
+  const file = { path: 'campaign/files/pack.' + digest + '.png', sha256: digest, bytes: f.newer.length, width: 40, height: 60 }
+  const catalog = prefix + 'index.json'
+  f.storage.add(path, f.newer)
+  f.storage.add(catalog, encode({ schemaVersion: 1, kind: 'uma-art-catalog', assets: [
+    { ...file, actorId: '9000', path: path.slice('character-art/'.length) },
+  ] }))
+  const sets = {
+    outfits: { set: 'outfits', items: [{ id: 9000001, characterId: 9000 }] },
+    characters: { set: 'characters', items: [{ id: 9000 }] },
+  }
+  const files = Object.entries(sets).map(([name, doc]) => {
+    const bytes = encode(doc), sha256 = sha(bytes)
+    const path = 'data/' + name + '.' + sha256.slice(0, 16) + '.json'
+    f.storage.add('files/' + path, bytes)
+    return { path, sha256, bytes: bytes.length }
+  })
+  const version = 'a'.repeat(12)
+  const manifest = encode({ version, schemaMajor: 1, files, sets: { outfits: files[0].path, characters: files[1].path } })
+  f.storage.add('manifests/v1/' + version + '.json', manifest)
+  f.storage.readMasterIdentity = path => f.storage.read(path)
+  const generation = (await f.storage.read(catalog)).generation
+  const source = { catalog, generation, path, file, master: { version, manifestSha256: sha(manifest), speaker: 9000001, character: 9000 } }
+  await assert.rejects(stageCyberArchiveArmor(f.storage, '9000', { ...source, master: { ...source.master, speaker: 9000002 } }), /archived outfit/i)
+  await assert.rejects(stageCyberArchiveArmor(f.storage, '9001', source), /master armor identity/i)
+  await assert.rejects(stageCyberArchiveArmor(f.storage, '9000', { ...source, generation: String(Number(generation) + 1) }), /generation differs/i)
+  assert.deepEqual(await stageCyberArchiveArmor(f.storage, '9000', source), file)
+  assert.deepEqual((await f.storage.read(PREFIX + file.path)).bytes, f.newer)
+})
+
+test('an exact archived helmet scene still displays its approved Neutral', () => {
+  const { applyCampaignArchiveMedia, wardrobeSceneArt } = loadTs('../../packages/domain/src/index.ts', import.meta.url)
+  const speaker = 9000001
+  const old = { path: 'old-file', sha256: 'a'.repeat(64), bytes: 1 }
+  const approved = { path: 'approved-file', sha256: 'b'.repeat(64), bytes: 1 }
+  const id = 'uma-9000001-armor-helmet'
+  const portrait = { speaker, asset: id }
+  const book = { art: [{ scene: 'invented-briefing', portraits: [portrait] }], scenes: new Map(),
+    wardrobe: { members: [{ speaker, default: 'armor-helmet', looks: { 'armor-helmet': { asset: id } } }], scenes: [], crops: [] } }
+  assert.equal(wardrobeSceneArt(book, 'invented-briefing').portraits.length, 0)
+  const rules = new Map([[old.path, { old, current: approved, actor: { ranked: speaker },
+    replacement: { kind: 'neutral', actorId: 'invented-actor', slot: 'body-armor' } }]])
+  const projected = applyCampaignArchiveMedia(book, new Map([[id, old]]), rules)
+  assert.deepEqual(wardrobeSceneArt(projected.book, 'invented-briefing').portraits, [portrait])
+  assert.deepEqual(projected.assets.get(id), approved)
 })

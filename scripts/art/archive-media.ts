@@ -5,12 +5,13 @@ import {
   applyCampaignArchiveMedia, applyEditionArchiveMedia, createCyberArchiveMediaResolver, cyberArchiveMediaPath,
   CYBER_ARCHIVE_MEDIA_POINTER, CYBER_BASE_POINTER, CYBER_SOURCE_RETIREMENT, documentsInStoryPage, EDITION_ARCHIVE, parseCampaignBook, parseCampaignRelease,
   parseCyberArchiveMedia, parseCyberArchiveMediaIndex, parseCyberBaseArt, parseCyberBaseSelection, parseCyberSourceRetirement, parseEditionRelease,
-  type CampaignRelease, type CyberArchiveMedia, type EditionArtFile, type EditionCatalog, type EditionRelease,
+  validCyberArchiveArmorSource, type CampaignRelease, type CyberArchiveArmorSource, type CyberArchiveMedia, type CyberMasterArmorIdentity, type EditionArtFile, type EditionCatalog, type EditionRelease,
 } from '../../packages/domain/src/index'
+import { image } from './sources'
 import { concurrent } from './concurrent'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from './storage'
 
-type Reader = Pick<ArtStorage, 'read'>
+type Reader = Pick<ArtStorage, 'read' | 'readMasterIdentity'>
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 const json = (bytes: Buffer): unknown => JSON.parse(bytes.toString('utf8'))
 const key = (path: string) => CAMPAIGN_PREFIX + path
@@ -29,6 +30,57 @@ async function prepared(storage: Reader, scope: CyberArchiveMedia, path: string,
   const replacements = new Map([...rules.values()].flatMap(row => row.current ? [[row.current.path, row.current] as const] : []))
   await concurrent([...replacements.values()], async ref => { await checked(storage, ref) })
   return rules
+}
+
+async function verifyMasterArmorIdentity(storage: Reader, actorId: string, pin: CyberMasterArmorIdentity) {
+  if (actorId !== String(pin.character) || !storage.readMasterIdentity) throw new Error('Master armor identity differs')
+  const source = await storage.readMasterIdentity('manifests/v1/' + pin.version + '.json')
+  if (!source || hash(source.bytes) !== pin.manifestSha256) throw new Error('Master identity manifest differs')
+  const manifest = json(source.bytes) as { schemaMajor: unknown; version: string; sets: Record<string, string>; files: EditionArtFile[] }
+  if (manifest.schemaMajor !== 1 || manifest.version !== pin.version) throw new Error('Master identity release differs')
+  async function readSet(name: 'outfits' | 'characters') {
+    const path = manifest.sets[name]
+    const entries = manifest.files.filter(ref => ref.path === path)
+    if (entries.length !== 1 || !path) throw new Error('Master identity set is not pinned')
+    const file = await storage.readMasterIdentity!('files/' + path)
+    const ref = entries[0]!
+    if (!file || file.bytes.length !== ref.bytes || hash(file.bytes) !== ref.sha256) throw new Error('Master identity set differs')
+    const set = json(file.bytes) as { set: string; items: { id: number; characterId?: number }[] }
+    if (set.set !== name || !Array.isArray(set.items)) throw new Error('Master identity set is invalid')
+    return set.items
+  }
+  const [outfits, characters] = await Promise.all([readSet('outfits'), readSet('characters')])
+  const exact = outfits.filter(row => row.id === pin.speaker)
+  if (exact.length !== 1 || exact[0]?.characterId !== pin.character ||
+      characters.filter(row => row.id === pin.character).length !== 1) throw new Error('Archived outfit does not belong to the approved master character')
+}
+
+async function approvedRankedArmor(storage: Reader, actorId: string, source: CyberArchiveArmorSource) {
+  if (!validCyberArchiveArmorSource(source)) throw new Error('Invalid approved Ranked armor receipt')
+  if (source.master) await verifyMasterArmorIdentity(storage, actorId, source.master)
+  const catalog = await storage.read(source.catalog)
+  if (!catalog || catalog.generation !== source.generation) throw new Error('Ranked armor approval generation differs')
+  const data = json(catalog.bytes) as { schemaVersion: unknown; kind: unknown; assets?: Record<string, unknown>[] }
+  const dataPath = source.path.slice('character-art/'.length)
+  const hits = data.assets?.filter(row => row.actorId === actorId && row.path === dataPath)
+  const hit = hits?.[0]
+  const { file } = source
+  if (data.schemaVersion !== 1 || data.kind !== 'uma-art-catalog' || hits?.length !== 1 || !hit ||
+      hit.sha256 !== file.sha256 || hit.bytes !== file.bytes || hit.width !== file.width || hit.height !== file.height) {
+    throw new Error('Ranked armor actor and exact source bytes are not in the approved catalog')
+  }
+  const media = await storage.read(source.path)
+  if (!media || (await image(file.path, media.bytes, { ...file })).extension !== '.png') {
+    throw new Error('Ranked armor source is missing or is not its approved PNG')
+  }
+  return media.bytes
+}
+
+export async function stageCyberArchiveArmor(storage: ArtStorage, actorId: string, source: CyberArchiveArmorSource) {
+  const bytes = await approvedRankedArmor(storage, actorId, source)
+  if (!await storage.read(key(source.file.path))) await storage.put(key(source.file.path), bytes, '0', true)
+  await checked(storage, source.file)
+  return source.file
 }
 
 /** Existing archives retain their original declarations, with replacement bytes checked before omission. */
@@ -88,15 +140,25 @@ export async function verifyCyberArchiveMedia(storage: Reader, bytes: Buffer) {
   } else {
     const manifest = parseCampaignRelease(json(raw.bytes), scope.archive.path)
     if (manifest.release !== release) throw new Error('Campaign archive media identity differs')
+    await concurrent(scope.images, async row => {
+      if (row.replacement.kind === 'neutral' && row.replacement.source) {
+        await approvedRankedArmor(storage, row.replacement.actorId, row.replacement.source)
+      }
+    })
     const rules = await prepared(storage, scope, scope.archive.path, scope.archive.sha256, manifest)
     const files = await getCampaignDocuments(storage, manifest)
     const assets = new Map(manifest.assets.map(file => [file.id, file]))
     const ids = new Set(manifest.assets.filter(file => rules.has(file.path)).map(file => file.id))
     const direct = new Set([...ids, ...[...rules.values()].flatMap(row => [row.old.path, row.old.sha256])])
-    const { assets: _assets, wardrobe: value, art: _art, portraitFaces: _faces, ...other } = files['campaign.json'] as Record<string, unknown>
+    const { assets: _assets, ...config } = files['campaign.json'] as Record<string, unknown>
+    const { wardrobe: value, art: _art, portraitFaces: _faces, ...other } = config
+    const { 'campaign.json': _config, ...story } = files
+    const unused = new Set([...rules.values()].flatMap(row => row.unusedAliases ?? []))
+    if (unused.size && (usesImage(config, unused) || usesImage(story, unused))) {
+      throw new Error('A retired archive alias still has a configuration or authored reference')
+    }
     const wardrobe = value as { members?: Record<string, unknown>[]; scenes?: unknown; crops?: unknown } | undefined
     const otherWardrobe = (wardrobe?.members ?? []).map(({ looks: _looks, ...row }) => row)
-    const { 'campaign.json': _config, ...story } = files
     if (usesImage(other, direct) || usesImage(otherWardrobe, direct) || usesImage(story, direct)) {
       throw new Error('Archive media scope refers to another required campaign consumer')
     }
@@ -197,6 +259,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
       return selectCyberArchiveMediaBatch(storage, await Promise.all(names.map(name => readFile(join(path, name)))), expected)
     }
     const bytes = await readFile(path)
+    if (mode === 'stage-archive-armor' && !expected) {
+      const payload = json(bytes) as { actorId: string; source: CyberArchiveArmorSource }
+      return stageCyberArchiveArmor(storage, payload.actorId, payload.source)
+    }
     if (mode === 'select-source-retirement' && expected) return selectCyberSourceRetirement(storage, bytes, expected)
     if (mode === 'verify' && !expected) return verifyCyberArchiveMedia(storage, bytes)
     if (mode === 'select' && expected) return selectCyberArchiveMedia(storage, bytes, expected)

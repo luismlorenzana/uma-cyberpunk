@@ -1,4 +1,4 @@
-import { CYBER_BASE_SLOTS, cyberBaseSlot, parseCyberBaseSelection, type CyberBaseActor, type CyberBaseArt, type CyberBaseFile, type CyberBaseSelection, type CyberBaseSlot } from './cyberpunk-base-art'
+import { CYBER_BASE_SLOTS, cyberBaseSlot, parseCyberBaseSelection, retiredCyberBaseLook, type CyberBaseActor, type CyberBaseArt, type CyberBaseFile, type CyberBaseSelection, type CyberBaseSlot } from './cyberpunk-base-art'
 import { CAMPAIGN_RELEASE_PATH, type CampaignBook, type CampaignRelease, type CampaignReleaseFile } from './story/campaign'
 import { walkSteps } from './story/check'
 import type { Speaker } from './story/types'
@@ -34,11 +34,32 @@ export function currentCyberWardrobeSlot(look: string): CyberBaseSlot | undefine
   return cyberBaseSlot(look)
 }
 
-interface ResolvedImage { old: EditionArtFile; replacement: Decision; current?: CyberBaseFile; actor?: CyberBaseActor }
+interface ResolvedImage { old: EditionArtFile; replacement: Decision; current?: CyberBaseFile; actor?: CyberBaseActor; unusedAliases?: string[] }
+export interface CyberMasterArmorIdentity {
+  version: string; manifestSha256: string; speaker: number; character: number
+}
+export interface CyberArchiveArmorSource {
+  catalog: string; generation: string; path: string; file: CyberBaseFile; master?: CyberMasterArmorIdentity
+}
+const armorSourcePath = /^character-art\/uma-cyberpunk\/(uma|human|elf|devil|angel)\/base-art\/images\/([a-z0-9-]+-(?:body|full-combat)-armor(?:-[a-z0-9-]+)?)\.([a-f0-9]{16})\.png$/
+export function validCyberArchiveArmorSource(source: CyberArchiveArmorSource) {
+  const { catalog, generation, path, file, master } = source
+  const match = typeof path === 'string' && armorSourcePath.exec(path)
+  return !!match && !/(?:^|-)helmet(?:ed)?(?:-|$)/.test(match[2]!) && catalog === 'character-art/uma-cyberpunk/' + match[1] + '/base-art/index.json' &&
+    typeof generation === 'string' && /^[1-9]\d*$/.test(generation) &&
+    (match[1] === 'uma' ? !!master && /^[a-f0-9]{12}$/.test(master.version) && hex.test(master.manifestSha256) &&
+      [master.speaker, master.character].every(n => Number.isSafeInteger(n) && n > 0) : master === undefined) &&
+    !!file && hex.test(file.sha256) && file.sha256.startsWith(match[3]!) &&
+    file.path === 'campaign/files/pack.' + file.sha256 + '.png' &&
+    Number.isSafeInteger(file.bytes) && file.bytes >= 1 && file.bytes <= 20 * 1024 * 1024 &&
+    [file.width, file.height].every(n => Number.isSafeInteger(n) && n >= 1 && n <= 8192)
+}
+
 type Decision =
-  | { kind: 'current' | 'neutral' | 'face-neutral'; actorId: string; slot: CyberBaseSlot }
+  | { kind: 'current' | 'face-neutral'; actorId: string; slot: CyberBaseSlot }
+  | { kind: 'neutral'; actorId: string; slot: CyberBaseSlot; source?: CyberArchiveArmorSource }
   | { kind: 'native' }
-interface ImageRule { original: EditionArtFile; replacement: Decision }
+interface ImageRule { original: EditionArtFile; replacement: Decision; unusedAliases?: string[] }
 export interface CyberArchiveMedia {
   schemaVersion: 1
   archive: { path: string; sha256: string }
@@ -64,9 +85,14 @@ export function parseCyberArchiveMedia(value: unknown): CyberArchiveMedia {
     const expected = path?.[1] ?? path?.[2]
     if (!pin || !expected || expected !== pin.sha256 || !Number.isSafeInteger(pin.bytes) || pin.bytes < 1 ||
         pin.bytes > 20 * 1024 * 1024 || seen.has(pin.path) || !row.replacement ||
+        (row.unusedAliases !== undefined && (!Array.isArray(row.unusedAliases) || row.unusedAliases.length > 256 ||
+          row.unusedAliases.some(alias => typeof alias !== 'string' || !actor.test(alias)) ||
+          new Set(row.unusedAliases).size !== row.unusedAliases.length)) ||
         (row.replacement.kind !== 'native' &&
           (!['current', 'neutral', 'face-neutral'].includes(row.replacement.kind) ||
-            !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot)))) {
+            typeof row.replacement.actorId !== 'string' || !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot) ||
+            (row.replacement.kind === 'neutral' && row.replacement.source !== undefined &&
+              (row.replacement.slot !== 'body-armor' || !row.replacement.source || !validCyberArchiveArmorSource(row.replacement.source)))))) {
       throw new Error('Invalid or duplicate Cyberpunk archive image rule')
     }
     seen.add(pin.path)
@@ -82,16 +108,25 @@ export function createCyberArchiveMediaResolver(scope: CyberArchiveMedia, path: 
   const original = new Map(('pages' in release ? release.art ?? [] : release.assets).map(file => [file.path, file]))
   const fixed = new Set(required.map(file => file.path))
   const actors = new Map(base.actors.map(actor => [actor.actorId, actor]))
-  const rules = new Map<string, ResolvedImage>(scope.images.map(row => {
-    const { original: old, replacement } = row
+  const rules = new Map<string, ResolvedImage>(scope.images.map((row): [string, ResolvedImage] => {
+    const { original: old, replacement, unusedAliases } = row
     if (!sameFile(original.get(old.path), old) || fixed.has(old.path)) {
       throw new Error('Archive media rule does not name an optional pinned image')
     }
-    if (replacement.kind === 'native') return [old.path, { old, replacement, current: undefined, actor: undefined }] as const
+    if (unusedAliases?.some(id => 'pages' in release || !release.assets.some(asset => asset.id === id && asset.path === old.path))) {
+      throw new Error('An unused archive alias must identify the exact Ranked image')
+    }
+    if (replacement.kind === 'native') return [old.path, { old, replacement, unusedAliases }] as const
+    if (replacement.kind === 'neutral' && replacement.source) {
+      if ('pages' in release || replacement.source.file.path === old.path) throw new Error('Supplemental armor requires a Ranked archive')
+      return [old.path, { old, replacement, current: replacement.source.file, unusedAliases }]
+    }
     const owner = actors.get(replacement.actorId)
     const current = owner?.outfits[replacement.slot]
-    if (!owner || !current || current.path === old.path) throw new Error('Archive media replacement is absent from approved Standard Base Art')
-    return [old.path, { old, replacement, current, actor: owner }] as const
+    if (!owner || !current || current.path === old.path) {
+      throw new Error('Archive media replacement is absent from approved Standard Base Art')
+    }
+    return [old.path, { old, replacement, current, actor: owner, unusedAliases }]
   }))
   return rules
 }
@@ -169,22 +204,39 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
     const rule = rules.get(ref.path)
     return rule ? [[id, rule] as const] : []
   }))
-  const actorMatches = (rule: ResolvedImage, speaker: Speaker) => rule.actor?.ranked === speaker
+  const actorMatches = (rule: ResolvedImage, speaker: Speaker) =>
+    rule.actor?.ranked === speaker ||
+    rule.replacement.kind === 'neutral' && rule.replacement.slot === 'body-armor' && (
+      rule.replacement.source ? speaker === (rule.replacement.source.master?.speaker ?? rule.replacement.actorId) :
+        typeof speaker === 'number' && rule.actor?.ranked === undefined && rule.actor?.board === 'uma' &&
+        rule.actor.edition === String(speaker) && rule.actor.actorId === 'pc-' + speaker
+    )
+  const archivedHelmetPortrait = (rule: ResolvedImage, speaker: Speaker, id: string) =>
+    rule.replacement.kind === 'neutral' && rule.replacement.slot === 'body-armor' &&
+    (typeof speaker === 'number' ? id === 'uma-' + speaker + '-armor-helmet' : id === speaker + '-helmeted')
   const replacesBase = (rule: ResolvedImage) => rule.replacement.kind === 'current' || rule.replacement.kind === 'neutral'
   const literalCrops = new Set(book.wardrobe?.crops.flatMap(row => [row.dialogue.asset, row.profile.asset]) ?? [])
   const matchedWardrobePaths = new Set<string>()
   const supported = new Set<string>()
+  const retiredWardrobe = new Set<string>()
+  const normalWardrobe = new Set<string>()
   for (const member of book.wardrobe?.members ?? []) for (const [look, row] of Object.entries(member.looks)) {
     for (const id of [row.asset, row.dialogue, row.profile, row.portrait]) {
-      const rule = id && byId.get(id)
+      if (!id) continue
+      const rule = byId.get(id)
       if (!rule) continue
+      if (row.asset === id) (retiredCyberBaseLook(look) ? retiredWardrobe : normalWardrobe).add(id)
       if (!actorMatches(rule, member.speaker) || !replacesBase(rule) || rule.replacement.kind === 'native' ||
           currentCyberWardrobeSlot(look) !== rule.replacement.slot) throw new Error('Archive media replacement changes the Ranked actor or outfit')
-      if (id === row.profile || literalCrops.has(id!)) throw new Error('Archive media needs an approved literal Ranked crop')
+      if (id === row.profile || literalCrops.has(id)) throw new Error('Archive media needs an approved literal Ranked crop')
       matchedWardrobePaths.add(rule.old.path)
       supported.add(id)
     }
   }
+  const obsoleteRecipes = new Set([...retiredWardrobe].filter(id => !normalWardrobe.has(id)))
+  const wardrobe = obsoleteRecipes.size && book.wardrobe ? {
+    ...book.wardrobe, crops: book.wardrobe.crops.filter(recipe => !obsoleteRecipes.has(recipe.base)),
+  } : book.wardrobe
   function backdrop(id?: string | null) {
     const rule = id && byId.get(id)
     if (!rule) return id
@@ -192,13 +244,18 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
     supported.add(id)
     return undefined
   }
+  const archiveArmorPortraits = new Set<string>()
   const art = book.art.map(scene => {
     for (const portrait of scene.portraits) for (const id of [portrait.asset, portrait.profile]) {
       const rule = id && byId.get(id)
       if (!rule) continue
-      if (portrait.emote || !actorMatches(rule, portrait.speaker) || !matchedWardrobePaths.has(rule.old.path) ||
-          !replacesBase(rule)) throw new Error('Archive media replacement changes an approved Ranked portrait or expression')
+      if (portrait.emote || !actorMatches(rule, portrait.speaker) || !replacesBase(rule) ||
+          (!matchedWardrobePaths.has(rule.old.path) && !archivedHelmetPortrait(rule, portrait.speaker, id))) {
+        throw new Error('Archive media replacement changes an approved Ranked portrait or expression')
+      }
       if (id === portrait.profile) throw new Error('Archive media needs an approved literal Ranked crop')
+      if (rule.replacement.kind === 'neutral' && rule.replacement.slot === 'body-armor' &&
+          (obsoleteRecipes.has(id) || archivedHelmetPortrait(rule, portrait.speaker, id))) archiveArmorPortraits.add(id)
       supported.add(id)
     }
     if (scene.composition?.layers.some(layer => byId.has(layer.asset))) throw new Error('Archive media cannot replace a pinned composition layer')
@@ -223,11 +280,12 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
   for (const scene of book.scenes.values()) for (const { step } of walkSteps(scene.steps, 'steps')) {
     if (step.kind === 'illustration' && step.asset && byId.has(step.asset)) throw new Error('Archive media cannot replace an authored illustration')
   }
-  if ([...byId.keys()].some(id => !supported.has(id))) throw new Error('Archive media rule has no supported Ranked image consumer')
   const projected = new Map(assets)
   for (const [id, rule] of byId) {
-    if (rule.current && rule.replacement.kind !== 'face-neutral') projected.set(id, rule.current)
+    const unused = rule.unusedAliases?.includes(id) ?? false
+    if (unused === supported.has(id)) throw new Error('Archive media rule has a missing or unexpected Ranked image consumer')
+    if (!unused && rule.current && rule.replacement.kind !== 'face-neutral') projected.set(id, rule.current)
     else projected.delete(id)
   }
-  return { book: { ...book, art, portraitFaces }, assets: projected }
+  return { book: { ...book, art, portraitFaces, wardrobe, archiveArmorPortraits }, assets: projected }
 }

@@ -97,6 +97,8 @@ export interface CampaignBook {
   assets: { id: string; file: string }[]
   art: CampaignSceneArt[]
   portraitFaces?: CampaignPortraitFace[]
+  /** Verified runtime presentation override for a retired archived helmet portrait. */
+  archiveArmorPortraits?: ReadonlySet<string>
   story: StoryPack
   scenes: ReadonlyMap<string, Scene>
   recruits?: CampaignRecruit[]

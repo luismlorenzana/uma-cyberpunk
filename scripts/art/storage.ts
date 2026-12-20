@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 export interface StoredObject { bytes: Buffer; generation: string }
 export interface ArtStorage {
   read(path: string): Promise<StoredObject | null>
+  readMasterIdentity?(path: string): Promise<StoredObject | null>
   put(path: string, bytes: Buffer, generation: string, immutable?: boolean): Promise<void>
 }
 export class GenerationConflict extends Error {}
@@ -14,7 +15,7 @@ export const SCENE_SPLASH_PREFIX = 'art/universes/cyberpunk/scene-splashes/'
 export const COMBAT_SPRITE_PREFIX = 'art/universes/cyberpunk/combat-sprites/'
 export const ORIGINAL_ART_PREFIX = 'art/universes/cyberpunk/originals/'
 export const SOURCE_PREFIXES = ['art/universes/cyberpunk/', 'enemy-art/cyberpunk/'] as const
-const standardBase = /^character-art\/uma-cyberpunk\/(?:(?:uma|gen|hsr|wuwa|zzz)\/base-art\/board-index\.json|(?:uma|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.(?:png|webp))$/
+const standardBase = /^character-art\/uma-cyberpunk\/(?:(?:uma|gen|hsr|wuwa|zzz)\/base-art\/board-index\.json|(?:uma|human|elf|devil|angel)\/base-art\/index\.json|(?:uma|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.(?:png|webp))$/
 const SOURCE_LAYOUT = 'character-art/uma-cyberpunk/source-layout.json'
 const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))|art\/universes\/cyberpunk\/scene-splashes\/images\/([a-f0-9]{64}\.png))$/
 const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
@@ -95,8 +96,14 @@ export class GcsArtStorage implements ArtStorage {
     }
     return this.readObject(path)
   }
-  private async readObject(path: string): Promise<StoredObject | null> {
-    const response = await this.authenticated(`https://storage.googleapis.com/storage/v1/b/${ART_BUCKET}/o/${encodeURIComponent(path)}?alt=media`, {
+  async readMasterIdentity(path: string): Promise<StoredObject | null> {
+    if (!/^(?:manifests\/v1\/[a-f0-9]{12}\.json|files\/data\/(?:outfits|characters)\.[a-f0-9]{16}\.json)$/.test(path)) {
+      throw new Error('Master identity read outside the approved object shapes')
+    }
+    return this.readObject(path, 'uma-platform-master-data')
+  }
+  private async readObject(path: string, bucket = ART_BUCKET): Promise<StoredObject | null> {
+    const response = await this.authenticated(`https://storage.googleapis.com/storage/v1/b/${bucket}/o/${encodeURIComponent(path)}?alt=media`, {
       cache: 'no-store',
     })
     if (response.status === 404) return null
