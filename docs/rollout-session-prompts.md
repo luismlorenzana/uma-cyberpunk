@@ -13,7 +13,7 @@ Paste one prompt per fresh session in `uma-cyberpunk`. GH8B and GH8C can build a
 ## GH8C · Edition accepted Story and matching art cutover
 
 ```text
-You are the implementation owner for GH8C in uma-cyberpunk. Work from current main in an isolated worktree and follow AGENTS.md. Read docs/three-game-ledger.md, docs/three-game-rollout.md and docs/handoff/tasks/edition-content-and-art-cutover.md before editing. Use the packet as your scope and acceptance criteria.
+You are the implementation owner for GH8C in uma-cyberpunk. Work from current main in an isolated worktree and follow AGENTS.md. Read docs/three-game-ledger.md, docs/three-game-rollout.md and docs/handoff/archive/edition-content-and-art-cutover.md before editing. Use the packet as your scope and acceptance criteria.
 
 Start the Edition compiler validation, fixture intake and receipt tooling now. Use the reviewed GH8A reader and accepted UC43/GH8 handbacks for the named Edition slices. Match published General, Character and Sprite art to Edition slots, stage a candidate with retained predecessor, and verify the edition endpoint and asset bindings independently of Ranked. Promote only at the shared release gate after the precise Story handback and asset generation are accepted.
 
