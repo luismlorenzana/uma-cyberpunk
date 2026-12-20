@@ -1,8 +1,8 @@
-import { applyEditionArchiveMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type CyberBaseArt, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { applyEditionArchiveMedia, projectEditionDerivedMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type CyberBaseArt, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { loadCyberBaseArt } from '../content/base-art'
 import { CONTENT } from '../content/client'
-import { loadArchiveMedia } from '../content/archive-media'
+import { loadArchiveMedia, loadDerivedMedia } from '../content/archive-media'
 
 export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string; baseArt?: CyberBaseArt }
 
@@ -63,9 +63,11 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
     localStorage.setItem(pointerKey, manifest)
     localStorage.setItem('cyber.edition.pointer.' + uid + '.' + release.release, manifest)
   } catch { /* A full cache still permits play in this session. */ }
-  const [baseArt, media] = await Promise.all([
+  const [baseArt, media, derived] = await Promise.all([
     !pinned && !release.frame ? loadCyberBaseArt() : undefined,
     release.frame ? undefined : loadArchiveMedia(CONTENT, editionArchive(release.release), manifestSha256, release),
+    release.frame ? undefined : loadDerivedMedia(CONTENT),
   ])
-  return { release, catalog: media ? applyEditionArchiveMedia(catalog, media) : catalog, story: pack, manifestSha256, baseArt }
+  const current = media ? applyEditionArchiveMedia(catalog, media) : catalog
+  return { release, catalog: derived ? projectEditionDerivedMedia(current, derived) : current, story: pack, manifestSha256, baseArt }
 }

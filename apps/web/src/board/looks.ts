@@ -7,6 +7,7 @@ import type { ArtIndex } from '@luismlorenzana/uma-data'
 import { imagePath } from '@luismlorenzana/uma-kit/content'
 import { decodeImage, loadSpriteSet, type ActorSource } from '@luismlorenzana/uma-stage'
 import { CONTENT } from '../content/client'
+import { loadDerivedMediaPolicy } from '../content/archive-media'
 
 export type UnitLook = { kind: 'set'; source: ActorSource } | { kind: 'face'; face: HTMLImageElement }
 
@@ -22,7 +23,10 @@ function setOf(art: ArtIndex, outfit: number): Promise<ActorSource | null> {
   let s = sets.get(outfit)
   if (!s) {
     s = (async () => {
-      const [client, manifest] = await Promise.all([CONTENT.release(), CONTENT.manifest()])
+      const [client, manifest, policy] = await Promise.all([CONTENT.release(), CONTENT.manifest(), loadDerivedMediaPolicy(CONTENT)])
+      const path = art.sprites?.[String(outfit)]
+      const pin = manifest.files.find(row => row.path === path)
+      if (pin && policy?.masterSpriteDescriptors?.includes(pin.sha256)) return null
       const loaded = await loadSpriteSet(client, manifest, art, outfit, decodeImage)
       return loaded ? { set: loaded.set, pages: loaded.pages } : null
     })().catch(() => { sets.delete(outfit); return null })

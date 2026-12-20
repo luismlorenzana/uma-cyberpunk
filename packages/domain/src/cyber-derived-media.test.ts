@@ -1,0 +1,69 @@
+
+import { describe, expect, it } from 'vitest'
+import { parseCyberDerivedMedia, projectCampaignDerivedMedia, projectEditionDerivedMedia } from './cyber-derived-media'
+import type { CyberBaseArt } from './cyberpunk-base-art'
+import type { CampaignBook, CampaignCombatSprite, CampaignRelease } from './story/campaign'
+import type { EditionCatalog } from './story/edition'
+
+const pin = (tag: string, extension = 'png') => ({ sha256: tag.repeat(64), bytes: 17,
+  path: 'campaign/files/pack.' + tag.repeat(64) + '.' + extension })
+const neutral = { ...pin('f'), width: 30, height: 30 }
+const actor = 9000001
+const file = (id: string, tag: string) => ({ id, ...pin(tag) })
+const expression = file('retired-portrait', 'a'), face = file('old-smile', 'b')
+const renewed = file('new-expression', 'c'), protectedFace = file('newer-face', 'e'), shared = file('scene-splash', 'd')
+const book = {
+  story: { invented: true }, scenes: new Map(), art: [{ scene: 'invented-scene', backdrop: shared.id,
+    portraits: [{ speaker: actor, asset: expression.id }],
+    backdropCues: [{ at: 'steps[0]', asset: shared.id, timing: 'after' }],
+    composition: { layers: [{ asset: shared.id }] } }],
+  portraitFaces: [{ speaker: actor, base: expression.id, asset: face.id }, { speaker: actor, base: renewed.id, asset: protectedFace.id }],
+  wardrobe: { crops: [], scenes: [], members: [{ speaker: actor, looks: { pilot: { asset: renewed.id, portrait: expression.id } } }] },
+} as unknown as CampaignBook
+const oldBundle = { manifest: pin('1', 'json'), placements: pin('2', 'json'), pages: [pin('3'), pin('4')] } as CampaignCombatSprite
+const newBundle = { manifest: pin('5', 'json'), placements: pin('6', 'json'), pages: [pin('4'), pin('7')] } as CampaignCombatSprite
+const release = { release: 'archive-fixture', files: [], assets: [expression, face, renewed, protectedFace, shared],
+  combatSprites: [oldBundle, newBundle] } as unknown as CampaignRelease
+const base: CyberBaseArt = { schemaVersion: 1, rankerRevision: 1,
+  actors: [{ actorId: 'invented-actor', board: 'uma', ranked: actor, edition: 'invented-seat', outfits: { pilot: neutral } }] }
+const retired = parseCyberDerivedMedia({ schemaVersion: 1, auditSha256: '8'.repeat(64), base: {
+  ...pin('9', 'json'), schemaVersion: 1, release: 'base-' + '9'.repeat(24),
+}, portraits: [expression, face, shared].map(({ sha256, bytes }) => ({ sha256, bytes })), spriteManifests: [oldBundle.manifest.sha256] })
+const scope = { retired, base }
+const project = (source: CampaignBook, policy = scope) => projectCampaignDerivedMedia(source, release,
+  new Map(release.assets.map(row => [row.id, row])), policy)
+
+describe('derived media in an archived release', () => {
+  it('keeps Story, timed and composed splash art, and current face and sprite bindings', () => {
+    const result = project(book)
+    expect(result.book.story).toBe(book.story)
+    expect(result.book.art).toBe(book.art)
+    expect(result.assets.get(expression.id)).toBe(neutral)
+    expect(result.assets.has(face.id)).toBe(false)
+    expect(result.assets.get(shared.id)).toBe(shared)
+    expect(result.book.portraitFaces).toEqual([book.portraitFaces![1]])
+    expect(result.combatSprites).toEqual([newBundle])
+    expect(result.omitted.has(oldBundle.placements.path)).toBe(true)
+    expect(result.omitted.has(oldBundle.pages[1]!.path)).toBe(false)
+    expect(release.combatSprites).toEqual([oldBundle, newBundle])
+  })
+
+  it('keeps a base still required by a newer face and uses the same pinned wardrobe when Standard Base Art is absent', () => {
+    const newer = { ...book, portraitFaces: [...book.portraitFaces!, { speaker: actor, base: expression.id, asset: protectedFace.id }] }
+    expect(project(newer as CampaignBook).assets.get(expression.id)).toBe(expression)
+    expect(project(book, { ...scope, base: { ...base, actors: [] } }).assets.get(expression.id)).toBe(renewed)
+  })
+
+  it('keeps Edition cue and board bindings while filtering old visual bundles', () => {
+    const presentation = {
+      backgrounds: {}, scenes: {}, bridge: {}, boards: { board: shared },
+      portraits: { [actor]: { pilot: { neutral: expression, expressions: [{ emote: 'smile', file: face }] } } },
+      sprites: [oldBundle, newBundle],
+    }
+    const catalog = { presentation, parties: [{ seats: [{ id: 'invented-seat', speaker: actor, board: 'uma' }] }] } as unknown as EditionCatalog
+    const result = projectEditionDerivedMedia(catalog, scope)
+    expect(result.presentation?.portraits[String(actor)]?.pilot).toEqual({ neutral, expressions: [] })
+    expect(result.presentation?.boards).toBe(presentation.boards)
+    expect(result.presentation?.sprites).toEqual([newBundle])
+  })
+})

@@ -1,4 +1,5 @@
 import { CYBER_SOURCE_RETIREMENT, omitRetiredCyberSourceRows, parseCyberSourceRetirement } from '../../packages/domain/src/cyber-source-retirement'
+import { readHostedDerivedMedia } from './derived-media'
 import { retiredCyberBaseLook } from '../../packages/domain/src/cyberpunk-base-art'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
@@ -223,12 +224,18 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
     }
     const bases = rows(catalog.bases, 'bases'), faces = rows(catalog.faces, 'faces'), states = rows(catalog.states, 'states')
     const characters = rows(catalog.characters, 'characters')
+    const derived = await readHostedDerivedMedia(storage)
+    const retiredPortraits = new Set(derived?.retired.portraits.map(pin => pin.sha256))
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(catalog.approvedOn))) throw new Error('Portrait recipe has no dated approval')
     await concurrent(portraits, async (binding) => {
       const identity = characters.find(row => row.id === binding.character)
       if (!selected({ id: binding.character, character: identity?.name, outfit: binding.outfit }, options.only) && !wardrobeAssets.has(binding.base)) return
-      if (!identity) throw new Error(`${binding.base}: portrait identity missing`)
       const neutral = states.filter(row => row.character === binding.character && row.outfit === binding.outfit && row.expression === 'neutral')
+      if (!neutral.length && retiredPortraits.has(options.currentImages?.get(binding.base) ?? '')) {
+        result.skipped.push(`${binding.base}: previous approved expression has been retired`)
+        return
+      }
+      if (!identity) throw new Error(`${binding.base}: portrait identity missing`)
       if (neutral.length !== 1 || neutral[0]!.face !== null || neutral[0]!.at !== null) throw new Error(`${binding.base}: invalid neutral recipe`)
       const base = bases.find(row => row.id === neutral[0]!.base && row.character === binding.character && row.outfit === binding.outfit)
       if (!base) throw new Error(`${binding.base}: portrait base missing`)

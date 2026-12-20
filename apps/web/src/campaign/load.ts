@@ -1,11 +1,11 @@
 import {
-  applyCampaignArchiveMedia, campaignArchiveRequest, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
+  applyCampaignArchiveMedia, projectCampaignDerivedMedia, campaignArchiveRequest, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
   type CyberBaseArt, type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
 import { loadCyberBaseArt } from '../content/base-art'
 import { CONTENT } from '../content/client'
-import { archiveMediaFingerprint, loadArchiveMedia } from '../content/archive-media'
+import { archiveMediaFingerprint, loadArchiveMedia, loadDerivedMedia } from '../content/archive-media'
 import { readCampaignPointer, writeCampaignPointer } from '../save/db'
 
 const decode = (data: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(data))
@@ -15,6 +15,7 @@ export interface LoadedCampaign {
   release: CampaignRelease
   assets: ReadonlyMap<string, CampaignReleaseFile>
   baseArt?: CyberBaseArt
+  visualCombatSprites?: CampaignRelease['combatSprites']
 }
 
 const storageKeyFor = (owner: string, identity: CampaignIdentity) => {
@@ -109,10 +110,14 @@ async function loadRelease(content: Pick<typeof CONTENT, 'pack'>, release: Campa
       throw new Error(`campaign.json: assets: ${id} is missing or has a different format in the release`)
     }
   }
-  const rules = manifestSha256 && content === CONTENT
-    ? await loadArchiveMedia(content, campaignReleasePath(release.release, identity), manifestSha256, release) : undefined
+  const [rules, derived] = content === CONTENT ? await Promise.all([
+    manifestSha256 ? loadArchiveMedia(content, campaignReleasePath(release.release, identity), manifestSha256, release) : undefined,
+    loadDerivedMedia(content),
+  ]) : []
   const current = rules ? applyCampaignArchiveMedia(book, assets, rules) : { book, assets }
-  return { book: fourActLocations(current.book, current.assets), release, assets: current.assets }
+  const projected = derived ? projectCampaignDerivedMedia(current.book, release, current.assets, derived) : current
+  const visualCombatSprites = 'combatSprites' in projected ? projected.combatSprites : release.combatSprites
+  return { book: fourActLocations(projected.book, projected.assets), release, assets: projected.assets, visualCombatSprites }
 }
 
 export async function campaignImage(ref: CampaignReleaseFile): Promise<string> {
