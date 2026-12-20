@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
-import { CYBER_BASE_POINTER, CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
+import { CYBER_BASE_POINTER, CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, readDetachedCampaignFile, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
 
 /** `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/pack.ts`'s names). */
 /** Owner pack reader only serves immutable releases of the current campaign. */
@@ -35,7 +35,10 @@ export function contentSource(story: FileSource, looks: FileSource | null, prefi
         return createHash('sha256').update(release).digest('hex') === digest
           ? edition.read(editionArchive(release)) : Promise.resolve(null)
       }
-      if (path.startsWith('campaign/')) return campaign?.read(path) ?? Promise.resolve(null)
+      if (path.startsWith('campaign/')) return campaign
+        ? readDetachedCampaignFile(path, value => campaign.read(value), value => value,
+          bytes => createHash('sha256').update(bytes).digest('hex'))
+        : Promise.resolve(null)
       if (!path.startsWith('looks/')) return story.read(path)
       return looks ? looks.read(`${prefix}${path.slice('looks/'.length)}`) : Promise.resolve(null)
     },
