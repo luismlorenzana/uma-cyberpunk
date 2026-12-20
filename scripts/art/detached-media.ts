@@ -140,7 +140,8 @@ export async function verifyDetachedCampaignArchive(storage: Pick<ArtStorage, 'r
     const archived = await storage.read(CAMPAIGN_PREFIX + path)
     if (!archived) throw new Error('Detached immutable archive is missing')
     const manifest = parseCampaignRelease(JSON.parse(archived.bytes.toString('utf8')), path)
-    bindings += (await verifyArchive(distinctConfigs, sidecar, path, archived.bytes, manifest)).size
+    const detached = await verifyArchive(distinctConfigs, sidecar, path, archived.bytes, manifest)
+    bindings += detached.size
   })
   return { sha256: hash(bytes), images: sidecar.files.size, archives: sidecar.archives.size, bindings }
 }

@@ -910,7 +910,11 @@ test('logical detachment keeps the exact archived book, checks surviving use, an
   f.storage.add(PREFIX + archive, raw)
   f.storage.add(pointer, raw)
   f.storage.add(PREFIX + asset.path, image)
-  const archives = [{ path: archive, sha256: sha(raw), images: [asset.path] }]
+  const secondArchive = 'campaign/releases/second-fixture.json'
+  const second = encode({ ...old, release: 'second-fixture' })
+  f.storage.add(PREFIX + secondArchive, second)
+  const archives = [{ path: archive, sha256: sha(raw), images: [asset.path] },
+    { path: secondArchive, sha256: sha(second), images: [asset.path] }]
   const sidecar = encode({ schemaVersion: 2, kind: 'retired-helmet-only', files: [asset], archives })
   const reads = []
   const storage = {
@@ -920,7 +924,7 @@ test('logical detachment keeps the exact archived book, checks surviving use, an
     },
     put: f.storage.put.bind(f.storage),
   }
-  assert.deepEqual(await verifyDetachedCampaignArchive(storage, sidecar), { sha256: sha(sidecar), images: 1, archives: 1, bindings: 1 })
+  assert.deepEqual(await verifyDetachedCampaignArchive(storage, sidecar), { sha256: sha(sidecar), images: 1, archives: 2, bindings: 2 })
   assert(!reads.includes(PREFIX + asset.path))
   assert(!reads.some(key => key.includes('/cold-media/')))
   await assert.rejects(selectDetachedCampaignArchive(storage, sidecar, '2'), /generation changed/)
