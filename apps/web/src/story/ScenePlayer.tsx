@@ -1,3 +1,4 @@
+import { backdropFrame, playClosingBackdrop, type SceneBackdropCue } from './backdrop-cues'
 import { lookFor, placeLookContext, type Look, type LookContext } from '@cyber/domain'
 import { LookPortrait } from '../looks/looks'
 // The scene player (CY9, TC36): a text box with the speaker's name and bust over the place's backdrop. A tap moves on; an
@@ -49,7 +50,7 @@ export function scenePlaceName(place: string) {
 export interface ScenePresentation {
   location?: string
   backdrop?: string
-  backdropCues?: { step: Step; timing?: 'after'; url?: string; location?: string; portraits?: 'show' | 'hide' }[]
+  backdropCues?: SceneBackdropCue[]
   portraits: ScenePortraitImage[]
   illustrations?: Record<string, string>
   composition?: Omit<CampaignComposition, 'layers'> & { layers: (CampaignComposition['layers'][number] & { url: string })[] }
@@ -200,7 +201,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
     const ui: SceneUi = {
       beforeStep: (step) => {
         const cue = cuts.get(step)
-        if (live && cue) setSplash(cue.url ? cue : undefined)
+        if (live && cue) setSplash(backdropFrame(cue))
         // A fast-forwarded line can still be the question the player is about to answer.
         if (!skipping.current) return
         if (step.kind === 'line' || step.kind === 'thought') lastLine = { ...step, kind: 'line', style: step.kind }
@@ -211,13 +212,11 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
         }
       },
       afterStep: step => {
-        if (live) onStepComplete?.(step)
-        const cue = closings.get(step)
-        if (!live || !cue) return
-        if (!cue.url) { setSplash(undefined); return }
-        if ((!resume && !replay && skipping.current) || !lastLine) return
-        setSplash(cue)
-        return ask(lastLine).then(() => {})
+        if (!live) return
+        onStepComplete?.(step)
+        const line = lastLine
+        const advance = line && (resume || replay || !skipping.current) ? () => ask(line).then(() => {}) : undefined
+        return playClosingBackdrop(closings.get(step), setSplash, advance)
       },
       line: async (speaker, text, style) => {
         // React's development double-mount starts a second run; only the live one writes the Log.
@@ -272,7 +271,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
         : splash?.url ? <img key={splash.url} alt="" src={splash.url} className="absolute inset-0 size-full object-contain" data-scene-timed-splash
           onError={() => setSplash(current => current === splash ? undefined : current)} />
         : presentation?.backdrop && <img alt="" src={presentation.backdrop} className="absolute inset-0 size-full object-cover opacity-70" data-scene-backdrop />}
-      {!image && !splash && composition && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${composition.width} ${composition.height}`}
+      {!image && !splash?.url && composition && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${composition.width} ${composition.height}`}
         preserveAspectRatio="xMidYMid meet" data-scene-composition>
         {composition.layers.map((layer) => <CompositionLayer key={layer.url + ':' + layer.asset} layer={layer} />)}
       </svg>}

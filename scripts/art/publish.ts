@@ -3,7 +3,7 @@ import { campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseC
 import { sha, type ImageReplacement, type ResolvedArt } from './model'
 import { campaignArchiveDetachment, retiredWardrobeAssets } from './detached-media'
 import { projectCampaignDerivedMedia } from '../../packages/domain/src/cyber-derived-media'
-import { readHostedDerivedMedia } from './derived-media'
+import { readHostedDerivedMedia, readHostedSplashRetirement } from './derived-media'
 import { readHostedArchiveMedia } from './archive-media'
 import type { CampaignWardrobe } from '../../packages/domain/src/campaign-wardrobe'
 import { applyCampaignArchiveMedia, type CyberArchiveMediaResolver } from '../../packages/domain/src/cyber-archive-media'
@@ -85,7 +85,7 @@ export function buildArtCandidate(selected: SelectedCampaign, resolved: Resolved
   if (resolved.wardrobe) config.wardrobe = structuredClone(resolved.wardrobe)
   const assets = (config.assets as { id: string; file: string }[])
   const art = config.art as { scene: string; backdrop?: string; portraits: { speaker: string | number; asset: string; emote?: string; profile?: string }[];
-    backdropCues?: { at: string; asset: string | null; location?: string; portraits?: 'show' | 'hide' }[]; composition?: unknown }[]
+    backdropCues?: { at: string; timing?: 'after'; asset: string | null; location?: string; portraits?: 'show' | 'hide' }[]; composition?: unknown }[]
   const byAsset = new Map(selected.release.assets.map(asset => [asset.id, asset]))
   const definitions = new Map(assets.map(asset => [asset.id, asset]))
   const payloads = new Map<string, Buffer>()
@@ -143,8 +143,13 @@ export function buildArtCandidate(selected: SelectedCampaign, resolved: Resolved
     if (!entry) { entry = { scene: splash.scene, portraits: [] }; art.push(entry) }
     if (splash.at) {
       const cues = entry.backdropCues ??= []
-      if (!cues.some(cue => cue.at === splash.at)) cues.push({ at: splash.at, asset: splash.asset, ...(splash.portraits === 'hide' ? { portraits: 'hide' } : {}) })
-      if (splash.returnAt && !cues.some(cue => cue.at === splash.returnAt)) cues.push({ at: splash.returnAt, asset: null })
+      const prior = cues.find(cue => cue.at === splash.at && !cue.timing)
+      if (splash.replaces) {
+        if (prior?.asset !== splash.replaces) throw new Error(splash.scene + ': retired cue moved before replacement')
+        prior.asset = splash.asset
+        prior.portraits = splash.portraits
+      } else if (!prior) cues.push({ at: splash.at, asset: splash.asset, ...(splash.portraits === 'hide' ? { portraits: 'hide' } : {}) })
+      if (splash.returnAt && !cues.some(cue => cue.at === splash.returnAt && !cue.timing)) cues.push({ at: splash.returnAt, asset: null })
     } else {
       entry.composition = { width: splash.width, height: splash.height, portraits: splash.portraits,
         layers: [{ asset: splash.asset, x: 0, y: 0, width: splash.width, height: splash.height }] }
@@ -236,9 +241,16 @@ export async function immutable(storage: ArtStorage, path: string, bytes: Buffer
 
 export async function publishArtCandidate(storage: ArtStorage, selected: SelectedCampaign, resolved: ResolvedArt,
   options: { dryRun?: boolean; stageOnly?: boolean } = {}) {
-  const [detached, migrated] = await Promise.all([readSelectedCampaignDetachment(storage, selected), readSelectedArchiveMedia(storage, selected)])
-  const candidate = buildArtCandidate(selected, await refreshWardrobeImages(selected, resolved), detached, migrated)
+  const [detached, migrated, retirement] = await Promise.all([
+    readSelectedCampaignDetachment(storage, selected), readSelectedArchiveMedia(storage, selected), readHostedSplashRetirement(storage),
+  ])
+  const prepared = await refreshWardrobeImages(selected, resolved)
+  for (const image of [...prepared.images, ...prepared.portraits.flatMap(portrait => portrait.faces.map(face => face.image))]) {
+    if (retirement.images.has(sha(image.bytes))) throw new Error(image.asset + ': exact splash digest has been retired')
+  }
+  const candidate = buildArtCandidate(selected, prepared, detached, migrated)
   if (options.dryRun || !candidate.changes.length) return { ...candidate, promoted: false }
+  await retirement.check()
   for (const check of resolved.sourceChecks) await check()
   await concurrent([...candidate.payloads], async ([path, bytes]) => { await immutable(storage, CAMPAIGN_PREFIX + path, bytes) })
   const manifest = bytesOf(candidate.release)
@@ -250,6 +262,7 @@ export async function publishArtCandidate(storage: ArtStorage, selected: Selecte
     if (!source || source.sha256 !== file.sha256 || source.bytes !== file.bytes) throw new Error('Art candidate changed an unrelated story file')
   }
   for (const check of resolved.sourceChecks) await check()
+  await retirement.check()
   const selection = CAMPAIGN_PREFIX + campaignPreviewIndex(selected.campaign)
   const current = await storage.read(selection)
   if (!current || current.generation !== selected.pointer.generation || !current.bytes.equals(selected.pointer.bytes)) throw new GenerationConflict('Campaign selection moved; rebuild on the new release')

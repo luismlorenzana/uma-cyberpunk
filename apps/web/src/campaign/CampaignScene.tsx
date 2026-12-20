@@ -89,8 +89,10 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
       })) : undefined,
       art?.backdropCues ? Promise.all(art.backdropCues.map(async cue => {
         const step = sceneSteps.get(cue.at)!
-        if (cue.asset === null) return { step }
-        try { return { step, timing: cue.timing, url: await read(cue.asset), location: cue.location, portraits: cue.portraits } } catch { return { step } }
+        const cut = { step, timing: cue.timing, location: cue.location }
+        if (cue.asset === null) return cut
+        if (loaded.splashFallbacks?.has(cue.asset)) return { ...cut, native: true as const }
+        try { return { ...cut, url: await read(cue.asset), portraits: cue.portraits } } catch { return cut }
       })) : undefined,
     ]).then(([backdrop, portraits, illustrations, layers, backdropCues]) => {
       if (live) setPresentation({ ...(backdrop ? { backdrop } : {}), portraits, illustrations: Object.fromEntries(illustrations.flat()),

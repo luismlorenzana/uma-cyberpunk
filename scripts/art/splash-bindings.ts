@@ -6,6 +6,7 @@ import { sha, type ResolvedArt } from './model'
 import type { SelectedCampaign } from './publish'
 import { image } from './sources'
 import { concurrent } from './concurrent'
+import { readHostedSplashRetirement } from './derived-media'
 import { parseSplashIndex, splashPlatformId, splashSourceId, SPLASH_INDEX, SPLASH_ROLES, type PublishedSplash } from './splash-platform'
 import { CAMPAIGN_PREFIX, SCENE_SPLASH_PREFIX, safeObject, type ArtStorage } from './storage'
 
@@ -82,6 +83,9 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
   const result: ResolvedArt = { images: [], newAssets: [], portraits: [], skipped: [], sceneSplashes: [],
     sourceChecks: [async () => { if (!(await readFile(file)).equals(registry)) throw new Error('Splash binding registry changed during publication') }],
     sources: [{ path: file, sha256: sha(registry), generation: 'local' }] }
+  const retiredSplashes = await readHostedSplashRetirement(platform)
+  const currentPins = new Map(selected.release.assets.map(row => [row.id, row.sha256]))
+  result.sourceChecks.push(retiredSplashes.check)
   const assetRows = new Map<string, Row[]>()
   let sourceRetirement: ReturnType<ArtStorage['read']> | undefined
   const platformRows = new Map<string, Row[]>()
@@ -95,11 +99,11 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
     })
     return new Map(parseSplashIndex(json(published.bytes)).map(item => [item.id, item]))
   })()
-  const register = (row: typeof bindings[number], replacement: Awaited<ReturnType<typeof image>>) => {
+  const register = (row: typeof bindings[number], replacement: Awaited<ReturnType<typeof image>>, replaces?: string) => {
     result.images.push(replacement)
     result.newAssets!.push(replacement.asset)
     result.sceneSplashes!.push({ scene: row.scene, asset: replacement.asset, at: row.at, returnAt: row.returnAt,
-      width: replacement.width, height: replacement.height, portraits: row.portraits })
+      width: replacement.width, height: replacement.height, portraits: row.portraits, replaces })
   }
   await concurrent(scoped, async row => {
     if (!options.dryRun && row.review !== 'approved') throw new Error(row.scene + ': scene destination approval is pending')
@@ -119,19 +123,24 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
         throw new Error(row.scene + ': paired Lieutenant splash requires its supporting cast')
       }
     }
+    if (retiredSplashes.images.has(row.sha256)) throw new Error(row.id + ': exact splash digest has been retired')
     const asset = 'splash-' + row.sha256.slice(0, 48)
     const current = selected.book.art.find(art => art.scene === row.scene)
+    let replaces: string | undefined
     if (row.at) {
       const order = [...walkSteps(scene.steps, 'steps')].map(step => step.path)
       const first = order.indexOf(row.at)
       if (first < 0 || (current?.composition && sha(stableBytes(current.composition)) !== row.replacesCompositionSha256)) {
         throw new Error(row.scene + ': splash cut requires a valid step and the exact existing layout hash for a full composition')
       }
-      const prior = current?.backdropCues?.find(cue => cue.at === row.at)
-      if (prior && (prior.asset !== asset || (prior.portraits ?? 'show') !== row.portraits)) throw new Error(row.scene + ': splash cut would replace an existing visual cue')
+      const prior = current?.backdropCues?.find(cue => cue.at === row.at && !cue.timing)
+      if (prior?.asset && retiredSplashes.images.has(currentPins.get(prior.asset) ?? '')) replaces = prior.asset
+      if (prior && !replaces && (prior.asset !== asset || (prior.portraits ?? 'show') !== row.portraits)) {
+        throw new Error(row.scene + ': splash cut would replace an existing visual cue')
+      }
       if (row.returnAt) {
         const scope = row.returnAt.slice(0, row.returnAt.lastIndexOf('['))
-        const restore = current?.backdropCues?.find(cue => cue.at === row.returnAt)
+        const restore = current?.backdropCues?.find(cue => cue.at === row.returnAt && !cue.timing)
         if (order.indexOf(row.returnAt) <= first || !row.at.startsWith(scope + '[') || (restore && restore.asset !== null)) {
           throw new Error(row.scene + ': splash return must be later in the same branch or an enclosing branch')
         }
@@ -150,7 +159,7 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
       }
       const payload = await platform.read(SCENE_SPLASH_PREFIX + source.path)
       if (!payload) throw new Error('Approved splash payload is missing: ' + row.id)
-      register(row, await image(asset, payload.bytes, { ...source }))
+      register(row, await image(asset, payload.bytes, { ...source }), replaces)
       return
     }
     const manifest = row.manifest
@@ -216,7 +225,7 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
       if (!payload || payload.bytes.length !== remote.bytes) throw new Error('Missing or invalid Platform splash bytes')
       bytes = payload.bytes
     }
-    register(row, await image(asset, bytes, { ...source, sha256: row.sha256 }))
+    register(row, await image(asset, bytes, { ...source, sha256: row.sha256 }), replaces)
   })
   result.images.sort((a, b) => a.asset.localeCompare(b.asset))
   result.sceneSplashes!.sort((a, b) => a.scene.localeCompare(b.scene) || (a.at ?? '').localeCompare(b.at ?? ''))

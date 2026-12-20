@@ -8,25 +8,34 @@ import type { Speaker } from './story/types'
 export const CYBER_DERIVED_MEDIA_POINTER = 'campaign/derived-media.json'
 const sha = /^[a-f0-9]{64}$/
 
+interface DerivedImage { sha256: string; bytes: number }
+
 export interface CyberDerivedMedia {
   schemaVersion: 1
   auditSha256: string
   base: CyberBaseSelection
-  portraits: { sha256: string; bytes: number }[]
+  portraits: DerivedImage[]
   spriteManifests: string[]
   masterSpriteDescriptors?: string[]
+  splashes?: { auditSha256: string; images: DerivedImage[] }
+}
+
+function validImages(pins: DerivedImage[], limit: number): boolean {
+  return Array.isArray(pins) && pins.length <= limit && pins.every(pin =>
+    pin && typeof pin.sha256 === 'string' && sha.test(pin.sha256) && Number.isSafeInteger(pin.bytes) &&
+    pin.bytes > 0 && pin.bytes <= 20 * 1024 * 1024) && new Set(pins.map(pin => pin.sha256)).size === pins.length
 }
 
 export function parseCyberDerivedMedia(value: unknown): CyberDerivedMedia {
   const row = value as CyberDerivedMedia | null
-  if (row?.schemaVersion !== 1 || !sha.test(row.auditSha256) || !Array.isArray(row.portraits) ||
-      row.portraits.length > 12000 || !Array.isArray(row.spriteManifests) || row.spriteManifests.length > 4000 ||
-      row.portraits.some(pin => !pin || !sha.test(pin.sha256) || !Number.isSafeInteger(pin.bytes) || pin.bytes < 1 || pin.bytes > 20 * 1024 * 1024) ||
+  if (row?.schemaVersion !== 1 || !sha.test(row.auditSha256) || !validImages(row.portraits, 12000) ||
+      !Array.isArray(row.spriteManifests) || row.spriteManifests.length > 4000 ||
+      (row.splashes !== undefined && (!row.splashes || !sha.test(row.splashes.auditSha256) ||
+        !validImages(row.splashes.images, 8000))) ||
       row.spriteManifests.some(pin => typeof pin !== 'string' || !sha.test(pin)) ||
       (row.masterSpriteDescriptors !== undefined && (!Array.isArray(row.masterSpriteDescriptors) || row.masterSpriteDescriptors.length > 256 ||
         row.masterSpriteDescriptors.some(pin => typeof pin !== 'string' || !sha.test(pin)) ||
         new Set(row.masterSpriteDescriptors).size !== row.masterSpriteDescriptors.length)) ||
-      new Set(row.portraits.map(pin => pin.sha256)).size !== row.portraits.length ||
       new Set(row.spriteManifests).size !== row.spriteManifests.length) throw new Error('Invalid Cyberpunk derived-media retirement')
   parseCyberBaseSelection(row.base)
   return row
@@ -122,11 +131,75 @@ export function projectCampaignDerivedMedia(book: CampaignBook, release: Campaig
     ])),
   })) }
   const combatSprites = release.combatSprites && keepSprites(release.combatSprites, scope)
+  const splash = projectCampaignSplashes({ ...book, portraitFaces: portraits, wardrobe: projectedWardrobe }, projected, scope)
   const used = new Set([...release.files, ...release.storyPages ?? [], ...projected.values(),
     ...(combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])].map(file => file.path))
   const omitted = new Set([...release.assets, ...(release.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])]
     .map(file => file.path).filter(path => !used.has(path)))
-  return { assets: projected, book: { ...book, portraitFaces: portraits, wardrobe: projectedWardrobe }, combatSprites, omitted }
+  return { assets: projected, book: splash.book, splashFallbacks: splash.ids, combatSprites, omitted }
+}
+
+/** Exact reviewed media may be omitted only from supported visual consumers. */
+function projectCampaignSplashes(book: CampaignBook, assets: Map<string, CampaignReleaseFile>, scope: CyberDerivedPresentation) {
+  const pins = new Map(scope.retired.splashes?.images.map(pin => [pin.sha256, pin.bytes]))
+  const ids = new Set<string>()
+  if (!pins.size) return { book, ids }
+  const base = new Set(scope.base.actors.flatMap(actor => Object.values(actor.outfits).map(file => file.sha256)))
+  for (const [id, file] of assets) {
+    if (pins.get(file.sha256) === file.bytes && !base.has(file.sha256)) ids.add(id)
+  }
+  if (!ids.size) return { book, ids }
+
+  const { assets: _declared, art, wardrobe, commandCinematics, ...other } = book
+  const protect = (value: string) => { ids.delete(value) }
+  valuesIn(other, protect)
+  for (const { backdrop: _backdrop, backdropCues, composition, portraits, ...scene } of art) {
+    valuesIn(scene, protect)
+    for (const { asset: _asset, ...cue } of backdropCues ?? []) valuesIn(cue, protect)
+    for (const { asset: _asset, ...portrait } of portraits) valuesIn(portrait, protect)
+    protectLayers(composition)
+  }
+  for (const { stationSplash: _station, mendSplash: _mend, signatureSplashes: _signature, ...member } of wardrobe?.members ?? []) {
+    valuesIn(member, protect)
+  }
+  valuesIn(wardrobe?.scenes, protect)
+  valuesIn(wardrobe?.crops, protect)
+  if (commandCinematics) {
+    const { actors, ...otherCinematics } = commandCinematics
+    valuesIn(otherCinematics, protect)
+    for (const { pose: _pose, poseFallback: _fallback, composition, ...actor } of actors) {
+      valuesIn(actor, protect)
+      protectLayers(composition)
+    }
+  }
+  function protectLayers(composition?: CampaignBook['art'][number]['composition']) {
+    for (const { asset: _asset, ...layer } of composition?.layers ?? []) valuesIn(layer, protect)
+  }
+  if (!ids.size) return { book, ids }
+  for (const id of ids) assets.delete(id)
+  const visible = (id?: string) => id !== undefined && !ids.has(id)
+  function layers(composition?: CampaignBook['art'][number]['composition']) {
+    if (!composition?.layers.some(layer => ids.has(layer.asset))) return composition
+    const kept = composition.layers.filter(layer => !ids.has(layer.asset))
+    return kept.length ? { ...composition, layers: kept } : undefined
+  }
+  return { ids, book: { ...book,
+    art: art.map(scene => ({ ...scene,
+      backdrop: visible(scene.backdrop) ? scene.backdrop : undefined,
+      composition: layers(scene.composition),
+      portraits: scene.portraits.filter(portrait => !ids.has(portrait.asset)),
+    })),
+    wardrobe: wardrobe && { ...wardrobe, members: wardrobe.members.map(member => ({ ...member,
+      stationSplash: visible(member.stationSplash?.asset) ? member.stationSplash : undefined,
+      mendSplash: visible(member.mendSplash?.asset) ? member.mendSplash : undefined,
+      signatureSplashes: member.signatureSplashes?.filter(row => !ids.has(row.asset)),
+    })) },
+    commandCinematics: commandCinematics && { ...commandCinematics, actors: commandCinematics.actors.map(actor => ({ ...actor,
+      pose: visible(actor.pose) ? actor.pose : undefined,
+      poseFallback: visible(actor.poseFallback) ? actor.poseFallback : undefined,
+      composition: layers(actor.composition),
+    })) },
+  } }
 }
 
 export function projectEditionDerivedMedia(catalog: EditionCatalog, scope: CyberDerivedPresentation) {

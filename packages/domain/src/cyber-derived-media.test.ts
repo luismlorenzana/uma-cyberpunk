@@ -67,3 +67,38 @@ describe('derived media in an archived release', () => {
     expect(result.presentation?.sprites).toEqual([newBundle])
   })
 })
+
+it('detaches reviewed splash uses without shifting authored cues or dropping surviving layers', () => {
+  const pose = file('current-pose', '6')
+  const oldOnly = { layers: [{ asset: shared.id }] }
+  const art = [{ ...book.art[0]!, composition: { layers: [{ asset: shared.id }, { asset: pose.id }] } }]
+  const wardrobe = { ...book.wardrobe!, members: [{ ...book.wardrobe!.members[0]!,
+    stationSplash: { asset: shared.id, width: 40, height: 60 },
+    mendSplash: { asset: shared.id, width: 40, height: 60 } }] }
+  const station = { speaker: actor, pose: shared.id, poseFallback: pose.id, composition: oldOnly, orders: { fire: 'fixed' } }
+  const source = { ...book, art, wardrobe, commandCinematics: { actors: [station], encounters: [], stations: [] } } as unknown as CampaignBook
+  const manifest = { ...release, assets: [...release.assets, pose] }
+  const policy = parseCyberDerivedMedia({ ...retired,
+    splashes: { auditSha256: '7'.repeat(64), images: [{ sha256: shared.sha256, bytes: shared.bytes }] } })
+  const read = (current: CampaignBook, pins = policy) => projectCampaignDerivedMedia(current, manifest,
+    new Map(manifest.assets.map(row => [row.id, row])), { ...scope, retired: pins })
+  const result = read(source)
+  expect(result.book.story).toBe(source.story)
+  expect(result.book.art[0]?.backdrop).toBeUndefined()
+  expect(result.book.art[0]?.backdropCues).toBe(source.art[0]?.backdropCues)
+  expect(result.book.art[0]?.composition?.layers).toEqual([{ asset: pose.id }])
+  expect(result.book.wardrobe?.members[0]?.stationSplash).toBeUndefined()
+  expect(result.book.wardrobe?.members[0]?.mendSplash).toBeUndefined()
+  expect(result.book.commandCinematics?.actors[0]).toMatchObject({ pose: undefined, poseFallback: pose.id, composition: undefined, orders: station.orders })
+  expect(result.splashFallbacks).toEqual(new Set([shared.id]))
+  expect(result.omitted.has(shared.path)).toBe(true)
+  expect(source.art[0]?.backdrop).toBe(shared.id)
+  expect(result.assets.get(pose.id)).toBe(pose)
+
+  const sharedAuthoredEffect = { ...source, commandCinematics: { ...source.commandCinematics!,
+    effects: [{ kind: 'hit', slot: 'space', composition: oldOnly }] } } as unknown as CampaignBook
+  expect(read(sharedAuthoredEffect).omitted.has(shared.path)).toBe(false)
+  const differentSize = { ...policy, splashes: { ...policy.splashes!, images: [{ sha256: shared.sha256, bytes: shared.bytes + 1 }] } }
+  expect(read(source, differentSize).omitted.has(shared.path)).toBe(false)
+  expect(() => parseCyberDerivedMedia({ ...policy, splashes: { auditSha256: '7'.repeat(64), images: [shared, shared] } })).toThrow()
+})

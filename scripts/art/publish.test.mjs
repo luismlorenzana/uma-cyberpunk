@@ -1103,3 +1103,42 @@ test('the normal sprite publisher rejects an exact retired bundle while allowing
   const current = await f.writeBundle('officer-one-v2', 9000001, 'v002')
   assert((await f.publish(await f.index([current]))).promoted)
 })
+
+test('retired splash bytes cannot be uploaded or bound, and a changed approved image replaces the exact retired cue', async t => {
+  const f = await fixture()
+  const folder = await mkdtemp(join(tmpdir(), 'cyberpunk-splash-retirement-'))
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const ref = f.release.files.find(file => f.selected.files[file.source]?.scenes?.some(scene => scene.id === 'sw1-ch1-s1'))
+  const manifest = join(folder, 'source.json'), registry = join(folder, 'bindings.json')
+  const review = async (bytes, selected) => {
+    const pin = sha(bytes)
+    await writeFile(join(folder, 'splash.png'), bytes)
+    await writeFile(manifest, encode({ assets: [{ id: 'meeting-cut', outfitId: 9000001, outfit: 'street', scene: 'street-meeting',
+      image: 'splash.png', sha256: pin, width: 40, height: 60, approval: { by: 'owner', status: 'approved', imageSha256: pin } }] }))
+    await writeFile(registry, encode({ schemaVersion: 1, campaign: 'cyberpunk', bindings: [{
+      scene: 'sw1-ch1-s1', chapter: ref.source, chapterSha256: ref.sha256, place: 'sw1-docks', at: 'steps[0]', review: 'approved',
+      from: { id: 'meeting-cut', manifest: 'source.json', actor: 9000001, role: 'crew', outfit: 'street', variant: 'street-meeting', sha256: pin },
+    }] }))
+    return resolveSplashBindings(registry, selected, f.storage, { localAssets: true, dryRun: true, only: [] })
+  }
+  const old = await review(f.original, f.selected)
+  await publishArtCandidate(f.storage, f.selected, old)
+  const before = await loadSelected(f.storage)
+  const oldCue = before.book.art[0].backdropCues[0]
+  const baseSha = 'd'.repeat(64)
+  f.storage.add(PREFIX + 'campaign/derived-media.json', encode({ schemaVersion: 1, auditSha256: 'a'.repeat(64),
+    base: { schemaVersion: 1, release: 'base-' + baseSha.slice(0, 24), path: 'campaign/files/pack.' + baseSha + '.json', sha256: baseSha, bytes: 1 },
+    portraits: [], spriteManifests: [],
+    splashes: { auditSha256: 'b'.repeat(64), images: [{ sha256: sha(f.original), bytes: f.original.length }] } }))
+  await assert.rejects(review(f.original, before), /exact splash digest has been retired/)
+  await assert.rejects(publishArtCandidate(f.storage, before, old), /exact splash digest has been retired/)
+
+  const fresh = await review(f.newer, before)
+  assert.equal(fresh.sceneSplashes[0].replaces, oldCue.asset)
+  await publishArtCandidate(f.storage, before, fresh)
+  const after = await loadSelected(f.storage)
+  const cue = after.book.art[0].backdropCues[0]
+  assert.equal(cue.at, oldCue.at)
+  assert.equal(cue.asset, 'splash-' + sha(f.newer).slice(0, 48))
+  assert.deepEqual(after.files[ref.source], before.files[ref.source])
+})

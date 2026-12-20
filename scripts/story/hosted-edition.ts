@@ -4,6 +4,7 @@ import { editionArchive, EDITION_POINTER, parseEditionRelease, type EditionRelea
 import { editionDigest } from './edition-source'
 import { concurrent } from '../art/concurrent'
 import { readHostedArchiveMedia } from '../art/archive-media'
+import { readHostedSplashRetirement } from '../art/derived-media'
 import { immutable, verify } from '../art/publish'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from '../art/storage'
 
@@ -88,6 +89,9 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
   const manifest = playableManifest(bytes, release)
   const migrated = await readHostedArchiveMedia(hosted, archive, editionDigest(bytes), manifest)
   const refs = references(manifest).filter(file => !migrated?.has(file.path))
+  const retirement = await readHostedSplashRetirement(hosted)
+  if (refs.some(ref => retirement.images.has(ref.sha256))) throw new Error('Edition staging cannot republish retired splash media')
+  await retirement.check()
   const previous = await hosted.read(object(archive))
   if (previous && !previous.bytes.equals(bytes)) throw new Error('Hosted edition release ID is already pinned to different bytes')
   await concurrent(refs, async ref => {
@@ -99,6 +103,7 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
     else await immutable(hosted, key, local)
   })
   await verifyHostedPrior(hosted, manifest)
+  await retirement.check()
   await immutable(hosted, object(archive), bytes)
   return { release, manifestSha256: editionDigest(bytes), payloads: refs.length, selected: false }
 }
