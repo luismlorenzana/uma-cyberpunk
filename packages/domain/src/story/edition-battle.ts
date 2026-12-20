@@ -6,7 +6,7 @@ import { editionBosses, editionFormation, type EditionCatalog, type EditionChapt
 import type { Mission } from './types'
 import { editionOwnsRig, type EditionWorkshop } from './edition-workshop'
 
-const objectiveKinds = {
+export const editionObjectiveKinds = {
   'defeat-all': 'defeatAll', 'defeat-leader': 'defeatLeader', 'free-leader': 'freeLeader',
   reach: 'reach', hold: 'hold', escort: 'escort', hack: 'hack',
 } satisfies Record<Mission['objective']['kind'], Objective['kind']>
@@ -23,7 +23,7 @@ function provisionalMap(mission: Mission): BattleMap {
 
 export function provisionalEditionScenario(mission: Mission): EditionScenario {
   const map = provisionalMap(mission)
-  const kind = objectiveKinds[mission.objective.kind]
+  const kind = editionObjectiveKinds[mission.objective.kind]
   let objective: Objective
   switch (kind) {
     case 'hold': objective = { kind, rounds: 2 }; break
@@ -94,7 +94,7 @@ export function editionRigLoadout(rig: Rig, xp = 0, issuedReinforcement = false)
 function buildEditionBattle(catalog: EditionCatalog, seats: EditionSeat[], mission: Mission, scenario: EditionScenario,
   party?: number, fittings?: EditionFittings, issuedReinforcement = false): BattleInput {
   const { objective, regulars, formation, civilian } = scenario
-  if (objective.kind !== objectiveKinds[mission.objective.kind]) throw new Error(`${mission.id}: scenario changes the mission objective`)
+  if (objective.kind !== editionObjectiveKinds[mission.objective.kind]) throw new Error(`${mission.id}: scenario changes the mission objective`)
   const rulesVersion = seats.length > 5 ? EXPEDITION_RULES_VERSION : RULES_VERSION
   const map = parseMap(scenario.map, `edition scenario ${mission.id}`, rulesVersion)
   if (![5, CAPITAL_SQUAD_SIZE, 10].includes(seats.length) || map.spawns.squad.length !== seats.length || !Number.isSafeInteger(regulars) || regulars < 0 || regulars > 8) {

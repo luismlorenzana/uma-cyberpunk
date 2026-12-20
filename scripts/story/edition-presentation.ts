@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
-  CAMPAIGN_FILE_PATH, COMMAND_ORDERS, editionChapterScenes, LOOKS, walkSteps, type EditionBridgeArtCue, type EditionCatalog, type EditionFixedSprite,
-  type EditionPresentation, type Look, type StoryPack,
+  CAMPAIGN_FILE_PATH, COMMAND_ORDERS, editionChapterScenes, LOOKS, retiredCyberBaseLook, walkSteps, type EditionBridgeArtCue, type EditionCatalog, type EditionFixedSprite,
+  type EditionArtFile, type EditionNativeScenery, type EditionPresentation, type Look, type StoryPack,
 } from '../../packages/domain/src/index'
 import { readApprovedEditionPng, type ApprovedEditionPng } from './edition-looks'
+import type { VerifiedEditionPredecessor } from './edition-compatibility'
 
 interface Manifest {
   schemaVersion: 1
@@ -17,12 +18,14 @@ interface Manifest {
   scenes?: { chapter: string; scene: string; backdrop?: string; cuts?: {
     step: string; timing: 'before' | 'after'; asset?: string; portraits?: 'show' | 'hide'
   }[] }[]
-  portraits?: { speaker: number | string; outfit: Look; neutral: string; expressions?: {
+  portraits?: { speaker: number | string; outfit: Look; neutral: string;
+    priorLook?: { release: string; manifestSha256: string; seat: string; sha256: string; bytes: number }; expressions?: {
     emote: string; asset: string; at?: { x: number; y: number }
   }[] }[]
   bridge?: { sortie: string; cue: EditionBridgeArtCue; asset: string }[]
   boards?: { chapter: string; mission: string; asset: string }[]
   sprites?: (EditionFixedSprite & { approval: { status: string; manifestSha256: string } })[]
+  nativeScenery?: EditionNativeScenery
 }
 function validPublishedPin(file: { path: string; sha256: string; bytes: number }, extension: 'json' | 'png') {
   return file && CAMPAIGN_FILE_PATH.test(file.path) && file.path === `campaign/files/pack.${file.sha256}.${extension}` &&
@@ -31,7 +34,8 @@ function validPublishedPin(file: { path: string; sha256: string; bytes: number }
 const key = /^[a-z0-9][a-z0-9-]{0,95}$/
 const bridgeCues: readonly EditionBridgeArtCue[] = ['entry', ...COMMAND_ORDERS, 'emitter-disabled', 'secured', 'lost']
 
-export function readEditionPresentation(manifest: string, storyRevision: string, story: StoryPack, catalog: EditionCatalog, relationshipRevision?: string, datesRevision?: string) {
+export function readEditionPresentation(manifest: string, storyRevision: string, story: StoryPack, catalog: EditionCatalog, relationshipRevision?: string, datesRevision?: string,
+  predecessor?: Pick<VerifiedEditionPredecessor, 'manifest' | 'manifestSha256' | 'entries'>) {
   const path = realpathSync(manifest)
   const root = dirname(path)
   const bytes = readFileSync(path)
@@ -45,6 +49,7 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
     register.set(row.id, row)
   }
   const verified = new Map<string, ReturnType<typeof readApprovedEditionPng>>()
+  const carried = new Map<string, { file: EditionArtFile }>()
   function asset(id: string) {
     const saved = verified.get(id)
     if (saved) return saved
@@ -96,6 +101,24 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
     if (!speakers.has(row.speaker) || !LOOKS.includes(row.outfit)) throw new Error('Portrait speaker or outfit is unknown.')
     const outfits = presentation.portraits[String(row.speaker)] ??= {}
     if (outfits[row.outfit]) throw new Error('Duplicate portrait outfit in edition presentation.')
+    if (row.priorLook) {
+      const prior = row.priorLook
+      const previous = predecessor?.entries['edition-catalog.json'] as EditionCatalog | undefined
+      const saved = previous?.looks?.[prior.seat]?.[row.outfit]
+      const originalSeat = previous?.parties.flatMap(party => party.seats).find(seat => seat.id === prior.seat)
+      const nextSeat = catalog.parties.flatMap(party => party.seats).find(seat => seat.id === prior.seat)
+      if (retiredCyberBaseLook(row.outfit) || !key.test(row.neutral) || register.has(row.neutral) || carried.has(row.neutral) ||
+          prior.release !== predecessor?.manifest.release || prior.manifestSha256 !== predecessor?.manifestSha256 ||
+          !originalSeat || originalSeat.board !== nextSeat?.board || originalSeat.speaker !== nextSeat.speaker ||
+          nextSeat.speaker !== row.speaker || !saved || saved.sha256 !== prior.sha256 || saved.bytes !== prior.bytes ||
+          !predecessor?.manifest.art?.some(file => file.path === saved.path && file.sha256 === saved.sha256 && file.bytes === saved.bytes) ||
+          row.expressions?.length) {
+        throw new Error('Portrait must carry the exact approved predecessor seat and outfit')
+      }
+      carried.set(row.neutral, { file: saved })
+      outfits[row.outfit] = { neutral: saved, expressions: [] }
+      continue
+    }
     const neutral = asset(row.neutral)
     const emotes = new Set<string>()
     const expressions = (row.expressions ?? []).map(expression => {
@@ -146,5 +169,39 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
     const { actor, side, character, manifest, pages, set } = row
     bound.push({ actor, side, character, manifest, pages, set, ...(row.mission ? { mission: row.mission } : {}) })
   }
-  return { presentation, source, assetsById: verified, assets: [...verified.values()], manifestSha256: createHash('sha256').update(bytes).digest('hex') }
+  if (source.nativeScenery !== undefined) {
+    if (!relationshipRevision || source.relationshipRevision !== relationshipRevision || !datesRevision || source.datesRevision !== datesRevision) {
+      throw new Error('Native scenery must pin the approved date and relationship revisions')
+    }
+    const declared = source.nativeScenery
+    if (!declared || typeof declared !== 'object' || Array.isArray(declared) || Object.keys(declared).some(field => !['locations', 'scenes', 'bridge', 'boards'].includes(field))) {
+      throw new Error('Invalid native scenery register')
+    }
+    function requireNative<T>(rows: T[] | undefined, identify: (row: T) => string, available: (row: T) => boolean) {
+      if (rows === undefined) return
+      if (!Array.isArray(rows)) throw new Error('Invalid native scenery rows')
+      const seen = new Set<string>()
+      for (const row of rows) {
+        const id = identify(row)
+        if (seen.has(id) || !available(row)) throw new Error('Invalid or conflicting native scenery: ' + id)
+        seen.add(id)
+      }
+    }
+    requireNative(declared.locations, row => row.world + '/' + row.place, row =>
+      !!story.worlds[row.world]?.locations.some(place => place.id === row.place) && !presentation.backgrounds[row.world + '/' + row.place])
+    requireNative(declared.scenes, row => row.chapter + '/' + row.scene, row => {
+      const chapter = story.chapters[row.chapter]
+      const scene = chapter && editionChapterScenes(chapter).find(scene => scene.id === row.scene)
+      const existing = presentation.scenes[row.chapter + '/' + row.scene]
+      return !!scene && !presentation.backgrounds[chapter.world + '/' + scene.place] &&
+        !existing?.backdrop && !existing?.cuts?.some(cut => cut.image)
+    })
+    requireNative(declared.bridge, row => row.sortie + '/' + row.cue, row =>
+      !!catalog.sorties?.[row.sortie] && ['entry', 'secured'].includes(row.cue) && !presentation.bridge[row.sortie]?.[row.cue])
+    requireNative(declared.boards, row => row.chapter + '/' + row.mission, row =>
+      !!story.chapters[row.chapter]?.missions.some(mission => mission.id === row.mission) &&
+      !!catalog.scenarios[row.mission] && !presentation.boards?.[row.mission])
+    presentation.nativeScenery = declared
+  }
+  return { presentation, source, assetsById: new Map<string, { file: EditionArtFile }>([...verified, ...carried]), assets: [...verified.values()], manifestSha256: createHash('sha256').update(bytes).digest('hex') }
 }

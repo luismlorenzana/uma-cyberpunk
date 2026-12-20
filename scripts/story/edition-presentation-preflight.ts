@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
-  COMMAND_ORDERS, editionChapterScenes, lookFor, parsePack, placeLookContext, walkSteps,
+  COMMAND_ORDERS, editionChapterScenes, editionObjectiveKinds, lookFor, parsePack, placeLookContext, walkSteps,
   type EditionArtFile, type EditionCatalog, type MissionObjective, type Scene, type Step,
 } from '../../packages/domain/src/index'
 import { jsonFingerprint } from '../art/publish'
@@ -12,6 +12,9 @@ import { readHostedEditionSelection, readVerifiedEditionDocuments } from './host
 interface ArchivePin { release: string; manifestSha256: string }
 interface AssetPin { id: string; sha256: string; bytes: number }
 interface ScenePin extends AssetPin { placement: 'location' | 'scene' | 'before' }
+interface NativeSceneryPin { native: true }
+type SceneryPin = AssetPin | NativeSceneryPin
+type SceneSceneryPin = ScenePin | NativeSceneryPin
 interface PresentationScope {
   schemaVersion: 1
   change: 'story-and-art' | 'presentation-only'
@@ -23,15 +26,15 @@ interface PresentationScope {
     world: string
     place: string
     relationship: { chapter: string; scene: string; step: string; accept: string }
-    opening: { scene: string; step: string; art: ScenePin }
+    opening: { scene: string; step: string; art: SceneSceneryPin }
     finale: {
       scene: string; invitation: string; decision: string; accept: string; morning: string
-      invitationArt: ScenePin; morningArt: ScenePin
+      invitationArt: SceneSceneryPin; morningArt: SceneSceneryPin
     }
     portrait: { step: string; outfit: 'ship-casual' | 'street'; neutral: AssetPin; expression?: AssetPin }
   }
-  ground: { chapter: string; scene: string; step: string; mission: string; world: string; place: string; objective: MissionObjective; art: AssetPin }
-  bridge: { sortie: string; entryDialogue: string; securedDialogue: string; entry: AssetPin; secured: AssetPin }
+  ground: { chapter: string; scene: string; step: string; mission: string; world: string; place: string; objective: MissionObjective; art: SceneryPin }
+  bridge: { sortie: string; entryDialogue: string; securedDialogue: string; entry: SceneryPin; secured: SceneryPin }
 }
 type Reader = Pick<ArtStorage, 'read'>
 type Compiled = ReturnType<typeof readEditionPresentation>
@@ -39,6 +42,15 @@ type Issue = { consumer: string; reason: string }
 const digest = /^[a-f0-9]{64}$/
 const identifier = /^[a-z0-9][a-z0-9-]{0,95}$/
 const rootStep = /^steps\[\d+\]$/
+function native(pin?: SceneryPin): pin is NativeSceneryPin {
+  return !!pin && typeof pin === 'object' && 'native' in pin && pin.native === true && Object.keys(pin).length === 1
+}
+
+function assetPin(pin?: SceneryPin): pin is AssetPin {
+  return !!pin && typeof pin === 'object' && !('native' in pin) && identifier.test(pin.id) && digest.test(pin.sha256) &&
+    Number.isSafeInteger(pin.bytes) && pin.bytes > 0
+}
+
 const spoken = (step?: Step) => step?.kind === 'line' || step?.kind === 'narrate' || step?.kind === 'thought'
 const sameFile = (file: EditionArtFile | undefined, expected: EditionArtFile | undefined) =>
   !!file && !!expected && file.path === expected.path && file.sha256 === expected.sha256 && file.bytes === expected.bytes
@@ -47,10 +59,8 @@ const sameJson = (a: unknown, b: unknown) => jsonFingerprint(a ?? null) === json
 function checkScope(scope: PresentationScope) {
   if (!scope || typeof scope !== 'object') throw new Error('Expected a v1 UC43 presentation scope')
   const { archive, previous, revisions, date, ground, bridge } = scope
-  const required = [date?.opening?.art, date?.finale?.invitationArt, date?.finale?.morningArt, date?.portrait?.neutral,
-    bridge?.entry, bridge?.secured, ground?.art]
-  const assets = date?.portrait?.expression ? [...required, date.portrait.expression] : required
   const scenePins = [date?.opening?.art, date?.finale?.invitationArt, date?.finale?.morningArt]
+  const scenery = [bridge?.entry, bridge?.secured, ground?.art]
   if (scope.schemaVersion !== 1 || !['story-and-art', 'presentation-only'].includes(scope.change) ||
       !archive || !previous || archive.release === previous.release || !/^\d+$/.test(previous.generation) || previous.generation === '0' ||
       !revisions || [archive.manifestSha256, previous.manifestSha256, revisions.story, revisions.relationships, revisions.dates, revisions.acceptance]
@@ -60,8 +70,11 @@ function checkScope(scope: PresentationScope) {
       [date.opening.step, date.finale.invitation, date.finale.decision, date.portrait?.step, ground.step].some(value => !value || !rootStep.test(value)) ||
       typeof date.relationship.step !== 'string' || typeof date.finale.accept !== 'string' || typeof date.finale.morning !== 'string' ||
       !['ship-casual', 'street'].includes(date.portrait.outfit) ||
-      assets.some(asset => !asset || !identifier.test(asset.id) || !digest.test(asset.sha256) || !Number.isSafeInteger(asset.bytes) || asset.bytes <= 0) ||
-      scenePins.some(art => !art || !['location', 'scene', 'before'].includes(art.placement))) throw new Error('Invalid v1 UC43 presentation scope')
+      !assetPin(date.portrait.neutral) || (date.portrait.expression !== undefined && !assetPin(date.portrait.expression)) ||
+      scenery.some(art => !native(art) && !assetPin(art)) ||
+      scenePins.some(art => !native(art) && (!assetPin(art) || !['location', 'scene', 'before'].includes(art.placement)))) {
+    throw new Error('Invalid v1 UC43 presentation scope')
+  }
 }
 
 function unpack(documents: Record<string, unknown>) {
@@ -130,14 +143,16 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
   for (const [name, sha256] of Object.entries(privatePins)) {
     if (pins?.[name] !== sha256) fail(name, 'missing or stale approved source revision')
   }
+  let nativeScenery: NonNullable<EditionCatalog['presentation']>['nativeScenery']
   const report = async () => {
     if (!sameJson(await readHostedEditionSelection(hosted), selected)) fail('selection', 'selected Edition changed during preflight')
     return { passed: issues.length === 0, archive: scope.archive, previous: scope.previous, revisions,
-      fingerprint, previousFingerprint, placements, issues, fallbacks }
+      fingerprint, previousFingerprint, placements, issues, fallbacks, nativeScenery }
   }
   let compiled: Compiled
   try {
-    compiled = readEditionPresentation(placement, revisions.story, story, catalog, revisions.relationships, revisions.dates)
+    compiled = readEditionPresentation(placement, revisions.story, story, catalog, revisions.relationships, revisions.dates,
+      { manifest: old.manifest, manifestSha256: scope.previous.manifestSha256, entries: old.documents })
   } catch (error) {
     fail('placement register', error instanceof Error ? error.message : String(error))
     return report()
@@ -147,6 +162,26 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
     fail('placement register', 'missing or stale approved date or relationship revision')
   }
   const actual = catalog.presentation
+  const declarations = compiled.presentation.nativeScenery
+  nativeScenery = actual?.nativeScenery
+  if (!sameJson(actual?.nativeScenery, declarations)) fail('native scenery', 'archive differs from the pinned declarations')
+  for (const row of declarations?.locations ?? []) {
+    if (actual?.backgrounds[row.world + '/' + row.place]) fail('native location', 'archive adds an image to a declared native location')
+  }
+  for (const row of declarations?.scenes ?? []) {
+    if (!sameJson(actual?.scenes[row.chapter + '/' + row.scene], compiled.presentation.scenes[row.chapter + '/' + row.scene])) {
+      fail('native scene', 'archive differs from the declared native scene')
+    }
+    const chapter = story.chapters[row.chapter]
+    const scene = chapter && editionChapterScenes(chapter).find(scene => scene.id === row.scene)
+    if (scene && actual?.backgrounds[chapter.world + '/' + scene.place]) fail('native scene', 'archive adds a location image to a declared native scene')
+  }
+  for (const row of declarations?.boards ?? []) {
+    if (actual?.boards?.[row.mission]) fail('native board', 'archive adds an image to a declared native board')
+  }
+  for (const row of declarations?.bridge ?? []) {
+    if (actual?.bridge[row.sortie]?.[row.cue]) fail('native bridge', 'archive adds an image to a declared native bridge cue')
+  }
   const artFiles = new Map(next.manifest.art?.map(file => [file.path, file]))
   function verifyAsset(consumer: string, approved: AssetPin, id: string | undefined, file: EditionArtFile | undefined) {
     const compiledFile = id && compiled.assetsById.get(id)?.file
@@ -159,7 +194,11 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
     }
     placements[consumer] = approved
   }
-  function sceneCue(consumer: string, scene: Scene | undefined, path: string[], expected: ScenePin, openChoice?: string) {
+  function verifyNative(consumer: string, declared: boolean, hasImage: boolean, reason: string) {
+    if (!declared || hasImage) fail(consumer, 'missing or conflicting pinned native scenery declaration')
+    else fallbacks.push({ consumer, reason })
+  }
+  function sceneCue(consumer: string, scene: Scene | undefined, path: string[], expected: SceneSceneryPin, openChoice?: string) {
     if (!scene || scene.place !== date.place || !path.length) {
       fail(consumer, 'wrong or missing date scene, place or step')
       return
@@ -169,6 +208,13 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
     const expectedScene = compiled.presentation.scenes[key]
     if (!sameJson(bound, expectedScene)) fail(consumer, 'hosted scene placement differs from the approved cuts and backdrop')
     const cue = sceneArt(compiled, date.chapter, date.world, scene, path, openChoice)
+    if (native(expected)) {
+      const declared = declarations?.locations?.some(row => row.world === date.world && row.place === date.place) ||
+        declarations?.scenes?.some(row => row.chapter === date.chapter && row.scene === scene.id)
+      verifyNative(consumer, !!declared, !!(cue.id || actual?.backgrounds[date.world + '/' + date.place]),
+        'native venue presentation')
+      return
+    }
     if (cue.id && cue.placement !== expected.placement) fail(consumer, 'wrong presentation layer or timed cut address')
     const file = cue.placement === 'before' ? bound?.cuts?.find(cut => cut.step === path.at(-1) && cut.timing === 'before')?.image
       : cue.placement === 'scene' ? bound?.backdrop : actual?.backgrounds[date.world + '/' + date.place]
@@ -248,11 +294,14 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
   const battle = battleScene && [...walkSteps(battleScene.steps, 'steps')].find(row => row.path === ground.step)?.step
   const mission = operation?.missions.find(row => row.id === ground.mission)
   if (operation?.world !== ground.world || mission?.place !== ground.place || battle?.kind !== 'battle' || battle.mission !== ground.mission ||
-      mission?.objective.kind !== ground.objective || catalog.scenarios[ground.mission]?.objective.kind !== ground.objective) {
+      mission?.objective.kind !== ground.objective || catalog.scenarios[ground.mission]?.objective.kind !== editionObjectiveKinds[ground.objective]) {
     fail('ground board', 'wrong linked chapter, deployment step, mission, location or objective')
   }
   const board = compiled.source.boards?.find(row => row.chapter === ground.chapter && row.mission === ground.mission)
-  verifyAsset('ground board', ground.art, board?.asset, actual?.boards?.[ground.mission])
+  if (native(ground.art)) {
+    const declared = declarations?.boards?.some(row => row.chapter === ground.chapter && row.mission === ground.mission)
+    verifyNative('ground board', !!declared, !!(board || actual?.boards?.[ground.mission]), 'native schematic board')
+  } else verifyAsset('ground board', ground.art, board?.asset, actual?.boards?.[ground.mission])
   if (!actual?.sprites?.some(row => row.mission === ground.mission)) {
     fallbacks.push({ consumer: 'ground fixed sprites', reason: 'no mission-specific pack; shared approved packs or built-in tactical figures' })
   }
@@ -265,7 +314,11 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
   if (!sameJson(cues, compiled.presentation.bridge[bridge.sortie])) fail('bridge sortie', 'hosted bridge cues differ from approved placements')
   for (const cue of ['entry', 'secured'] as const) {
     const row = compiled.source.bridge?.find(row => row.sortie === bridge.sortie && row.cue === cue)
-    verifyAsset('bridge ' + cue, bridge[cue], row?.asset, cues?.[cue])
+    const image = bridge[cue]
+    if (native(image)) {
+      const declared = declarations?.bridge?.some(row => row.sortie === bridge.sortie && row.cue === cue)
+      verifyNative('bridge ' + cue, !!declared, !!(row || cues?.[cue]), 'built-in bridge UI')
+    } else verifyAsset('bridge ' + cue, image, row?.asset, cues?.[cue])
   }
   for (const cue of [...COMMAND_ORDERS, 'emitter-disabled', 'lost'] as const) {
     if (!cues?.[cue]) fallbacks.push({ consumer: 'bridge ' + cue, reason: cues?.entry ? 'approved entry image' : 'built-in bridge UI' })

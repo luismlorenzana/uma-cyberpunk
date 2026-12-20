@@ -29,6 +29,12 @@ export interface EditionFixedSprite {
   pages: (CampaignReleaseFile & { file: string })[]
   set: Pick<CombatSpriteLoadout, 'set' | 'attacks' | 'medic'>
 }
+export interface EditionNativeScenery {
+  locations?: { world: string; place: string }[]
+  scenes?: { chapter: string; scene: string }[]
+  bridge?: { sortie: string; cue: 'entry' | 'secured' }[]
+  boards?: { chapter: string; mission: string }[]
+}
 export interface EditionPresentation {
   backgrounds: Record<string, EditionArtFile>
   scenes: Record<string, EditionSceneArt>
@@ -36,6 +42,13 @@ export interface EditionPresentation {
   bridge: Record<string, Partial<Record<EditionBridgeArtCue, EditionArtFile>>>
   boards?: Record<string, EditionArtFile>
   sprites?: EditionFixedSprite[]
+  nativeScenery?: EditionNativeScenery
+}
+
+export function editionBridgeArt(presentation: EditionPresentation | undefined, sortie: string, cue: EditionBridgeArtCue) {
+  if (presentation?.nativeScenery?.bridge?.some(row => row.sortie === sortie && row.cue === cue)) return undefined
+  const cuts = presentation?.bridge[sortie]
+  return cuts?.[cue] ?? cuts?.entry
 }
 
 export function editionPresentationFiles(presentation: EditionPresentation): EditionArtFile[] {
