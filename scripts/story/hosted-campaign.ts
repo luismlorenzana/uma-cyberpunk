@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { campaignPreviewIndex, campaignReleasePath, parseCampaignRelease, requireCampaignIdentity,
   type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { concurrent } from '../art/concurrent'
+import { campaignArchiveDetachment } from '../art/detached-media'
 import { immutable, loadSelected, verify } from '../art/publish'
 import { readLocalSplashRelease } from '../art/splash-bindings'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from '../art/storage'
@@ -24,7 +25,9 @@ function payloads(manifest: ReturnType<typeof parseCampaignRelease>) {
 export async function stageHostedCampaign(local: ArtStorage, hosted: ArtStorage, progress?: (completed: number, total: number) => void) {
   const selected = await loadSelected(local, campaign)
   if (!selected.book.fourAct) throw new Error('The four-act release has no playable campaign')
-  const refs = payloads(selected.release)
+  const archivePath = campaignReleasePath(selected.release.release, campaign)
+  const detached = await campaignArchiveDetachment(hosted, archivePath, selected.pointer.bytes)
+  const refs = payloads(selected.release).filter(ref => !detached.has(ref.path))
   let complete = 0
   await concurrent(refs, async ref => {
     const key = CAMPAIGN_PREFIX + ref.path
@@ -36,7 +39,7 @@ export async function stageHostedCampaign(local: ArtStorage, hosted: ArtStorage,
     else await immutable(hosted, key, source.bytes)
     if (++complete % 200 === 0) progress?.(complete, refs.length)
   }, 16)
-  const target = CAMPAIGN_PREFIX + campaignReleasePath(selected.release.release, campaign)
+  const target = CAMPAIGN_PREFIX + archivePath
   await immutable(hosted, target, selected.pointer.bytes)
   return { release: selected.release.release, files: refs.length }
 }
@@ -48,10 +51,12 @@ export async function selectHostedCampaign(hosted: ArtStorage, release: string, 
   const current = previous ? requireCampaignIdentity(parseCampaignRelease(JSON.parse(previous.bytes.toString())), campaign).release : null
   if (current === release) return { release, previous: current, selected: false }
   if (current !== expectedCurrent) throw new Error(`Four-act selection changed to ${current ?? 'empty'}`)
-  const exact = await hosted.read(CAMPAIGN_PREFIX + campaignReleasePath(release, campaign))
+  const archivePath = campaignReleasePath(release, campaign)
+  const exact = await hosted.read(CAMPAIGN_PREFIX + archivePath)
   if (!exact) throw new Error(`Stage ${release} and verify the payloads before selecting it`)
   const manifest = requireCampaignIdentity(parseCampaignRelease(JSON.parse(exact.bytes.toString())), campaign)
   if (manifest.release !== release) throw new Error('Staged manifest ID differs from the selected release')
+  await campaignArchiveDetachment(hosted, archivePath, exact.bytes)
   await loadSelected({ ...hosted, read: path => path === pointer ? Promise.resolve(exact) : hosted.read(path) }, campaign)
   await hosted.put(pointer, exact.bytes, previous?.generation ?? '0')
   const verified = await hosted.read(pointer)

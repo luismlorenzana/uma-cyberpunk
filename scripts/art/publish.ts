@@ -1,7 +1,8 @@
 import { campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
   type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { sha, type ImageReplacement, type ResolvedArt } from './model'
-import { readDetachedCampaignFile } from '../../packages/domain/src/story/campaign-detached-media'
+import { campaignArchiveDetachment, retiredWardrobeAssets } from './detached-media'
+import type { CampaignWardrobe } from '../../packages/domain/src/campaign-wardrobe'
 import { CAMPAIGN_PREFIX, GenerationConflict, type ArtStorage } from './storage'
 import { refreshWardrobeImages } from './derivations'
 import { concurrent } from './concurrent'
@@ -55,6 +56,12 @@ export async function loadSelected(storage: ArtStorage, campaign: CampaignIdenti
   return { campaign, pointer, release, files, book }
 }
 export type SelectedCampaign = Awaited<ReturnType<typeof loadSelected>>
+
+export function readSelectedCampaignDetachment(storage: ArtStorage, selected: SelectedCampaign) {
+  const archivePath = campaignReleasePath(selected.release.release, selected.campaign)
+  return campaignArchiveDetachment(storage, archivePath, selected.pointer.bytes)
+}
+
 export interface ArtCandidate {
   release: CampaignRelease
   payloads: Map<string, Buffer>
@@ -63,9 +70,9 @@ export interface ArtCandidate {
 }
 
 /** The selected story/rules are immutable inputs. Only asset bytes and declared presentation fields can change. */
-export function buildArtCandidate(selected: SelectedCampaign, resolved: ResolvedArt): ArtCandidate {
+export function buildArtCandidate(selected: SelectedCampaign, resolved: ResolvedArt, detached: ReadonlySet<string> = new Set()): ArtCandidate {
   const config = structuredClone(selected.files['campaign.json']) as Record<string, unknown>
-  if (resolved.wardrobe) config.wardrobe = resolved.wardrobe
+  if (resolved.wardrobe) config.wardrobe = structuredClone(resolved.wardrobe)
   const assets = (config.assets as { id: string; file: string }[])
   const art = config.art as { scene: string; backdrop?: string; portraits: { speaker: string | number; asset: string; emote?: string; profile?: string }[];
     backdropCues?: { at: string; asset: string | null; location?: string; portraits?: 'show' | 'hide' }[]; composition?: unknown }[]
@@ -152,6 +159,25 @@ export function buildArtCandidate(selected: SelectedCampaign, resolved: Resolved
     }
   }
   if (resolved.portraits.length || resolved.retiredPortraits?.length) config.portraitFaces = faces
+  const omitted = new Set([...byAsset.values()].filter(ref => detached.has(ref.path)).map(ref => ref.id))
+  if (omitted.size) {
+    const { retired } = retiredWardrobeAssets(bytesOf(config))
+    if ([...omitted].some(id => !retired.has(id))) throw new Error('An art candidate would reuse a retired helmet image')
+    const wardrobe = config.wardrobe as CampaignWardrobe
+    for (const member of wardrobe.members) {
+      for (const [role, look] of Object.entries(member.looks)) {
+        if ([look.asset, look.dialogue, look.portrait, look.profile].some(id => id && omitted.has(id))) delete member.looks[role]
+      }
+      if (member.visibleLooks) member.visibleLooks = member.visibleLooks.filter(role => Object.hasOwn(member.looks, role))
+    }
+    const survivingLooks = new Map(wardrobe.members.map(member => [member.speaker, member.looks]))
+    for (const binding of wardrobe.scenes) {
+      if (binding.outfits) binding.outfits = binding.outfits.filter(row => Object.hasOwn(survivingLooks.get(row.speaker) ?? {}, row.look))
+    }
+    wardrobe.crops = wardrobe.crops.filter(row => ![row.base, row.dialogue.asset, row.profile.asset].some(id => omitted.has(id)))
+    config.assets = assets.filter(row => !omitted.has(row.id))
+    for (const id of omitted) byAsset.delete(id)
+  }
   if (JSON.stringify(canonical(selected.files['campaign.json'])) !== JSON.stringify(canonical(config))) changed.add('campaign:presentation')
   const files = { ...selected.files, 'campaign.json': config }
   parseCampaignBook(files, selected.campaign)
@@ -179,7 +205,8 @@ export async function immutable(storage: ArtStorage, path: string, bytes: Buffer
 
 export async function publishArtCandidate(storage: ArtStorage, selected: SelectedCampaign, resolved: ResolvedArt,
   options: { dryRun?: boolean; stageOnly?: boolean } = {}) {
-  const candidate = buildArtCandidate(selected, await refreshWardrobeImages(selected, resolved))
+  const detached = await readSelectedCampaignDetachment(storage, selected)
+  const candidate = buildArtCandidate(selected, await refreshWardrobeImages(selected, resolved), detached)
   if (options.dryRun || !candidate.changes.length) return { ...candidate, promoted: false }
   for (const check of resolved.sourceChecks) await check()
   await concurrent([...candidate.payloads], async ([path, bytes]) => { await immutable(storage, CAMPAIGN_PREFIX + path, bytes) })
@@ -208,14 +235,17 @@ export async function rollbackArt(storage: ArtStorage, release: string, dryRun =
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(release)) throw new Error('Invalid rollback release')
   const current = await loadSelected(storage, campaign)
   const selection = CAMPAIGN_PREFIX + campaignPreviewIndex(campaign)
-  const prior = await storage.read(CAMPAIGN_PREFIX + campaignReleasePath(release, campaign))
+  const archivePath = campaignReleasePath(release, campaign)
+  const prior = await storage.read(CAMPAIGN_PREFIX + archivePath)
   if (!prior) throw new Error('Rollback release missing')
   const parsed = requireCampaignIdentity(parseCampaignRelease(json(prior.bytes)), campaign)
   if (parsed.release !== release) throw new Error('Rollback release identity mismatch')
   const files: Record<string, unknown> = {}
   const combat = (parsed.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])
-  for (const ref of [...parsed.files, ...parsed.storyPages ?? [], ...parsed.assets, ...combat]) {
-    const object = await readDetachedCampaignFile(ref.path, path => storage.read(CAMPAIGN_PREFIX + path), file => file.bytes, bytes => sha(Buffer.from(bytes)))
+  const detached = await campaignArchiveDetachment(storage, archivePath, prior.bytes)
+  const retainedAssets = parsed.assets.filter(ref => !detached.has(ref.path))
+  for (const ref of [...parsed.files, ...parsed.storyPages ?? [], ...retainedAssets, ...combat]) {
+    const object = await storage.read(CAMPAIGN_PREFIX + ref.path)
     if (!object) throw new Error(`Rollback file missing: ${ref.path}`)
     verify(ref, object.bytes)
     if ('source' in ref) files[String(ref.source)] = json(object.bytes)
