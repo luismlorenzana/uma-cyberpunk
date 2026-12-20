@@ -58,7 +58,9 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
     const read = (id: string) => {
       const pending = pendingImages.get(id)
       if (pending) return pending
-      const image = campaignImage(artAssets.get(id) ?? loaded.assets.get(id)!).then((url) => {
+      const ref = artAssets.get(id) ?? loaded.assets.get(id)
+      if (!ref) return Promise.reject(new Error('Scene artwork is unavailable.'))
+      const image = campaignImage(ref).then((url) => {
         if (live) urls.push(url)
         else URL.revokeObjectURL(url)
         return url

@@ -18,6 +18,7 @@ export interface CyberDerivedMedia {
   spriteManifests: string[]
   masterSpriteDescriptors?: string[]
   splashes?: { auditSha256: string; images: DerivedImage[] }
+  baseArt?: { auditSha256: string; images: DerivedImage[] }
 }
 
 function validImages(pins: DerivedImage[], limit: number): boolean {
@@ -32,6 +33,8 @@ export function parseCyberDerivedMedia(value: unknown): CyberDerivedMedia {
       !Array.isArray(row.spriteManifests) || row.spriteManifests.length > 4000 ||
       (row.splashes !== undefined && (!row.splashes || !sha.test(row.splashes.auditSha256) ||
         !validImages(row.splashes.images, 8000))) ||
+      (row.baseArt !== undefined && (!row.baseArt || !sha.test(row.baseArt.auditSha256) ||
+        !validImages(row.baseArt.images, 8000))) ||
       row.spriteManifests.some(pin => typeof pin !== 'string' || !sha.test(pin)) ||
       (row.masterSpriteDescriptors !== undefined && (!Array.isArray(row.masterSpriteDescriptors) || row.masterSpriteDescriptors.length > 256 ||
         row.masterSpriteDescriptors.some(pin => typeof pin !== 'string' || !sha.test(pin)) ||
@@ -47,6 +50,11 @@ function portraitMatches(scope: CyberDerivedPresentation) {
   const protectedBase = new Set(scope.base.actors.flatMap(actor => Object.values(actor.outfits).map(file => file.sha256)))
   const retired = new Map(scope.retired.portraits.map(pin => [pin.sha256, pin.bytes]))
   return (file: CampaignReleaseFile) => retired.get(file.sha256) === file.bytes && !protectedBase.has(file.sha256)
+}
+
+function baseArtMatches(scope: CyberDerivedPresentation) {
+  const pins = new Map(scope.retired.baseArt?.images.map(row => [row.sha256, row.bytes]))
+  return (file: DerivedImage) => pins.get(file.sha256) === file.bytes
 }
 
 function keepSprites<T extends { manifest: CampaignReleaseFile }>(bindings: readonly T[], scope: CyberDerivedPresentation) {
@@ -71,9 +79,11 @@ function valuesIn(value: unknown, visit: (value: string) => void): void {
 export function projectCampaignDerivedMedia(book: CampaignBook, release: CampaignRelease, assets: ReadonlyMap<string, CampaignReleaseFile>,
   scope: CyberDerivedPresentation) {
   const isOldPortrait = portraitMatches(scope)
-  const retired = new Set([...assets].filter(([, file]) => isOldPortrait(file)).map(([id]) => id))
+  const isOldBase = baseArtMatches(scope)
+  const oldBases = new Set([...assets].filter(([, file]) => isOldBase(file)).map(([id]) => id))
+  const retired = new Set([...oldBases, ...[...assets].filter(([, file]) => isOldPortrait(file)).map(([id]) => id)])
   const { assets: _declared, art, wardrobe, portraitFaces, commandCinematics, ...unrelated } = book
-  const protect = (value: string) => { retired.delete(value) }
+  const protect = (value: string) => { if (!oldBases.has(value)) retired.delete(value) }
   valuesIn(unrelated, protect)
   for (const { portraits, ...scenePresentation } of art) {
     valuesIn(scenePresentation, protect)
@@ -101,7 +111,7 @@ export function projectCampaignDerivedMedia(book: CampaignBook, release: Campaig
     return slot && actor?.outfits[slot] || undefined
   }
   function offer(id: string, file?: CampaignReleaseFile) {
-    if (!retired.has(id) || !file || isOldPortrait(file)) return
+    if (!retired.has(id) || oldBases.has(id) || !file || isOldPortrait(file) || isOldBase(file)) return
     const choices = candidates.get(id) ?? new Map<string, CampaignReleaseFile>()
     choices.set(file.path, file)
     candidates.set(id, choices)
@@ -131,7 +141,7 @@ export function projectCampaignDerivedMedia(book: CampaignBook, release: Campaig
     ])),
   })) }
   const combatSprites = release.combatSprites && keepSprites(release.combatSprites, scope)
-  const splash = projectCampaignSplashes({ ...book, portraitFaces: portraits, wardrobe: projectedWardrobe }, projected, scope)
+  const splash = projectCampaignSplashes({ ...book, portraitFaces: portraits, wardrobe: projectedWardrobe }, projected, scope, oldBases)
   const used = new Set([...release.files, ...release.storyPages ?? [], ...projected.values(),
     ...(combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])].map(file => file.path))
   const omitted = new Set([...release.assets, ...(release.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])]
@@ -140,10 +150,11 @@ export function projectCampaignDerivedMedia(book: CampaignBook, release: Campaig
 }
 
 /** Exact reviewed media may be omitted only from supported visual consumers. */
-function projectCampaignSplashes(book: CampaignBook, assets: Map<string, CampaignReleaseFile>, scope: CyberDerivedPresentation) {
+function projectCampaignSplashes(book: CampaignBook, assets: Map<string, CampaignReleaseFile>, scope: CyberDerivedPresentation,
+  oldBases: ReadonlySet<string>) {
   const pins = new Map(scope.retired.splashes?.images.map(pin => [pin.sha256, pin.bytes]))
-  const ids = new Set<string>()
-  if (!pins.size) return { book, ids }
+  const ids = new Set(oldBases)
+  if (!pins.size && !ids.size) return { book, ids }
   const base = new Set(scope.base.actors.flatMap(actor => Object.values(actor.outfits).map(file => file.sha256)))
   for (const [id, file] of assets) {
     if (pins.get(file.sha256) === file.bytes && !base.has(file.sha256)) ids.add(id)
@@ -151,7 +162,7 @@ function projectCampaignSplashes(book: CampaignBook, assets: Map<string, Campaig
   if (!ids.size) return { book, ids }
 
   const { assets: _declared, art, wardrobe, commandCinematics, ...other } = book
-  const protect = (value: string) => { ids.delete(value) }
+  const protect = (value: string) => { if (!oldBases.has(value)) ids.delete(value) }
   valuesIn(other, protect)
   for (const { backdrop: _backdrop, backdropCues, composition, portraits, ...scene } of art) {
     valuesIn(scene, protect)
@@ -204,7 +215,15 @@ function projectCampaignSplashes(book: CampaignBook, assets: Map<string, Campaig
 
 export function projectEditionDerivedMedia(catalog: EditionCatalog, scope: CyberDerivedPresentation) {
   const art = catalog.presentation
-  if (!art) return catalog
+  const isOldBase = baseArtMatches(scope)
+  const hasOldBases = Boolean(scope.retired.baseArt?.images.length)
+  const visible = <T extends DerivedImage>(file: T | undefined) => file && !isOldBase(file) ? file : undefined
+  const filtered = <T extends DerivedImage>(files: Record<string, T | undefined>): Record<string, T> =>
+    Object.fromEntries(Object.entries(files).flatMap(([key, file]) => file && !isOldBase(file) ? [[key, file]] : []))
+  const looks = hasOldBases && catalog.looks
+    ? Object.fromEntries(Object.entries(catalog.looks).map(([seat, files]) => [seat, filtered(files)]))
+    : catalog.looks
+  if (!art) return looks === catalog.looks ? catalog : { ...catalog, looks }
   const isOldPortrait = portraitMatches(scope)
   const seats = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [String(seat.speaker), seat] as const)))
   const portraits = Object.fromEntries(Object.entries(art.portraits).map(([speaker, looks]) => [speaker,
@@ -212,11 +231,21 @@ export function projectEditionDerivedMedia(catalog: EditionCatalog, scope: Cyber
       const seat = seats.get(speaker), slot = currentCyberWardrobeSlot(look)
       const actor = seat && cyberBaseActor(scope.base, 'edition', seat.id)
       const approved = slot && actor?.board === seat?.board ? actor?.outfits[slot] : undefined
-      const expressions = row.expressions.filter(item => !isOldPortrait(item.file))
-      const neutral = isOldPortrait(row.neutral) && !expressions.length ? approved : row.neutral
+      const expressions = row.expressions.filter(item => !isOldPortrait(item.file) && !isOldBase(item.file))
+      const neutral = isOldBase(row.neutral) ? undefined : isOldPortrait(row.neutral) && !expressions.length ? visible(approved) : row.neutral
       return neutral ? [[look, { neutral, expressions }]] : []
     }).flat()),
   ]))
   const sprites = art.sprites && keepSprites<EditionFixedSprite>(art.sprites, scope)
-  return { ...catalog, presentation: { ...art, portraits, sprites } }
+  const scenery = hasOldBases ? {
+    backgrounds: filtered(art.backgrounds),
+    scenes: Object.fromEntries(Object.entries(art.scenes).map(([id, scene]) => [id, {
+      ...scene, backdrop: visible(scene.backdrop), cuts: scene.cuts?.map(cut => ({
+        ...cut, image: visible(cut.image),
+      })),
+    }])),
+    bridge: Object.fromEntries(Object.entries(art.bridge).map(([id, cues]) => [id, filtered(cues)])),
+    boards: art.boards && filtered(art.boards),
+  } : undefined
+  return { ...catalog, looks, presentation: { ...art, ...scenery, portraits, sprites } }
 }

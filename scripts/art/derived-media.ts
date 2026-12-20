@@ -13,8 +13,8 @@ type Reader = Pick<ArtStorage, 'read'>
 
 export async function readHostedSplashRetirement(storage: Reader) {
   const pointer = await storage.read(key)
-  const retired = pointer && parseCyberDerivedMedia(json(pointer.bytes)).splashes
-  const images = new Set(retired ? retired.images.map(pin => pin.sha256) : [])
+  const retired = pointer && parseCyberDerivedMedia(json(pointer.bytes))
+  const images = new Set([...(retired?.splashes?.images ?? []), ...(retired?.baseArt?.images ?? [])].map(pin => pin.sha256))
   return { images, async check() {
     const current = await storage.read(key)
     if (current?.generation !== pointer?.generation) throw new Error('Cyberpunk derived-media retirement changed during publication')
@@ -60,8 +60,10 @@ export async function selectCyberDerivedMedia(storage: ArtStorage, bytes: Buffer
     const sprites = new Set(retired.spriteManifests)
     const master = new Set(retired.masterSpriteDescriptors)
     const splashes = new Map(retired.splashes?.images.map(pin => [pin.sha256, pin.bytes]))
+    const baseArt = new Map(retired.baseArt?.images.map(pin => [pin.sha256, pin.bytes]))
     if (saved.portraits.some(pin => portraits.get(pin.sha256) !== pin.bytes) || saved.spriteManifests.some(pin => !sprites.has(pin)) ||
         saved.masterSpriteDescriptors?.some(pin => !master.has(pin)) ||
+        saved.baseArt && saved.baseArt.images.some(pin => baseArt.get(pin.sha256) !== pin.bytes) ||
         saved.splashes && (saved.splashes.auditSha256 !== retired.splashes?.auditSha256 ||
           saved.splashes.images.some(pin => splashes.get(pin.sha256) !== pin.bytes))) {
       throw new Error('Derived media selection cannot reintroduce retired payloads')
@@ -72,7 +74,7 @@ export async function selectCyberDerivedMedia(storage: ArtStorage, bytes: Buffer
     throw new Error('Standard Base Art payload differs from its pin')
   }
   const approved = parseCyberBaseArt(json(base.bytes))
-  const pins = new Set([...retired.portraits, ...retired.splashes?.images ?? []].map(pin => pin.sha256))
+  const pins = new Set([...retired.portraits, ...(retired.splashes?.images ?? []), ...(retired.baseArt?.images ?? [])].map(pin => pin.sha256))
   if (approved.actors.some(actor => Object.values(actor.outfits).some(file => pins.has(file.sha256)))) {
     throw new Error('Derived media cannot retire a selected Standard Base Art image')
   }
