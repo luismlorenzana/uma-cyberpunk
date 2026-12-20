@@ -51,7 +51,7 @@ export async function compileCyberBaseArt(storage: Pick<ArtStorage, 'read'>, han
     const actor: CyberBaseActor | undefined = actors.get(row.actorId)
     const match = mediaPath.exec(row.path)
     if (!slot || retiredCyberBaseLook(row.outfit) || !actor || row.board !== actor.board || actor.outfits[slot.id] ||
-        !match || privateMarker.test(row.path) || match[2] !== row.sha256?.slice(0, 16) || sources.has(row.path)) {
+        !match || row.outfit === 'combat-station' && match[1] === 'uma' || privateMarker.test(row.path) || match[2] !== row.sha256?.slice(0, 16) || sources.has(row.path)) {
       throw new Error('Invalid, retired, private or duplicate Base Art slot binding')
     }
     const candidates = catalog.get(row.board)?.filter(asset => asset.actorId === row.actorId && asset.path === row.path)
