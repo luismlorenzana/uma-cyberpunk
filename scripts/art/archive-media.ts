@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import {
   applyCampaignArchiveMedia, applyEditionArchiveMedia, createCyberArchiveMediaResolver, cyberArchiveMediaPath,
-  CYBER_ARCHIVE_MEDIA_POINTER, CYBER_BASE_POINTER, documentsInStoryPage, EDITION_ARCHIVE, parseCampaignBook, parseCampaignRelease,
-  parseCyberArchiveMedia, parseCyberArchiveMediaIndex, parseCyberBaseArt, parseCyberBaseSelection, parseEditionRelease,
+  CYBER_ARCHIVE_MEDIA_POINTER, CYBER_BASE_POINTER, CYBER_SOURCE_RETIREMENT, documentsInStoryPage, EDITION_ARCHIVE, parseCampaignBook, parseCampaignRelease,
+  parseCyberArchiveMedia, parseCyberArchiveMediaIndex, parseCyberBaseArt, parseCyberBaseSelection, parseCyberSourceRetirement, parseEditionRelease,
   type CampaignRelease, type CyberArchiveMedia, type EditionArtFile, type EditionCatalog, type EditionRelease,
 } from '../../packages/domain/src/index'
 import { concurrent } from './concurrent'
@@ -105,48 +105,99 @@ export async function verifyCyberArchiveMedia(storage: Reader, bytes: Buffer) {
   return { archive: scope.archive, sha256: hash(bytes), images: scope.images.length, baseArt: scope.base.release }
 }
 
-export async function selectCyberArchiveMedia(storage: ArtStorage, bytes: Buffer, expected: string) {
-  if (!/^\d+$/.test(expected)) throw new Error('Expected the archive media generation')
-  const result = await verifyCyberArchiveMedia(storage, bytes)
+export async function selectCyberArchiveMediaBatch(storage: ArtStorage, scopes: readonly Buffer[], expected: string) {
+  if (!/^\d+$/.test(expected) || !scopes.length) throw new Error('Expected archive media scopes and the current generation')
   const pointer = key(CYBER_ARCHIVE_MEDIA_POINTER)
   const current = await storage.read(pointer)
   if ((current?.generation ?? '0') !== expected) throw new Error('Archive media generation changed')
   const index = current ? parseCyberArchiveMediaIndex(json(current.bytes)) : { schemaVersion: 1 as const, archives: {} as Record<string, EditionArtFile> }
-  const oldPin = index.archives[result.archive.sha256]
-  if (oldPin && oldPin.sha256 !== result.sha256) {
-    const previous = parseCyberArchiveMedia(json(await checked(storage, oldPin)))
-    const next = parseCyberArchiveMedia(json(bytes))
-    const images = new Map(next.images.map(image => [image.original.path, image]))
-    if (previous.archive.path !== next.archive.path || previous.archive.sha256 !== next.archive.sha256 ||
-        previous.images.some(image => JSON.stringify(image) !== JSON.stringify(images.get(image.original.path)))) {
-      throw new Error('Archive media updates must retain all previously selected bindings')
+  const baseBefore = await storage.read(key(CYBER_BASE_POINTER))
+  const indexEntries = new Map<string, { bytes: Buffer; pin: EditionArtFile }>()
+  const results: Awaited<ReturnType<typeof verifyCyberArchiveMedia>>[] = []
+  for (const bytes of scopes) {
+    const result = await verifyCyberArchiveMedia(storage, bytes)
+    if (indexEntries.has(result.archive.sha256)) throw new Error('Duplicate archive in archive media batch')
+    const oldPin = index.archives[result.archive.sha256]
+    if (oldPin && oldPin.sha256 !== result.sha256) {
+      const previous = parseCyberArchiveMedia(json(await checked(storage, oldPin)))
+      const next = parseCyberArchiveMedia(json(bytes))
+      const images = new Map(next.images.map(image => [image.original.path, image]))
+      if (previous.archive.path !== next.archive.path || previous.archive.sha256 !== next.archive.sha256 ||
+          previous.images.some(image => JSON.stringify(image) !== JSON.stringify(images.get(image.original.path)))) {
+        throw new Error('Archive media updates must retain all previously selected bindings')
+      }
     }
+    indexEntries.set(result.archive.sha256, { bytes, pin: { path: cyberArchiveMediaPath(result.sha256), sha256: result.sha256, bytes: bytes.length } })
+    results.push(result)
   }
-  if (oldPin?.sha256 !== result.sha256) {
-    const pin = { path: cyberArchiveMediaPath(result.sha256), sha256: result.sha256, bytes: bytes.length }
-    if (!await storage.read(key(pin.path))) await storage.put(key(pin.path), bytes, '0', true)
+  let changed = false
+  for (const [archiveSha, { bytes, pin }] of indexEntries) {
+    if (index.archives[archiveSha]?.sha256 !== pin.sha256) {
+      if (!await storage.read(key(pin.path))) await storage.put(key(pin.path), bytes, '0', true)
+      index.archives[archiveSha] = pin
+      changed = true
+    }
     await checked(storage, pin)
-    index.archives[result.archive.sha256] = pin
-    await storage.put(pointer, Buffer.from(JSON.stringify(index)), expected)
   }
+  const baseAfter = await storage.read(key(CYBER_BASE_POINTER))
+  if (!baseBefore || !baseAfter || baseBefore.generation !== baseAfter.generation || !baseBefore.bytes.equals(baseAfter.bytes)) {
+    throw new Error('Standard Base Art selection changed during archive media verification')
+  }
+  if (changed) await storage.put(pointer, Buffer.from(JSON.stringify(index)), expected)
   const selected = await storage.read(pointer)
-  if (!selected || parseCyberArchiveMediaIndex(json(selected.bytes)).archives[result.archive.sha256]?.sha256 !== result.sha256) {
+  const readback = selected && parseCyberArchiveMediaIndex(json(selected.bytes))
+  if (!selected || !readback || results.some(row => readback.archives[row.archive.sha256]?.sha256 !== row.sha256)) {
     throw new Error('Archive media selection readback differs')
   }
-  return { ...result, generation: selected.generation }
+  return { scopes: results, generation: selected.generation }
+}
+
+export async function selectCyberArchiveMedia(storage: ArtStorage, bytes: Buffer, expected: string) {
+  const result = await selectCyberArchiveMediaBatch(storage, [bytes], expected)
+  return { ...result.scopes[0]!, generation: result.generation }
+}
+
+export async function selectCyberSourceRetirement(storage: ArtStorage, bytes: Buffer, expected: string) {
+  if (!/^\d+$/.test(expected)) throw new Error('Expected the current Cyberpunk source retirement generation')
+  const approved = parseCyberSourceRetirement(json(bytes))
+  if (!approved.size) throw new Error('Cyberpunk source retirement has no approved pins')
+  const pointer = key(CYBER_SOURCE_RETIREMENT)
+  const current = await storage.read(pointer)
+  if ((current?.generation ?? '0') !== expected) throw new Error('Cyberpunk source retirement generation changed')
+  if (current) {
+    for (const [path, pin] of parseCyberSourceRetirement(json(current.bytes))) {
+      const next = approved.get(path)
+      if (!next || next.sha256 !== pin.sha256 || next.bytes !== pin.bytes) {
+        throw new Error('Previously retired source pins must remain withdrawn')
+      }
+    }
+  }
+  if (!current?.bytes.equals(bytes)) await storage.put(pointer, bytes, expected)
+  const selected = await storage.read(pointer)
+  if (!selected?.bytes.equals(bytes)) throw new Error('Cyberpunk source retirement readback differs')
+  return { sha256: hash(bytes), sources: approved.size, generation: selected.generation }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const [mode, path, expected, ...extra] = process.argv.slice(2)
   async function run() {
     const storage = new GcsArtStorage()
+    if (mode === 'source-selection' && !path) {
+      const file = await storage.read(key(CYBER_SOURCE_RETIREMENT))
+      return { sha256: file && hash(file.bytes), sources: file ? parseCyberSourceRetirement(json(file.bytes)).size : 0, generation: file?.generation ?? '0' }
+    }
     if (mode === 'selection' && path && !expected) {
       const file = await storage.read(key(CYBER_ARCHIVE_MEDIA_POINTER))
       const pin = file && parseCyberArchiveMediaIndex(json(file.bytes)).archives[path]
       return { scope: pin ?? null, generation: file?.generation ?? '0' }
     }
-    if (!path || extra.length) throw new Error('Use selection <archive-sha256>, verify <file> or select <file> <expected-generation>')
+    if (!path || extra.length) throw new Error('Use selection <archive-sha256>, verify <file> select <file> <expected-generation>, or select-batch <directory> <expected-generation>')
+    if (mode === 'select-batch' && expected) {
+      const names = (await readdir(path)).filter(name => /^[a-f0-9]{64}\.json$/.test(name)).sort()
+      return selectCyberArchiveMediaBatch(storage, await Promise.all(names.map(name => readFile(join(path, name)))), expected)
+    }
     const bytes = await readFile(path)
+    if (mode === 'select-source-retirement' && expected) return selectCyberSourceRetirement(storage, bytes, expected)
     if (mode === 'verify' && !expected) return verifyCyberArchiveMedia(storage, bytes)
     if (mode === 'select' && expected) return selectCyberArchiveMedia(storage, bytes, expected)
     throw new Error('Invalid Cyberpunk archive media command')

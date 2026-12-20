@@ -1,5 +1,5 @@
 import {
-  applyCampaignArchiveMedia, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
+  applyCampaignArchiveMedia, campaignArchiveRequest, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
   type CyberBaseArt, type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
@@ -42,7 +42,7 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
     let raw = await content.pack(index)
     let release = requireCampaignIdentity(parseCampaignRelease(decode(raw), index), identity)
     if (pinned && release.release !== pinned) {
-      const path = campaignReleasePath(pinned, identity)
+      const path = campaignArchiveRequest(pinned, await archiveMediaFingerprint(new TextEncoder().encode(pinned)), identity)
       raw = await content.pack(path)
       release = requireCampaignIdentity(parseCampaignRelease(decode(raw), path), identity)
       if (release.release !== pinned) throw new Error('The saved scene release does not match its archive')

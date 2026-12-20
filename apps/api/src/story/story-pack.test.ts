@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { CAMPAIGN_FILE_PATH, CYBER_ARCHIVE_MEDIA_PATH, CYBER_ARCHIVE_MEDIA_POINTER, cyberArchiveMediaPath, editionArchive, editionArchiveRequest,
+import { CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, campaignArchiveRequest, campaignReleasePath, CYBER_ARCHIVE_MEDIA_PATH, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_SOURCE_RETIREMENT, cyberArchiveMediaPath, editionArchive, editionArchiveRequest,
   EDITION_ARCHIVE_REQUEST, EDITION_POINTER } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
@@ -37,6 +37,22 @@ describe('the story pack route', () => {
     expect(await source.read(editionArchiveRequest(release, '0'.repeat(64)))).toBeNull()
     expect(await contentSource(story, null).read(request)).toBeNull()
   })
+  it('opens the exact retained book while isolating Ranked, Pilot and Preview namespaces', async () => {
+    const release = 'frame-fixture'
+    const digest = createHash('sha256').update(release).digest('hex')
+    const seen: string[] = []
+    const campaign = { read: async (key: string) => { seen.push(key); return new Uint8Array([1]) } }
+    const source = contentSource({ read: async () => null }, null, undefined, campaign)
+    for (const identity of ['four-act', 'pilot', 'current'] as const) {
+      const path = campaignArchiveRequest(release, digest, identity)
+      expect(safePackPath(path, [CAMPAIGN_ARCHIVE_REQUEST])).toEqual({ path, immutable: true })
+      expect(await source.read(path)).toEqual(new Uint8Array([1]))
+      expect(seen.at(-1)).toBe(campaignReleasePath(release, identity))
+    }
+    expect(await source.read(campaignArchiveRequest(release, 'a'.repeat(64), 'four-act'))).toBeNull()
+    expect(safePackPath(campaignReleasePath(release, 'four-act'), [CAMPAIGN_ARCHIVE_REQUEST])).toBeNull()
+    expect(seen).toHaveLength(3)
+  })
   it('leaves missing campaign images absent and keeps legacy staging paths private', async () => {
     const path = 'campaign/files/pack.' + 'a'.repeat(64) + '.png'
     const coldPath = path.replace('/files/', '/cold-media/')
@@ -61,6 +77,26 @@ describe('the story pack route', () => {
     expect(safePackPath(CYBER_ARCHIVE_MEDIA_POINTER, [CYBER_ARCHIVE_MEDIA_POINTER])).toEqual({ path: CYBER_ARCHIVE_MEDIA_POINTER, immutable: false })
     expect(safePackPath('campaign/media/invented/selection.json', [CYBER_ARCHIVE_MEDIA_PATH])).toBeNull()
     expect(await source.read(pin)).toBe(bytes)
+  })
+  it('omits an exact retired legacy look and keeps the usual missing-art fallback', async () => {
+    const sha256 = 'a'.repeat(64)
+    const retired = { id: 'old-look', path: 'images/old-look.' + sha256.slice(0, 16) + '.png', sha256, bytes: 12 }
+    const current = { id: 'current-look', path: 'images/current-look.' + 'b'.repeat(16) + '.png', sha256: 'b'.repeat(64), bytes: 12 }
+    const files = new Map([
+      ['art/universes/cyberpunk/index.json', Buffer.from(JSON.stringify({ looks: [retired, current] }))],
+      ['art/universes/cyberpunk/' + current.path, Buffer.from('current bytes')],
+    ])
+    const read = async (path: string) => {
+      expect(path).not.toBe('art/universes/cyberpunk/' + retired.path)
+      return files.get(path) ?? null
+    }
+    const selected = Buffer.from(JSON.stringify({ schemaVersion: 1, sources: [{ ...retired, path: 'art/universes/cyberpunk/' + retired.path }] }))
+    const source = contentSource({ read: async () => null }, { read }, undefined,
+      { read: async path => path === CYBER_SOURCE_RETIREMENT ? selected : null })
+    const raw = await source.read('looks/index.json')
+    expect(JSON.parse(Buffer.from(raw!).toString('utf8')).looks).toEqual([current])
+    expect(await source.read('looks/' + retired.path)).toBeNull()
+    expect(await source.read('looks/' + current.path)).toEqual(Buffer.from('current bytes'))
   })
   it('sends looks/ to the looks under their prefix and everything else to the story', async () => {
     const seen: string[] = []

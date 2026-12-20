@@ -1,8 +1,9 @@
+import { CYBER_SOURCE_RETIREMENT, omitRetiredCyberSourceRows, parseCyberSourceRetirement } from '../../packages/domain/src/cyber-source-retirement'
 import { retiredCyberBaseLook } from '../../packages/domain/src/cyberpunk-base-art'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import sharp from 'sharp'
-import { type ArtStorage, safeObject } from './storage'
+import { CAMPAIGN_PREFIX, type ArtStorage, safeObject } from './storage'
 import { sha, type ArtEvent, type ImageReplacement, type PublishConfig, type ResolvedArt, type Selector } from './model'
 import type { CampaignWardrobe } from '../../packages/domain/src/campaign-wardrobe'
 import { concurrent } from './concurrent'
@@ -46,6 +47,12 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
 }): Promise<ResolvedArt> {
   const result: ResolvedArt = { images: [], portraits: [], skipped: [], sourceChecks: [], sources: [] }
   const indexes = new Map<string, Promise<Row>>()
+  const retiredFile = await storage.read(CAMPAIGN_PREFIX + CYBER_SOURCE_RETIREMENT)
+  const retired = retiredFile && parseCyberSourceRetirement(JSON.parse(retiredFile.bytes.toString('utf8')))
+  if (retired) result.sourceChecks.push(async () => {
+    const now = await storage.read(CAMPAIGN_PREFIX + CYBER_SOURCE_RETIREMENT)
+    if (!now || now.generation !== retiredFile.generation) throw new Error('Cyberpunk source retirement changed during publication; retry')
+  })
   async function index(path: string): Promise<Row> {
     let pending = indexes.get(path)
     if (!pending) {
@@ -59,7 +66,7 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
           const now = await storage.read(path)
           if (!now || sha(now.bytes) !== sha(source.bytes)) throw new Error(`${path} changed during publication; retry`)
         })
-        return data
+        return retired ? omitRetiredCyberSourceRows(data, path.slice(0, -'index.json'.length), retired) : data
       })()
       indexes.set(path, pending)
     }

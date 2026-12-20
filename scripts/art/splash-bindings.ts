@@ -1,5 +1,6 @@
 import { readFile, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { CYBER_SOURCE_RETIREMENT, omitRetiredCyberSourceRows, parseCyberSourceRetirement } from '../../packages/domain/src/cyber-source-retirement'
 import { P, walkSteps } from '../../packages/domain/src/story/index'
 import { sha, type ResolvedArt } from './model'
 import type { SelectedCampaign } from './publish'
@@ -82,6 +83,7 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
     sourceChecks: [async () => { if (!(await readFile(file)).equals(registry)) throw new Error('Splash binding registry changed during publication') }],
     sources: [{ path: file, sha256: sha(registry), generation: 'local' }] }
   const assetRows = new Map<string, Row[]>()
+  let sourceRetirement: ReturnType<ArtStorage['read']> | undefined
   const platformRows = new Map<string, Row[]>()
   let sceneIndex: Promise<Map<string, PublishedSplash>> | undefined
   const official = () => sceneIndex ??= (async () => {
@@ -186,7 +188,16 @@ export async function resolveSplashBindings(file: string, selected: SelectedCamp
         if (!index) throw new Error('Platform splash index missing: ' + path)
         const raw = json(index.bytes) as Row
         if (raw.universe !== 'cyberpunk' && raw.game !== 'cyberpunk') throw new Error('Platform splash index belongs to another universe')
-        published = list(raw.looks, path)
+        const retired = await (sourceRetirement ??= platform.read(CAMPAIGN_PREFIX + CYBER_SOURCE_RETIREMENT))
+        if (retired) {
+          const pins = parseCyberSourceRetirement(json(retired.bytes))
+          published = list(omitRetiredCyberSourceRows(raw, prefix, pins).looks, path)
+          result.sourceChecks.push(async () => {
+            if ((await platform.read(CAMPAIGN_PREFIX + CYBER_SOURCE_RETIREMENT))?.generation !== retired.generation) {
+              throw new Error('Cyberpunk splash retirement changed during publication')
+            }
+          })
+        } else published = list(raw.looks, path)
         platformRows.set(path, published)
         result.sources!.push({ path, sha256: sha(index.bytes), generation: index.generation })
         result.sourceChecks.push(async () => {

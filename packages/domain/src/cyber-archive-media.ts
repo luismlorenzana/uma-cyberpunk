@@ -35,7 +35,9 @@ export function currentCyberWardrobeSlot(look: string): CyberBaseSlot | undefine
 }
 
 interface ResolvedImage { old: EditionArtFile; replacement: Decision; current?: CyberBaseFile; actor?: CyberBaseActor }
-type Decision = { kind: 'current'; actorId: string; slot: CyberBaseSlot } | { kind: 'native' }
+type Decision =
+  | { kind: 'current' | 'neutral' | 'face-neutral'; actorId: string; slot: CyberBaseSlot }
+  | { kind: 'native' }
 interface ImageRule { original: EditionArtFile; replacement: Decision }
 export interface CyberArchiveMedia {
   schemaVersion: 1
@@ -62,8 +64,9 @@ export function parseCyberArchiveMedia(value: unknown): CyberArchiveMedia {
     const expected = path?.[1] ?? path?.[2]
     if (!pin || !expected || expected !== pin.sha256 || !Number.isSafeInteger(pin.bytes) || pin.bytes < 1 ||
         pin.bytes > 20 * 1024 * 1024 || seen.has(pin.path) || !row.replacement ||
-        (row.replacement.kind !== 'native' && (row.replacement.kind !== 'current' ||
-          !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot)))) {
+        (row.replacement.kind !== 'native' &&
+          (!['current', 'neutral', 'face-neutral'].includes(row.replacement.kind) ||
+            !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot)))) {
       throw new Error('Invalid or duplicate Cyberpunk archive image rule')
     }
     seen.add(pin.path)
@@ -103,7 +106,8 @@ export function applyEditionArchiveMedia(catalog: EditionCatalog, rules: CyberAr
   function wardrobe(file: EditionArtFile, seat: typeof seats[number] | undefined, look: string, expressions = 0) {
     const rule = rules.get(file.path)
     if (!rule) return file
-    if (!seat || expressions || !rule.actor || !rule.current || rule.replacement.kind !== 'current' ||
+    if (!seat || !rule.actor || !rule.current ||
+        (rule.replacement.kind !== 'neutral' && (rule.replacement.kind !== 'current' || expressions)) ||
         rule.actor.edition !== seat.id || rule.actor.board !== seat.board || currentCyberWardrobeSlot(look) !== rule.replacement.slot ||
         !sameFile(file, rule.old)) throw new Error('Archive media replacement changes the approved Edition portrait, actor or outfit')
     used.add(file.path)
@@ -129,8 +133,23 @@ export function applyEditionArchiveMedia(catalog: EditionCatalog, rules: CyberAr
     ...original,
     portraits: Object.fromEntries(Object.entries(original.portraits).map(([speaker, outfits]) => [speaker,
       Object.fromEntries(Object.entries(outfits).map(([look, row]) => {
-        if (row.expressions.some(expression => rules.has(expression.file.path))) throw new Error('Archive media cannot replace an approved Edition expression')
-        return [look, { ...row, neutral: wardrobe(row.neutral, bySpeaker.get(speaker), look, row.expressions.length) }]
+        const seat = bySpeaker.get(speaker)
+        const originalNeutral = rules.get(row.neutral.path)
+        const neutral = wardrobe(row.neutral, seat, look, row.expressions.length)
+        const expressions = row.expressions.filter(expression => {
+          const retired = rules.get(expression.file.path)
+          if (retired) {
+            if (retired.replacement.kind !== 'face-neutral' || !seat || retired.actor?.edition !== seat.id ||
+                retired.actor.board !== seat.board || retired.replacement.slot !== currentCyberWardrobeSlot(look) ||
+                !sameFile(retired.current, neutral) || !sameFile(expression.file, retired.old)) {
+              throw new Error('Archive expression fallback requires the approved current Edition Neutral')
+            }
+            used.add(retired.old.path)
+            return false
+          }
+          return originalNeutral?.replacement.kind !== 'neutral'
+        })
+        return [look, { ...row, neutral, expressions }]
       }))])),
     backgrounds: mount(original.backgrounds),
     boards: original.boards && mount(original.boards),
@@ -150,15 +169,18 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
     const rule = rules.get(ref.path)
     return rule ? [[id, rule] as const] : []
   }))
-  const actorMatches = (rule: NonNullable<ReturnType<typeof byId.get>>, speaker: Speaker) => rule.actor?.ranked === speaker
+  const actorMatches = (rule: ResolvedImage, speaker: Speaker) => rule.actor?.ranked === speaker
+  const replacesBase = (rule: ResolvedImage) => rule.replacement.kind === 'current' || rule.replacement.kind === 'neutral'
+  const literalCrops = new Set(book.wardrobe?.crops.flatMap(row => [row.dialogue.asset, row.profile.asset]) ?? [])
   const matchedWardrobePaths = new Set<string>()
   const supported = new Set<string>()
   for (const member of book.wardrobe?.members ?? []) for (const [look, row] of Object.entries(member.looks)) {
     for (const id of [row.asset, row.dialogue, row.profile, row.portrait]) {
       const rule = id && byId.get(id)
       if (!rule) continue
-      if (!actorMatches(rule, member.speaker) || rule.replacement.kind !== 'current' ||
+      if (!actorMatches(rule, member.speaker) || !replacesBase(rule) || rule.replacement.kind === 'native' ||
           currentCyberWardrobeSlot(look) !== rule.replacement.slot) throw new Error('Archive media replacement changes the Ranked actor or outfit')
+      if (id === row.profile || literalCrops.has(id!)) throw new Error('Archive media needs an approved literal Ranked crop')
       matchedWardrobePaths.add(rule.old.path)
       supported.add(id)
     }
@@ -175,24 +197,37 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
       const rule = id && byId.get(id)
       if (!rule) continue
       if (portrait.emote || !actorMatches(rule, portrait.speaker) || !matchedWardrobePaths.has(rule.old.path) ||
-          rule.replacement.kind !== 'current') throw new Error('Archive media replacement changes an approved Ranked portrait or expression')
+          !replacesBase(rule)) throw new Error('Archive media replacement changes an approved Ranked portrait or expression')
+      if (id === portrait.profile) throw new Error('Archive media needs an approved literal Ranked crop')
       supported.add(id)
     }
     if (scene.composition?.layers.some(layer => byId.has(layer.asset))) throw new Error('Archive media cannot replace a pinned composition layer')
     return { ...scene, backdrop: backdrop(scene.backdrop) ?? undefined,
       backdropCues: scene.backdropCues?.map(cut => ({ ...cut, asset: backdrop(cut.asset) ?? null })) }
   })
-  for (const face of book.portraitFaces ?? []) {
-    if (byId.has(face.base) || byId.has(face.asset)) throw new Error('Archive media cannot replace a verified expression recipe')
-  }
+  const portraitFaces = book.portraitFaces?.filter(face => {
+    const neutral = byId.get(face.base)
+    const crop = byId.get(face.asset)
+    if (neutral && (neutral.replacement.kind !== 'neutral' || !actorMatches(neutral, face.speaker))) {
+      throw new Error('Archive media cannot replace a verified expression recipe without its approved Neutral fallback')
+    }
+    if (crop) {
+      if (crop.replacement.kind !== 'face-neutral' || !actorMatches(crop, face.speaker) ||
+          !crop.current || !sameFile(neutral?.current ?? assets.get(face.base), crop.current)) {
+        throw new Error('Archive expression fallback requires the approved current Ranked Neutral')
+      }
+      supported.add(face.asset)
+    }
+    return !neutral && !crop
+  })
   for (const scene of book.scenes.values()) for (const { step } of walkSteps(scene.steps, 'steps')) {
     if (step.kind === 'illustration' && step.asset && byId.has(step.asset)) throw new Error('Archive media cannot replace an authored illustration')
   }
   if ([...byId.keys()].some(id => !supported.has(id))) throw new Error('Archive media rule has no supported Ranked image consumer')
   const projected = new Map(assets)
   for (const [id, rule] of byId) {
-    if (rule.current) projected.set(id, rule.current)
+    if (rule.current && rule.replacement.kind !== 'face-neutral') projected.set(id, rule.current)
     else projected.delete(id)
   }
-  return { book: { ...book, art }, assets: projected }
+  return { book: { ...book, art, portraitFaces }, assets: projected }
 }

@@ -192,6 +192,7 @@ export function buildArtCandidate(selected: SelectedCampaign, resolved: Resolved
     const sourceBook = parseCampaignBook({ ...selected.files, 'campaign.json': config }, selected.campaign)
     const projected = applyCampaignArchiveMedia(sourceBook, byAsset, remaining)
     config.art = projected.book.art
+    if (projected.book.portraitFaces) config.portraitFaces = projected.book.portraitFaces
     config.assets = (config.assets as typeof assets).flatMap(entry => {
       const file = projected.assets.get(entry.id)
       if (!file) return []
