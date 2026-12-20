@@ -473,3 +473,89 @@ test('all five Prism chapters bind to exact Story pins outside the legacy plan',
   misplacedEnding.plan[4].places = []
   assert.throws(() => bindEditionPrism(misplacedEnding, catalog, story, pins), /cast or trigger/)
 })
+
+test('UC43 can carry exact predecessor-approved bridge cues only while every consumer still verifies', async t => {
+  const { bindEditionBridgeDialogue } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
+  const { parseChapter } = loadTs('../../packages/domain/src/story/parse.ts', import.meta.url)
+  const f = await fixture(t)
+  const id = 'ne-invented-convoy'
+  const sortie = 'invented-convoy'
+  const raw = JSON.stringify({ schemaVersion: 1, layer: 'scripted', id, world: 'invented-port', number: 1, danger: 1,
+    leads: [101], scenes: [{ id: 'briefing', place: 'dock', trigger: { talk: 'dock' }, cast: [],
+      steps: [{ narrate: 'The convoy is ready.' }] }] })
+  const chapterSha256 = createHash('sha256').update(raw).digest('hex')
+  const currentStory = '2'.repeat(64)
+  const cue = { schemaVersion: 1, storyRevision: '1'.repeat(64), approval: { status: 'accepted' },
+    sorties: [{ sortie, placement: 'entry', consumers: [{ chapter: id, scene: 'briefing', step: 'steps[0]', chapterSha256 }],
+      cues: [{ id: 'invented-start', phase: 'start', lines: [{ text: 'Take formation.', fallback: 'Take formation.' }] },
+        { id: 'invented-won', phase: 'won', lines: [{ text: 'Confirmed.', fallback: 'Confirmed.' }] }] }] }
+  const bytes = JSON.stringify(cue)
+  const approved = createHash('sha256').update(bytes).digest('hex')
+  await f.write('bridge.json', bytes)
+  const file = join(f.root, 'bridge.json')
+  const story = { chapters: { [id]: parseChapter(JSON.parse(raw)) } }
+  const pins = { [`stories/chapters/${id}.json`]: chapterSha256 }
+  const catalog = () => ({ parties: [], sorties: { [sortie]: { scope: 'ship', placement: 'entry' } }, bridgeByChapter: { [id]: sortie } })
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, pins, currentStory), /Story-accepted register/)
+  const acceptedCatalog = catalog()
+  assert.equal(bindEditionBridgeDialogue(file, acceptedCatalog, story, pins, currentStory, approved), approved)
+  assert.equal(acceptedCatalog.sorties[sortie].dialogue.won.id, 'invented-won')
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, { ...pins, [`stories/chapters/${id}.json`]: '0'.repeat(64) },
+    currentStory, approved), /marker or Story hash differs/)
+  cue.sorties[0].cues[0].lines[0].text = 'Different cue.'
+  await f.write('bridge.json', JSON.stringify(cue))
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, pins, currentStory, approved), /Story-accepted register/)
+})
+
+test('a UC43 relationship amendment can only shorten overlength Captain option text', async t => {
+  const { readEditionRelationshipAmendment } = loadTs('./edition-relationship-amendment.ts', import.meta.url)
+  const f = await fixture(t)
+  const digest = body => createHash('sha256').update(body).digest('hex')
+  const root = 'kit/snapshots/uc43-accepted/relationships'
+  const handback = 'kit/handback/uc43.json'
+  const amendment = 'kit/handback/uc43-relationship-options.json'
+  const activeRegister = 'relationships/register.json'
+  const chapter = 'ne-social-invented-romance'
+  const storyPath = `chapters/${chapter}.json`
+  const original = { scenes: [{ id: 'conversation', steps: [{ captain: [
+    { tone: 'warm', text: 'Long approved placeholder. '.repeat(4).trim(), then: [{ flag: 'invented-accepted' }] },
+    { tone: 'steady', text: 'Maybe later.', then: [{ narrate: 'The visit ends.' }] },
+  ] }] }] }
+  const corrected = structuredClone(original)
+  corrected.scenes[0].steps[0].captain[0].text = 'I would like to stay.'
+  const originalBytes = JSON.stringify(original)
+  const originalRegister = JSON.stringify({ approval: { status: 'accepted', by: 'First reviewer', uc43: '2026-12-19' },
+    profiles: [{ seat: 'invented-crew', activities: [{ chapter, sha256: digest(originalBytes), accept: 'invented-accepted' }] }] })
+  const receipt = JSON.stringify({ accepted: '2026-12-19', relationships: { sha256: digest(originalRegister) } })
+  await f.write(handback, receipt)
+  await f.write(root + '/register.json', originalRegister)
+  await f.write(root + '/' + storyPath, originalBytes)
+  const verify = (pin = digest(receipt)) => readEditionRelationshipAmendment(join(f.root, handback), pin,
+    join(f.root, activeRegister), digest(originalRegister))
+  const apply = async (candidate, edit = () => {}) => {
+    const chapterBytes = JSON.stringify(candidate)
+    const active = JSON.parse(originalRegister)
+    active.profiles[0].activities[0].sha256 = digest(chapterBytes)
+    edit(active)
+    const registerBytes = JSON.stringify(active)
+    await f.write('relationships/' + storyPath, chapterBytes)
+    await f.write(activeRegister, registerBytes)
+    const receiptBytes = JSON.stringify({ schemaVersion: 1, kind: 'uc43-relationship-option-amendment',
+      by: 'Amendment reviewer', accepted: '2026-12-19', uc43Sha256: digest(receipt),
+      previousRelationshipSha256: digest(originalRegister), relationshipSha256: digest(registerBytes),
+      chapters: [{ chapter, previousSha256: digest(originalBytes), sha256: digest(chapterBytes) }] })
+    await f.write(amendment, receiptBytes)
+    return digest(receiptBytes)
+  }
+
+  assert.equal(verify(), undefined)
+  const pin = await apply(corrected)
+  assert.equal(verify().sha256, pin)
+  assert.throws(() => verify('0'.repeat(64)), /exact accepted UC43 receipt/)
+  const changedOutcome = structuredClone(corrected)
+  changedOutcome.scenes[0].steps[0].captain[0].then[0].flag = 'different-outcome'
+  await apply(changedOutcome)
+  assert.throws(() => verify(), /only shortening an overlength Captain response/)
+  await apply(corrected, register => { register.profiles[0].activities[0].accept = 'different-outcome' })
+  assert.throws(() => verify(), /only reviewed chapter pins may change/)
+})

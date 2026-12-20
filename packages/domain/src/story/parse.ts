@@ -58,6 +58,8 @@ export const LINE_MAX = 160
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 type Obj = Record<string, unknown>
 
+export const CAPTAIN_OPTION_TEXT_LIMIT = 80
+
 export class P {
   constructor(readonly file: string) {}
   fail(path: string, message: string): never { throw new StoryParseError(this.file, path, message) }
@@ -147,7 +149,7 @@ export class P {
   captainOption(v: unknown, path: string): CaptainOption {
     const o = this.object(v, path, ['tone', 'text', 'rapport', 'then'], ['tone', 'text'])
     if (!TONES.includes(o.tone as Tone)) this.fail(`${path}.tone`, `expected one of ${TONES.join(', ')}`)
-    return { tone: o.tone as Tone, text: this.text(o.text, `${path}.text`, 80), rapport: o.rapport === undefined ? 0 : this.int(o.rapport, `${path}.rapport`, 0, 30), then: o.then === undefined ? [] : this.steps(o.then, `${path}.then`) }
+    return { tone: o.tone as Tone, text: this.text(o.text, `${path}.text`, CAPTAIN_OPTION_TEXT_LIMIT), rapport: o.rapport === undefined ? 0 : this.int(o.rapport, `${path}.rapport`, 0, 30), then: o.then === undefined ? [] : this.steps(o.then, `${path}.then`) }
   }
   steps(v: unknown, path: string): Step[] { return this.list(v, path, (s, p) => this.step(s, p), 400) }
 }

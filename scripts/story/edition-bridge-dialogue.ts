@@ -35,12 +35,16 @@ export function editionBridgeAnchorTemplate(catalog: EditionCatalog, story: Stor
   return { schemaVersion: 1, storyRevision, approval: { status: 'draft' }, sorties }
 }
 
-export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>, storyRevision: string) {
+export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>,
+  storyRevision: string, predecessorApproval?: string) {
   const bytes = readFileSync(file)
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
   const manifest = JSON.parse(bytes.toString('utf8')) as {
     schemaVersion?: number; storyRevision?: string; approval?: { status: string }; sorties?: DialogueRow[]
   }
-  if (manifest.schemaVersion !== 1 || manifest.approval?.status !== 'accepted' || manifest.storyRevision !== storyRevision ||
+  const matchesRevision = manifest.storyRevision === storyRevision
+  const carriesExactApproval = predecessorApproval === sha256 && typeof manifest.storyRevision === 'string' && hash.test(manifest.storyRevision)
+  if (manifest.schemaVersion !== 1 || manifest.approval?.status !== 'accepted' || (!matchesRevision && !carriesExactApproval) ||
     !Array.isArray(manifest.sorties) || !catalog.sorties || manifest.sorties.length !== Object.keys(catalog.sorties).length) {
     throw new Error('Bridge dialogue requires a Story-accepted register for every compiled sortie.')
   }
@@ -94,5 +98,5 @@ export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog,
     sortie.dialogue = dialogue
     rows.add(row.sortie)
   }
-  return createHash('sha256').update(bytes).digest('hex')
+  return sha256
 }
