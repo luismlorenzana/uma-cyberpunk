@@ -16,10 +16,10 @@ const album = artPath('categories', 'combat-sprites', 'characters')
 const entries = roster.characters.map(character => {
   const entry = wardrobe.get(character.id)
   assert(entry?.status === 'approved' && entry.tier === character.tier, character.name)
-  const helmet = entry.looks.find(look => look.outfit === 'armor-helmet')
-  assert(helmet, 'Missing helmeted armor for ' + character.name)
-  const image = artPath(helmet.image)
-  assert.equal(createHash('sha256').update(readFileSync(image)).digest('hex'), helmet.sha256, image)
+  const armor = entry.looks.find(look => ['armor', 'body-armor'].includes(look.outfit))
+  assert(armor, 'Missing Body Armor for ' + character.name)
+  const image = artPath(armor.image)
+  assert.equal(createHash('sha256').update(readFileSync(image)).digest('hex'), armor.sha256, image)
   const selected = join(album, entry.key, 'active-bundle.json')
   const localBundle = existsSync(selected) ? read(selected).version : null
   const recruit = campaign.recruits.find(row => row.outfit === character.outfitId)
@@ -27,7 +27,7 @@ const entries = roster.characters.map(character => {
     campaign.ground.some(ground => ground.id === quest.encounter && ground.rescue))
   return {
     character: entry.key, outfit: character.outfitId, tier: character.tier, order: character.order,
-    approvedArmor: { asset: helmet.id, image, sha256: helmet.sha256 },
+    approvedArmor: { asset: armor.id, image, sha256: armor.sha256 },
     localBundle,
     boarding: capture ? { quest: capture.id, scene: capture.scene, encounter: capture.encounter } : null,
   }

@@ -1,4 +1,4 @@
-import { CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, walkSteps,
+import { cyberBaseActor, CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, walkSteps,
   type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type LookContext, type Scene } from '@cyber/domain'
 import type { Role } from '@cyber/battle'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
@@ -14,6 +14,7 @@ import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
 import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
   pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
+import { CyberBaseBust } from '../content/base-art'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterBlock, finishEditionGround,
   editionSaveKey, editionSceneAnswers, editionVisitBlock, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
@@ -361,7 +362,9 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
           const kit = battle.input.units.find(row => row.id === `ally-${i}`)
           const role = progress.roles?.[seat.id] ?? seat.role
           const boost = battle.readiness?.[seat.id]
+          const standard = cyberBaseActor(opened.release.baseArt, 'edition', seat.id)
           return <li key={seat.id}>
+            {standard?.board === seat.board && <CyberBaseBust file={standard.outfits['body-armor']} className="size-10 rounded-md" fallback={null} />}
             <label htmlFor={`edition-class-${i}`}>{seat.name} · {kit?.terminalOnly ? 'Objective Deck issued' : ROLE_NAME[role]}</label>{' '}
             {!battle.locked && <select id={`edition-class-${i}`} aria-label={`Class for ${seat.name}`} value={role} onChange={event => {
               const role = event.target.value as Role
@@ -503,7 +506,8 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       <div className="edition-seats">{party.seats.map(seat => <button type="button" key={seat.id} aria-pressed={seat.id === member.id}
         aria-label={seat.id === party.leader ? `${seat.name}, Leader star` : seat.name}
         onClick={() => update(state => ({ ...state, member: seat.id }))}>
-        <EditionAvatar file={selected.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />
+        <CyberBaseBust file={selected.baseArt?.actors.find(actor => actor.edition === seat.id && actor.board === seat.board)?.outfits.spring}
+          className="size-12 rounded-md" fallback={<EditionAvatar file={selected.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />} />
         <strong>{seat.id === party.leader && <span aria-hidden="true">★ </span>}{seat.name}</strong>
         <span>{ROLE_NAME[progress.roles?.[seat.id] ?? seat.role]} · {scenePlaceName(seat.job)}</span>
       </button>)}</div>

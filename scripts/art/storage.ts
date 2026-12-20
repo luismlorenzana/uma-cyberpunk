@@ -14,6 +14,7 @@ export const SCENE_SPLASH_PREFIX = 'art/universes/cyberpunk/scene-splashes/'
 export const COMBAT_SPRITE_PREFIX = 'art/universes/cyberpunk/combat-sprites/'
 export const ORIGINAL_ART_PREFIX = 'art/universes/cyberpunk/originals/'
 export const SOURCE_PREFIXES = ['art/universes/cyberpunk/', 'enemy-art/cyberpunk/'] as const
+const standardBase = /^character-art\/uma-cyberpunk\/(?:(?:uma|gen|hsr|wuwa|zzz)\/base-art\/board-index\.json|(?:uma|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.(?:png|webp))$/
 const SOURCE_LAYOUT = 'character-art/uma-cyberpunk/source-layout.json'
 const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))|art\/universes\/cyberpunk\/scene-splashes\/images\/([a-f0-9]{64}\.png))$/
 const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
@@ -80,7 +81,7 @@ export class GcsArtStorage implements ArtStorage {
   }
   async read(path: string): Promise<StoredObject | null> {
     safeObject(path)
-    if (![CAMPAIGN_PREFIX, ...SOURCE_PREFIXES].some(prefix => path.startsWith(prefix))) throw new Error('Read outside Cyberpunk content')
+    if (!standardBase.test(path) && ![CAMPAIGN_PREFIX, ...SOURCE_PREFIXES].some(prefix => path.startsWith(prefix))) throw new Error('Read outside Cyberpunk content')
     if (sourceKey.test(path)) {
       this.sourceLayout ??= this.readObject(SOURCE_LAYOUT).then(file => file && readSourceLayout(file.bytes))
       const move = (await this.sourceLayout)?.get(path)

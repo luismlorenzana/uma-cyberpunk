@@ -1,7 +1,8 @@
-import { COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionBridgeHasFormation, editionSortieResult,
-  type EditionBridgeReadiness, type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
+import { cyberBaseActor, COMMAND_ORDERS, COMMAND_STATIONS, commandActionError, editionBridgeCrew, editionBridgeHasFormation, editionSortieResult,
+  type CyberBaseArt, type EditionBridgeReadiness, type CommandAction, type CommandOrder, type EditionCatalog, type EditionBridgeArtCue, type EditionBridgeStoryPhase, type CommandStation, type EditionBridgeRun, type EditionSeat, type EditionSortie } from '@cyber/domain'
 import { useState } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
+import { CyberBaseBust } from '../content/base-art'
 import { useEditionBridgeArt } from './looks'
 
 const orderLabel: Record<CommandOrder, string> = {
@@ -11,11 +12,12 @@ const allocations = ['shields', 'guns', 'fighters'] as const
 const defaultAction: CommandAction = { order: 'intercept', shields: 1, guns: 0, fighters: 2 }
 
 export default function EditionBridge({ run, sortie, seats, readiness, budget, pairs, choosePair,
-  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied, catalog, readCue, relationshipReadiness }: {
+  assign, launch, provision, commission, advance, order, retry, withdraw, settle, close, occupied, catalog, baseArt, readCue, relationshipReadiness }: {
   run: EditionBridgeRun
   sortie: EditionSortie
   seats: EditionSeat[]
   catalog: EditionCatalog
+  baseArt?: CyberBaseArt
   relationshipReadiness?: EditionBridgeReadiness
   readCue: (id: string, count: number) => void
   readiness: 'ready' | 'uncommissioned' | 'building'
@@ -50,6 +52,8 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
   const cast = run.input?.presentation ?? run.withdrawnCast
   const actor = line?.station ? cast?.crew[line.station] :
     line?.speaker === 'captain' ? { name: 'Captain' } : cast?.present.find(actor => actor.speaker === line?.speaker)
+  const officer = actor && 'speaker' in actor ? seats.find(seat => seat.speaker === actor.speaker) : undefined
+  const standard = officer && cyberBaseActor(baseArt, 'edition', officer.id)
   const issue = state && commandActionError(state, action, input)
   const threat = input?.threats[state?.turn ?? 0]
   const assigned = editionBridgeCrew(seats, run.crew)
@@ -62,6 +66,7 @@ export default function EditionBridge({ run, sortie, seats, readiness, budget, p
     </header>
     {cinematic && <img className="edition-bridge-cut" src={cinematic} alt="" data-bridge-cue={cue} />}
     {speech && line ? <section aria-label="Bridge dialogue" className="edition-housing">
+      {standard && standard.board === officer?.board && <CyberBaseBust file={standard.outfits.pilot} className="size-12 rounded-md" fallback={null} />}
       <h2>{actor?.name ?? 'Bridge log'}</h2>
       <p>{(line.station || line.speaker !== undefined) && !actor ? line.fallback : line.text}</p>
       <div className="edition-nav">

@@ -1,18 +1,21 @@
-import { describe, expect, it } from 'vitest'
-import { LOOKS } from '@cyber/domain'
-import { lookPath, parseLooks } from './looks'
+import { cyberBaseActor, cyberBaseSlot, lookFor, parseCyberBaseArt, retiredCyberBaseLook, type CyberBaseArt } from '@cyber/domain'
+import { expect, it } from 'vitest'
 
-describe('approved Platform wardrobe index', () => {
-  const looks = LOOKS.map(outfit => ({ id: outfit, character: 'Synthetic Officer', outfit, path: `images/${outfit}.0123456789abcdef.png` }))
-  it('accepts all six exact keys and separates other published categories and splashes', () => {
-    const parsed = parseLooks({ looks: [...looks, { ...looks[0], category: 'weapons' }, { ...looks[0], kind: 'splash' }, { ...looks[0], outfit: 'unknown' }] })
-    expect(parsed).toHaveLength(6)
-    expect(lookPath(parsed, 'synthetic officer', 'ship-casual')).toContain('ship-casual')
-  })
-  it('keeps an older five-role index usable and uses its private neutral only when Ship Casual is absent', () => {
-    const parsed = parseLooks({ looks: looks.filter(x => x.outfit !== 'ship-casual') })
-    expect(parsed).toHaveLength(5)
-    expect(lookPath(parsed, 'Synthetic Officer', 'ship-casual')).toContain('quarters')
-    expect(lookPath(parsed, 'Different Officer', 'ship-casual')).toBeNull()
-  })
+const sha256 = 'a'.repeat(64)
+const file = { path: 'campaign/files/pack.' + sha256 + '.png', sha256, bytes: 83, width: 4, height: 6 }
+
+it('uses exact game bindings, preserves the costume contexts and replaces the retired helmet look', () => {
+  const art: CyberBaseArt = { schemaVersion: 1, rankerRevision: 7, actors: [
+    { actorId: 'invented-lead', board: 'uma', ranked: 701, edition: 'invented-seat', outfits: { spring: file, 'body-armor': file } },
+  ] }
+  expect(parseCyberBaseArt(art)).toBe(art)
+  expect(cyberBaseActor(art, 'edition', 'invented-seat')?.outfits.spring).toBe(file)
+  expect(cyberBaseActor(art, 'ranked', 701)?.outfits['body-armor']).toBe(file)
+  expect(cyberBaseActor(art, 'ranked', '701')).toBeUndefined()
+  expect(cyberBaseActor(art, 'ranked', 702)).toBeUndefined()
+  expect(cyberBaseSlot(lookFor('sealed', 'armor-helmet'))).toBe('body-armor')
+  expect(retiredCyberBaseLook('helmeted-full-combat-armor')).toBe(true)
+  expect([lookFor('bridge'), lookFor('work'), lookFor('world', 'winter'), lookFor('cabin', 'biker')].map(cyberBaseSlot))
+    .toEqual(['pilot', 'mechanic-work', 'winter', 'biker'])
+  expect(() => parseCyberBaseArt({ ...art, actors: [{ ...art.actors[0], outfits: { 'armor-helmet': file } }] })).toThrow(/outfit pin/)
 })

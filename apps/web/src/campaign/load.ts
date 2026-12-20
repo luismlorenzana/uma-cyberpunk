@@ -1,8 +1,9 @@
 import {
   campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
-  type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
+  type CyberBaseArt, type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
+import { loadCyberBaseArt } from '../content/base-art'
 import { CONTENT } from '../content/client'
 import { readCampaignPointer, writeCampaignPointer } from '../save/db'
 
@@ -12,6 +13,7 @@ export interface LoadedCampaign {
   book: CampaignBook
   release: CampaignRelease
   assets: ReadonlyMap<string, CampaignReleaseFile>
+  baseArt?: CyberBaseArt
 }
 
 const storageKeyFor = (owner: string, identity: CampaignIdentity) => {
@@ -48,7 +50,8 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
     if (storageKey && !pinned && prior?.release !== release.release && !await writeCampaignPointer(storageKey, release)) {
       try { localStorage.setItem(storageKey, JSON.stringify(release)) } catch { /* The current session can still play. */ }
     }
-    return loaded
+    const baseArt = identity === 'four-act' && !pinned && content === CONTENT ? await loadCyberBaseArt(content) : undefined
+    return baseArt ? { ...loaded, baseArt } : loaded
   } catch (error) {
     if (!storageKey || !interrupted(error)) throw error
     const cached = await device

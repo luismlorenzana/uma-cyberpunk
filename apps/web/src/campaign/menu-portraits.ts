@@ -1,10 +1,11 @@
-import type { CampaignBook, CampaignReleaseFile, CampaignWardrobe, Save, Speaker } from '@cyber/domain'
+import { retiredCyberBaseLook, type CampaignBook, type CampaignReleaseFile, type CampaignWardrobe, type Save, type Speaker } from '@cyber/domain'
 
 export function menuPortrait(member: CampaignWardrobe['members'][number] | undefined,
   assets: ReadonlyMap<string, CampaignReleaseFile>, preferred: readonly string[], fallback?: CampaignBook['art'][number]['portraits'][number]) {
   const looks = member?.looks ?? {}
   const keys = [...new Set([...preferred, ...(member?.default ? [member.default] : []), ...(member?.visibleLooks ?? Object.keys(looks))])]
   for (const key of keys) {
+    if (retiredCyberBaseLook(key)) continue
     const look = looks[key]
     if (!look) continue
     for (const id of [look.profile, look.portrait, look.dialogue, look.asset]) {

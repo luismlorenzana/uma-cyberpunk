@@ -1,4 +1,4 @@
-import { lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
+import { cyberBaseActor, cyberBaseSlot, lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
 import { useEffect, useState } from 'react'
 import { CONTENT } from '../content/client'
 import type { ScenePresentation } from '../story/ScenePlayer'
@@ -20,7 +20,7 @@ function useEditionArt(files: readonly EditionArtFile[]) {
       try {
         const bytes = new Uint8Array(await CONTENT.pack(file.path, file))
         if (!live || deadline) return
-        const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+        const url = URL.createObjectURL(new Blob([bytes], { type: file.path.endsWith('.webp') ? 'image/webp' : 'image/png' }))
         created.push(url)
         settled.set(file.path, url)
       } catch { /* Continue the scene with its other verified art. */ }
@@ -52,14 +52,19 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
     emotes.add(step.emote)
     emotesByActor.set(step.actor, emotes)
   }
+  const seats = new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.speaker, seat] as const)))
   const actors = scene.cast.flatMap(actor => {
     const speaker: Speaker | undefined = actor.outfit ?? actor.heroine ?? actor.minor
     if (speaker === undefined) return []
     const portraits = presentation?.portraits[String(speaker)]
-    const wardrobe = loaded.catalog.looks?.[String(speaker)]
+    const seat = seats.get(speaker)
+    const wardrobe = loaded.catalog.looks?.[seat?.id ?? String(speaker)]
+    const binding = seat && cyberBaseActor(loaded.baseArt, 'edition', seat.id)
+    const standard = binding?.board === seat?.board ? binding?.outfits : undefined
     const selected = !scene.look && look === 'ship-casual' && !portraits?.[look] && !wardrobe?.[look] ? 'street' : look
+    const slot = cyberBaseSlot(selected)
     const outfit = portraits?.[selected]
-    const file = outfit?.neutral ?? wardrobe?.[selected]
+    const file = outfit?.neutral ?? (slot && standard?.[slot]) ?? wardrobe?.[selected]
     const expressions = outfit?.expressions.filter(expression => emotesByActor.get(speaker)?.has(expression.emote)) ?? []
     return file ? [{ speaker, file, expressions }] : []
   })

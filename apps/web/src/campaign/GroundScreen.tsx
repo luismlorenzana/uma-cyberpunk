@@ -136,7 +136,7 @@ export default function GroundScreen({ save, mission, layout, trainee, label, cl
       const actor = unit.ref?.kind === 'uma' ? Number(unit.ref.id) : unit.ref?.id
       if (actor === undefined) continue
       const looks = loaded.book.wardrobe?.members.find(row => row.speaker === actor)?.looks
-      const armor = looks?.['armor-helmet'] ?? looks?.['helmeted-full-combat-armor']
+      const armor = looks?.['body-armor'] ?? looks?.armor
       const station = looks?.['combat-station'] ?? looks?.pilot
       const id = armor?.portrait ?? armor?.profile ?? station?.portrait ?? station?.profile
       const asset = id ? loaded.assets.get(id) : typeof actor === 'string' && actor.startsWith('seraine-')

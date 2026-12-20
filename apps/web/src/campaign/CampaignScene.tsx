@@ -1,5 +1,6 @@
 import { battleTitle } from './player-labels'
-import { wardrobeSceneArt, walkSteps, type EffectStep } from '@cyber/domain'
+import { cyberBaseActor, cyberBaseSlot, lookFor, placeLookContext, wardrobeSceneArt, walkSteps,
+  type CampaignReleaseFile, type EffectStep, type Speaker } from '@cyber/domain'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScenePlayer, type SceneDecision, type SceneHeading, type ScenePresentation } from '../story/ScenePlayer'
 import type { BondEffect } from '../story/runner'
@@ -23,6 +24,26 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
 }) {
   const scene = loaded.book.scenes.get(sceneId)!
   const art = useMemo(() => wardrobeSceneArt(loaded.book, sceneId), [loaded, sceneId])
+  const standard = useMemo(() => {
+    const files = new Map<Speaker, CampaignReleaseFile>()
+    const binding = loaded.book.wardrobe?.scenes.find(row => row.scene === sceneId)
+    const pinned = loaded.book.art.find(row => row.scene === sceneId)
+    for (const member of scene.cast) {
+      const speaker = member.outfit ?? member.heroine
+      if (speaker === undefined || pinned?.portraits.some(row => row.speaker === speaker)) continue
+      const actor = cyberBaseActor(loaded.baseArt, 'ranked', speaker)
+      const existing = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
+      const context = binding?.context ?? (captainDate ? 'cabin' : placeLookContext(scene.place))
+      const requested = binding?.outfits?.find(row => row.speaker === speaker)?.look ?? scene.look ??
+        (binding || captainDate ? lookFor(context) : existing?.default ?? lookFor(context))
+      const slot = cyberBaseSlot(requested)
+      const file = slot && actor?.outfits[slot]
+      const neutral = art?.portraits.find(row => row.speaker === speaker)?.asset
+      const expression = existing && Object.values(existing.looks).some(look => look.portrait === neutral && !!neutral)
+      if (file && !expression) files.set(speaker, file)
+    }
+    return files
+  }, [loaded, sceneId, scene, art, captainDate])
   const context = useMemo(() => sceneHeading(loaded.book, scene, heading), [loaded.book, scene, heading])
   const place = useMemo(() => placeLabel ?? campaignScenePlace(loaded.book, scene), [loaded.book, scene, placeLabel])
   const [presentation, setPresentation] = useState<ScenePresentation | null>(null)
@@ -37,7 +58,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
     const read = (id: string) => {
       const pending = pendingImages.get(id)
       if (pending) return pending
-      const image = campaignImage(loaded.assets.get(id)!).then((url) => {
+      const image = campaignImage(artAssets.get(id) ?? loaded.assets.get(id)!).then((url) => {
         if (live) urls.push(url)
         else URL.revokeObjectURL(url)
         return url
@@ -45,12 +66,15 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
       pendingImages.set(id, image)
       return image
     }
+    const artAssets = new Map([...standard.values()].map(asset => [asset.path, asset]))
+    const portraits = [...(art?.portraits ?? []).filter(row => !standard.has(row.speaker)),
+      ...[...standard].map(([speaker, asset]) => ({ speaker, asset: asset.path }))]
     const illustrated = new Set([...walkSteps(scene.steps, '')].flatMap(({ step }) =>
       step.kind === 'illustration' && step.asset ? [step.asset] : []))
     const sceneSteps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step]))
     void Promise.all([
       art?.backdrop ? read(art.backdrop).catch(() => undefined) : undefined,
-      loadScenePortraits(art?.portraits ?? [], loaded.book.portraitFaces ?? [], read, (speaker, asset) => {
+      loadScenePortraits(portraits, loaded.book.portraitFaces ?? [], read, (speaker, asset) => {
         const native = loaded.book.wardrobe?.crops.find(row => row.dialogue.asset === asset)?.base
         const member = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
         const look = member && Object.values(member.looks).find(row => row.portrait === asset)
@@ -74,7 +98,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
         ...(art?.composition && layers ? { composition: { ...art.composition, layers: layers.filter((layer) => layer !== null) } } : {}) })
     }, (err: unknown) => { if (live) { console.warn('Campaign scene artwork:', err); fail('Could not open this scene. Try again.') } })
     return () => { live = false; urls.forEach((url) => URL.revokeObjectURL(url)) }
-  }, [loaded, art, scene])
+  }, [loaded, art, scene, standard])
 
   if (!presentation) return <div className={viewport} style={insets} role="status">
     <strong>{context.title}</strong><p>Loading dialogue…</p>

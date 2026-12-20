@@ -1,5 +1,5 @@
 import type { Role } from '@cyber/battle'
-import { campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, EDITION_LABELS, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
+import { cyberBaseActor, campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, EDITION_LABELS, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
   type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type EditionRecipe, type Rig } from '@cyber/domain'
 import { useState, type FormEvent } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
@@ -10,6 +10,7 @@ import EditionCalendar from './EditionCalendar'
 import EditionEquipment from './EditionEquipment'
 import EditionDecks from './EditionDecks'
 import EditionWorkshop from './EditionWorkshop'
+import { CyberBaseBust, CyberBaseWardrobe } from '../content/base-art'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
 import EditionRelationshipBook from './EditionRelationshipBook'
@@ -213,6 +214,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   const [destination, setDestination] = useState('')
   const [message, setMessage] = useState('')
   const { seat, party } = row
+  const base = cyberBaseActor(loaded.baseArt, 'edition', seat.id)
+  const standard = base?.board === seat.board ? base : undefined
   const role = progress.roles?.[seat.id] ?? seat.role
   const ship = loaded.catalog.chapters.find(chapter => chapter.kind === 'ship' && chapter.party === party.number)
   const bond = loaded.catalog.chapters.find(chapter => chapter.kind === 'bond' && chapter.party === party.number && chapter.member === seat.id)
@@ -251,7 +254,8 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   }
 
   return <section className="edition-resident" aria-label={bookView ? 'Relationship profile' : quarterView ? 'Resident profile' : 'Crew profile'}>
-    <EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />
+    <CyberBaseBust file={standard?.outfits.spring} className="size-16 rounded-md"
+      fallback={<EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />} />
     <h2>{seat.name}</h2>
     <p>{editionPartyTitle(party)} · {scenePlaceName(party.system)}{seat.id === party.leader ? ' · Leader star' : ''}</p>
     <dl>
@@ -282,6 +286,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
       {night && canBook(night) && !nightBooking && <button type="button" onClick={() => book(night)}>Book night</button>}
       {bookView && nightBooking && <button type="button" onClick={openCalendar}>Open Calendar</button>}
     </div>
+    {standard && <details className="edition-housing"><summary>Wardrobe</summary><CyberBaseWardrobe actor={standard} /></details>}
     {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} open={open} book={book} />}
     {shared && <section className="edition-housing" aria-label="Party evening">
       <h3>Party evening</h3>
