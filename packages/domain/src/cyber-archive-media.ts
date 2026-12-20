@@ -41,15 +41,15 @@ export interface CyberMasterArmorIdentity {
 export interface CyberArchiveArmorSource {
   catalog: string; generation: string; path: string; file: CyberBaseFile; master?: CyberMasterArmorIdentity
 }
-const armorSourcePath = /^character-art\/uma-cyberpunk\/(uma|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.([a-f0-9]{16})\.png$/
+const armorSourcePath = /^character-art\/uma-cyberpunk\/(uma|human|elf|devil|angel)\/base-art\/images\/([a-z0-9-]+-(?:body|full-combat)-armor(?:-[a-z0-9-]+)?)\.([a-f0-9]{16})\.png$/
 export function validCyberArchiveArmorSource(source: CyberArchiveArmorSource) {
   const { catalog, generation, path, file, master } = source
   const match = typeof path === 'string' && armorSourcePath.exec(path)
-  return !!match && catalog === 'character-art/uma-cyberpunk/' + match[1] + '/base-art/index.json' &&
+  return !!match && !/(?:^|-)helmet(?:ed)?(?:-|$)/.test(match[2]!) && catalog === 'character-art/uma-cyberpunk/' + match[1] + '/base-art/index.json' &&
     typeof generation === 'string' && /^[1-9]\d*$/.test(generation) &&
     (match[1] === 'uma' ? !!master && /^[a-f0-9]{12}$/.test(master.version) && hex.test(master.manifestSha256) &&
       [master.speaker, master.character].every(n => Number.isSafeInteger(n) && n > 0) : master === undefined) &&
-    !!file && hex.test(file.sha256) && file.sha256.startsWith(match[2]!) &&
+    !!file && hex.test(file.sha256) && file.sha256.startsWith(match[3]!) &&
     file.path === 'campaign/files/pack.' + file.sha256 + '.png' &&
     Number.isSafeInteger(file.bytes) && file.bytes >= 1 && file.bytes <= 20 * 1024 * 1024 &&
     [file.width, file.height].every(n => Number.isSafeInteger(n) && n >= 1 && n <= 8192)
@@ -90,7 +90,7 @@ export function parseCyberArchiveMedia(value: unknown): CyberArchiveMedia {
           new Set(row.unusedAliases).size !== row.unusedAliases.length)) ||
         (row.replacement.kind !== 'native' &&
           (!['current', 'neutral', 'face-neutral'].includes(row.replacement.kind) ||
-            !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot) ||
+            typeof row.replacement.actorId !== 'string' || !actor.test(row.replacement.actorId) || !slots.has(row.replacement.slot) ||
             (row.replacement.kind === 'neutral' && row.replacement.source !== undefined &&
               (row.replacement.slot !== 'body-armor' || !row.replacement.source || !validCyberArchiveArmorSource(row.replacement.source)))))) {
       throw new Error('Invalid or duplicate Cyberpunk archive image rule')
