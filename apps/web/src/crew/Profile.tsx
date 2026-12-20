@@ -3,7 +3,7 @@ import { LookPortrait } from '../looks/looks'
 // Her profile (CY11, TC4, TC5, TC27, TC46): her bands with each band's job in combat and on the rig, her role and its
 // Back unit (changed here, aboard), her Stride, level and Strain with the bench rule.
 import { TUNING, type Band, type Role } from '@cyber/battle'
-import { LOOKS, LOOK_NAME, type Look, changeRole, PARTS_BY_ID, ROLE_NAME, ROLE_PLAYS, ROLES, STRAIN_REST, STRIDE_DOES, STRIDE_NAME, STYLE_NAME } from '@cyber/domain'
+import { LEGACY_WARDROBE_LOOKS, LOOK_NAME, type Look, changeRole, PARTS_BY_ID, ROLE_NAME, ROLE_PLAYS, ROLES, STRAIN_REST, STRIDE_DOES, STRIDE_NAME, STYLE_NAME } from '@cyber/domain'
 import { AlbumArtProvider, UmaBust } from '@luismlorenzana/uma-kit/album'
 import { useNavigate } from 'react-router'
 import { updateSave } from '../save/game'
@@ -46,7 +46,7 @@ export function Profile({ view, nameOf, bond }: { view: CrewView; nameOf: (id: s
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5" aria-label="Outfits">
-        {LOOKS.map(role => <button type="button" key={role} aria-pressed={look === role} onClick={() => setLook(role)}
+        {LEGACY_WARDROBE_LOOKS.map(role => <button type="button" key={role} aria-pressed={look === role} onClick={() => setLook(role)}
           className={`min-h-11 rounded-md px-3 text-sm ${look === role ? 'bg-cyan-200 text-slate-950' : 'bg-white/10'}`}>{LOOK_NAME[role]}</button>)}
       </div>
       <div>

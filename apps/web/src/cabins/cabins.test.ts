@@ -1,9 +1,8 @@
 // Cabins headless (CY14): visits through the save (three a watch, the fourth refused), reveals, invitations from rank 4,
-// decorating and theme kits, granting a request, a first win's item and Comfort's rest; and the looks index.
+// decorating and theme kits, granting a request, a first win's item and Comfort's rest.
 import { comfortOf, ITEMS as ALL_ITEMS, missionItem, newMember, newSave, parsePack, STAND_IN_FILES, VISIT_TUNING, type Save, type StoryPack } from '@cyber/domain'
 import { describe, expect, it } from 'vitest'
 import { crewViews, infoFrom } from '../crew/view'
-import { lookPath, parseLooks } from '../looks/looks'
 import { closeResults } from '../mission/director'
 import { ICONS, piecePlace, ROOM } from './art'
 import { applyThemeKit, comfortFor, grantItem, lightsFrom, placeItem, tastesFor, visit, visitsLeftNow } from './cabins'
@@ -107,22 +106,6 @@ describe('a mission’s close (CY14)', () => {
     const closed = closeResults(missionSave(s, false), pack, null, lightsFrom(pack, views(s)))
     expect(memberOf(closed, 9000001).strain).toBe(3) // fought
     expect(memberOf(closed, 9000002).strain).toBeLessThan(2) // rested in comfort
-  })
-})
-
-describe('the looks index (D25)', () => {
-  const index = { looks: [
-    { id: 'a-quarters', character: 'Uma A', outfit: 'quarters', path: 'images/uma-a-quarters.0123456789abcdef.png' },
-    { id: 'bad', character: 'Uma A', outfit: 'swimsuit', path: 'images/x.0123456789abcdef.png' },
-    { id: 'evil', character: 'Uma A', outfit: 'armor', path: '../secret.png' },
-  ] }
-  it('keeps known looks with servable paths and finds hers by name', () => {
-    const entries = parseLooks(index)
-    expect(entries).toHaveLength(1)
-    expect(lookPath(entries, 'uma a', 'quarters')).toBe('looks/images/uma-a-quarters.0123456789abcdef.png')
-    expect(lookPath(entries, 'Uma A', 'armor')).toBeNull()
-    expect(lookPath(entries, undefined, 'quarters')).toBeNull()
-    expect(parseLooks(null)).toEqual([])
   })
 })
 

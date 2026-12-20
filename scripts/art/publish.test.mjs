@@ -830,3 +830,58 @@ test('a long cloud art batch refreshes an expired access token and retries the g
   assert.deepEqual(attempts.map(row => row[1]), ['Bearer token-1', 'Bearer token-2'])
   assert(attempts.every(row => row[0].endsWith('ifGenerationMatch=123')))
 })
+
+const { compileCyberBaseArt, stageCyberBaseArt, selectCyberBaseArt, verifyCyberBaseArt } = loadTs('./base-art.ts', import.meta.url)
+const { CYBER_BASE_BOARDS, CYBER_BASE_POINTER, CYBER_BASE_SLOTS } = loadTs('../../packages/domain/src/cyberpunk-base-art.ts', import.meta.url)
+
+test('publishes a standard-only game wardrobe while retaining both Story selections and archived bytes', async () => {
+  const png = await sharp({ create: { width: 4, height: 6, channels: 3, background: 'cyan' } }).png().toBuffer()
+  const digest = sha(png)
+  const rows = CYBER_BASE_SLOTS.map(slot => ({ actorId: 'fixture-actor', board: 'uma', number: slot.number, outfit: slot.source[0],
+    path: 'uma-cyberpunk/uma/base-art/images/fixture-' + slot.id + '.' + digest.slice(0, 16) + '.png', sha256: digest, bytes: png.length }))
+  const items = new Map()
+  const writes = []
+  const storage = {
+    read: async key => {
+      assert(!key.startsWith('art/universes/') && !key.startsWith('enemy-art/'), 'legacy source read')
+      return items.get(key) ?? null
+    },
+    put: async (key, bytes, previous) => {
+      assert(key === PREFIX + CYBER_BASE_POINTER || key.startsWith(PREFIX + 'campaign/files/'))
+      assert.equal(previous, items.get(key)?.generation ?? '0')
+      writes.push(key)
+      items.set(key, { bytes, generation: String(writes.length + 20) })
+    },
+  }
+  const seed = (key, bytes) => items.set(key, { bytes, generation: '9' })
+  const indexes = {}
+  for (const board of CYBER_BASE_BOARDS) {
+    const value = encode({ schemaVersion: 1, kind: 'uma-franchise-art-catalog', world: 'uma-cyberpunk', board,
+      category: 'base-art', rankerRevision: 3, assets: board === 'uma' ? rows.map(({ actorId, path, sha256, bytes }) =>
+        ({ actorId, path, sha256, bytes, width: 4, height: 6 })) : [] })
+    indexes[board] = sha(value)
+    seed('character-art/uma-cyberpunk/' + board + '/base-art/board-index.json', value)
+  }
+  for (const row of rows) seed('character-art/' + row.path, png)
+  const handoff = { schemaVersion: 1, world: 'uma-cyberpunk', standardOnly: true, rankerRevision: 3, indexes,
+    assets: rows, actors: [{ actorId: 'fixture-actor', board: 'uma', edition: 'fixture-seat', ranked: 101 }] }
+  for (const [path, value] of [['edition/selected.json', 'edition pinned'], ['edition/releases/old.json', 'edition archive'],
+    ['campaign/four-act.json', 'ranked pinned'], ['campaign/releases/four-act/old.json', 'ranked archive']]) seed(PREFIX + path, encode(value))
+  const storyPins = [...items.entries()].filter(([key]) => key.startsWith(PREFIX))
+  const audit = await compileCyberBaseArt(storage, handoff)
+  assert.equal(audit.coverage.boundAssets, 11)
+  assert.deepEqual(audit.coverage.slots['armored-awakened'], { edition: 1, ranked: 1 })
+  assert.equal(writes.length, 0)
+  for (const wrong of [{ number: 6, outfit: 'armor-helmet' }, { outfit: 'winter-outdoors' }, { board: 'gen' },
+      { actorId: 'wrong-form' }, { path: rows[0].path.replace('fixture-', 'private-') }, { bytes: 1 }]) {
+    await assert.rejects(compileCyberBaseArt(storage, { ...handoff, assets: [{ ...rows[0], ...wrong }] }), /binding|pin differs/)
+  }
+  await assert.rejects(compileCyberBaseArt(storage, { ...handoff, indexes: { ...indexes, hsr: '0'.repeat(64) } }), /index differs/)
+  const stage = await stageCyberBaseArt(storage, handoff)
+  assert.equal(await storage.read(PREFIX + CYBER_BASE_POINTER), null)
+  assert.equal((await verifyCyberBaseArt(storage, stage.selection)).actors[0].outfits.pajamas.sha256, digest)
+  await assert.rejects(selectCyberBaseArt(storage, stage.selection, '123'), /generation changed/)
+  const live = await selectCyberBaseArt(storage, stage.selection, '0')
+  assert.equal(live.release, stage.selection.release)
+  for (const [key, original] of storyPins) assert.deepEqual(await storage.read(key), original)
+})

@@ -1,8 +1,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { bandsOf, campaignLevel, crewSpeaker, ROLE_NAME, STAND_IN_BANDS, type CampaignBook, type CampaignQuest,
-  type CampaignReleaseFile, type Save, type Speaker } from '@cyber/domain'
+import { cyberBaseActor, bandsOf, campaignLevel, crewSpeaker, ROLE_NAME, STAND_IN_BANDS, type CampaignBook, type CampaignQuest,
+  type CampaignReleaseFile, type CyberBaseArt, type Save, type Speaker } from '@cyber/domain'
 import { nameOf } from '../story/runner'
+import { CyberBaseBust } from '../content/base-art'
 import { CampaignAvatar } from './CampaignThumbnail'
 import { lieutenantPortrait, menuPortrait, recruitPortrait } from './menu-portraits'
 import { formationRoleName, systemName } from './player-labels'
@@ -24,8 +25,8 @@ const waiting = { Uma: 'Recruitment', General: 'Rival General', Lieutenant: 'Ret
 const activeLabel = { Uma: 'Recruited', General: 'Custody & allies', Lieutenant: 'Returned' } as const
 const pageSize = 18
 
-export default function RosterScreen({ book, save, assets, complete, navigation, port, open, travel, relationshipActions, browse, onBrowse }: {
-  book: CampaignBook; save: Save; assets: ReadonlyMap<string, CampaignReleaseFile>; complete: ReadonlySet<string>
+export default function RosterScreen({ book, save, assets, baseArt, complete, navigation, port, open, travel, relationshipActions, browse, onBrowse }: {
+  book: CampaignBook; save: Save; baseArt?: CyberBaseArt; assets: ReadonlyMap<string, CampaignReleaseFile>; complete: ReadonlySet<string>
   navigation: CampaignNavigation; port?: string
   open: (quest: CampaignQuest) => void; travel: (destination?: string) => void
   relationshipActions?: RelationshipActions
@@ -66,6 +67,11 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
     const look = profile(row)
     return menuPortrait(look, assets, row.kind === 'Uma' ? ['ship-casual', 'street'] : ['quarters-front', 'combat-station'])
       ?? (row.kind === 'Uma' ? recruitPortrait(book, assets, row.speaker, navigation.quests.get(row.quests[0] ?? '')?.scene) : undefined)
+  }
+  const standard = (row: RosterEntry) => row.kind === 'Uma' || profile(row) ? cyberBaseActor(baseArt, 'ranked', row.speaker) : undefined
+  function portrait(row: RosterEntry, className: string) {
+    return <CyberBaseBust file={standard(row)?.outfits.spring} className={className}
+      fallback={<CampaignAvatar asset={avatar(row)} name={names.get(row.speaker)!} className={className} />} />
   }
   function select(speaker: Speaker) {
     onBrowse({ ...browse, selected: speaker })
@@ -132,7 +138,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
             {candidates.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize).map(row => <li key={row.speaker}>
               <button type="button" data-roster-actor={row.speaker} aria-pressed={entry?.speaker === row.speaker} onClick={() => select(row.speaker)}
                 className="roster-person">
-                <CampaignAvatar asset={avatar(row)} name={names.get(row.speaker)!} className="size-9 rounded-md" />
+                {portrait(row, "size-9 rounded-md")}
                 <span className="min-w-0"><span className="block break-words text-xs font-semibold sm:text-sm">{names.get(row.speaker)}</span>
                   <span className="block text-[11px] text-slate-300">{statuses.get(row.speaker)}</span></span>
               </button>
@@ -151,7 +157,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
       </aside>
       {entry && fit ? <article className="roster-profile" data-character={entry.speaker}>
         <header className="roster-profile-head">
-          <CampaignAvatar asset={avatar(entry)} name={names.get(entry.speaker)!} className="size-13 rounded-lg sm:size-14" />
+          {portrait(entry, "size-13 rounded-lg sm:size-14")}
           <div className="min-w-0 flex-1">
             <h2 className="break-words font-display text-lg leading-tight font-bold sm:text-xl">{names.get(entry.speaker)}</h2>
             <p className="mt-1 text-xs text-slate-300"><strong className="text-cyan-100">{statuses.get(entry.speaker)}</strong>{entry.system && ' · ' + systemName(entry.system)}</p>
@@ -194,7 +200,7 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
                 navigation={navigation} open={open} travel={travel} title={nextChapter.id === signOn?.signOn ? 'Sign on' : 'Open chapter'} /></ol>
             </section>}
             {!nextChapter && chapters.length > 0 && <p className="story-route-progress">All {chapters.length} personal chapters complete.</p>}
-            {(member || entry.kind !== 'Uma') && profile(entry) && <button type="button" className={campaignControl} onClick={() => setWardrobe(entry.speaker)}>Wardrobe</button>}
+            {(member || entry.kind !== 'Uma') && (profile(entry) || standard(entry)) && <button type="button" className={campaignControl} onClick={() => setWardrobe(entry.speaker)}>Wardrobe</button>}
             {entry.kind === 'Uma' && !member && signOn && <p className="text-sm text-slate-200">{signOn.request}</p>}
             {entry.kind !== 'Uma' && entry.lead !== undefined && <p className="text-sm text-slate-300">Home front · {names.get(entry.lead)}</p>}
             {entry.kind === 'Uma' && partner !== undefined && <p className="text-sm text-slate-300">Fixed partner · {names.get(partner)}</p>}
@@ -220,6 +226,6 @@ export default function RosterScreen({ book, save, assets, complete, navigation,
           </>}
         </div>
       </article> : <p className="rounded-xl border border-white/10 bg-[#101b2d] p-3 text-sm text-slate-300">Choose a character to inspect.</p>}
-    {wardrobe !== undefined && <Wardrobe key={wardrobe} book={book} assets={assets} speaker={wardrobe} back={() => setWardrobe(undefined)} />}
+    {wardrobe !== undefined && <Wardrobe key={wardrobe} book={book} assets={assets} speaker={wardrobe} standard={cyberBaseActor(baseArt, 'ranked', wardrobe)} back={() => setWardrobe(undefined)} />}
   </section>
 }

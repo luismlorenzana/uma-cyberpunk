@@ -1,3 +1,4 @@
+import { retiredCyberBaseLook } from '../../packages/domain/src/cyberpunk-base-art'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import sharp from 'sharp'
@@ -100,7 +101,8 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
         result.skipped.push(`${actor.character}: native wardrobe not yet published`)
         continue
       }
-      const native = rows(catalog.looks, 'looks').filter(row => !row.category && row.kind !== 'splash' && matches(row, actor.from))
+      const native = rows(catalog.looks, 'looks').filter(row => !row.category && row.kind !== 'splash' && matches(row, actor.from) &&
+        (actor.from.collection !== 'looks' || row.baseArtNumber !== 6 && !retiredCyberBaseLook(String(row.outfit ?? row.look))))
       const actorSelected = selected({ id: actor.character, character: actor.from.character, unitId: actor.from.unitId }, options.only)
       if (!actorSelected && !native.some(row => selected(row, options.only))) continue
       const existing = wardrobe.members.find(row => row.speaker === actor.speaker)
@@ -195,6 +197,8 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
     if (!found.length && options.allowMissing) { result.skipped.push(`${binding.asset}: not yet published to Platform`); return }
     if (found.length !== 1) throw new Error(`${binding.asset}: expected exactly one published source, found ${found.length}`)
     const row = found[0]!
+    if (from.collection === 'looks' && !row.category &&
+        (row.baseArtNumber === 6 || retiredCyberBaseLook(String(row.outfit ?? row.look)))) return
     if (!selected(row, options.only) && !wardrobeAssets.has(binding.asset)) return
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.approvedOn))) throw new Error(`${binding.asset}: source has no dated approval`)
     if (options.currentImages?.get(binding.asset) === row.sha256) return

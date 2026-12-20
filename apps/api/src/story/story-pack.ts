@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
-import { CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
+import { CYBER_BASE_POINTER, CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
 
 /** `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/pack.ts`'s names). */
 /** Owner pack reader only serves immutable releases of the current campaign. */
@@ -56,7 +56,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
     : editionBucket ?? (env.CYBER_EDITION_PACK_DIR ? new DirectoryFileSource(resolve(cwd, env.CYBER_EDITION_PACK_DIR)) : null)
   return PrivatePackModule.forRoot({
     route: 'content',
-    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH,
+    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH, CYBER_BASE_POINTER,
       ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD, EDITION_ART_PATH] : [])],
     source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource, edition),
   })

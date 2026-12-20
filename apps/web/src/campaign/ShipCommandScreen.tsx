@@ -1,3 +1,5 @@
+import { cyberBaseActor } from '@cyber/domain'
+import { CyberBaseBust } from '../content/base-art'
 import {
   COMMAND_HULL, COMMAND_ORDERS, COMMAND_SHIELD, COMMAND_STATIONS, MAX_DRILLS, STARTER_CUTTER, commandActionError, commandFacts, commandTurn, resolvedCommand, resumeCommand,
   type CampaignSupply, type CampaignReleaseFile, type CommandAction, type CommandEncounter, type CommandInput, type CommandState, type CommandStation, type Mission, type Save,
@@ -334,8 +336,9 @@ function CommandBoard({ encounter, input, state, relay, actions, portraits, obje
         </div>
       </div>}
       {state.last && <div role="status" className="text-sm" key={state.turn}>
-        <CampaignThumbnail asset={officer ? portraits?.get(officer.speaker) : undefined}
-          className="float-right h-16 w-14 rounded-md object-cover object-top" />
+        <CyberBaseBust file={officer ? cyberBaseActor(loaded.baseArt, 'ranked', officer.speaker)?.outfits.pilot : undefined}
+          className="float-right h-16 w-14 rounded-md" fallback={<CampaignThumbnail asset={officer ? portraits?.get(officer.speaker) : undefined}
+            className="float-right h-16 w-14 rounded-md object-cover object-top" />} />
         <p className="text-xs font-semibold text-cyan-200">{officer?.name ?? 'Watch officer'}</p>
         <p>{orders[state.last.order]}{event?.disabled ? ' · Emitter disabled' : state.last.emitterHit ? ' · Emitter hit' : ''}</p>
         <p className="text-white/70">{state.last.blocked} blocked · {state.last.intercepted} intercepted · {state.last.emitterHit || state.last.hit} {state.last.emitterHit ? 'emitter' : 'enemy'} damage · {state.last.hullDamage + state.last.transportDamage} friendly damage</p>

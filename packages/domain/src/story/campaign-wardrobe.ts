@@ -1,5 +1,5 @@
 import { PARTS_BY_ID } from '../crew/parts'
-import { LOOKS, LOOK_CONTEXTS, type LookContext } from '../looks'
+import { LEGACY_WARDROBE_LOOKS, LOOK_CONTEXTS, type LookContext } from '../looks'
 import type { CampaignWardrobe, WardrobeLook } from '../campaign-wardrobe'
 import type { CampaignBook } from './campaign'
 import { P } from './parse'
@@ -11,7 +11,7 @@ export function parseCampaignWardrobe(value: unknown, book: Pick<CampaignBook, '
   const members = p.list(root.members, 'wardrobe.members', (value, field) => {
     const row = p.object(value, field, ['speaker', 'looks', 'default', 'after', 'requiresFlag', 'visibleLooks', 'stationSplash', 'mendSplash', 'signatureSplashes'], ['speaker', 'looks']), speaker = p.speaker(row.speaker, field + '.speaker')
     if (!cast.has(speaker)) p.fail(field, 'unknown cast identity')
-    const looks = p.object(row.looks, field + '.looks', Object.keys((row.looks ?? {}) as object), typeof speaker === 'number' ? [...LOOKS] : [])
+    const looks = p.object(row.looks, field + '.looks', Object.keys((row.looks ?? {}) as object), typeof speaker === 'number' ? [...LEGACY_WARDROBE_LOOKS] : [])
     if (!Object.keys(looks).length || Object.keys(looks).length > 32) p.fail(field, 'expected 1–32 outfits')
     const fallback = row.default === undefined ? undefined : p.slug(row.default, field + '.default')
     if (fallback && !looks[fallback] || typeof speaker === 'string' && !fallback) p.fail(field, 'expected a registered default outfit')

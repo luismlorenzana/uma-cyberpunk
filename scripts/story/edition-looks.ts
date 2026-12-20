@@ -4,7 +4,9 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { EDITION_ART_PATH, type EditionArtFile, type EditionCatalog, type Look } from '../../packages/domain/src/index'
 
 export const approvedOutfits: Readonly<Record<string, Look>> = {
-  outdoors: 'street', 'ship-casual': 'ship-casual', pilot: 'pilot', armor: 'armor', 'armor-helmet': 'armor-helmet', pajama: 'quarters',
+  outdoors: 'street', spring: 'street', 'ship-casual': 'ship-casual', pilot: 'pilot', 'pilot-suit': 'pilot', armor: 'armor',
+  'body-armor': 'armor', pajama: 'quarters', 'summer-outdoors': 'summer', 'fall-outdoors': 'fall', 'winter-outdoors': 'winter',
+  swimsuit: 'swimsuit', 'mechanic-work': 'mechanic-work', biker: 'biker', 'armored-awakened': 'armored-awakened',
 }
 
 export interface ApprovedEditionPng {

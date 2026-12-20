@@ -1,8 +1,9 @@
-import { editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type CyberBaseArt, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
+import { loadCyberBaseArt } from '../content/base-art'
 import { CONTENT } from '../content/client'
 
-export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string }
+export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string; baseArt?: CyberBaseArt }
 
 const decode = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes))
 
@@ -61,5 +62,6 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
     localStorage.setItem(pointerKey, manifest)
     localStorage.setItem('cyber.edition.pointer.' + uid + '.' + release.release, manifest)
   } catch { /* A full cache still permits play in this session. */ }
-  return { release, catalog, story: pack, manifestSha256 }
+  const baseArt = !pinned && !release.frame ? await loadCyberBaseArt() : undefined
+  return { release, catalog, story: pack, manifestSha256, baseArt }
 }

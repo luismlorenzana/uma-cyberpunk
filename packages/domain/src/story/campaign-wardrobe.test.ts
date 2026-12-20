@@ -21,7 +21,7 @@ describe('six-role wardrobe and reviewed campaign routing', () => {
     expect(lookFor('bridge')).toBe('pilot')
     expect(lookFor('world')).toBe('street')
     expect(lookFor('mission')).toBe('armor')
-    expect(lookFor('sealed')).toBe('armor-helmet')
+    expect(lookFor('sealed')).toBe('armor')
     expect(lookFor('briefing', 'pilot')).toBe('pilot')
     expect(placeLookContext('aboard')).toBe('ship')
     expect(placeLookContext('cabin')).toBe('cabin')

@@ -1,3 +1,4 @@
+import { retiredCyberBaseLook } from './cyberpunk-base-art'
 import { lookFor, placeLookContext, type LookContext } from './looks'
 import type { CampaignBook, CampaignSceneArt } from './story/campaign'
 import type { Speaker } from './story/types'
@@ -25,13 +26,14 @@ export function wardrobeSceneArt(book: CampaignBook, sceneId: string): CampaignS
   const scene = book.scenes.get(sceneId)
   const cast = scene?.cast ?? []
   const role = binding && lookFor(binding.context, scene?.look)
+  const activeLook = (value?: string) => value && retiredCyberBaseLook(value) ? 'armor' : value
   const cabin = book.cabinEvenings?.some(row => row.invitation.scene === sceneId || row.changeMind === sceneId
     || row.morning.stay === sceneId || row.morning.leave === sceneId || row.bed.includes(sceneId)
     || Object.values(row.chats).some(scenes => scenes.includes(sceneId)))
   const natural = scene && lookFor(cabin ? 'cabin' : placeLookContext(scene.place), scene.look)
   const missing = book.wardrobe.members.flatMap(member => {
     const explicit = binding?.outfits?.find(row => row.speaker === member.speaker)?.look
-    const selected = explicit ?? (role && member.looks[role] ? role : member.default ?? natural)
+    const selected = activeLook(explicit ?? (role && member.looks[role] ? role : member.default ?? natural))
     const look = selected ? member.looks[selected] : undefined
     return look && cast.some(row => (row.outfit ?? row.heroine) === member.speaker) && !art?.portraits.some(row => row.speaker === member.speaker && row.emote === undefined)
       ? [{ speaker: member.speaker, asset: look.portrait ?? look.dialogue ?? look.asset, profile: look.profile }] : []
@@ -43,7 +45,12 @@ export function wardrobeSceneArt(book: CampaignBook, sceneId: string): CampaignS
   const portraits = art.portraits.flatMap(portrait => {
     const member = book.wardrobe!.members.find(member => member.speaker === portrait.speaker)
     const override = binding?.outfits?.find(row => row.speaker === portrait.speaker)?.look
-    const selected = override ?? (role && member?.looks[role] ? role : member?.default)
+    const selected = activeLook(override ?? (role && member?.looks[role] ? role : member?.default))
+    const exclusivelyRetired = member && Object.entries(member.looks).some(([key, row]) =>
+      retiredCyberBaseLook(key) && [row.asset, row.profile, row.portrait, row.dialogue].includes(portrait.asset)) &&
+      !Object.entries(member.looks).some(([key, row]) => !retiredCyberBaseLook(key) &&
+        [row.asset, row.profile, row.portrait, row.dialogue].includes(portrait.asset))
+    if (exclusivelyRetired) return []
     const look = selected ? member?.looks[selected] : undefined
     if (!look) return [portrait]
     if (portrait.emote !== undefined) return [look.asset, look.dialogue, look.portrait].includes(neutrals.get(portrait.speaker)) ? [portrait] : []

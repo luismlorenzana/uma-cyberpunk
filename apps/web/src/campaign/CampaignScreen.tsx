@@ -1117,7 +1117,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             </div>)}
         </section>}
         {menuReady && currentView === 'Roster' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening roster…</p>}>
-          <RosterScreen book={loaded.book} save={save} assets={loaded.assets} complete={complete} navigation={navigation}
+          <RosterScreen book={loaded.book} save={save} assets={loaded.assets} baseArt={loaded.baseArt} complete={complete} navigation={navigation}
             port={port?.id} open={openCampaignQuest} travel={openNavigation}
             relationshipActions={{ canVisit: canRest, visit: actor => openResidentVisit(actor, true), shared: sharedFromRoster,
               discuss: discussSharedEvening, report: setReportScene, calendar: () => selectView('Calendar'), quarters: () => openQuarters('Residents') }}
