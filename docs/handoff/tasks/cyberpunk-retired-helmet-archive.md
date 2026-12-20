@@ -1,35 +1,47 @@
 # Retired helmet art in retained game archives
 
-This packet follows the GH8C intake and release. The coordinator retired 279 generation-checked Platform source objects. The separately hosted game copies are part of immutable books.
+Platform source retirement and game CDN retirement have separate storage keys. The coordinator
+retired 279 generation-checked Platform objects. The game inventory found 257 copies with the
+same digest in retained Ranked and Legacy Preview releases. The selected Edition archive has
+zero matching image pins.
 
-## Current evidence
+## Evidence and scope
 
-| Retained selection | Exact game CDN copies that share the targeted source digests |
-| --- | ---: |
-| Ranked | 250 |
-| Legacy Preview | 54 |
-| Manifests share | 47 |
-| Distinct copies | 257 |
+The audit compared 60 selected and retained manifests, 46 distinct campaign configs,
+141 Edition pages and 1,000 verified Story payloads. It identified 238 retired helmet-only
+paths and 19 with surviving bindings. The latter keep their exact keys and generations.
+One image can have more than one wardrobe or scene alias. Every binding must be retired for
+a path to qualify.
 
-The hosted Edition archive has zero matches. The current approved standard Art selection and expression catalog have zero exact dependencies on the retired Platform paths. The normal Ranked scene resolver omits retired helmet looks and uses the approved body armor or normal portrait fallback. The immutable Ranked and Preview manifests still enumerate their game CDN copies. Some content-addressed files can serve more than one asset ID or look. Treat a retired wardrobe label as evidence about one binding.
+The internal allowlist records exact retired image paths, digests and byte counts. Each
+exception is scoped to an immutable Ranked or Legacy Preview archive fingerprint. The
+publisher also validates the original image and config rows, rejects surviving or required
+bindings and checks each remaining payload normally. Live scene and wardrobe rendering use
+approved Standard Base Art, the existing neutral portrait or the builtin fallback. Story,
+gameplay and save/archive fingerprints stay byte-exact. Logical detachment writes no image
+payloads, and absent image URLs keep their normal response.
 
-The current deletion allowlist is empty. A normal preview or scene can fall back when an optional picture cannot load. The release publisher, rollback and cold archive checks verify every referenced payload against its exact saved manifest. Keep the exact paths and bytes available through those archive readers.
+Run the normal private publisher from the game root with the audited metadata file:
 
-The ignored receipts in `content/base-art-retirement/` list exact keys, SHA-256s, generations, bytes and references. `coordinator-platform-key-crosscheck.json` records the Platform and game paths separately. `game-helmet-archive-disposition.json` records the game copy disposition.
+- Use `pnpm exec tsx scripts/art/detached-media.ts verify <sidecar.json>` to verify every
+  exact immutable archive binding.
+- Use `pnpm exec tsx scripts/art/detached-media.ts selection` to read the live sidecar generation.
+- Use `pnpm exec tsx scripts/art/detached-media.ts select <sidecar.json> <expected-generation>`
+  after deployment and readback. This writes the reviewed metadata only.
 
-## Scoped cold storage
+The ignored receipts in `content/base-art-retirement/` retain exact keys, SHA-256s, bytes,
+generations, reference decisions and hosted readback. A new presentation release built from
+an eligible archive omits the retired bindings and preserves its Story and gameplay data.
 
-The recovery reader keeps the existing authenticated campaign file path. A present hot object wins. When it is absent, the internal `campaign/detached-media.json` sidecar can name an exact retired helmet-only original campaign asset. The reader verifies the immutable archive fingerprint and its asset row, then verifies the cold image's size and SHA-256. Edition files and the public route allowlist keep their existing scope.
+## Closeout
 
-The retirement audit compared 60 live selections and immutable manifests, 46 distinct campaign configs, 141 recovered Edition pages and 1,000 further verified Story payloads. It classified 238 retired helmet-only keys for cold staging and 19 for continued hot retention. The archived Story, gameplay and selection fingerprints carry forward byte-for-byte.
-
-Run the normal private publisher from the game root with the audited sidecar. `stage` writes only content-addressed cold images and verifies readback with the hot paths hidden. `select` checks the prior sidecar generation, verifies every cold binding again and reads back the selected sidecar. `verify` also checks the archived wardrobe for any surviving exact alias. Keep actual object names, generations and the audited before-and-after proof in the ignored evidence.
-
-## Qualify a later retirement
-
-1. Read the current selections and retained manifests through the normal protected routes. Classify every exact candidate path against active scenes, wardrobe choices, neutral and expression inputs, compatibility pointers and saved release pins. A picture with any current or required use stays.
-2. Repack only if every removed binding is retired and optional. Keep the published Story and gameplay fingerprints, and use a new immutable presentation archive with the existing adoption and rollback checks. Keep previously issued manifests byte-exact.
-3. Prove an authenticated cold read of every old payload before proposing deletion from its current storage tier. Compare the original manifest digest, every asset digest and byte count, and the normal archive loader. Exercise pinned Ranked dialogue, Edition ground and bridge resume, saved memory and the optional portrait fallback with the old hot path unavailable.
-4. Record candidate keys and observed generations, digests, reference decisions and the cold readback receipt. The coordinator owns review and any generation-guarded deletion.
+1. Verify the production reader, then cold-open the selected and saved RL1, Ranked and Preview
+   releases with every candidate path unavailable. Check the resolved artwork and the exact
+   save, archive and current selection pins.
+2. Run a generation-guarded removal against just the reviewed game versions. Keep all
+   surviving consumers readable. Confirm no live or noncurrent candidate versions remain
+   readable and record any storage-policy retention on the removed versions.
+3. Read back the exact production selections and reopen the retained books again with the
+   original retired objects actually absent.
 
 [Campaign Art publishing](../../technical/campaign-art-publishing.md) · [Edition continuity](../../technical/edition-release-boundary.md)

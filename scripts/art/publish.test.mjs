@@ -887,66 +887,70 @@ test('publishes a standard-only game wardrobe while retaining both Story selecti
   for (const [key, original] of storyPins) assert.deepEqual(await storage.read(key), original)
 })
 
-test('detached helmet images reopen only from an exact cold readback and archive binding', async () => {
-  const { CAMPAIGN_DETACHED_MEDIA, coldCampaignImagePath, readDetachedCampaignFile } =
-    loadTs('../../packages/domain/src/story/campaign-detached-media.ts', import.meta.url)
-  const { stageDetachedCampaignArchive, verifyDetachedCampaignArchive, selectDetachedCampaignArchive } =
+test('logical detachment keeps the exact archived book, checks surviving use, and never reads retired bytes', async () => {
+  const { CAMPAIGN_DETACHED_MEDIA, campaignArchiveDetachment, selectDetachedCampaignArchive, verifyDetachedCampaignArchive } =
     loadTs('./detached-media.ts', import.meta.url)
-  const encode = value => Buffer.from(JSON.stringify(value))
-  const digest = sha
+  const id = 'invented-helmet'
+  const fixtureArt = { images: [], portraits: [], skipped: [], sourceChecks: [] }
+  const f = await fixture(config => {
+    config.assets.push({ id, file: id + '.png' })
+    config.wardrobe = { members: [{ speaker: 9000001, looks: Object.fromEntries([
+      ['street', 'pilot'], ['ship-casual', 'pilot'], ['quarters', 'pilot'], ['pilot', 'pilot'],
+      ['armor', 'pilot'], ['armor-helmet', id],
+    ].map(([role, asset]) => [role, { asset }])) }], scenes: [
+      { scene: 'sw1-ch1-s1', context: 'sealed', outfits: [{ speaker: 9000001, look: 'armor-helmet' }] },
+    ], crops: [] }
+  })
   const image = Buffer.from('invented retired helmet bytes')
-  const sha256 = digest(image)
-  const path = 'campaign/files/pack.' + sha256 + '.png'
-  const asset = { id: 'invented-retired-helmet', path, sha256, bytes: image.length }
-  const archive = 'campaign/releases/four-act/invented-cold.json'
-  const campaign = encode({ assets: [{ id: asset.id }], wardrobe: { members: [{ speaker: 123001, looks: {
-    'armor-helmet': { asset: asset.id },
-  } }], crops: [], scenes: [] } })
-  const config = { source: 'campaign.json', path: 'campaign/files/pack.' + digest(campaign) + '.json',
-    sha256: digest(campaign), bytes: campaign.length }
-  const old = encode({ schemaVersion: 1, campaign: 'four-act', release: 'invented-cold', files: [config], assets: [asset] })
-  const sidecar = encode({ schemaVersion: 1, kind: 'retired-helmet-only',
-    files: [{ path, sha256, bytes: image.length, asset: asset.id, archive: { path: archive, sha256: digest(old) } }] })
-  const prefix = 'campaign/cyberpunk/'
-  const hot = prefix + path
-  const cold = prefix + coldCampaignImagePath(path)
-  const rows = new Map([[hot, { bytes: image, generation: '1' }], [prefix + archive, { bytes: old, generation: '2' }],
-    [prefix + config.path, { bytes: campaign, generation: '3' }]])
-  let generation = 2
+  const asset = { id, path: 'campaign/files/pack.' + sha(image) + '.png', sha256: sha(image), bytes: image.length }
+  const old = { ...f.release, assets: f.release.assets.map(row => row.id === id ? asset : row) }
+  const raw = encode(old)
+  const archive = 'campaign/releases/baseline.json'
+  const pointer = PREFIX + 'campaign/preview.json'
+  f.storage.add(PREFIX + archive, raw)
+  f.storage.add(pointer, raw)
+  f.storage.add(PREFIX + asset.path, image)
+  const archives = [{ path: archive, sha256: sha(raw), images: [asset.path] }]
+  const sidecar = encode({ schemaVersion: 2, kind: 'retired-helmet-only', files: [asset], archives })
+  const reads = []
   const storage = {
-    async read(key) { return rows.get(key) ?? null },
-    async put(key, bytes, expected) {
-      assert.equal(rows.get(key)?.generation ?? '0', expected)
-      rows.set(key, { bytes, generation: String(++generation) })
+    read(key) {
+      reads.push(key)
+      return f.storage.read(key)
     },
+    put: f.storage.put.bind(f.storage),
   }
-  assert.equal((await stageDetachedCampaignArchive(storage, sidecar)).images, 1)
-  assert(!rows.has(prefix + CAMPAIGN_DETACHED_MEDIA))
+  assert.deepEqual(await verifyDetachedCampaignArchive(storage, sidecar), { sha256: sha(sidecar), images: 1, archives: 1, bindings: 1 })
+  assert(!reads.includes(PREFIX + asset.path))
+  assert(!reads.some(key => key.includes('/cold-media/')))
   await assert.rejects(selectDetachedCampaignArchive(storage, sidecar, '2'), /generation changed/)
   assert.equal((await selectDetachedCampaignArchive(storage, sidecar, '0')).images, 1)
-  const gameRead = key => readDetachedCampaignFile(key, name => storage.read(prefix + name), item => item.bytes, digest)
-  assert.deepEqual((await gameRead(path)).bytes, image)
-  rows.delete(hot)
-  assert.deepEqual((await gameRead(path)).bytes, image)
-  assert.equal((await verifyDetachedCampaignArchive(storage, sidecar)).images, 1)
-  rows.delete(cold)
-  assert.equal(await gameRead(path), null)
-  rows.set(cold, { bytes: Buffer.from('wrong image'), generation: '8' })
-  assert.equal(await gameRead(path), null)
-  rows.set(cold, { bytes: image, generation: '9' })
-  rows.set(prefix + archive, { bytes: encode({ schemaVersion: 1, release: 'invented-cold', assets: [] }), generation: '10' })
-  assert.equal(await gameRead(path), null)
-  assert.equal(await gameRead('campaign/files/pack.' + '0'.repeat(64) + '.png'), null)
+  assert.deepEqual(f.storage.writes, [PREFIX + CAMPAIGN_DETACHED_MEDIA])
+  f.storage.objects.delete(PREFIX + asset.path)
+  assert.deepEqual(await rollbackArt(storage, 'baseline', true), { release: 'baseline', promoted: false })
+  assert(!reads.includes(PREFIX + asset.path))
+  assert.deepEqual((await storage.read(PREFIX + archive)).bytes, raw)
+  assert.deepEqual((await storage.read(pointer)).bytes, raw)
 
-  const liveBook = JSON.parse(campaign)
-  liveBook.art = [{ scene: 'invented-live-use', backdrop: asset.id }]
-  const liveConfig = encode(liveBook)
-  const liveRef = { ...config, path: 'campaign/files/pack.' + digest(liveConfig) + '.json',
-    sha256: digest(liveConfig), bytes: liveConfig.length }
-  rows.set(prefix + liveRef.path, { bytes: liveConfig, generation: '11' })
-  const liveArchive = encode({ ...JSON.parse(old), files: [liveRef] })
-  rows.set(prefix + archive, { bytes: liveArchive, generation: '12' })
-  const liveSidecar = JSON.parse(sidecar)
-  liveSidecar.files[0].archive.sha256 = digest(liveArchive)
-  await assert.rejects(verifyDetachedCampaignArchive(storage, encode(liveSidecar)), /surviving or unverified wardrobe binding/)
+  const selected = await loadSelected(storage)
+  const candidate = await publishArtCandidate(storage, selected, fixtureArt, { stageOnly: true })
+  assert(candidate.changes.includes('campaign:presentation'))
+  assert(!candidate.release.assets.some(row => row.path === asset.path))
+  assert.deepEqual((await storage.read(pointer)).bytes, raw)
+  const required = old.assets.find(row => row.id === 'pilot')
+  f.storage.objects.delete(PREFIX + required.path)
+  await assert.rejects(rollbackArt(storage, 'baseline', true), /Rollback file missing/)
+
+  await assert.rejects(campaignArchiveDetachment(storage, archive, encode({ ...old, combatSprites: [] })), /fingerprint differs/)
+  await assert.rejects(campaignArchiveDetachment(storage, archive.replace('baseline', 'unknown'), raw), /fingerprint differs/)
+  await assert.rejects(verifyDetachedCampaignArchive(storage, encode({
+    schemaVersion: 2, kind: 'retired-helmet-only', files: [{ ...asset, bytes: asset.bytes + 1 }], archives,
+  })), /different pin/)
+
+  const surviving = { ...old, assets: [...old.assets, { ...asset, id: 'invented-surviving-alias' }] }
+  f.storage.add(PREFIX + archive, encode(surviving))
+  await assert.rejects(verifyDetachedCampaignArchive(storage, encode({
+    schemaVersion: 2, kind: 'retired-helmet-only', files: [asset],
+    archives: [{ ...archives[0], sha256: sha(encode(surviving)) }],
+  })), /surviving or unverified wardrobe binding/)
 })

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { CAMPAIGN_DETACHED_MEDIA, CAMPAIGN_FILE_PATH, coldCampaignImagePath, editionArchive, editionArchiveRequest,
+import { CAMPAIGN_FILE_PATH, editionArchive, editionArchiveRequest,
   EDITION_ARCHIVE_REQUEST, EDITION_POINTER } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
@@ -37,35 +37,21 @@ describe('the story pack route', () => {
     expect(await source.read(editionArchiveRequest(release, '0'.repeat(64)))).toBeNull()
     expect(await contentSource(story, null).read(request)).toBeNull()
   })
-  it.each(['campaign/releases/four-act/invented-cold.json', 'campaign/releases/invented-preview.json'])(
-    'recovers an absent campaign image from the exact cold archive binding %s', async archive => {
-      const bytes = Buffer.from('invented retired look')
-      const sha256 = createHash('sha256').update(bytes).digest('hex')
-      const path = 'campaign/files/pack.' + sha256 + '.png'
-      const asset = { id: 'invented-helmet', path, sha256, bytes: bytes.length }
-      const release = archive.split('/').at(-1)!.slice(0, -5)
-      const prior = Buffer.from(JSON.stringify({ schemaVersion: 1, release, assets: [asset] }))
-      const scope = Buffer.from(JSON.stringify({ schemaVersion: 1, kind: 'retired-helmet-only',
-        files: [{ ...asset, asset: asset.id, archive: { path: archive, sha256: createHash('sha256').update(prior).digest('hex') } }] }))
-      const coldPath = coldCampaignImagePath(path)!
-      const campaign = new Map([[CAMPAIGN_DETACHED_MEDIA, scope], [archive, prior], [coldPath, bytes], [path, bytes]])
-      const edition = Buffer.from('unchanged Edition')
-      const read = contentSource({ read: async () => null }, null, undefined,
-        { read: async key => campaign.get(key) ?? null }, { read: async key => key === EDITION_POINTER ? edition : null })
-      expect(await read.read(path)).toBe(bytes)
-      campaign.delete(path)
-      expect(await read.read(path)).toBe(bytes)
-      expect(await read.read(EDITION_POINTER)).toBe(edition)
-      expect(safePackPath(coldPath, [CAMPAIGN_FILE_PATH])).toBeNull()
-      expect(safePackPath(CAMPAIGN_DETACHED_MEDIA, [CAMPAIGN_FILE_PATH])).toBeNull()
-      campaign.set(coldPath, Buffer.from('different source'))
-      expect(await read.read(path)).toBeNull()
-      campaign.set(coldPath, bytes)
-      campaign.delete(archive)
-      expect(await read.read(path)).toBeNull()
-      expect(await read.read('campaign/files/pack.' + '0'.repeat(64) + '.png')).toBeNull()
-    },
-  )
+  it('leaves missing campaign images absent and keeps legacy staging paths private', async () => {
+    const path = 'campaign/files/pack.' + 'a'.repeat(64) + '.png'
+    const coldPath = path.replace('/files/', '/cold-media/')
+    const bytes = Buffer.from('invented image')
+    const campaign = new Map([[coldPath, bytes], [path, bytes]])
+    const edition = Buffer.from('unchanged Edition')
+    const source = contentSource({ read: async () => null }, null, undefined,
+      { read: async key => campaign.get(key) ?? null }, { read: async key => key === EDITION_POINTER ? edition : null })
+    expect(await source.read(path)).toBe(bytes)
+    campaign.delete(path)
+    expect(await source.read(path)).toBeNull()
+    expect(await source.read(EDITION_POINTER)).toBe(edition)
+    expect(safePackPath(coldPath, [CAMPAIGN_FILE_PATH])).toBeNull()
+    expect(safePackPath('campaign/detached-media.json', [CAMPAIGN_FILE_PATH])).toBeNull()
+  })
   it('sends looks/ to the looks under their prefix and everything else to the story', async () => {
     const seen: string[] = []
     const src = (tag: string) => ({ read: async (p: string) => { seen.push(`${tag}:${p}`); return new Uint8Array([1]) } })
