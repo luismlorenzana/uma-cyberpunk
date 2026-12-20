@@ -1,5 +1,26 @@
 # Uma Games implementation and release ledger
 
+## First-release parity
+
+Use the same three measurements for each edition. Platform coverage counts people from the same 200 Ranker Tier 1–4 placements across all five boards, plus distinct approved PNG hashes referenced by the normal platform Base Art board catalogs. Game art coverage counts exact actor and wardrobe bindings within one named consumer release. Story coverage tracks acceptance, installed automated verification, and the actual selected content separately. Keep a previously selected edition or rehearsal in its own row when it remains playable.
+
+| Game | Platform Base Art, official Ranker 1664 cohort | Latest confirmed public-facing game art scope | Authored Story scope checked for the next release |
+| --- | --- | --- | --- |
+| **Quest** | 198/200 actors with Base Art, 1,980 PNGs. | Concord publishes 320 plates for 32 actors. This is Concord delivery. Elarion's five-kingdom cast and native portraits, field and battle presentation have their own bindings. | Five Elarion kingdoms and 1,050 chapters accepted. The deployed client exposes five independent selections. Record live authored coverage per kingdom when its verified content is selected. |
+| **Farm** | 171/200 actors with Base Art, 1,808 PNGs. The 22 added files cover two exact actors. | Valley's current regional selection has 496 plates across 50 residents. Lanternwell's first release has its own eight-look portrait requirement for 50 residents. Report that proof as a count out of 400. | Lanternwell's accepted first release covers 50 Home routes, 950 dates, 800 married nights, 90 Act I chapters and 120 fights. The installed game already has Home, Road and Hollow. Count the checked catalog as live once the owner-authenticated selection verifies it. |
+| **Cyberpunk** | 200/200 actors with Base Art, 2,296 PNGs. | The live edition and Ranked base-art union has 2,458 distinct files. The current Campaign Edition binds 11 Base Art slots for all 200 launch actors. | UC43 covers 600 dates, 200 nights, 200 perks and five Prism chapters. Its scoped successor has separate archive, art and save-reopen checks before selection. |
+
+The broader Platform views can contain multiple approved plates for an actor and slot, and may include products such as profile WebPs. Keep those extra formats and variants out of the game wardrobe numerator. The 200-actor denominator measures upstream library coverage. For a release, use its own cast and declared wardrobe keys. Report exact actor-slot pairs and fallback coverage separately. A background rendered by the game and a portrait cropped from an approved source are different outcomes.
+
+### Art checks at the release boundary
+
+- For each active speaker or playable character, bind a verified portrait to the exact stable actor ID and approved source. Use the correct outfit portrait when one is required. If an expression is unavailable, use the same actor's matching Neutral under the release's declared fallback. Mark unresolved required identities or mismatched bytes as blockers.
+- A scene without approved supplemental scenery uses the existing map, venue surface, or battle board. Record the explicit fallback with the consumer ID and render it without a background image request. Treat missing or corrupt bytes in a declared image binding as a defect and retain the playable surface.
+- Record field sprites, combat forms and icons separately when the release consumes them. Verify the required presentation against the actual renderer and combat state. Record each supported substitute and keep it separate from custom art.
+- The handoff records scope, official cast and game roster sizes, exact required and matched actor-slot pairs, portrait and scenery binding counts, unresolved mandatory IDs, and a checked private candidate or live generation. Include Story acceptance, entry-to-combat and save-resume evidence, the deployed build, and the retained release.
+
+The remaining sections document the architecture baseline and earlier rollout evidence.
+
 **Baseline reviewed December 18, 2026.** This ledger compares Uma Farm, Uma Cyberpunk, and Uma Quest as separate games. It covers code on their default branches, the production build each host reported, and the release tooling and documents at those revisions. The same file lives at `docs/three-game-ledger.md` in all three repos. Keep its copy and scope identical when an owner updates the comparison.
 
 **Cyberpunk is furthest ahead on the new campaign, authored chapter releases, and campaign-specific art publishing. Farm is furthest ahead on save recovery and coordinated roster, story, and art cutovers. Quest has the smallest campaign implementation and a useful model for transactional turn and scene playback.** Farm also has the strongest player-facing social menus and clearest top-level Home/Road split. Cyberpunk has the deepest battle-facing navigation.
