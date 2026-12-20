@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { editionArchive, EDITION_POINTER, parseEditionRelease, type EditionRelease } from '../../packages/domain/src/story/edition'
 import { editionDigest } from './edition-source'
 import { concurrent } from '../art/concurrent'
+import { readHostedArchiveMedia } from '../art/archive-media'
 import { immutable, verify } from '../art/publish'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from '../art/storage'
 
@@ -33,9 +34,10 @@ export async function verifyLocalEdition(root: string, release: string) {
 
 type EditionReader = Pick<ArtStorage, 'read'>
 
-async function verifyHostedPayloads(hosted: EditionReader, manifest: EditionRelease, documents?: Record<string, unknown>) {
+async function verifyHostedPayloads(hosted: EditionReader, manifest: EditionRelease, sha256: string, documents?: Record<string, unknown>) {
+  const migrated = await readHostedArchiveMedia(hosted, editionArchive(manifest.release), sha256, manifest)
   const pages = new Set(manifest.pages.map(ref => ref.path))
-  await concurrent(references(manifest), async ref => {
+  await concurrent(references(manifest).filter(file => !migrated?.has(file.path)), async ref => {
     const remote = await hosted.read(object(ref.path))
     if (!remote) throw new Error(`Missing hosted edition payload ${ref.path}`)
     verify(ref, remote.bytes)
@@ -59,9 +61,9 @@ async function readHostedArchive(hosted: EditionReader, release: string, expecte
 }
 
 export async function readVerifiedEditionDocuments(hosted: EditionReader, release: string, expectedSha256: string) {
-  const { manifest } = await readHostedArchive(hosted, release, expectedSha256)
+  const { manifest, manifestSha256 } = await readHostedArchive(hosted, release, expectedSha256)
   const documents: Record<string, unknown> = Object.create(null)
-  await verifyHostedPayloads(hosted, manifest, documents)
+  await verifyHostedPayloads(hosted, manifest, manifestSha256, documents)
   return { manifest, documents }
 }
 
@@ -70,7 +72,7 @@ async function verifyHostedPrior(hosted: ArtStorage, manifest: EditionRelease) {
   if (!prior) return
   const archived = await hosted.read(object(editionArchive(prior.release)))
   if (!archived || editionDigest(archived.bytes) !== prior.sha256) throw new Error('The verified predecessor archive is missing or has changed')
-  await verifyHostedPayloads(hosted, playableManifest(archived.bytes, prior.release))
+  await verifyHostedPayloads(hosted, playableManifest(archived.bytes, prior.release), prior.sha256)
 }
 
 export async function readHostedEditionSelection(hosted: EditionReader) {
@@ -84,7 +86,8 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
   const archive = editionArchive(release)
   const bytes = await readFile(resolve(root, archive))
   const manifest = playableManifest(bytes, release)
-  const refs = references(manifest)
+  const migrated = await readHostedArchiveMedia(hosted, archive, editionDigest(bytes), manifest)
+  const refs = references(manifest).filter(file => !migrated?.has(file.path))
   const previous = await hosted.read(object(archive))
   if (previous && !previous.bytes.equals(bytes)) throw new Error('Hosted edition release ID is already pinned to different bytes')
   await concurrent(refs, async ref => {
@@ -102,7 +105,7 @@ export async function stageHostedEdition(root: string, hosted: ArtStorage, relea
 
 export async function verifyHostedEdition(hosted: ArtStorage, release: string, expectedSha256?: string) {
   const { manifest, manifestSha256 } = await readHostedArchive(hosted, release, expectedSha256)
-  await verifyHostedPayloads(hosted, manifest)
+  await verifyHostedPayloads(hosted, manifest, manifestSha256)
   await verifyHostedPrior(hosted, manifest)
   return { release, manifestSha256, payloads: references(manifest).length }
 }
@@ -118,7 +121,7 @@ export async function selectHostedEdition(hosted: ArtStorage, release: string, e
   if (current !== release && current !== expectedCurrent) throw new Error('Edition selection changed to ' + (current ?? 'empty'))
   if (expectedGeneration !== undefined && generation !== expectedGeneration) throw new Error('Edition selection generation changed')
   const manifestSha256 = editionDigest(exact.bytes)
-  await verifyHostedPayloads(hosted, manifest)
+  await verifyHostedPayloads(hosted, manifest, manifestSha256)
   await verifyHostedPrior(hosted, manifest)
   if (previous?.bytes.equals(exact.bytes)) return { release, manifestSha256, previous: current, selected: false, generation }
   if (current === release) throw new Error('The selected edition disagrees with its immutable archive')

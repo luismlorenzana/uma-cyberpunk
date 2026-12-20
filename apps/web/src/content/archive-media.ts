@@ -1,0 +1,27 @@
+import { createCyberArchiveMediaResolver, CYBER_ARCHIVE_MEDIA_POINTER, parseCyberArchiveMedia, parseCyberArchiveMediaIndex, parseCyberBaseArt,
+  type CampaignRelease, type EditionRelease } from '@cyber/domain'
+import { contentProblem } from '@luismlorenzana/uma-kit/content'
+import type { CONTENT } from './client'
+
+const decode = (value: Uint8Array) => JSON.parse(new TextDecoder().decode(value)) as unknown
+
+export async function archiveMediaFingerprint(bytes: Uint8Array) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)))
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Read the separately published presentation scope. Saves and cached Story keep their archive identity. */
+export async function loadArchiveMedia(content: Pick<typeof CONTENT, 'pack'>, archive: string, sha256: string,
+  release: CampaignRelease | EditionRelease) {
+  let raw: Uint8Array
+  try { raw = await content.pack(CYBER_ARCHIVE_MEDIA_POINTER) }
+  catch (error) {
+    if (error instanceof Error && 'status' in error && error.status === 404 || contentProblem(error) === 'offline') return
+    throw error
+  }
+  const selection = parseCyberArchiveMediaIndex(decode(raw)).archives[sha256]
+  if (!selection) return
+  const scope = parseCyberArchiveMedia(decode(await content.pack(selection.path, selection)))
+  const base = parseCyberBaseArt(decode(await content.pack(scope.base.path, scope.base)))
+  return createCyberArchiveMediaResolver(scope, archive, sha256, release, base)
+}

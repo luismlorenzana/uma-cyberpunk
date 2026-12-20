@@ -674,3 +674,64 @@ test('a neutral carried from its predecessor must match the exact archive, seat 
   await f.write('presentation.json', JSON.stringify(rows))
   assert.throws(read, /exact approved predecessor/)
 })
+
+test('an archived Edition can reopen after its legacy neutral is absent with exact approved same-seat media', async t => {
+  const f = await fixture(t)
+  const { selectCyberArchiveMedia, verifyCyberArchiveMedia } = loadTs('../art/archive-media.ts', import.meta.url)
+  const { applyEditionArchiveMedia, createCyberArchiveMediaResolver } = loadTs('../../packages/domain/src/cyber-archive-media.ts', import.meta.url)
+  const bytes = value => Buffer.from(JSON.stringify(value))
+  const gameFile = (bytes, ext) => {
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    return { path: 'campaign/files/pack.' + sha256 + '.' + ext, sha256, bytes: bytes.length }
+  }
+  const replacementBytes = Buffer.from('invented approved current base art')
+  const replacement = gameFile(replacementBytes, 'png')
+  const catalog = { parties: [{ seats: [{ id: 'fixture-seat', speaker: 'fixture-speaker', board: 'uma' }] }],
+    looks: { 'fixture-seat': { street: f.image } },
+    presentation: { backgrounds: {}, scenes: {}, bridge: {}, portraits: {
+      'fixture-speaker': { street: { neutral: f.image, expressions: [] } },
+    } } }
+  const pageBytes = bytes({ 'edition-catalog.json': catalog })
+  const page = pin('json', 'files', pageBytes)
+  page.path = page.path.replace('files/', 'files/pack.')
+  await f.write(page.path, pageBytes)
+  await f.write(f.archive, bytes({ ...f.manifest, pages: [page] }))
+  const staged = await stageHostedEdition(f.root, f.remote, f.release)
+  const baseArt = { schemaVersion: 1, rankerRevision: 3, actors: [
+    { actorId: 'approved-actor', board: 'uma', edition: 'fixture-seat', outfits: { spring: { ...replacement, width: 7, height: 8 } } },
+    { actorId: 'other-actor', board: 'uma', edition: 'other-seat', outfits: { spring: { ...replacement, width: 7, height: 8 } } },
+  ] }
+  const baseFile = gameFile(bytes(baseArt), 'json')
+  const base = { schemaVersion: 1, release: 'base-' + baseFile.sha256.slice(0, 24), ...baseFile }
+  f.objects.set(CAMPAIGN_PREFIX + 'campaign/base-art.json', { generation: '1', bytes: bytes(base) })
+  f.objects.set(CAMPAIGN_PREFIX + base.path, { generation: '2', bytes: bytes(baseArt) })
+  f.objects.set(CAMPAIGN_PREFIX + replacement.path, { generation: '3', bytes: replacementBytes })
+  const archive = { path: f.archive, sha256: staged.manifestSha256 }
+  const scope = { schemaVersion: 1, archive, base, images: [
+    { original: f.image, replacement: { kind: 'current', actorId: 'approved-actor', slot: 'spring' } },
+  ] }
+  const remote = { read: f.remote.read, put: async (key, data, expected) => {
+    assert.equal(f.objects.get(key)?.generation ?? '0', expected)
+    f.objects.set(key, { generation: '4', bytes: data })
+  } }
+  for (const change of [{ actorId: 'other-actor' }, { slot: 'pilot' }]) {
+    const wrong = structuredClone(scope)
+    Object.assign(wrong.images[0].replacement, change)
+    await assert.rejects(verifyCyberArchiveMedia(remote, bytes(wrong)), /portrait, actor or outfit|approved Standard Base Art/)
+  }
+  const wrongScope = { ...scope, archive: { ...archive, sha256: 'a'.repeat(64) } }
+  await assert.rejects(verifyCyberArchiveMedia(remote, bytes(wrongScope)), /source manifest differs/)
+  await assert.rejects(selectCyberArchiveMedia(remote, bytes(scope), '1'), /generation changed/)
+  assert.equal((await selectCyberArchiveMedia(remote, bytes(scope), '0')).images, 1)
+  const rules = createCyberArchiveMediaResolver(scope, f.archive, archive.sha256,
+    { ...f.manifest, pages: [page] }, baseArt)
+  const effective = applyEditionArchiveMedia(catalog, rules)
+  assert.equal(effective.presentation.portraits['fixture-speaker'].street.neutral.path, replacement.path)
+  assert.equal(catalog.looks['fixture-seat'].street.path, f.image.path)
+  f.objects.delete(CAMPAIGN_PREFIX + f.image.path)
+  await verifyHostedEdition(f.remote, f.release, archive.sha256)
+  await selectHostedEdition(f.remote, f.release, null)
+  assert.equal((await readHostedEditionSelection(f.remote)).manifestSha256, archive.sha256)
+  f.objects.delete(CAMPAIGN_PREFIX + replacement.path)
+  await assert.rejects(verifyHostedEdition(f.remote, f.release, archive.sha256), /media payload differs/)
+})

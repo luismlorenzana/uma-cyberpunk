@@ -1,10 +1,11 @@
 import {
-  campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
+  applyCampaignArchiveMedia, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
   type CyberBaseArt, type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
 import { loadCyberBaseArt } from '../content/base-art'
 import { CONTENT } from '../content/client'
+import { archiveMediaFingerprint, loadArchiveMedia } from '../content/archive-media'
 import { readCampaignPointer, writeCampaignPointer } from '../save/db'
 
 const decode = (data: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(data))
@@ -24,8 +25,8 @@ const storageKeyFor = (owner: string, identity: CampaignIdentity) => {
 export async function loadDeviceCampaign(owner: string, identity: CampaignIdentity, pinned?: string,
   content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<LoadedCampaign | null> {
   const saved = await readCachedRelease(storageKeyFor(owner, identity))
-  if (!saved || (pinned && saved.release !== pinned)) return null
-  return loadRelease(content, requireCampaignIdentity(saved, identity), identity)
+  if (!saved || (pinned && saved.release.release !== pinned)) return null
+  return loadRelease(content, requireCampaignIdentity(saved.release, identity), identity, saved.manifestSha256)
 }
 
 export function accessDenied(error: unknown): boolean {
@@ -38,17 +39,21 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
   const storageKey = owner ? storageKeyFor(owner, identity) : undefined
   const index = campaignPreviewIndex(identity)
   try {
-    let release = requireCampaignIdentity(parseCampaignRelease(decode(await content.pack(index)), index), identity)
+    let raw = await content.pack(index)
+    let release = requireCampaignIdentity(parseCampaignRelease(decode(raw), index), identity)
     if (pinned && release.release !== pinned) {
       const path = campaignReleasePath(pinned, identity)
-      release = requireCampaignIdentity(parseCampaignRelease(decode(await content.pack(path)), path), identity)
+      raw = await content.pack(path)
+      release = requireCampaignIdentity(parseCampaignRelease(decode(raw), path), identity)
       if (release.release !== pinned) throw new Error('The saved scene release does not match its archive')
     }
+    const manifestSha256 = await archiveMediaFingerprint(raw)
     const prior = storageKey && device ? await readCachedRelease(storageKey) : undefined
-    const cached = prior?.release === release.release ? await device : null
-    const loaded = cached?.release.release === release.release ? cached : await loadRelease(content, release, identity)
-    if (storageKey && !pinned && prior?.release !== release.release && !await writeCampaignPointer(storageKey, release)) {
-      try { localStorage.setItem(storageKey, JSON.stringify(release)) } catch { /* The current session can still play. */ }
+    const cached = prior?.manifestSha256 === manifestSha256 ? await device : null
+    const loaded = cached ?? await loadRelease(content, release, identity, manifestSha256)
+    const pointer = { release, manifestSha256 }
+    if (storageKey && !pinned && prior?.manifestSha256 !== manifestSha256 && !await writeCampaignPointer(storageKey, pointer)) {
+      try { localStorage.setItem(storageKey, JSON.stringify(pointer)) } catch { /* The current session can still play. */ }
     }
     const baseArt = identity === 'four-act' && !pinned && content === CONTENT ? await loadCyberBaseArt(content) : undefined
     return baseArt ? { ...loaded, baseArt } : loaded
@@ -57,8 +62,8 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
     const cached = await device
     if (cached && (!pinned || cached.release.release === pinned)) return cached
     const saved = await readCachedRelease(storageKey)
-    if (!saved || pinned && saved.release !== pinned) throw error
-    return loadRelease(content, requireCampaignIdentity(saved, identity), identity)
+    if (!saved || pinned && saved.release.release !== pinned) throw error
+    return loadRelease(content, requireCampaignIdentity(saved.release, identity), identity, saved.manifestSha256)
   }
 }
 
@@ -70,18 +75,25 @@ function interrupted(error: unknown): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false
 }
 
-async function readCachedRelease(key: string): Promise<CampaignRelease | undefined> {
+interface CachedCampaignRelease { release: CampaignRelease; manifestSha256?: string }
+
+async function readCachedRelease(key: string): Promise<CachedCampaignRelease | undefined> {
   try {
     const device = await readCampaignPointer(key)
-    if (device) return parseCampaignRelease(device)
-    const saved = localStorage.getItem(key)
-    return saved ? parseCampaignRelease(JSON.parse(saved)) : undefined
+    const stored = device ?? JSON.parse(localStorage.getItem(key) ?? 'null') as unknown
+    if (!stored) return
+    if (typeof stored === 'object' && 'manifestSha256' in stored && 'release' in stored && typeof stored.manifestSha256 === 'string' &&
+        /^[0-9a-f]{64}$/.test(stored.manifestSha256)) {
+      return { release: parseCampaignRelease(stored.release), manifestSha256: stored.manifestSha256 }
+    }
+    return { release: parseCampaignRelease(stored) }
   } catch {
     return undefined
   }
 }
 
-async function loadRelease(content: Pick<typeof CONTENT, 'pack'>, release: CampaignRelease, identity: CampaignIdentity): Promise<LoadedCampaign> {
+async function loadRelease(content: Pick<typeof CONTENT, 'pack'>, release: CampaignRelease, identity: CampaignIdentity,
+  manifestSha256?: string): Promise<LoadedCampaign> {
   const fetchDocument = async (ref: CampaignReleaseFile) => decode(await content.pack(ref.path, ref))
   const read = async (refs: CampaignRelease['files']) => Object.fromEntries(await Promise.all(
     refs.map(async ref => [ref.source, await fetchDocument(ref)] as const)))
@@ -97,7 +109,10 @@ async function loadRelease(content: Pick<typeof CONTENT, 'pack'>, release: Campa
       throw new Error(`campaign.json: assets: ${id} is missing or has a different format in the release`)
     }
   }
-  return { book: fourActLocations(book, assets), release, assets }
+  const rules = manifestSha256 && content === CONTENT
+    ? await loadArchiveMedia(content, campaignReleasePath(release.release, identity), manifestSha256, release) : undefined
+  const current = rules ? applyCampaignArchiveMedia(book, assets, rules) : { book, assets }
+  return { book: fourActLocations(current.book, current.assets), release, assets: current.assets }
 }
 
 export async function campaignImage(ref: CampaignReleaseFile): Promise<string> {

@@ -963,3 +963,47 @@ test('logical detachment keeps the exact archived book, checks surviving use, an
     archives: [{ ...archives[0], sha256: sha(encode(surviving)) }],
   })), /surviving or unverified wardrobe binding/)
 })
+
+test('Ranked-style archived wardrobe resolves current same-speaker media after the old bytes are removed', async () => {
+  const { selectCyberArchiveMedia } = loadTs('./archive-media.ts', import.meta.url)
+  const { applyCampaignArchiveMedia, createCyberArchiveMediaResolver, CYBER_BASE_POINTER } =
+    loadTs('../../packages/domain/src/index.ts', import.meta.url)
+  const f = await fixture(config => {
+    config.assets.push({ id: 'legacy-wardrobe', file: 'legacy-wardrobe.png' })
+    config.wardrobe = { members: [{ speaker: 9000001, looks: Object.fromEntries([
+      ['street', 'legacy-wardrobe'], ['ship-casual', 'pilot'], ['quarters', 'pilot'], ['pilot', 'pilot'], ['armor', 'pilot'],
+    ].map(([role, asset]) => [role, { asset }])) }], scenes: [], crops: [] }
+  })
+  const archived = Buffer.from('invented legacy base')
+  const current = Buffer.from('invented approved current base')
+  const pin = (bytes, ext) => ({ path: 'campaign/files/pack.' + sha(bytes) + '.' + ext, sha256: sha(bytes), bytes: bytes.length })
+  const old = pin(archived, 'png'), sprite = pin(current, 'png')
+  const assets = f.release.assets.map(a => a.id === 'legacy-wardrobe' ? { ...old, id: a.id } : a)
+  const release = { ...f.release, assets }
+  const manifest = encode(release)
+  const archive = 'campaign/releases/baseline.json'
+  f.storage.add(PREFIX + archive, manifest)
+  f.storage.add(PREFIX + 'campaign/preview.json', manifest)
+  const approval = { schemaVersion: 1, rankerRevision: 3, actors: [
+    { actorId: 'fixture-actor', board: 'uma', ranked: 9000001, outfits: { spring: { ...sprite, width: 1, height: 1 } } },
+  ] }
+  const basePin = pin(encode(approval), 'json')
+  const base = { ...basePin, schemaVersion: 1, release: 'base-' + basePin.sha256.slice(0, 24) }
+  f.storage.add(PREFIX + CYBER_BASE_POINTER, encode(base))
+  f.storage.add(PREFIX + base.path, encode(approval))
+  f.storage.add(PREFIX + sprite.path, current)
+  const scope = { schemaVersion: 1, archive: { path: archive, sha256: sha(manifest) }, base,
+    images: [{ original: old, replacement: { kind: 'current', actorId: 'fixture-actor', slot: 'spring' } }] }
+  assert.equal((await selectCyberArchiveMedia(f.storage, encode(scope), '0')).images, 1)
+  const original = await loadSelected(f.storage)
+  const rules = createCyberArchiveMediaResolver(scope, archive, sha(manifest), release, approval)
+  const projected = applyCampaignArchiveMedia(original.book, new Map(assets.map(file => [file.id, file])), rules)
+  assert.equal(projected.assets.get('legacy-wardrobe').path, sprite.path)
+  assert.equal(projected.book.story, original.book.story)
+  assert.equal(projected.book.wardrobe, original.book.wardrobe)
+  assert.equal((await rollbackArt(f.storage, 'baseline', true)).release, 'baseline')
+  const built = await publishArtCandidate(f.storage, original, { images: [], portraits: [], skipped: [], sourceChecks: [] }, { stageOnly: true })
+  assert(built.release.assets.some(row => row.id === 'legacy-wardrobe' && row.path === sprite.path))
+  assert(!built.release.assets.some(row => row.path === old.path))
+  assert.deepEqual((await f.storage.read(PREFIX + archive)).bytes, manifest)
+})

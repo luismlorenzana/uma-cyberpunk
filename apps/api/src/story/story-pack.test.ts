@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { CAMPAIGN_FILE_PATH, editionArchive, editionArchiveRequest,
+import { CAMPAIGN_FILE_PATH, CYBER_ARCHIVE_MEDIA_PATH, CYBER_ARCHIVE_MEDIA_POINTER, cyberArchiveMediaPath, editionArchive, editionArchiveRequest,
   EDITION_ARCHIVE_REQUEST, EDITION_POINTER } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
@@ -51,6 +51,16 @@ describe('the story pack route', () => {
     expect(await source.read(EDITION_POINTER)).toBe(edition)
     expect(safePackPath(coldPath, [CAMPAIGN_FILE_PATH])).toBeNull()
     expect(safePackPath('campaign/detached-media.json', [CAMPAIGN_FILE_PATH])).toBeNull()
+  })
+  it('serves a mutable exact archive media scope through the private campaign source', async () => {
+    const pin = cyberArchiveMediaPath('a'.repeat(64))
+    const bytes = Buffer.from('invented archive scope')
+    const source = contentSource({ read: async () => null }, null, undefined,
+      { read: async key => key === pin ? bytes : null })
+    expect(safePackPath(pin, [CYBER_ARCHIVE_MEDIA_PATH])).toEqual({ path: pin, immutable: true })
+    expect(safePackPath(CYBER_ARCHIVE_MEDIA_POINTER, [CYBER_ARCHIVE_MEDIA_POINTER])).toEqual({ path: CYBER_ARCHIVE_MEDIA_POINTER, immutable: false })
+    expect(safePackPath('campaign/media/invented/selection.json', [CYBER_ARCHIVE_MEDIA_PATH])).toBeNull()
+    expect(await source.read(pin)).toBe(bytes)
   })
   it('sends looks/ to the looks under their prefix and everything else to the story', async () => {
     const seen: string[] = []

@@ -4,6 +4,8 @@ import { campaignPreviewIndex, campaignReleasePath, parseCampaignRelease, requir
   type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { concurrent } from '../art/concurrent'
 import { campaignArchiveDetachment } from '../art/detached-media'
+import { readHostedArchiveMedia } from '../art/archive-media'
+import { sha } from '../art/model'
 import { immutable, loadSelected, verify } from '../art/publish'
 import { readLocalSplashRelease } from '../art/splash-bindings'
 import { CAMPAIGN_PREFIX, GcsArtStorage, type ArtStorage } from '../art/storage'
@@ -27,7 +29,8 @@ export async function stageHostedCampaign(local: ArtStorage, hosted: ArtStorage,
   if (!selected.book.fourAct) throw new Error('The four-act release has no playable campaign')
   const archivePath = campaignReleasePath(selected.release.release, campaign)
   const detached = await campaignArchiveDetachment(hosted, archivePath, selected.pointer.bytes)
-  const refs = payloads(selected.release).filter(ref => !detached.has(ref.path))
+  const migrated = await readHostedArchiveMedia(hosted, archivePath, sha(selected.pointer.bytes), selected.release)
+  const refs = payloads(selected.release).filter(ref => !detached.has(ref.path) && !migrated?.has(ref.path))
   let complete = 0
   await concurrent(refs, async ref => {
     const key = CAMPAIGN_PREFIX + ref.path
@@ -57,6 +60,7 @@ export async function selectHostedCampaign(hosted: ArtStorage, release: string, 
   const manifest = requireCampaignIdentity(parseCampaignRelease(JSON.parse(exact.bytes.toString())), campaign)
   if (manifest.release !== release) throw new Error('Staged manifest ID differs from the selected release')
   await campaignArchiveDetachment(hosted, archivePath, exact.bytes)
+  await readHostedArchiveMedia(hosted, archivePath, sha(exact.bytes), manifest)
   await loadSelected({ ...hosted, read: path => path === pointer ? Promise.resolve(exact) : hosted.read(path) }, campaign)
   await hosted.put(pointer, exact.bytes, previous?.generation ?? '0')
   const verified = await hosted.read(pointer)
