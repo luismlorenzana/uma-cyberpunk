@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { editionArchive, editionChapterScenes, editionNightFlag, parseEditionRelease, parsePack, walkSteps,
-  type EditionCatalog, type EditionContinuity, type StoryPack } from '../../packages/domain/src/index'
+  type Chapter, type EditionCatalog, type EditionContinuity, type EditionRelationships, type StoryPack } from '../../packages/domain/src/index'
 import { editionDigest } from './edition-source'
 
 type Book = { catalog: EditionCatalog; story: StoryPack }
@@ -36,11 +36,40 @@ function identity({ catalog, story }: Book, omitExpanded?: ReadonlySet<string>) 
   return { partitions, identities, chapters }
 }
 
+type RestBinding = EditionRelationships['rest'][string]
+const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+function keepsMorningBranch(before: Chapter, after: Chapter, old: RestBinding, next: RestBinding) {
+  if (old.seat !== next.seat || old.flag !== next.flag || old.morning.scene !== next.morning.scene) return false
+  const branch = (step: string) => /^(steps\[\d+\]\.captain\[\d+\]\.then)\[\d+\]$/.exec(step)?.[1]
+  const previousBranch = branch(old.morning.step)
+  if (!previousBranch || branch(next.morning.step) !== previousBranch) return false
+
+  // Paused scenes and their choices still resolve the old release. An idle profile can
+  // adopt the new cue when the scene graph and the flag that qualifies the stay are exact.
+  const structure = (chapter: Chapter) => editionChapterScenes(chapter).map(scene => [scene.id, scene.place, scene.trigger, scene.cast,
+    [...walkSteps(scene.steps, 'steps')].map(({ path, step }) => [path, step.kind, step.kind === 'flag' ? [step.flag, step.set] :
+      step.kind === 'captain' ? step.options.map(option => [option.tone, option.rapport]) :
+        step.kind === 'choice' ? step.options.map(option => option.lead) : undefined])])
+  if (!equal(structure(before), structure(after))) return false
+  return ([[before, old], [after, next]] as const).every(([chapter, binding]) => {
+    const scene = editionChapterScenes(chapter).find(scene => scene.id === binding.morning.scene)
+    if (!scene) return false
+    const steps = [...walkSteps(scene.steps, 'steps')]
+    const morning = steps.findIndex(step => step.path === binding.morning.step)
+    const flag = steps.findIndex(({ path, step }) => path.startsWith(previousBranch + '[') && step.kind === 'flag' &&
+      step.flag === binding.flag && step.set)
+    const kind = steps[morning]?.step.kind
+    return flag >= 0 && morning > flag && (kind === 'line' || kind === 'thought' || kind === 'narrate')
+  })
+}
+
 /** Prove the successor can use the same profile IDs. No re-key is supported in this version. */
 export function proveEditionCompatibility(prior: Book, next: Book) {
   if (prior.catalog.parties.length !== 40 || next.catalog.parties.length !== 40 ||
       prior.catalog.placeholders.length || next.catalog.placeholders.length) throw new Error('Continuity requires two authored 40-party books')
-  const expanded = new Set(!prior.catalog.social ? next.catalog.social?.expandedSeats : undefined)
+  const adoptsUc43 = !prior.catalog.social && !!next.catalog.social
+  const expanded = new Set(adoptsUc43 ? next.catalog.social?.expandedSeats : undefined)
   if (expanded.size) {
     const priorSeats = new Map(prior.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.romance] as const)))
     const nextSeats = new Map(next.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.romance] as const)))
@@ -53,7 +82,6 @@ export function proveEditionCompatibility(prior: Book, next: Book) {
   }
   const before = identity(prior, expanded)
   const after = identity(next, expanded)
-  const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   for (const key of Object.keys(before.partitions) as (keyof typeof before.partitions)[]) {
     if (!equal(before.partitions[key], after.partitions[key])) throw new Error('Edition profile continuity differs: ' + key)
   }
@@ -61,7 +89,12 @@ export function proveEditionCompatibility(prior: Book, next: Book) {
     if (!equal(row, after.chapters.get(id))) throw new Error('Edition chapter plan continuity differs: ' + id)
   }
   for (const [id, row] of before.identities) {
-    if (!equal(row, after.identities.get(id))) throw new Error('Edition chapter identity continuity differs: ' + id)
+    const candidate = after.identities.get(id)
+    if (equal(row, candidate)) continue
+    if (adoptsUc43 && before.chapters.get(id)?.kind === 'night' && row.rest && candidate?.rest &&
+      equal({ ...row, rest: undefined }, { ...candidate, rest: undefined }) &&
+      keepsMorningBranch(prior.story.chapters[id]!, next.story.chapters[id]!, row.rest, candidate.rest)) continue
+    throw new Error('Edition chapter identity continuity differs: ' + id)
   }
   return { priorChapters: before.identities.size, successorChapters: after.identities.size }
 }

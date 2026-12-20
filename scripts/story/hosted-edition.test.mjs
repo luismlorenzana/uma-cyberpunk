@@ -559,3 +559,38 @@ test('a UC43 relationship amendment can only shorten overlength Captain option t
   await apply(corrected, register => { register.profiles[0].activities[0].accept = 'different-outcome' })
   assert.throws(() => verify(), /only reviewed chapter pins may change/)
 })
+
+test('first UC43 adoption accepts a morning cue move inside an unchanged night branch', () => {
+  const id = 'ne-night-invented'
+  const seat = 'invented-seat'
+  const flag = 'ne-night-invented-seat-heart'
+  const plan = { id, kind: 'night', member: seat }
+  const rest = step => ({ seat, flag, morning: { scene: 'invitation', step } })
+  const chapter = { id, world: 'invented-port', needs: [], leads: [], missions: [], debrief: { steps: [] },
+    scenes: [{ id: 'invitation', place: 'invented-cabin', trigger: { talk: 'invented-cabin' }, cast: [],
+      steps: [{ kind: 'captain', options: [
+        { tone: 'warm', rapport: 0, then: [{ kind: 'flag', flag, set: true },
+          { kind: 'narrate', text: 'Early light.' }, { kind: 'line', speaker: seat, text: 'Good morning.' }] },
+        { tone: 'steady', rapport: 0, then: [{ kind: 'narrate', text: 'The visit ends.' }] },
+      ] }] }],
+  }
+  const prior = { catalog: { placeholders: [], pairs: [], enemies: [], chapters: [plan],
+    parties: Array.from({ length: 40 }, (_, i) => ({ number: i + 1, seats: [{ id: seat + '-' + i }] })),
+    relationships: { profiles: {}, rest: { [id]: rest('steps[0].captain[0].then[1]') } } },
+    story: { chapters: { [id]: chapter } } }
+  const next = structuredClone(prior)
+  next.catalog.social = { expandedSeats: [] }
+  next.catalog.relationships.rest[id] = rest('steps[0].captain[0].then[2]')
+  assert.deepEqual(proveEditionCompatibility(prior, next), { priorChapters: 1, successorChapters: 1 })
+  assert.equal(prior.catalog.relationships.rest[id].morning.step, 'steps[0].captain[0].then[1]')
+
+  const later = structuredClone(prior)
+  later.catalog.social = { expandedSeats: [] }
+  assert.throws(() => proveEditionCompatibility(later, next), /chapter identity continuity differs/)
+  const otherBranch = structuredClone(next)
+  otherBranch.catalog.relationships.rest[id] = rest('steps[0].captain[1].then[0]')
+  assert.throws(() => proveEditionCompatibility(prior, otherBranch), /chapter identity continuity differs/)
+  const shiftedChoices = structuredClone(next)
+  shiftedChoices.story.chapters[id].scenes[0].steps[0].options.push({ tone: 'wry', rapport: 0, then: [] })
+  assert.throws(() => proveEditionCompatibility(prior, shiftedChoices), /chapter identity continuity differs/)
+})
