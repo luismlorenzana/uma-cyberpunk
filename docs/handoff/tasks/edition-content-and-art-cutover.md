@@ -49,6 +49,8 @@ Open local signs from Homestretch Quarters and the Bridge entry in Decks. Each f
 
 The normal BOOK check can carry an unchanged bridge approval through a wider Story revision using `--out <pack-root> --predecessor <release>`. It verifies the exact predecessor archive and payloads, compares the UC43 frozen relationship pin with that archive, and requires the same approved bridge register digest. All current chapter hashes and cue anchors must still pass. A changed cue, consumer or source needs its own current approval.
 
+A reviewed Captain response correction can use the canonical `kit/handback/uc43-relationship-options.json` alongside the original UC43 handback. Its schema 1 receipt pins the original acceptance and both relationship registers, and pins the before and after bytes of each amended chapter. The game reads the original from the accepted snapshot. It admits only shorter text in previously overlength Captain options and the corresponding chapter pins. The register's acceptance, existing branch outcomes and scene paths carry forward.
+
 ## Stage
 
 - Take the accepted UC43 receipt and exact Ranker, story, relationship and register pins. Resolve each root through `BOOK.json` and verify GH8A’s chapter, cast, alias and branch binding checks. Document dropped candidate rows and their impact on playable dependency groups. Demonstrate the required chapters reach their aftermath and the declared Prism milestones in the local story scope.
