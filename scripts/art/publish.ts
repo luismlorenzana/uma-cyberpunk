@@ -56,6 +56,12 @@ export async function loadSelected(storage: ArtStorage, campaign: CampaignIdenti
   return { campaign, pointer, release, files, book }
 }
 export type SelectedCampaign = Awaited<ReturnType<typeof loadSelected>>
+
+export function readSelectedCampaignDetachment(storage: ArtStorage, selected: SelectedCampaign) {
+  const archivePath = campaignReleasePath(selected.release.release, selected.campaign)
+  return campaignArchiveDetachment(storage, archivePath, selected.pointer.bytes)
+}
+
 export interface ArtCandidate {
   release: CampaignRelease
   payloads: Map<string, Buffer>
@@ -199,8 +205,7 @@ export async function immutable(storage: ArtStorage, path: string, bytes: Buffer
 
 export async function publishArtCandidate(storage: ArtStorage, selected: SelectedCampaign, resolved: ResolvedArt,
   options: { dryRun?: boolean; stageOnly?: boolean } = {}) {
-  const archivePath = campaignReleasePath(selected.release.release, selected.campaign)
-  const detached = await campaignArchiveDetachment(storage, archivePath, selected.pointer.bytes)
+  const detached = await readSelectedCampaignDetachment(storage, selected)
   const candidate = buildArtCandidate(selected, await refreshWardrobeImages(selected, resolved), detached)
   if (options.dryRun || !candidate.changes.length) return { ...candidate, promoted: false }
   for (const check of resolved.sourceChecks) await check()

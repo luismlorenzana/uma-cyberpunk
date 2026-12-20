@@ -940,6 +940,11 @@ test('logical detachment keeps the exact archived book, checks surviving use, an
   const candidate = await publishArtCandidate(storage, selected, fixtureArt, { stageOnly: true })
   assert(candidate.changes.includes('campaign:presentation'))
   assert(!candidate.release.assets.some(row => row.path === asset.path))
+  const spriteStage = await publishCombatSprites(storage, new MemoryStorage(SPRITES), selected,
+    { bundles: [], assertCurrent: async () => {} }, { stageOnly: true })
+  const stagedRelease = JSON.parse((await storage.read(PREFIX + 'campaign/releases/' + spriteStage.release + '.json')).bytes)
+  assert(!stagedRelease.assets.some(row => row.path === asset.path))
+  assert.equal(spriteStage.status, 'staged')
   assert.deepEqual((await storage.read(pointer)).bytes, raw)
   const required = old.assets.find(row => row.id === 'pilot')
   f.storage.objects.delete(PREFIX + required.path)

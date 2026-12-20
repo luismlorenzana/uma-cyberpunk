@@ -6,7 +6,7 @@ import { readCombatSprite, withCombatSprites } from './combat-sprites'
 import { concurrent } from './concurrent'
 import { readCompleteCombatSprite } from './complete-combat-sprites'
 import { sha } from './model'
-import { immutable, type SelectedCampaign } from './publish'
+import { buildArtCandidate, immutable, readSelectedCampaignDetachment, type SelectedCampaign } from './publish'
 import { CAMPAIGN_PREFIX, COMBAT_SPRITE_PREFIX, GenerationConflict, type ArtStorage, type StoredObject } from './storage'
 
 function encode(value: unknown) { return Buffer.from(JSON.stringify(value)) }
@@ -233,7 +233,9 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
       manifest: platformRef(ref.manifest), placements: platformRef(ref.placements), pages: ref.pages.map(platformRef),
       ...(ref.loadouts ? { loadouts: ref.loadouts } : {}) }) })
   }, 4)
-  const release = withCombatSprites(selected.release, refs)
+  const detached = await readSelectedCampaignDetachment(storage, selected)
+  const presentation = detached.size ? buildArtCandidate(selected, { images: [], portraits: [], sourceChecks: [], skipped: [] }, detached) : undefined
+  const release = withCombatSprites(presentation?.release ?? selected.release, refs)
   if (options.stagedRelease && release.release !== options.stagedRelease) {
     throw new GenerationConflict('The approved batch no longer produces the reviewed campaign release: ' + options.stagedRelease)
   }
@@ -264,7 +266,7 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
   })
   await options.report?.('platform-staged', release.release)
 
-  const gamePayloads = new Map<string, Buffer>()
+  const gamePayloads = new Map(presentation?.payloads)
   await concurrent(platformPayloads, async ({ path, platformPath, bytes }) => {
     const object = await platform.read(platformPath)
     if (!object?.bytes.equals(bytes)) throw new Error(`Platform combat sprite payload changed: ${path}`)
