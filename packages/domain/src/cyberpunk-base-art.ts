@@ -10,7 +10,7 @@ export const CYBER_BASE_SLOTS = [
   { number: 2, id: 'biker', source: ['biker'], label: 'Biker', group: 'Date Outfits' },
   { number: 5, id: 'body-armor', source: ['armor', 'body-armor', 'space-body-armor', 'full-combat-armor'], label: 'Body Armor', group: 'Combat' },
   { number: 12, id: 'armored-awakened', source: ['armored-awakened'], label: 'Armored Awakened', group: 'Combat' },
-  { number: 3, id: 'pilot', source: ['pilot', 'pilot-suit'], label: 'Pilot Suit', group: 'Other Base Art' },
+  { number: 3, id: 'pilot', source: ['pilot', 'pilot-suit', 'combat-station'], label: 'Pilot Suit', group: 'Other Base Art' },
 ] as const
 
 export const CYBER_BASE_POINTER = 'campaign/base-art.json'

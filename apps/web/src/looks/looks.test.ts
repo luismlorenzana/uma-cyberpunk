@@ -14,6 +14,7 @@ it('uses exact game bindings, preserves the costume contexts and replaces the re
   expect(cyberBaseActor(art, 'ranked', '701')).toBeUndefined()
   expect(cyberBaseActor(art, 'ranked', 702)).toBeUndefined()
   expect(cyberBaseSlot(lookFor('sealed', 'armor-helmet'))).toBe('body-armor')
+  expect(cyberBaseSlot('combat-station')).toBe('pilot')
   expect(retiredCyberBaseLook('helmeted-full-combat-armor')).toBe(true)
   expect([lookFor('bridge'), lookFor('work'), lookFor('world', 'winter'), lookFor('cabin', 'biker')].map(cyberBaseSlot))
     .toEqual(['pilot', 'mechanic-work', 'winter', 'biker'])

@@ -837,8 +837,8 @@ const { CYBER_BASE_BOARDS, CYBER_BASE_POINTER, CYBER_BASE_SLOTS } = loadTs('../.
 test('publishes a standard-only game wardrobe while retaining both Story selections and archived bytes', async () => {
   const png = await sharp({ create: { width: 4, height: 6, channels: 3, background: 'cyan' } }).png().toBuffer()
   const digest = sha(png)
-  const rows = CYBER_BASE_SLOTS.map(slot => ({ actorId: 'fixture-actor', board: 'uma', number: slot.number, outfit: slot.source[0],
-    path: 'uma-cyberpunk/uma/base-art/images/fixture-' + slot.id + '.' + digest.slice(0, 16) + '.png', sha256: digest, bytes: png.length }))
+  const rows = CYBER_BASE_SLOTS.map(slot => ({ actorId: 'fixture-actor', board: 'uma', number: slot.number, outfit: slot.id === 'pilot' ? 'combat-station' : slot.source[0],
+    path: 'uma-cyberpunk/' + (slot.id === 'pilot' ? 'human' : 'uma') + '/base-art/images/fixture-' + slot.id + '.' + digest.slice(0, 16) + '.png', sha256: digest, bytes: png.length }))
   const items = new Map()
   const writes = []
   const storage = {
@@ -870,6 +870,7 @@ test('publishes a standard-only game wardrobe while retaining both Story selecti
   const storyPins = [...items.entries()].filter(([key]) => key.startsWith(PREFIX))
   const audit = await compileCyberBaseArt(storage, handoff)
   assert.equal(audit.coverage.boundAssets, 11)
+  assert.deepEqual(audit.coverage.slots.pilot, { edition: 1, ranked: 1 })
   assert.deepEqual(audit.coverage.slots['armored-awakened'], { edition: 1, ranked: 1 })
   assert.equal(writes.length, 0)
   for (const wrong of [{ number: 6, outfit: 'armor-helmet' }, { outfit: 'winter-outdoors' }, { board: 'gen' },
