@@ -41,6 +41,12 @@ The report records the verified placements, allowed fallbacks, source pins, fing
 The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight still needs the accepted UC43 receipt and full date and relationship revisions, the approved berth and portrait, both convoy images, and the matching ground-board Art.
 
 
+## Prism and reviewer provenance
+
+The five Prism chapters are a separate UC43 supplement. The importer checks the exact chapter, side, beat and SHA-256 in the canonical accepted handback against the frozen sync and normal Story files. It keeps the 1,140-chapter roster plan, the accepted visits and the dates as independent coverage checks. The Story reviewer and acceptance date must agree with the pinned relationship approval. The reader uses the recorded actor.
+
+Open local signs from Homestretch Quarters and the Bridge entry in Decks. Each follows a recorded Edition milestone and reopens a paused sign on its pinned book. Lark remains the prerequisite for the epilogue, which needs the trusted account readback for all six Prism sides. The local sign checks grant no other world's sides. [Local milestone decision](../../decisions.md)
+
 ## Stage
 
 - Take the accepted UC43 receipt and exact Ranker, story, relationship and register pins. Resolve each root through `BOOK.json` and verify GH8A’s chapter, cast, alias and branch binding checks. Document dropped candidate rows and their impact on playable dependency groups. Demonstrate the required chapters reach their aftermath and the declared Prism milestones in the local story scope.

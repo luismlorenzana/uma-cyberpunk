@@ -14,6 +14,7 @@ import { CyberBaseBust, CyberBaseWardrobe } from '../content/base-art'
 import { EditionAvatar } from './looks'
 import EditionNavigation from './EditionNavigation'
 import EditionRelationshipBook from './EditionRelationshipBook'
+import EditionPrismSign from './EditionPrismSign'
 import { editionCanShortContact, editionChapterAvailable, editionChapterBlock, editionHasVisitBooking, editionNextRapport, editionNightOutcome, editionRapportRank, editionVisitBlock, editionVisitContacts, editionVisitKind, type EditionProgress } from './progress'
 
 const PAGE_SIZE = 8
@@ -142,6 +143,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
         fabricate={fabricate} cancel={cancelFabrication} advance={() => updateEngineering()} />
       : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={advanceCalendar} cancel={cancelVisit} book={bookVisit} open={resumeBoarding} converse={converse} discard={discardConversation} />
       : view === 'navigation' ? <EditionNavigation loaded={loaded} progress={progress} travel={travel} operations={operations} portWork={portWork} /> : <>
+    {quarterView && <EditionPrismSign loaded={loaded} progress={progress} side="heart" busy={opening} open={resumeBoarding} />}
     {quarterView && <section className="edition-housing" aria-label="Housing capacity">
       <dl>
         <div><dt>Private cabins</dt><dd>{cabins.length - vacancies.length} / {cabins.length} occupied · {vacancies.length} vacant</dd></div>

@@ -14,6 +14,8 @@ The [edition design handbook](../design/previews/edition-handbook.html) covers t
 
 [GH8A’s compatibility contract](../technical/edition-release-boundary.md) is ready for GH8B and GH8C. [GH8B · Calendar, Operations and readiness](../technical/edition-calendar-morale.md) uses its release contract. [GH8C · Edition Story and Art cutover](tasks/edition-content-and-art-cutover.md) takes the accepted Story slice and matching art through staging. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
 
+[Retired helmet art in game archives](tasks/cyberpunk-retired-helmet-archive.md) follows GH8C intake. The retained Ranked and legacy Preview copies need exact cold archive proof before removal.
+
 ## Ranked campaign records and follow-through
 
 The ranked roster campaign is live at the [campaign entry](https://uma-cyberpunk.web.app/campaign). The [ranked roster record](ranked-roster-roadmap.md) covers CY131–CY143, the approved relationships, the 22 roster removals and the verification from First Watch through Act IV.

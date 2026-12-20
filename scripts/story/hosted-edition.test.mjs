@@ -402,3 +402,74 @@ test('UC43 preflight pins an optional authored expression and a morning cut to t
   const report = await preflightEditionPresentation(f.remote, scope, f.placement)
   assert(report.issues.some(row => row.consumer === 'morning' && row.reason.includes('cut address')))
 })
+
+test('UC43 acceptance binds the recorded reviewer to the pinned relationship approval', async t => {
+  const f = await fixture(t)
+  const accepted = '2026-12-19'
+  const packet = 'packets/UC43'
+  const digest = body => createHash('sha256').update(body).digest('hex')
+  const friends = Array.from({ length: 10 }, (_, i) => ({ seat: 'invented-' + i, night: 'ne-night-invented-' + i }))
+  const sync = JSON.stringify({ schemaVersion: 1, pins: { storyRevision: '1'.repeat(64) }, dates: [], friends })
+  const duets = JSON.stringify({})
+  const dates = JSON.stringify({})
+  const perks = JSON.stringify({})
+  await f.write('sync.json', sync)
+  await f.write('approved-duets.json', duets)
+  await f.write('dates.json', dates)
+  await f.write('perks.json', perks)
+  const read = () => readEditionUc43(join(f.root, 'receipt.json'), join(f.root, 'register.json'), f.root, join(f.root, 'approved-duets.json'))
+  for (const reviewer of ['First Story reviewer', 'Independent Story reviewer']) {
+    const register = JSON.stringify({ approval: { status: 'accepted', by: reviewer, uc43: accepted } })
+    const receipt = {
+      packet, accepted, by: reviewer, sync: 'registers/sync.json', syncSha256: digest(sync),
+      relationships: { register: 'relationships/register.json', sha256: digest(register),
+        dates: 'relationships/dates.json', datesSha256: digest(dates), perks: 'relationships/perks.json', perksSha256: digest(perks) },
+      visits: { register: 'registers/approved-duets.json', sha256: digest(duets), total: 480 },
+      nights: { formerFriendsHeart: friends.map(row => row.night) },
+    }
+    await f.write('register.json', register)
+    await f.write('receipt.json', JSON.stringify(receipt))
+    assert.equal(read().pins['relationships/uc43-handback.json'], digest(JSON.stringify(receipt)))
+    await f.write('receipt.json', JSON.stringify({ ...receipt, by: 'Unmatched reviewer' }))
+    assert.throws(read, /differs from the pinned relationship approval/)
+  }
+})
+
+test('all five Prism chapters bind to exact Story pins outside the legacy plan', () => {
+  const { bindEditionPrism } = loadTs('./edition-prism.ts', import.meta.url)
+  const { parseChapter } = loadTs('../../packages/domain/src/story/parse.ts', import.meta.url)
+  const slots = [
+    ['ne-prism-heart-1', 'heart', 'glimmer'], ['ne-prism-heart-2', 'heart', 'lit'],
+    ['ne-prism-deed-1', 'deed', 'glimmer'], ['ne-prism-deed-2', 'deed', 'lit'],
+    ['ne-prism-true-ending', 'whole', 'true-ending'],
+  ]
+  const plans = [], approvals = [], chapters = {}, pins = {}
+  for (const [id, side, beat] of slots) {
+    const final = side === 'whole'
+    const raw = { schemaVersion: 1, layer: 'scripted', id, world: 'fixture-port', number: 3, danger: 1, leads: [101],
+      needs: final ? ['ne-fixture-lark'] : [], scenes: [{ id: 'arrival', place: 'fixture-dock', trigger: { talk: 'fixture-dock' },
+        cast: [{ minor: 'steward' }], steps: [{ narrate: 'The lamp flickers.' }] }] }
+    const sha256 = createHash('sha256').update(JSON.stringify(raw)).digest('hex')
+    pins[`stories/chapters/${id}.json`] = sha256
+    chapters[id] = parseChapter(raw)
+    plans.push({ id, side, beat, kind: final ? 'true-ending' : 'prism', cast: final ? 'any' : [], act: 'IV', stage: 'uc43',
+      world: raw.world, number: raw.number, danger: raw.danger, leads: raw.leads, needs: raw.needs, battles: 0,
+      ...(final ? { places: ['fixture-dock'] } : { place: 'fixture-dock' }) })
+    approvals.push({ chapter: id, sha256, side, beat })
+  }
+  const source = { plan: plans, receipt: approvals }
+  const catalog = { chapters: [{ kind: 'lark', id: 'ne-fixture-lark' }] }
+  const story = { chapters, worlds: { 'fixture-port': { locations: [{ id: 'fixture-dock' }] } } }
+  assert.deepEqual(bindEditionPrism(source, catalog, story, pins).map(row => row.prism),
+    ['heart-glimmer', 'heart-lit', 'deed-glimmer', 'deed-lit', 'whole'])
+  assert.throws(() => bindEditionPrism({ ...source, receipt: approvals.slice(1) }, catalog, story, pins), /all five/)
+  const forged = structuredClone(source)
+  forged.receipt[0].sha256 = '0'.repeat(64)
+  assert.throws(() => bindEditionPrism(forged, catalog, story, pins), /approval pin/)
+  const drift = structuredClone(source)
+  drift.plan[0].place = 'other-dock'
+  assert.throws(() => bindEditionPrism(drift, catalog, story, pins), /cast or trigger/)
+  const misplacedEnding = structuredClone(source)
+  misplacedEnding.plan[4].places = []
+  assert.throws(() => bindEditionPrism(misplacedEnding, catalog, story, pins), /cast or trigger/)
+})

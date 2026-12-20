@@ -276,3 +276,40 @@ it('rehydrates the GH6 slot using the old ground board and preserves archived ni
   expect(await openEditionProfile(latest, brokenChain, pinned.book)).toEqual({ book: old, successors: [] })
   await expect(openEditionArchive(next, load, { release: old.release.release, sha256: '0'.repeat(64) })).rejects.toThrow('saved reference')
 })
+
+it('opens the local ship signs from qualifying receipts and keeps Lark behind account completion', async () => {
+  const makePlan = (prism: NonNullable<EditionChapterPlan['prism']>): EditionChapterPlan => ({
+    ...plan, id: 'ne-fixture-' + prism, kind: prism === 'whole' ? 'true-ending' : 'prism',
+    prism, act: 'IV', stage: 'ne4', needs: prism === 'whole' ? ['ne-fixture-lark'] : [], flags: [],
+  })
+  const heart = makePlan('heart-glimmer'), heartLit = makePlan('heart-lit'), deed = makePlan('deed-glimmer')
+  const deedLit = makePlan('deed-lit'), whole = makePlan('whole')
+  const capital: EditionChapterPlan = { ...plan, id: 'ne-fixture-capital', kind: 'capital-settle' }
+  const lark: EditionChapterPlan = { ...plan, id: 'ne-fixture-lark', kind: 'lark' }
+  const paths = [heart, heartLit, deed, deedLit, whole]
+  const archive: LoadedEdition = { ...edition, catalog: { ...edition.catalog, chapters: [...paths, capital, lark] },
+    story: { ...edition.story, chapters: Object.fromEntries(paths.map(row => [row.id, { ...chapter, id: row.id, needs: row.needs }])) } }
+  const progress = freshEdition()
+  expect(beginEditionChapter(archive, progress, heart)).toBeUndefined()
+  expect(beginEditionChapter(archive, progress, deed)).toBeUndefined()
+  let qualified: typeof progress = { ...progress, completed: [capital.id, lark.id], relationships: { 'fixture-seat': { trusted: true, 'true-love': true } } }
+  expect(beginEditionChapter(archive, qualified, heartLit)).toBeUndefined()
+  expect(beginEditionChapter(archive, qualified, deedLit)).toBeUndefined()
+  for (const sign of [heart, heartLit, deed, deedLit]) {
+    const run = beginEditionChapter(archive, qualified, sign)!
+    expect(run.release).toBe(archive.release.release)
+    const paused = { ...qualified, runs: { ...qualified.runs, [sign.id]: run } }
+    const newer = { ...archive, release: { ...archive.release, release: 'newer-fixture' } }
+    const reopened = await openEditionRun(newer, async id => {
+      expect(id).toBe(archive.release.release)
+      return archive
+    }, run)
+    qualified = advanceEditionChapter(paused, run, reopened.release.story.chapters[sign.id]!, reopened.plan, reopened.release.catalog)
+    expect(qualified.completed.filter(id => id === sign.id)).toHaveLength(1)
+    expect(advanceEditionChapter(qualified, run, reopened.release.story.chapters[sign.id]!, reopened.plan)).toBe(qualified)
+  }
+  expect(editionChapterBlock(archive, qualified, whole)).toBe('Requires all six account Prism sides.')
+  expect(beginEditionChapter(archive, qualified, whole)).toBeUndefined()
+  expect(editionRelationshipWatch(qualified)).toBe(editionRelationshipWatch(progress))
+  expect(qualified.engineering.absoluteWatch).toBe(progress.engineering.absoluteWatch)
+})

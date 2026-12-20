@@ -2,6 +2,7 @@ import { replayBattle, type BattleAction, type BattleInput, type Role } from '@c
 import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionBoardingStatus, EDITION_LABELS, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import type { LoadedEdition } from './load'
+import { editionPrismBlock } from './prism'
 import { editionStanding, editionTracksMemory, finishEditionDate, encodeEditionAnswers, finishEditionVisitJournal, parseEditionRelationshipState,
   type EditionDateReceipt, type EditionMemory, type EditionReadiness, type EditionRelationshipRun, type EditionRest } from './relationships'
 import { editionAwaySeats, editionPassageChapterBlock, editionVoyageAway, parseEditionPassageRelief, parseEditionVoyages, type EditionVoyage, type PassageRelief } from './expeditions'
@@ -153,6 +154,7 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
     const requirement = EDITION_LABELS[first.kind] + (seat ? ' · ' + seat.name : first.party ? ' · Party ' + first.party : '')
     return 'Finish ' + requirement + (missing.length > 1 ? ' · ' + missing.length + ' left' : '')
   }
+  if (plan.prism) return editionPrismBlock(catalog, progress, plan.prism)
   return editionReady(plan, catalog, progress.completed, progress.flags) ? '' : 'Finish shared boarding'
 }
 
