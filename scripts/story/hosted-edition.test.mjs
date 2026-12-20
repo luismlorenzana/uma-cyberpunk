@@ -242,7 +242,7 @@ async function presentationFixture(t) {
     schemaVersion: 1, parties: [{ seats: [{ id: 'invented', speaker: 'invented' }] }], placeholders: [],
     chapters: [{ id: date, kind: 'date', date: { seat: 'invented', watch: 'free', stage: 'romance', accept: 'invented-ember' } }],
     relationships: { profiles: { invented: [{ kind: 'romance', chapter: relationship, accept: 'invented-romance' }] } },
-    scenarios: { [mission]: { objective: { kind: 'defeat-leader' }, regulars: 2 } },
+    scenarios: { [mission]: { objective: { kind: 'defeatLeader' }, regulars: 2 } },
     bridgeByChapter: { [operation]: sortie },
     sorties: { [sortie]: { encounter: { id: sortie }, placement: 'deployment', dialogue: { start: { id: 'convoy-start' }, won: { id: 'convoy-won' } } } },
   }

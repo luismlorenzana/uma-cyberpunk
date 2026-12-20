@@ -96,7 +96,7 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   }
 }
 
-export function useEditionBridgeArt(catalog: EditionCatalog, sortie: string, cue: EditionBridgeArtCue) {
+export function useEditionBridgeArt(catalog: LoadedEdition['catalog'], sortie: string, cue: EditionBridgeArtCue) {
   return useEditionArtUrl(editionBridgeArt(catalog.presentation, sortie, cue))
 }
 

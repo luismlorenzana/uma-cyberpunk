@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
-  COMMAND_ORDERS, editionChapterScenes, lookFor, parsePack, placeLookContext, walkSteps,
+  COMMAND_ORDERS, editionChapterScenes, editionObjectiveKinds, lookFor, parsePack, placeLookContext, walkSteps,
   type EditionArtFile, type EditionCatalog, type MissionObjective, type Scene, type Step,
 } from '../../packages/domain/src/index'
 import { jsonFingerprint } from '../art/publish'
@@ -294,7 +294,7 @@ export async function preflightEditionPresentation(hosted: Reader, scope: Presen
   const battle = battleScene && [...walkSteps(battleScene.steps, 'steps')].find(row => row.path === ground.step)?.step
   const mission = operation?.missions.find(row => row.id === ground.mission)
   if (operation?.world !== ground.world || mission?.place !== ground.place || battle?.kind !== 'battle' || battle.mission !== ground.mission ||
-      mission?.objective.kind !== ground.objective || catalog.scenarios[ground.mission]?.objective.kind !== ground.objective) {
+      mission?.objective.kind !== ground.objective || catalog.scenarios[ground.mission]?.objective.kind !== editionObjectiveKinds[ground.objective]) {
     fail('ground board', 'wrong linked chapter, deployment step, mission, location or objective')
   }
   const board = compiled.source.boards?.find(row => row.chapter === ground.chapter && row.mission === ground.mission)
