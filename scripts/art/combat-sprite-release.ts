@@ -1,13 +1,25 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { campaignPreviewIndex, campaignReleasePath, combatSpriteKey, parseCombatSpriteIdentity, parseCombatSpriteLoadouts, P,
-  type CampaignIdentity, type CampaignReleaseFile, type CombatSpriteIdentity } from '../../packages/domain/src/story/index'
+  type CampaignCombatSprite, type CampaignIdentity, type CampaignReleaseFile, type CombatSpriteIdentity } from '../../packages/domain/src/story/index'
 import { readCombatSprite, withCombatSprites } from './combat-sprites'
 import { concurrent } from './concurrent'
 import { readCompleteCombatSprite } from './complete-combat-sprites'
 import { sha } from './model'
 import { buildArtCandidate, immutable, readSelectedArchiveMedia, readSelectedCampaignDetachment, type SelectedCampaign } from './publish'
 import { CAMPAIGN_PREFIX, COMBAT_SPRITE_PREFIX, GenerationConflict, type ArtStorage, type StoredObject } from './storage'
+import { readHostedDerivedMedia } from './derived-media'
+
+const spriteRetirementPath = 'art/universes/cyberpunk/derived-retirement.json'
+function retiredSpriteDigests(stored: StoredObject | null) {
+  if (!stored) return new Set<string>()
+  const index = JSON.parse(stored.bytes.toString('utf8')) as { schemaVersion?: unknown; kind?: unknown; universe?: unknown; sprites?: unknown } | null
+  if (index?.schemaVersion !== 1 || index.kind !== 'derived-art-retirement' || index.universe !== 'cyberpunk' ||
+      !Array.isArray(index.sprites) || index.sprites.some(sha => typeof sha !== 'string' || !/^[a-f0-9]{64}$/.test(sha))) {
+    throw new Error('Invalid signed Cyberpunk derived-art retirement index')
+  }
+  return new Set(index.sprites as string[])
+}
 
 function encode(value: unknown) { return Buffer.from(JSON.stringify(value)) }
 const versionNumber = (version: string) => Number(version.slice(1))
@@ -172,11 +184,22 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
   if (options.campaign && options.campaign !== selected.campaign) throw new Error('Combat sprite destination does not match the selected campaign')
   const campaignPointer = CAMPAIGN_PREFIX + campaignPreviewIndex(selected.campaign)
   if (sources.replaceLegacy && selected.campaign !== 'four-act') throw new Error('Complete-only migration targets the four-act campaign')
+  const [retirement, gameDerived] = await Promise.all([platform.read(spriteRetirementPath), readHostedDerivedMedia(storage)])
+  const retired = retiredSpriteDigests(retirement)
+  const gameRetired = new Set(gameDerived?.retired.spriteManifests)
+  const withdrawn = (row: CampaignCombatSprite) => gameRetired.has(row.manifest.sha256) ||
+    [row.manifest, row.placements, ...row.pages].some(file => retired.has(file.sha256))
+  const assertRetirement = async () => {
+    const live = await platform.read(spriteRetirementPath)
+    if (live?.generation !== retirement?.generation || (live && !live.bytes.equals(retirement!.bytes))) {
+      throw new GenerationConflict('Platform sprite retirement changed during publication')
+    }
+  }
   const previous = selected.release.combatSprites ?? []
   if (selected.campaign === 'four-act' && previous.some(ref => !!ref.loadouts) && sources.bundles.some(row => row.status === 'approved' && !row.loadouts)) {
     throw new Error('The four-act campaign now accepts complete sprite bundles')
   }
-  const refs = new Map(previous.filter(row => !sources.replaceLegacy || row.loadouts).map(row => [combatSpriteKey(row), row]))
+  const refs = new Map(previous.filter(row => !withdrawn(row) && (!sources.replaceLegacy || row.loadouts)).map(row => [combatSpriteKey(row), row]))
   const casting = selected.book.story.casting
   const crew = new Set([...casting.crewOrder, ...casting.leads.map(lead => lead.outfit), ...(selected.book.recruits ?? []).map(recruit => recruit.outfit)])
   const heroines = new Set(casting.heroines.map(actor => actor.board))
@@ -186,14 +209,14 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
     const identity = identityOf(source)
     const registered = source.original ? selected.campaign === 'four-act' && casting.minor.includes(source.outfit)
       : typeof source.outfit === 'number' ? crew.has(source.outfit) : heroines.has(source.outfit)
-    if (!registered && !refs.has(key)) throw new Error('Combat sprite outfit is outside the selected campaign: ' + source.outfit)
+    if (!registered && !previous.some(row => combatSpriteKey(row) === key)) throw new Error('Combat sprite outfit is outside the selected campaign: ' + source.outfit)
     await verifyOriginalSpriteSource(source)
     const root = COMBAT_SPRITE_PREFIX + key + '/'
     const path = root + 'index.json'
     const prior = await platform.read(path)
     verifyPlatformVersion(prior, source, source.status === 'approved' ? source.placements : undefined)
     if (source.status === 'withdrawn') {
-      const current = refs.get(key)
+      const current = previous.find(row => combatSpriteKey(row) === key)
       if (current && current.manifest.sha256 !== source.manifest) throw new GenerationConflict('Campaign combat sprite no longer matches the withdrawal: ' + source.outfit)
       refs.delete(key)
       plans.set(key, { path, prior, bytes: encode({ schemaVersion: 1, ...identity, version: source.version,
@@ -227,6 +250,7 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
     if (pages.size !== source.pages.length || pages.size !== ref.pages.length || ref.pages.some(page => pages.get(page.file) !== page.sha256)) {
       throw new Error('Combat sprite page pins disagree with producer approval: ' + source.character)
     }
+    if (withdrawn(ref)) throw new Error('Combat sprite approval contains an exact retired payload: ' + key)
     if (!source.loadouts || source.loadouts.length) refs.set(key, ref)
     const platformRef = <T extends CampaignReleaseFile>(file: T): T => ({ ...file, path: root + file.path.split('/').at(-1)! })
     plans.set(key, { path, prior, payloads: stage.payloads, bytes: encode({ schemaVersion: 1, ...identity, version: source.version,
@@ -250,6 +274,7 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
   if (!campaignChanged && !platformChanges.length) return { ...result, status: 'unchanged' }
 
   await sources.assertCurrent()
+  await assertRetirement()
   await concurrent(sources.bundles, verifyOriginalSpriteSource)
   const platformPayloads = orderedPlans.flatMap(([source, plan]) => {
     const root = COMBAT_SPRITE_PREFIX + combatSpriteKey(source) + '/'
@@ -278,12 +303,14 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
   await options.report?.('campaign-staged', release.release)
 
   await sources.assertCurrent()
+  await assertRetirement()
   await concurrent(sources.bundles, verifyOriginalSpriteSource)
   await assertSelection(storage, campaignPointer, selected.pointer)
   await concurrent(orderedPlans, ([, plan]) => assertSelection(platform, plan.path, plan.prior))
   if (options.stageOnly) return { ...result, status: 'staged' }
   for (const [source, plan] of platformChanges) {
     await sources.assertCurrent()
+    await assertRetirement()
     plan.prior = await select(platform, plan.path, plan.bytes, plan.prior?.generation ?? '0')
     await options.report?.(`platform-selected:${combatSpriteKey(source)}`, release.release)
   }
@@ -291,6 +318,7 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
   await sources.assertCurrent()
   await concurrent(orderedPlans, ([, plan]) => assertSelection(platform, plan.path, plan.prior))
   if (campaignChanged) {
+    await assertRetirement()
     await select(storage, campaignPointer, manifest, selected.pointer.generation)
     await options.report?.('campaign-selected', release.release)
   }
