@@ -102,3 +102,30 @@ it('detaches reviewed splash uses without shifting authored cues or dropping sur
   expect(read(source, differentSize).omitted.has(shared.path)).toBe(false)
   expect(() => parseCyberDerivedMedia({ ...policy, splashes: { auditSha256: '7'.repeat(64), images: [shared, shared] } })).toThrow()
 })
+
+it('drops an unpublished base across scene, roster and Edition looks without removing its Story cues', () => {
+  const policy = parseCyberDerivedMedia({ ...retired, baseArt: {
+    auditSha256: '6'.repeat(64), images: [shared, expression],
+  } })
+  const result = project(book, { ...scope, retired: policy })
+  expect(result.book.story).toBe(book.story)
+  expect(result.book.art[0]?.backdropCues).toBe(book.art[0]?.backdropCues)
+  expect(result.book.art[0]?.portraits).toEqual([])
+  expect(result.book.wardrobe?.members[0]?.looks.pilot?.portrait).toBeUndefined()
+  expect(result.assets.has(expression.id)).toBe(false)
+  expect(result.assets.has(shared.id)).toBe(false)
+  expect(result.assets.get(renewed.id)).toBe(renewed)
+  expect(result.omitted.has(shared.path)).toBe(true)
+
+  const scene = { backdrop: shared, cuts: [{ step: 'steps[0]', timing: 'after', image: shared }] }
+  const catalog = { looks: { seat: { pilot: expression, street: renewed } }, presentation: {
+    backgrounds: { old: shared, current: renewed }, scenes: { scene }, bridge: {}, portraits: {},
+  }, parties: [] } as unknown as EditionCatalog
+  const projected = projectEditionDerivedMedia(catalog, { ...scope, retired: policy })
+  expect(projected.looks).toEqual({ seat: { street: renewed } })
+  expect(projected.presentation?.backgrounds).toEqual({ current: renewed })
+  expect(projected.presentation?.scenes.scene).toEqual({
+    backdrop: undefined, cuts: [{ step: 'steps[0]', timing: 'after', image: undefined }],
+  })
+  expect(catalog.presentation?.scenes.scene).toBe(scene)
+})
