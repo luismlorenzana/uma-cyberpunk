@@ -454,7 +454,7 @@ test('all five Prism chapters bind to exact Story pins outside the legacy plan',
     chapters[id] = parseChapter(raw)
     plans.push({ id, side, beat, kind: final ? 'true-ending' : 'prism', cast: final ? 'any' : [], act: 'IV', stage: 'uc43',
       world: raw.world, number: raw.number, danger: raw.danger, leads: raw.leads, needs: raw.needs, battles: 0,
-      ...(!final ? { place: 'fixture-dock' } : {}) })
+      ...(final ? { places: ['fixture-dock'] } : { place: 'fixture-dock' }) })
     approvals.push({ chapter: id, sha256, side, beat })
   }
   const source = { plan: plans, receipt: approvals }
@@ -469,4 +469,7 @@ test('all five Prism chapters bind to exact Story pins outside the legacy plan',
   const drift = structuredClone(source)
   drift.plan[0].place = 'other-dock'
   assert.throws(() => bindEditionPrism(drift, catalog, story, pins), /cast or trigger/)
+  const misplacedEnding = structuredClone(source)
+  misplacedEnding.plan[4].places = []
+  assert.throws(() => bindEditionPrism(misplacedEnding, catalog, story, pins), /cast or trigger/)
 })

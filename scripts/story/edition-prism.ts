@@ -13,7 +13,7 @@ const slots = [
 export function bindEditionPrism(input: { plan: unknown; receipt: unknown }, catalog: EditionCatalog, story: StoryPack,
   pins: Readonly<Record<string, string>>): EditionChapterPlan[] {
   const plans = p.list(input.plan, 'sync.prism', (row, at) => p.object(row, at,
-    ['id', 'side', 'beat', 'kind', 'act', 'stage', 'world', 'place', 'cast', 'leads', 'needs', 'number', 'danger', 'battles', 'words'],
+    ['id', 'side', 'beat', 'kind', 'act', 'stage', 'world', 'place', 'places', 'cast', 'leads', 'needs', 'number', 'danger', 'battles', 'words'],
     ['id', 'side', 'beat', 'kind', 'act', 'stage', 'world', 'cast', 'leads', 'needs', 'number', 'danger', 'battles']), slots.length)
   const approvals = p.list(input.receipt, 'receipt.prism', (row, at) => p.object(row, at,
     ['chapter', 'side', 'beat', 'sha256']), slots.length)
@@ -41,8 +41,11 @@ export function bindEditionPrism(input: { plan: unknown; receipt: unknown }, cat
       return p.fail(id, 'Prism chapter differs from the approved scene and location contract')
     }
     const opening = chapter.scenes[0]
-    if (ending ? plan.cast !== 'any' || chapter.needs.length !== 1 || basePlans.get(chapter.needs[0]!)?.kind !== 'lark'
-      : !same(plan.cast, []) || chapter.needs.length || chapter.scenes.length !== 1 ||
+    const endingPlaces = ending ? p.list(plan.places, id + '.places', (place, at) => p.slug(place, at), 12) : []
+    if (ending ? plan.cast !== 'any' || plan.place !== undefined || chapter.needs.length !== 1 ||
+        basePlans.get(chapter.needs[0]!)?.kind !== 'lark' || new Set(endingPlaces).size !== endingPlaces.length ||
+        endingPlaces.some(place => !places.has(place)) || chapter.scenes.some(scene => !endingPlaces.includes(scene.place))
+      : plan.places !== undefined || !same(plan.cast, []) || chapter.needs.length || chapter.scenes.length !== 1 ||
         !opening || opening.place !== plan.place || opening.cast.some(actor => !actor.minor) ||
         !('talk' in opening.trigger) || opening.trigger.talk !== plan.place) {
       return p.fail(id, 'ship sign or Lark ending has an invalid prerequisite, cast or trigger')
