@@ -74,5 +74,5 @@ export async function readCompleteCombatSprite(directory: string, source: {
     throw new Error('Complete sprite identity or loadouts differ from the approved album')
   }
   const ref: CampaignCombatSprite = { ...identity, manifest, placements, pages, loadouts: source.loadouts }
-  return { ref, payloads }
+  return { ref, payloads, bundle }
 }
