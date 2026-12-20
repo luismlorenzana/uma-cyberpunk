@@ -17,6 +17,14 @@ The current deletion allowlist is empty. A normal preview or scene can fall back
 
 The ignored receipts in `content/base-art-retirement/` list exact keys, SHA-256s, generations, bytes and references. `coordinator-platform-key-crosscheck.json` records the Platform and game paths separately. `game-helmet-archive-disposition.json` records the game copy disposition.
 
+## Scoped cold storage
+
+The recovery reader keeps the existing authenticated campaign file path. A present hot object wins. When it is absent, the internal `campaign/detached-media.json` sidecar can name an exact retired helmet-only original campaign asset. The reader verifies the immutable archive fingerprint and its asset row, then verifies the cold image's size and SHA-256. Edition files and the public route allowlist keep their existing scope.
+
+The retirement audit compared 60 live selections and immutable manifests, 46 distinct campaign configs, 141 recovered Edition pages and 1,000 further verified Story payloads. It classified 238 retired helmet-only keys for cold staging and 19 for continued hot retention. The archived Story, gameplay and selection fingerprints carry forward byte-for-byte.
+
+Run the normal private publisher from the game root with the audited sidecar. `stage` writes only content-addressed cold images and verifies readback with the hot paths hidden. `select` checks the prior sidecar generation, verifies every cold binding again and reads back the selected sidecar. `verify` also checks the archived wardrobe for any surviving exact alias. Keep actual object names, generations and the audited before-and-after proof in the ignored evidence.
+
 ## Qualify a later retirement
 
 1. Read the current selections and retained manifests through the normal protected routes. Classify every exact candidate path against active scenes, wardrobe choices, neutral and expression inputs, compatibility pointers and saved release pins. A picture with any current or required use stays.

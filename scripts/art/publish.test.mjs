@@ -886,3 +886,67 @@ test('publishes a standard-only game wardrobe while retaining both Story selecti
   assert.equal(live.release, stage.selection.release)
   for (const [key, original] of storyPins) assert.deepEqual(await storage.read(key), original)
 })
+
+test('detached helmet images reopen only from an exact cold readback and archive binding', async () => {
+  const { CAMPAIGN_DETACHED_MEDIA, coldCampaignImagePath, readDetachedCampaignFile } =
+    loadTs('../../packages/domain/src/story/campaign-detached-media.ts', import.meta.url)
+  const { stageDetachedCampaignArchive, verifyDetachedCampaignArchive, selectDetachedCampaignArchive } =
+    loadTs('./detached-media.ts', import.meta.url)
+  const encode = value => Buffer.from(JSON.stringify(value))
+  const digest = sha
+  const image = Buffer.from('invented retired helmet bytes')
+  const sha256 = digest(image)
+  const path = 'campaign/files/pack.' + sha256 + '.png'
+  const asset = { id: 'invented-retired-helmet', path, sha256, bytes: image.length }
+  const archive = 'campaign/releases/four-act/invented-cold.json'
+  const campaign = encode({ assets: [{ id: asset.id }], wardrobe: { members: [{ speaker: 123001, looks: {
+    'armor-helmet': { asset: asset.id },
+  } }], crops: [], scenes: [] } })
+  const config = { source: 'campaign.json', path: 'campaign/files/pack.' + digest(campaign) + '.json',
+    sha256: digest(campaign), bytes: campaign.length }
+  const old = encode({ schemaVersion: 1, campaign: 'four-act', release: 'invented-cold', files: [config], assets: [asset] })
+  const sidecar = encode({ schemaVersion: 1, kind: 'retired-helmet-only',
+    files: [{ path, sha256, bytes: image.length, asset: asset.id, archive: { path: archive, sha256: digest(old) } }] })
+  const prefix = 'campaign/cyberpunk/'
+  const hot = prefix + path
+  const cold = prefix + coldCampaignImagePath(path)
+  const rows = new Map([[hot, { bytes: image, generation: '1' }], [prefix + archive, { bytes: old, generation: '2' }],
+    [prefix + config.path, { bytes: campaign, generation: '3' }]])
+  let generation = 2
+  const storage = {
+    async read(key) { return rows.get(key) ?? null },
+    async put(key, bytes, expected) {
+      assert.equal(rows.get(key)?.generation ?? '0', expected)
+      rows.set(key, { bytes, generation: String(++generation) })
+    },
+  }
+  assert.equal((await stageDetachedCampaignArchive(storage, sidecar)).images, 1)
+  assert(!rows.has(prefix + CAMPAIGN_DETACHED_MEDIA))
+  await assert.rejects(selectDetachedCampaignArchive(storage, sidecar, '2'), /generation changed/)
+  assert.equal((await selectDetachedCampaignArchive(storage, sidecar, '0')).images, 1)
+  const gameRead = key => readDetachedCampaignFile(key, name => storage.read(prefix + name), item => item.bytes, digest)
+  assert.deepEqual((await gameRead(path)).bytes, image)
+  rows.delete(hot)
+  assert.deepEqual((await gameRead(path)).bytes, image)
+  assert.equal((await verifyDetachedCampaignArchive(storage, sidecar)).images, 1)
+  rows.delete(cold)
+  assert.equal(await gameRead(path), null)
+  rows.set(cold, { bytes: Buffer.from('wrong image'), generation: '8' })
+  assert.equal(await gameRead(path), null)
+  rows.set(cold, { bytes: image, generation: '9' })
+  rows.set(prefix + archive, { bytes: encode({ schemaVersion: 1, release: 'invented-cold', assets: [] }), generation: '10' })
+  assert.equal(await gameRead(path), null)
+  assert.equal(await gameRead('campaign/files/pack.' + '0'.repeat(64) + '.png'), null)
+
+  const liveBook = JSON.parse(campaign)
+  liveBook.art = [{ scene: 'invented-live-use', backdrop: asset.id }]
+  const liveConfig = encode(liveBook)
+  const liveRef = { ...config, path: 'campaign/files/pack.' + digest(liveConfig) + '.json',
+    sha256: digest(liveConfig), bytes: liveConfig.length }
+  rows.set(prefix + liveRef.path, { bytes: liveConfig, generation: '11' })
+  const liveArchive = encode({ ...JSON.parse(old), files: [liveRef] })
+  rows.set(prefix + archive, { bytes: liveArchive, generation: '12' })
+  const liveSidecar = JSON.parse(sidecar)
+  liveSidecar.files[0].archive.sha256 = digest(liveArchive)
+  await assert.rejects(verifyDetachedCampaignArchive(storage, encode(liveSidecar)), /surviving or unverified wardrobe binding/)
+})

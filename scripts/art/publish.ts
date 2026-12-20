@@ -1,6 +1,7 @@
 import { campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
   type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { sha, type ImageReplacement, type ResolvedArt } from './model'
+import { readDetachedCampaignFile } from '../../packages/domain/src/story/campaign-detached-media'
 import { CAMPAIGN_PREFIX, GenerationConflict, type ArtStorage } from './storage'
 import { refreshWardrobeImages } from './derivations'
 import { concurrent } from './concurrent'
@@ -214,7 +215,7 @@ export async function rollbackArt(storage: ArtStorage, release: string, dryRun =
   const files: Record<string, unknown> = {}
   const combat = (parsed.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])
   for (const ref of [...parsed.files, ...parsed.storyPages ?? [], ...parsed.assets, ...combat]) {
-    const object = await storage.read(CAMPAIGN_PREFIX + ref.path)
+    const object = await readDetachedCampaignFile(ref.path, path => storage.read(CAMPAIGN_PREFIX + path), file => file.bytes, bytes => sha(Buffer.from(bytes)))
     if (!object) throw new Error(`Rollback file missing: ${ref.path}`)
     verify(ref, object.bytes)
     if ('source' in ref) files[String(ref.source)] = json(object.bytes)
