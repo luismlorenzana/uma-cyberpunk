@@ -327,3 +327,30 @@ The Cyberpunk retirement classified 238 exact game CDN image keys as optional ac
 archives and retained 19 with surviving bindings. The authenticated storage readback reopened
 RL1, Ranked and Legacy Preview with the detached paths absent. The exact Edition, Ranked,
 Preview and Standard Base Art selections held their generations through the operation.
+
+## Retired expressions and combat sprites
+
+The signed Game media policy projects retired visuals at load time. Portraits use an approved
+same-actor, same-outfit Neutral when available, with native portrait presentation as a fallback.
+Tactics use the native standee and face card for retired combat bundles. Save and replay identity,
+movement, Story cues and splash assets retain their archive bindings. The normal sprite publisher
+checks both retired payload digests and retired template source digests.
+
+Read the active policy from the game root.
+
+```powershell
+pnpm exec tsx scripts/art/derived-media.ts selection
+```
+
+The selected policy covers 6,121 portrait digests and 325 sprite manifests. The Game CDN cleanup
+removed 6,106 expression, base and crop generations and 2,104 combat-sprite generations.
+Fifteen matching Game keys were already absent. Signed storage readback found zero readable live
+or noncurrent versions on the 8,210 removed keys. The exact generations remained recoverable
+through the bucket's seven-day soft-delete policy.
+
+Signed normal loaders checked the selected Ranked, Legacy Preview and Edition releases with the
+retired objects absent. The checks exercised Ranked movement and frozen replay, reopened RL1
+through its original archive with bridge and ground resume, and verified a surviving approved
+Neutral and authored timed backdrop. A separate inventory covered all 58 signed immutable
+archives. Exact key, digest, generation, selector and runtime evidence lives under ignored
+`content/derived-art-reset/`.
