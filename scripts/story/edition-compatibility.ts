@@ -113,7 +113,7 @@ export function readEditionPredecessor(root: string, predecessor: string) {
       entries[name] = value
     }
   }
-  return { manifest, manifestSha256: editionDigest(manifestBytes), entries }
+  return { root, manifest, manifestSha256: editionDigest(manifestBytes), entries }
 }
 
 export type VerifiedEditionPredecessor = ReturnType<typeof readEditionPredecessor>

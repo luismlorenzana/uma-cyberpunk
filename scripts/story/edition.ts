@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   bindEditionSorties, checksReport, editionArchive, editionBosses, EDITION_ACT_I, EDITION_LABELS, EDITION_POINTER, editionNightFlag, editionNightOutcomes, editionRosterShape,
-  parseEditionRelease, parsePack, validateEditionOperation, walkSteps,
-  type Chapter, type EditionCatalog, type EditionChapterPlan, type EditionRelease, type EditionScenario, type MissionObjective, type StoryPack,
+  parseEditionRelease, parsePack, retiredCyberBaseLook, validateEditionOperation, walkSteps,
+  type Chapter, type EditionArtFile, type EditionCatalog, type EditionChapterPlan, type EditionRelease, type EditionScenario, type MissionObjective, type StoryPack,
 } from '../../packages/domain/src/index'
 import { writeAtomic, writeRelease } from './release-files'
 import { compileEditionRegisters } from './edition-registers'
@@ -205,8 +205,39 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
   }
 }
 
+function predecessorRosterArt(prior: VerifiedEditionPredecessor, catalog: EditionCatalog) {
+  const previous = prior.entries['edition-catalog.json'] as EditionCatalog
+  const looks: NonNullable<EditionCatalog['looks']> = {}
+  const portraits: NonNullable<EditionCatalog['presentation']>['portraits'] = {}
+  const assets = new Map<string, { file: EditionArtFile; source: string }>()
+  const manifest = new Map(prior.manifest.art?.map(file => [file.path, file]))
+  const next = new Map(catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat])))
+  const verify = (file: EditionArtFile) => {
+    const signed = manifest.get(file.path)
+    if (!signed || signed.sha256 !== file.sha256 || signed.bytes !== file.bytes) throw new Error('Carried Edition art is absent from the predecessor archive')
+    assets.set(file.path, { file: signed, source: resolve(prior.root, signed.path) })
+  }
+  for (const seat of previous.parties.flatMap(party => party.seats)) {
+    const current = next.get(seat.id)
+    if (current?.speaker !== seat.speaker || current.board !== seat.board) continue
+    for (const [outfit, file] of Object.entries(previous.looks?.[seat.id] ?? {})) {
+      if (retiredCyberBaseLook(outfit)) continue
+      verify(file)
+      looks[seat.id] = { ...looks[seat.id], [outfit]: file }
+    }
+    for (const [outfit, look] of Object.entries(previous.presentation?.portraits[String(seat.speaker)] ?? {})) {
+      if (retiredCyberBaseLook(outfit)) continue
+      verify(look.neutral)
+      for (const expression of look.expressions) verify(expression.file)
+      portraits[String(seat.speaker)] = { ...portraits[String(seat.speaker)], [outfit]: look }
+    }
+  }
+  return { looks, portraits, assets: [...assets.values()] }
+}
+
 export function readEditionSource(source: EditionSource, frame: boolean, scenarios?: string, album?: string, placement?: string,
-  approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string, predecessor?: VerifiedEditionPredecessor) {
+  approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string,
+  predecessor?: VerifiedEditionPredecessor, carryArt = false) {
   const { input, registers, supplements, receipt, handbackPath } = readEditionInput(resolveSource(source),
     { duets: approvedDuets, bridgeCues: approvedBridgeCues, relationships: approvedRelationships }, frame)
   const { duets, bridgeCues, relationships: relationshipFile } = supplements
@@ -275,9 +306,16 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
       ? priorPins['story/approved-bridge-cues.json'] : undefined
     pins['story/approved-bridge-cues.json'] = bindEditionBridgeDialogue(bridgeCues, catalog, book, pins, bridgeStoryRevision, priorCueApproval)
   }
+  if (carryArt && !predecessor) throw new Error('Carrying Edition portraits requires an exact predecessor archive')
+  const carried = carryArt && predecessor ? predecessorRosterArt(predecessor, catalog) : undefined
   const artwork = album ? readEditionLooks(album, catalog) : undefined
+  if (carried) {
+    catalog.looks = carried.looks
+    pins['art/carried-predecessor.json'] = predecessor!.manifestSha256
+  }
   if (artwork) {
-    catalog.looks = artwork.looks
+    const looks = catalog.looks ??= {}
+    for (const [seat, outfits] of Object.entries(artwork.looks)) looks[seat] = { ...looks[seat], ...outfits }
     pins['art/approved-album.json'] = artwork.manifestSha256
   }
   const relationships = relationshipFile ? readEditionRelationships(relationshipFile, storyRevision, catalog, book, files, pins, uc43?.priorStoryRevision) : undefined
@@ -312,10 +350,17 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     }
   }
   if (authored.size) throw new Error(`Scenario has no imported edition mission: ${[...authored.keys()].join(', ')}`)
-  const presentation = placement ? readEditionPresentation(placement, storyRevision, presentationBook, catalog, relationships?.sha256, uc43?.pins['relationships/dates.json']) : undefined
+  const presentation = placement ? readEditionPresentation(placement, storyRevision, presentationBook, catalog,
+    relationships?.sha256, uc43?.pins['relationships/dates.json'], carryArt ? predecessor : undefined) : undefined
   if (presentation) {
     catalog.presentation = presentation.presentation
     pins['art/presentation.json'] = presentation.manifestSha256
+  }
+  if (carried) {
+    const target = catalog.presentation ??= { backgrounds: {}, scenes: {}, portraits: {}, bridge: {} }
+    for (const [speaker, outfits] of Object.entries(carried.portraits)) {
+      target.portraits[speaker] = { ...outfits, ...target.portraits[speaker] }
+    }
   }
   const expressionArt = expressionAlbum ? readEditionExpressionAlbum(expressionAlbum, catalog) : undefined
   if (expressionArt) {
@@ -327,7 +372,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     pins['art/expression-album.json'] = expressionArt.manifestSha256
     pins['art/expression-approvals.json'] = expressionArt.approvalSha256
   }
-  const artFiles = [...new Map([...(artwork?.assets ?? []), ...(presentation?.assets ?? []), ...(expressionArt?.assets ?? [])]
+  const artFiles = [...new Map([...(carried?.assets ?? []), ...(artwork?.assets ?? []), ...(presentation?.assets ?? []), ...(expressionArt?.assets ?? [])]
     .map(item => [item.file.path, item])).values()]
   pins['story/revision'] = storyRevision
   const scenarioRevision = pins['game/edition-scenarios.json'] = hash(encode(catalog.scenarios))
@@ -361,12 +406,12 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
 
-function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
+function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string, carryArt = false) {
   const archive = editionArchive(release)
   if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
   if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
   const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
-  const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile, prior)
+  const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile, prior, carryArt)
   const expectedVisits = catalog.social ? 480 : 410
   if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits + (summary.prismChapters ?? 0) ||
       summary.approvedDuets !== expectedVisits || summary.authoredBridgeSorties !== 14)) {
@@ -435,13 +480,14 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const expressionAlbum = option('--approved-expression-album')
     const relationships = option('--approved-relationships')
     const frame = process.argv.includes('--frame')
+    const carryArt = process.argv.includes('--carry-approved-art')
     if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(source), null, 2))
     else if (command === 'check') {
       if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
       const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
-      console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, prior).summary))
+      console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, prior, carryArt).summary))
     }
-    else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, predecessor, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships)))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, predecessor, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, carryArt)))
     else if (command === 'select' && release) console.log(JSON.stringify(select(out, release, frame)))
     else throw new Error('Use campaign:edition check, anchors, pack <release>, or select <release>')
   } catch (error) {

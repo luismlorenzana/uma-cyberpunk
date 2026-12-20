@@ -1,4 +1,4 @@
-import { cyberBaseActor, cyberBaseSlot, lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
+import { cyberBaseActor, cyberBaseSlot, editionBridgeArt, lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
 import { useEffect, useState } from 'react'
 import { CONTENT } from '../content/client'
 import type { ScenePresentation } from '../story/ScenePlayer'
@@ -96,10 +96,8 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   }
 }
 
-export function useEditionBridgeArt(catalog: LoadedEdition['catalog'], sortie: string, cue: EditionBridgeArtCue) {
-  const cuts = catalog.presentation?.bridge[sortie]
-  const file = cuts?.[cue] ?? cuts?.entry
-  return useEditionArtUrl(file)
+export function useEditionBridgeArt(catalog: EditionCatalog, sortie: string, cue: EditionBridgeArtCue) {
+  return useEditionArtUrl(editionBridgeArt(catalog.presentation, sortie, cue))
 }
 
 export function useEditionArtUrl(file?: EditionArtFile) {

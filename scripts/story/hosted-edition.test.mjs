@@ -307,7 +307,7 @@ async function presentationFixture(t) {
     const { manifestSha256 } = await packRelease(release, rows, previous, patch)
     return { ...structuredClone(scope), archive: { release, manifestSha256 } }
   }
-  return { ...f, placement, source, previous, candidate, standard, older, proof }
+  return { ...f, placement, source, previous, candidate, standard, older, proof, catalog, pack, revisions }
 }
 
 test('UC43 presentation preflight checks exact authored cues, optional fallbacks, and protected rollback', async t => {
@@ -593,4 +593,84 @@ test('first UC43 adoption accepts a morning cue move inside an unchanged night b
   const shiftedChoices = structuredClone(next)
   shiftedChoices.story.chapters[id].scenes[0].steps[0].options.push({ tone: 'wry', rapport: 0, then: [] })
   assert.throws(() => proveEditionCompatibility(prior, shiftedChoices), /chapter identity continuity differs/)
+})
+
+test('UC43 accepts declared native scenery while an older pinned book retains its approved images', async t => {
+  const f = await presentationFixture(t)
+  const rows = structuredClone(f.source)
+  rows.backgrounds = []
+  rows.boards = []
+  rows.bridge.pop()
+  rows.nativeScenery = {
+    locations: [{ world: 'invented', place: 'pier' }],
+    scenes: [{ chapter: 'ne-capital-invented-op', scene: 'deploy' }],
+    boards: [{ chapter: 'ne-capital-invented-op', mission: 'invented-landing' }],
+    bridge: [{ sortie: 'invented-convoy', cue: 'secured' }],
+  }
+  const scope = await f.candidate('native-edition', rows)
+  const native = { native: true }
+  scope.date.opening.art = native
+  scope.date.finale.invitationArt = native
+  scope.date.finale.morningArt = native
+  scope.ground.art = native
+  scope.bridge.secured = native
+  const report = await preflightEditionPresentation(f.remote, scope, f.placement)
+  assert(report.passed, JSON.stringify(report.issues))
+  assert.deepEqual(report.fingerprint, report.previousFingerprint)
+  assert.deepEqual(report.nativeScenery, rows.nativeScenery)
+  assert.deepEqual(Object.keys(report.placements), ['date portrait', 'bridge entry'])
+  for (const name of ['date opening', 'morning', 'ground board', 'bridge secured']) {
+    assert(report.fallbacks.some(row => row.consumer === name), name)
+  }
+
+  const absentDeclaration = structuredClone(rows)
+  absentDeclaration.nativeScenery.bridge = []
+  const absentScope = { ...scope, archive: (await f.candidate('undeclared-scenery', absentDeclaration)).archive }
+  const absent = await preflightEditionPresentation(f.remote, absentScope, f.placement)
+  assert(absent.issues.some(row => row.consumer === 'bridge secured' && /native scenery/.test(row.reason)))
+
+  const conflict = structuredClone(rows)
+  conflict.bridge.push(f.source.bridge[1])
+  await assert.rejects(f.candidate('conflicting-scenery', conflict), /conflicting native scenery/)
+
+  const tampered = await f.candidate('tampered-native', rows, docs => {
+    docs['edition-catalog.json'].presentation.nativeScenery.boards = []
+  })
+  const readback = await preflightEditionPresentation(f.remote, { ...scope, archive: tampered.archive }, f.placement)
+  assert(readback.issues.some(row => row.consumer === 'native scenery'))
+  await assert.rejects(preflightEditionPresentation(f.remote, {
+    ...scope, date: { ...scope.date, portrait: { ...scope.date.portrait, neutral: native } },
+  }, f.placement), /Invalid v1 UC43 presentation scope/)
+  assert.deepEqual(await readHostedEditionSelection(f.remote), scope.previous)
+})
+
+test('native bridge cues use built-in presentation when the entry image exists', async t => {
+  const f = await presentationFixture(t)
+  const { editionBridgeArt } = loadTs('../../packages/domain/src/story/edition.ts', import.meta.url)
+  const bridge = { 'invented-convoy': { entry: f.standard } }
+  const art = { bridge, nativeScenery: { bridge: [{ sortie: 'invented-convoy', cue: 'secured' }] } }
+  assert.equal(editionBridgeArt(art, 'invented-convoy', 'secured'), undefined)
+  assert.equal(editionBridgeArt(art, 'invented-convoy', 'lost'), f.standard)
+})
+
+test('a neutral carried from its predecessor must match the exact archive, seat and bytes', async t => {
+  const f = await presentationFixture(t)
+  const rows = structuredClone(f.source)
+  rows.portraits[0].neutral = 'carried-neutral'
+  rows.portraits[0].priorLook = { release: f.previous.release, manifestSha256: f.previous.manifestSha256,
+    seat: 'invented', sha256: f.standard.sha256, bytes: f.standard.bytes }
+  const prior = {
+    manifest: { release: f.previous.release, art: [f.standard] },
+    manifestSha256: f.previous.manifestSha256,
+    entries: { 'edition-catalog.json': { ...f.catalog, looks: { invented: { street: f.standard } } } },
+  }
+  const read = () => readEditionPresentation(f.placement, f.revisions.story, f.pack, f.catalog,
+    f.revisions.relationships, f.revisions.dates, prior)
+  await f.write('presentation.json', JSON.stringify(rows))
+  const compiled = read()
+  assert.deepEqual(compiled.presentation.portraits.invented.street.neutral, f.standard)
+  assert.equal(compiled.assetsById.get('carried-neutral').file, f.standard)
+  rows.portraits[0].priorLook.bytes++
+  await f.write('presentation.json', JSON.stringify(rows))
+  assert.throws(read, /exact approved predecessor/)
 })

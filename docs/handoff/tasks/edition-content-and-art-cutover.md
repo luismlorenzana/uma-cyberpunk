@@ -24,12 +24,13 @@ Prism chapters. The private rehearsal verifies the accepted night and its pinned
 separate stay and decline, bridge and ground resume, receipts, replay and rollback. The live
 Edition remains on RL1.
 
-The matching Art receipt still needs five placement keys. These cover the shared date berth,
-both convoy cues, the exact board backdrop and the capital settlement location. The approved
-neutral can carry forward when the successor register names its exact consumer. The private
-report and delivery handoff under ignored `content/` record exact consumer addresses,
-source fingerprints and the permitted optional fallbacks. Keep production staging and selection
-behind the successful scoped Art preflight.
+The reviewed cutover can use native venue and tactical presentation where an exact approved
+scenery image is unavailable. The private audit classifies the shared date berth, both convoy
+cues, the board backdrop, the settlement location and optional Prism scenery. Keep the exact
+approved neutral bound to the date actor. A predecessor portrait can carry its verified seat,
+outfit, file digest, byte count and archive fingerprint into the successor. Pass
+`--carry-approved-art` to reuse the verified non-retired archive wardrobe and expression
+bindings. The approval record stays with the original archive.
 
 ## Presentation preflight
 
@@ -50,11 +51,11 @@ The v1 scope uses these fields. The [invented scope in the publisher tests](../.
 | `bridge` | Sortie, entry and secured dialogue cue IDs, plus separate approved entry and secured assets. |
 | `ground` | Chapter, scene and deployment step, mission, world, place, objective and the approved board backdrop. The placement register binds it in `boards` with `{chapter, mission, asset}`. |
 
-Each Art pin contains the exact approved `id`, `sha256` and integer `bytes`. Opening, invitation and morning also name their placement as `location`, `scene` or `before` for a timed cut at the exact step. The same berth backdrop can cover the date and morning. Ship Casual can use an approved Street neutral when the scene permits it. An absent optional expression uses the approved neutral. Unplaced optional bridge cues use entry Art or the built-in bridge screen. Ground figures use available verified packs or built-in figures. The required secured image and ground backdrop each need their own approved placement.
+Each Art pin contains the exact approved `id`, `sha256` and integer `bytes`. Opening, invitation and morning also name their placement as `location`, `scene` or `before` for a timed cut at the exact step. The same berth backdrop can cover the date and morning. Ship Casual can use an approved Street neutral when the scene permits it. An absent optional expression uses the approved neutral. Unplaced optional bridge cues use entry Art or the built-in bridge screen. Ground figures use available verified packs or built-in figures. A missing scenery image needs an explicit `{"native":true}` scope pin and a matching `nativeScenery` entry in the archive-bound placement register. Native declarations retain the standard venue, bridge UI or schematic board. They preserve authored geometry and never substitute for a portrait pin.
 
 The report records the verified placements, allowed fallbacks, source pins, fingerprints and any required binding failures. The command exits unsuccessfully for a stale source or pointer, changed bytes, a missing required placement or an incorrect consumer. It only reads. An approved successor still goes through the existing generation-guarded selection and exact rollback workflow.
 
-The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight binds the accepted UC43 receipt and its exact date and corrected relationship revisions. It still needs the matching approved berth, portrait placement, convoy images and ground-board Art.
+The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight binds the accepted UC43 receipt and its exact date and corrected relationship revisions. It verifies exact Art bindings and checks every native scenery declaration against the archived presentation.
 
 
 ## Prism and reviewer provenance
