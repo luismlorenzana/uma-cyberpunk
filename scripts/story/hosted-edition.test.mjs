@@ -473,3 +473,36 @@ test('all five Prism chapters bind to exact Story pins outside the legacy plan',
   misplacedEnding.plan[4].places = []
   assert.throws(() => bindEditionPrism(misplacedEnding, catalog, story, pins), /cast or trigger/)
 })
+
+test('UC43 can carry exact predecessor-approved bridge cues only while every consumer still verifies', async t => {
+  const { bindEditionBridgeDialogue } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
+  const { parseChapter } = loadTs('../../packages/domain/src/story/parse.ts', import.meta.url)
+  const f = await fixture(t)
+  const id = 'ne-invented-convoy'
+  const sortie = 'invented-convoy'
+  const raw = JSON.stringify({ schemaVersion: 1, layer: 'scripted', id, world: 'invented-port', number: 1, danger: 1,
+    leads: [101], scenes: [{ id: 'briefing', place: 'dock', trigger: { talk: 'dock' }, cast: [],
+      steps: [{ narrate: 'The convoy is ready.' }] }] })
+  const chapterSha256 = createHash('sha256').update(raw).digest('hex')
+  const currentStory = '2'.repeat(64)
+  const cue = { schemaVersion: 1, storyRevision: '1'.repeat(64), approval: { status: 'accepted' },
+    sorties: [{ sortie, placement: 'entry', consumers: [{ chapter: id, scene: 'briefing', step: 'steps[0]', chapterSha256 }],
+      cues: [{ id: 'invented-start', phase: 'start', lines: [{ text: 'Take formation.', fallback: 'Take formation.' }] },
+        { id: 'invented-won', phase: 'won', lines: [{ text: 'Confirmed.', fallback: 'Confirmed.' }] }] }] }
+  const bytes = JSON.stringify(cue)
+  const approved = createHash('sha256').update(bytes).digest('hex')
+  await f.write('bridge.json', bytes)
+  const file = join(f.root, 'bridge.json')
+  const story = { chapters: { [id]: parseChapter(JSON.parse(raw)) } }
+  const pins = { [`stories/chapters/${id}.json`]: chapterSha256 }
+  const catalog = () => ({ parties: [], sorties: { [sortie]: { scope: 'ship', placement: 'entry' } }, bridgeByChapter: { [id]: sortie } })
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, pins, currentStory), /Story-accepted register/)
+  const acceptedCatalog = catalog()
+  assert.equal(bindEditionBridgeDialogue(file, acceptedCatalog, story, pins, currentStory, approved), approved)
+  assert.equal(acceptedCatalog.sorties[sortie].dialogue.won.id, 'invented-won')
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, { ...pins, [`stories/chapters/${id}.json`]: '0'.repeat(64) },
+    currentStory, approved), /marker or Story hash differs/)
+  cue.sorties[0].cues[0].lines[0].text = 'Different cue.'
+  await f.write('bridge.json', JSON.stringify(cue))
+  assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, pins, currentStory, approved), /Story-accepted register/)
+})

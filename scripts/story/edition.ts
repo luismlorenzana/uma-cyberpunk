@@ -19,7 +19,7 @@ import { bindEditionPrism } from './edition-prism'
 import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
-import { bindEditionPredecessor } from './edition-compatibility'
+import { bindEditionPredecessor, readEditionPredecessor, type VerifiedEditionPredecessor } from './edition-compatibility'
 import { readEditionInput } from './edition-source'
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -206,7 +206,7 @@ function validateChapter(chapter: Chapter, plan: EditionChapterPlan, catalog: Ed
 }
 
 export function readEditionSource(source: EditionSource, frame: boolean, scenarios?: string, album?: string, placement?: string,
-  approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string) {
+  approvedDuets?: string, approvedBridgeCues?: string, expressionAlbum?: string, approvedRelationships?: string, predecessor?: VerifiedEditionPredecessor) {
   const { input, registers, supplements, receipt, handbackPath } = readEditionInput(resolveSource(source),
     { duets: approvedDuets, bridgeCues: approvedBridgeCues, relationships: approvedRelationships }, frame)
   const { duets, bridgeCues, relationships: relationshipFile } = supplements
@@ -268,7 +268,13 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
       catalog.finaleOpponent = { slug: slug!, name: name! }
     }
   }
-  if (bridgeCues) pins['story/approved-bridge-cues.json'] = bindEditionBridgeDialogue(bridgeCues, catalog, book, pins, bridgeStoryRevision)
+  if (bridgeCues) {
+    const priorPins = predecessor?.entries['source-pins.json'] as Record<string, string> | undefined
+    const priorRelationship = uc43?.priorRelationshipSha256
+    const priorCueApproval = priorRelationship && priorRelationship === priorPins?.['registers/approved-relationships.json']
+      ? priorPins['story/approved-bridge-cues.json'] : undefined
+    pins['story/approved-bridge-cues.json'] = bindEditionBridgeDialogue(bridgeCues, catalog, book, pins, bridgeStoryRevision, priorCueApproval)
+  }
   const artwork = album ? readEditionLooks(album, catalog) : undefined
   if (artwork) {
     catalog.looks = artwork.looks
@@ -357,15 +363,16 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
 
 function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string) {
   const archive = editionArchive(release)
-  const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
+  if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
+  if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
+  const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
+  const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile, prior)
   const expectedVisits = catalog.social ? 480 : 410
   if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits + (summary.prismChapters ?? 0) ||
       summary.approvedDuets !== expectedVisits || summary.authoredBridgeSorties !== 14)) {
     throw new Error('The authored re-cut release needs the full base Story, the approved visits and Prism chapters, and the bridge cues')
   }
-  if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
-  if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
-  const binding = predecessor ? bindEditionPredecessor(out, predecessor, { catalog, story: parseBook(files) }) : undefined
+  const binding = prior ? bindEditionPredecessor(prior, { catalog, story: parseBook(files) }) : undefined
   const names = Object.keys(files).sort(ordered)
   const pages: EditionRelease['pages'] = []
   // The UC43 book adds 600 dates inside the same 80-page manifest limit.
@@ -429,7 +436,11 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const relationships = option('--approved-relationships')
     const frame = process.argv.includes('--frame')
     if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(source), null, 2))
-    else if (command === 'check') console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships).summary))
+    else if (command === 'check') {
+      if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
+      const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
+      console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, prior).summary))
+    }
     else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, predecessor, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships)))
     else if (command === 'select' && release) console.log(JSON.stringify(select(out, release, frame)))
     else throw new Error('Use campaign:edition check, anchors, pack <release>, or select <release>')

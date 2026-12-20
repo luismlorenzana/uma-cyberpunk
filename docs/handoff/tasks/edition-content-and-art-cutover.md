@@ -47,6 +47,8 @@ The five Prism chapters are a separate UC43 supplement. The importer checks the 
 
 Open local signs from Homestretch Quarters and the Bridge entry in Decks. Each follows a recorded Edition milestone and reopens a paused sign on its pinned book. Lark remains the prerequisite for the epilogue, which needs the trusted account readback for all six Prism sides. The local sign checks grant no other world's sides. [Local milestone decision](../../decisions.md)
 
+The normal BOOK check can carry an unchanged bridge approval through a wider Story revision using `--out <pack-root> --predecessor <release>`. It verifies the exact predecessor archive and payloads, compares the UC43 frozen relationship pin with that archive, and requires the same approved bridge register digest. All current chapter hashes and cue anchors must still pass. A changed cue, consumer or source needs its own current approval.
+
 ## Stage
 
 - Take the accepted UC43 receipt and exact Ranker, story, relationship and register pins. Resolve each root through `BOOK.json` and verify GH8A’s chapter, cast, alias and branch binding checks. Document dropped candidate rows and their impact on playable dependency groups. Demonstrate the required chapters reach their aftermath and the declared Prism milestones in the local story scope.

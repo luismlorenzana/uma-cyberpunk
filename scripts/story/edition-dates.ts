@@ -59,7 +59,7 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
   }
   pinned(duets, receipt.visits.sha256)
   const sync = json(pinned(resolve(registers, 'sync.json'), receipt.syncSha256)) as {
-    schemaVersion?: number; pins?: { storyRevision?: string }; dates?: DatePlacement[]; friends?: { seat: string; night: string }[]; prism?: unknown
+    schemaVersion?: number; pins?: { storyRevision?: string; register?: string }; dates?: DatePlacement[]; friends?: { seat: string; night: string }[]; prism?: unknown
   }
   if (sync.schemaVersion !== 1 || !/^[a-f0-9]{64}$/.test(sync.pins?.storyRevision ?? '') || !Array.isArray(sync.dates) || !Array.isArray(sync.friends) ||
       !Array.isArray(receipt.nights?.formerFriendsHeart) || sync.friends.length !== 10 ||
@@ -69,6 +69,7 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
   const dates = pinned(datesPath, rel.datesSha256)
   const perks = pinned(perksPath, rel.perksSha256)
   return { root, dates: json(dates), perks: json(perks), placement: sync.dates, expanded: sync.friends, prism: { plan: sync.prism, receipt: receipt.prism }, priorStoryRevision: sync.pins!.storyRevision!,
+    priorRelationshipSha256: sync.pins?.register,
     pins: { 'relationships/uc43-handback.json': editionDigest(receiptBytes), 'relationships/dates.json': editionDigest(dates),
       'relationships/perks.json': editionDigest(perks), 'registers/sync.json': receipt.syncSha256! } }
 }
