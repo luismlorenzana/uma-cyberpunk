@@ -4,6 +4,7 @@ import { P } from '../../packages/domain/src/story/index'
 import { concurrent } from './concurrent'
 import { sha } from './model'
 import { immutable } from './publish'
+import { readHostedSplashRetirement } from './derived-media'
 import { image } from './sources'
 import { SCENE_SPLASH_PREFIX, type ArtStorage } from './storage'
 
@@ -111,10 +112,13 @@ export async function readSplashAlbums(authoringRoot: string, onlyRole?: SplashR
 
 export async function publishSplashAlbums(catalog: Awaited<ReturnType<typeof readSplashAlbums>>, platform: ArtStorage, dryRun = false,
   progress?: (done: number, total: number) => void) {
+  const retirement = await readHostedSplashRetirement(platform)
   const previous = dryRun ? null : await platform.read(SPLASH_INDEX)
   const rows = new Map((previous ? parseSplashIndex(decode(previous.bytes)) : []).map(item => [item.id, item]))
+  const sources = catalog.sources.filter(source => !retirement.images.has(source.sha256))
   let done = 0, changes = 0
-  await concurrent(catalog.sources, async source => {
+  await retirement.check()
+  await concurrent(sources, async source => {
     const { manifest, file, ...identity } = source
     const folder = await realpath(dirname(manifest)), absolute = await realpath(file)
     const subpath = relative(folder, absolute)
@@ -129,15 +133,16 @@ export async function publishSplashAlbums(catalog: Awaited<ReturnType<typeof rea
       rows.set(entry.id, entry)
       changes++
     }
-    if (++done % 100 === 0) progress?.(done, catalog.sources.length)
+    if (++done % 100 === 0) progress?.(done, sources.length)
   }, 16)
   const index = { schemaVersion: 1, kind: 'cyberpunk-scene-splashes', universe: 'cyberpunk', assets: [...rows.values()].sort((a, b) => a.id.localeCompare(b.id)) }
   // Canonicalize field order so an identical source batch can replay without rewriting the index.
   const next = encoded({ ...index, assets: parseSplashIndex(index) })
   await catalog.check()
+  await retirement.check()
   if (!dryRun && !previous?.bytes.equals(next)) {
     await platform.put(SPLASH_INDEX, next, previous?.generation ?? '0')
     if (!(await platform.read(SPLASH_INDEX))?.bytes.equals(next)) throw new Error('Platform splash index readback failed')
   }
-  return { total: index.assets.length, checked: done, changes, dryRun }
+  return { total: index.assets.length, checked: done, changes, retired: catalog.sources.length - sources.length, dryRun }
 }

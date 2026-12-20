@@ -1,5 +1,5 @@
 import { CYBER_SOURCE_RETIREMENT, omitRetiredCyberSourceRows, parseCyberSourceRetirement } from '../../packages/domain/src/cyber-source-retirement'
-import { readHostedDerivedMedia } from './derived-media'
+import { readHostedDerivedMedia, readHostedSplashRetirement } from './derived-media'
 import { retiredCyberBaseLook } from '../../packages/domain/src/cyberpunk-base-art'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
@@ -48,6 +48,8 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
 }): Promise<ResolvedArt> {
   const result: ResolvedArt = { images: [], portraits: [], skipped: [], sourceChecks: [], sources: [] }
   const indexes = new Map<string, Promise<Row>>()
+  const splashRetirement = await readHostedSplashRetirement(storage)
+  result.sourceChecks.push(splashRetirement.check)
   const retiredFile = await storage.read(CAMPAIGN_PREFIX + CYBER_SOURCE_RETIREMENT)
   const retired = retiredFile && parseCyberSourceRetirement(JSON.parse(retiredFile.bytes.toString('utf8')))
   if (retired) result.sourceChecks.push(async () => {
@@ -180,6 +182,10 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
     const { from } = binding
     if (from.collection === 'local') {
       if (!['all', 'general'].includes(options.event) || !selected(from as unknown as Row, options.only)) return
+      if (splashRetirement.images.has(binding.approval!.sha256)) {
+        result.skipped.push(binding.asset + ': previous approved splash has been retired')
+        return
+      }
       const file = await realpath(resolve(options.contentRoot, binding.file!))
       const rel = relative(await realpath(options.contentRoot), file)
       if (!rel || isAbsolute(rel) || rel.startsWith('..')) throw new Error(`${binding.asset}: local art must stay inside content/`)
@@ -202,6 +208,11 @@ export async function resolveArt(storage: ArtStorage, config: PublishConfig, opt
     }
     const found = rows(catalog.looks, 'looks').filter(row => matches(row, from) && (from.category || from.id ? true : !row.category && row.kind !== 'splash'))
     if (options.only.length && !wardrobeAssets.has(binding.asset) && !found.some(row => selected(row, options.only)) && !selected(from as unknown as Row, options.only)) return
+    if ((!found.length && splashRetirement.images.has(options.currentImages?.get(binding.asset) ?? '')) ||
+        (found.length === 1 && typeof found[0]!.sha256 === 'string' && splashRetirement.images.has(found[0]!.sha256))) {
+      result.skipped.push(binding.asset + ': previous approved splash has been retired')
+      return
+    }
     if (!found.length && options.allowMissing) { result.skipped.push(`${binding.asset}: not yet published to Platform`); return }
     if (found.length !== 1) throw new Error(`${binding.asset}: expected exactly one published source, found ${found.length}`)
     const row = found[0]!
