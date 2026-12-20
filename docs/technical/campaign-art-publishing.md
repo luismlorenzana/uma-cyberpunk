@@ -354,3 +354,22 @@ through its original archive with bridge and ground resume, and verified a survi
 Neutral and authored timed backdrop. A separate inventory covered all 58 signed immutable
 archives. Exact key, digest, generation, selector and runtime evidence lives under ignored
 `content/derived-art-reset/`.
+
+## Retired splash art
+
+The signed derived-media policy projects exact retired Splash images at load time. A timed cue
+keeps its step and before or after timing. A retired closing cue still advances the recorded
+dialogue cursor. The scene uses its native backdrop or surviving approved layers. Command and
+tactics use the existing presentation and retain the committed action and effects. The normal
+publisher rejects retired image digests and accepts a newly approved replacement at the same
+reviewed destination.
+
+The signed Game CDN closure covered 58 immutable archives. It removed 2,186 Platform-matched Game
+copies and 300 older Game-only copies. Signed storage readback found zero live or readable
+noncurrent versions for those exact 2,486 keys. The seven-day soft-delete recovery policy applies.
+
+With the exact old paths absent, signed readers reopened selected and retained Ranked and Preview,
+current Edition and pinned RL1. Checks covered saved Ranked ground and command replay, six authored
+closing advances, and RL1 bridge and ground resume. Active release and Standard Base Art selectors
+kept their exact generations. The generation plan, protected media inventory and runtime receipts
+are kept under ignored `content/splash-art-reset/`.

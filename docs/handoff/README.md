@@ -70,6 +70,7 @@ Keep the packet's implementation, script, art, release IDs and acceptance aligne
 
 | Delivery | Date | Result |
 | --- | --- | --- |
+| [Cyberpunk Splash Art reset](../technical/campaign-art-publishing.md#retired-splash-art) | 2026-12-20 | Verified 2,486 exact Game CDN generations absent from readable storage and replayed the authored timing and saved choices through native fallback. |
 | [Cyberpunk derived-art reset](../technical/campaign-art-publishing.md#retired-expressions-and-combat-sprites) | 2026-12-20 | Verified 8,210 exact retired Game CDN generations absent from readable storage and reopened current and retained releases through approved portrait and combat fallbacks. |
 | [GH8C · UC43 Edition Story and Art cutover](archive/edition-content-and-art-cutover.md) | 2026-12-20 | Selected the verified UC43 archive with preserved RL1 recovery, approved portraits, declared native scenery and unchanged Ranked and Standard Base Art pins. |
 | [Retired helmet archive media](../technical/campaign-art-publishing.md#retired-helmet-archive-media) | 2026-12-20 | Verified 238 exact game image versions absent, retained 19 live bindings and reopened the unchanged RL1, Ranked and Preview archives. |
