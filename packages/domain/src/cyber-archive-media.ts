@@ -244,6 +244,7 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
     supported.add(id)
     return undefined
   }
+  const archiveArmorPortraits = new Set<string>()
   const art = book.art.map(scene => {
     for (const portrait of scene.portraits) for (const id of [portrait.asset, portrait.profile]) {
       const rule = id && byId.get(id)
@@ -253,6 +254,8 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
         throw new Error('Archive media replacement changes an approved Ranked portrait or expression')
       }
       if (id === portrait.profile) throw new Error('Archive media needs an approved literal Ranked crop')
+      if (rule.replacement.kind === 'neutral' && rule.replacement.slot === 'body-armor' &&
+          (obsoleteRecipes.has(id) || archivedHelmetPortrait(rule, portrait.speaker, id))) archiveArmorPortraits.add(id)
       supported.add(id)
     }
     if (scene.composition?.layers.some(layer => byId.has(layer.asset))) throw new Error('Archive media cannot replace a pinned composition layer')
@@ -284,5 +287,5 @@ export function applyCampaignArchiveMedia(book: CampaignBook, assets: ReadonlyMa
     if (!unused && rule.current && rule.replacement.kind !== 'face-neutral') projected.set(id, rule.current)
     else projected.delete(id)
   }
-  return { book: { ...book, art, portraitFaces, wardrobe }, assets: projected }
+  return { book: { ...book, art, portraitFaces, wardrobe, archiveArmorPortraits }, assets: projected }
 }

@@ -1069,3 +1069,20 @@ test('supplemental archival armor uses exact signed outfit, character and approv
   assert.deepEqual(await stageCyberArchiveArmor(f.storage, '9000', source), file)
   assert.deepEqual((await f.storage.read(PREFIX + file.path)).bytes, f.newer)
 })
+
+test('an exact archived helmet scene still displays its approved Neutral', () => {
+  const { applyCampaignArchiveMedia, wardrobeSceneArt } = loadTs('../../packages/domain/src/index.ts', import.meta.url)
+  const speaker = 9000001
+  const old = { path: 'old-file', sha256: 'a'.repeat(64), bytes: 1 }
+  const approved = { path: 'approved-file', sha256: 'b'.repeat(64), bytes: 1 }
+  const id = 'uma-9000001-armor-helmet'
+  const portrait = { speaker, asset: id }
+  const book = { art: [{ scene: 'invented-briefing', portraits: [portrait] }], scenes: new Map(),
+    wardrobe: { members: [{ speaker, default: 'armor-helmet', looks: { 'armor-helmet': { asset: id } } }], scenes: [], crops: [] } }
+  assert.equal(wardrobeSceneArt(book, 'invented-briefing').portraits.length, 0)
+  const rules = new Map([[old.path, { old, current: approved, actor: { ranked: speaker },
+    replacement: { kind: 'neutral', actorId: 'invented-actor', slot: 'body-armor' } }]])
+  const projected = applyCampaignArchiveMedia(book, new Map([[id, old]]), rules)
+  assert.deepEqual(wardrobeSceneArt(projected.book, 'invented-briefing').portraits, [portrait])
+  assert.deepEqual(projected.assets.get(id), approved)
+})

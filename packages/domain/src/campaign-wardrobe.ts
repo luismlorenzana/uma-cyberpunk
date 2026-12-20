@@ -50,6 +50,7 @@ export function wardrobeSceneArt(book: CampaignBook, sceneId: string): CampaignS
       retiredCyberBaseLook(key) && [row.asset, row.profile, row.portrait, row.dialogue].includes(portrait.asset)) &&
       !Object.entries(member.looks).some(([key, row]) => !retiredCyberBaseLook(key) &&
         [row.asset, row.profile, row.portrait, row.dialogue].includes(portrait.asset))
+    if (book.archiveArmorPortraits?.has(portrait.asset)) return [portrait]
     if (exclusivelyRetired) return []
     const look = selected ? member?.looks[selected] : undefined
     if (!look) return [portrait]
