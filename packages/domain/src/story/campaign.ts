@@ -250,6 +250,11 @@ export function campaignReleasePath(release: string, identity: CampaignIdentity 
   return `campaign/releases/${identity === 'current' ? '' : `${identity}/`}${release}.json`
 }
 export const CAMPAIGN_RELEASE_PATH = /^campaign\/releases\/(?:(?:pilot|four-act)\/)?[a-z0-9][a-z0-9-]{0,63}\.json$/
+export const CAMPAIGN_ARCHIVE_REQUEST = /^campaign\/releases\/(?:(pilot|four-act)\/)?([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
+export function campaignArchiveRequest(release: string, digest: string, identity: CampaignIdentity = 'current'): string {
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid archived campaign request')
+  return campaignReleasePath(release, identity).replace(/\.json$/, '.' + digest + '.json')
+}
 export const CAMPAIGN_FILE_PATH = /^campaign\/files\/pack\.[a-f0-9]{64}\.(json|png|webp)$/
 const ART_FILE = /^[a-z0-9][a-z0-9-]{0,63}\.(png|webp)$/
 const STORY_FILE = /^(campaign\.json|casting\.json|(?:worlds|chapters|log|calls|bonds|events)\/[a-z0-9][a-z0-9-]{0,63}\.json)$/

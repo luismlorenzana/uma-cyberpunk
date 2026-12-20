@@ -11,11 +11,9 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
-import { CYBER_BASE_POINTER, CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
+import { CYBER_ARCHIVE_MEDIA_PATH, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_BASE_POINTER, CYBER_SOURCE_RETIREMENT, omitRetiredCyberSourceRows, parseCyberSourceRetirement, CAMPAIGN_ARCHIVE_REQUEST, campaignReleasePath, CAMPAIGN_FILE_PATH, CAMPAIGN_PREVIEW_INDEX, editionArchive, EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_PAYLOAD, EDITION_POINTER, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX } from '@cyber/domain'
 
 /** `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/pack.ts`'s names). */
-/** Owner pack reader only serves immutable releases of the current campaign. */
-export const FOUR_ACT_ARCHIVE = /^campaign\/releases\/four-act\/[a-z0-9][a-z0-9-]{0,63}\.json$/
 export const STORY_ALLOW: PackAllow = ['story.json', /story\/[a-z0-9]+(-[a-z0-9]+)*\.[a-f0-9]{8}\.json/]
 /** The universe's index, and its images as `pnpm art:push` names them: `<character>-<look>.<hash16>.png`. */
 export const LOOKS_ALLOW: PackAllow = ['looks/index.json', /looks\/images\/[a-z0-9]+(-[a-z0-9]+)*\.[a-f0-9]{16}\.png/]
@@ -35,9 +33,27 @@ export function contentSource(story: FileSource, looks: FileSource | null, prefi
         return createHash('sha256').update(release).digest('hex') === digest
           ? edition.read(editionArchive(release)) : Promise.resolve(null)
       }
-      if (path.startsWith('campaign/')) return campaign?.read(path) ?? Promise.resolve(null)
+      if (path.startsWith('campaign/')) {
+        if (!campaign) return Promise.resolve(null)
+        const archive = CAMPAIGN_ARCHIVE_REQUEST.exec(path)
+        if (!archive) return campaign.read(path)
+        const [, namespace, release, digest] = archive
+        if (createHash('sha256').update(release!).digest('hex') !== digest) return Promise.resolve(null)
+        return campaign.read(campaignReleasePath(release!, namespace === 'four-act' || namespace === 'pilot' ? namespace : 'current'))
+      }
       if (!path.startsWith('looks/')) return story.read(path)
-      return looks ? looks.read(`${prefix}${path.slice('looks/'.length)}`) : Promise.resolve(null)
+      if (!looks) return Promise.resolve(null)
+      const key = prefix + path.slice('looks/'.length)
+      if (!campaign || prefix !== LOOKS_PREFIX) return looks.read(key)
+      return campaign.read(CYBER_SOURCE_RETIREMENT).then(async raw => {
+        if (!raw) return looks.read(key)
+        const sources = parseCyberSourceRetirement(JSON.parse(Buffer.from(raw).toString('utf8')))
+        if (sources.has(key)) return null // Existing clients continue with their usual master-data bust.
+        const bytes = await looks.read(key)
+        if (!bytes || path !== 'looks/index.json') return bytes
+        const index = JSON.parse(Buffer.from(bytes).toString('utf8')) as Record<string, unknown>
+        return Buffer.from(JSON.stringify(omitRetiredCyberSourceRows(index, prefix, sources)))
+      })
     },
   }
 }
@@ -56,7 +72,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
     : editionBucket ?? (env.CYBER_EDITION_PACK_DIR ? new DirectoryFileSource(resolve(cwd, env.CYBER_EDITION_PACK_DIR)) : null)
   return PrivatePackModule.forRoot({
     route: 'content',
-    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, FOUR_ACT_ARCHIVE, CAMPAIGN_FILE_PATH, CYBER_BASE_POINTER,
+    allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, CYBER_BASE_POINTER, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_ARCHIVE_MEDIA_PATH,
       ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD, EDITION_ART_PATH] : [])],
     source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource, edition),
   })

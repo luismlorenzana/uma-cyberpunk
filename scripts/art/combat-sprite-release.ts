@@ -6,7 +6,7 @@ import { readCombatSprite, withCombatSprites } from './combat-sprites'
 import { concurrent } from './concurrent'
 import { readCompleteCombatSprite } from './complete-combat-sprites'
 import { sha } from './model'
-import { buildArtCandidate, immutable, readSelectedCampaignDetachment, type SelectedCampaign } from './publish'
+import { buildArtCandidate, immutable, readSelectedArchiveMedia, readSelectedCampaignDetachment, type SelectedCampaign } from './publish'
 import { CAMPAIGN_PREFIX, COMBAT_SPRITE_PREFIX, GenerationConflict, type ArtStorage, type StoredObject } from './storage'
 
 function encode(value: unknown) { return Buffer.from(JSON.stringify(value)) }
@@ -233,8 +233,9 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
       manifest: platformRef(ref.manifest), placements: platformRef(ref.placements), pages: ref.pages.map(platformRef),
       ...(ref.loadouts ? { loadouts: ref.loadouts } : {}) }) })
   }, 4)
-  const detached = await readSelectedCampaignDetachment(storage, selected)
-  const presentation = detached.size ? buildArtCandidate(selected, { images: [], portraits: [], sourceChecks: [], skipped: [] }, detached) : undefined
+  const [detached, migrated] = await Promise.all([readSelectedCampaignDetachment(storage, selected), readSelectedArchiveMedia(storage, selected)])
+  const presentation = (detached.size || migrated?.size)
+    ? buildArtCandidate(selected, { images: [], portraits: [], sourceChecks: [], skipped: [] }, detached, migrated) : undefined
   const release = withCombatSprites(presentation?.release ?? selected.release, refs)
   if (options.stagedRelease && release.release !== options.stagedRelease) {
     throw new GenerationConflict('The approved batch no longer produces the reviewed campaign release: ' + options.stagedRelease)

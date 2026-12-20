@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { campaignReleasePath, CAMPAIGN_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, STAND_IN_FILES } from '@cyber/domain'
+import { campaignArchiveRequest, CAMPAIGN_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, STAND_IN_FILES } from '@cyber/domain'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadCampaign, loadDeviceCampaign } from './load'
 
@@ -71,7 +71,7 @@ describe('campaign release recovery', () => {
   })
 
   it('keeps an interrupted four-act scene on its exact archived release after the active pointer advances', async () => {
-    const path = campaignReleasePath('first-release', 'four-act')
+    const path = campaignArchiveRequest('first-release', createHash('sha256').update('first-release').digest('hex'), 'four-act')
     const current = source('next-release', FOUR_ACT_PREVIEW_INDEX, 'four-act')
     const archive = source('first-release', path, 'four-act')
     const content = { pack: (key: string) => key === path ? archive.pack(key) : current.pack(key) }
