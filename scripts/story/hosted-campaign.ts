@@ -4,6 +4,8 @@ import { campaignPreviewIndex, campaignReleasePath, parseCampaignRelease, requir
   type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { concurrent } from '../art/concurrent'
 import { campaignArchiveDetachment } from '../art/detached-media'
+import { projectCampaignDerivedMedia } from '../../packages/domain/src/cyber-derived-media'
+import { readHostedDerivedMedia } from '../art/derived-media'
 import { readHostedArchiveMedia } from '../art/archive-media'
 import { sha } from '../art/model'
 import { immutable, loadSelected, verify } from '../art/publish'
@@ -30,7 +32,10 @@ export async function stageHostedCampaign(local: ArtStorage, hosted: ArtStorage,
   const archivePath = campaignReleasePath(selected.release.release, campaign)
   const detached = await campaignArchiveDetachment(hosted, archivePath, selected.pointer.bytes)
   const migrated = await readHostedArchiveMedia(hosted, archivePath, sha(selected.pointer.bytes), selected.release)
-  const refs = payloads(selected.release).filter(ref => !detached.has(ref.path) && !migrated?.has(ref.path))
+  const derived = await readHostedDerivedMedia(hosted)
+  const assets = new Map(selected.release.assets.map(row => [row.id, row]))
+  const retired = derived && projectCampaignDerivedMedia(selected.book, selected.release, assets, derived).omitted
+  const refs = payloads(selected.release).filter(ref => !detached.has(ref.path) && !migrated?.has(ref.path) && !retired?.has(ref.path))
   let complete = 0
   await concurrent(refs, async ref => {
     const key = CAMPAIGN_PREFIX + ref.path
@@ -62,6 +67,7 @@ export async function selectHostedCampaign(hosted: ArtStorage, release: string, 
   await campaignArchiveDetachment(hosted, archivePath, exact.bytes)
   await readHostedArchiveMedia(hosted, archivePath, sha(exact.bytes), manifest)
   await loadSelected({ ...hosted, read: path => path === pointer ? Promise.resolve(exact) : hosted.read(path) }, campaign)
+  await readHostedDerivedMedia(hosted)
   await hosted.put(pointer, exact.bytes, previous?.generation ?? '0')
   const verified = await hosted.read(pointer)
   if (!verified?.bytes.equals(exact.bytes)) throw new Error('Four-act selection readback failed')

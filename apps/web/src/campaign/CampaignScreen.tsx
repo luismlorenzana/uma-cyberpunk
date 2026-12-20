@@ -343,7 +343,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     return <Suspense fallback={<div className={viewport} style={insets} role="status">Loading mission…</div>}>
       <GroundScreen key={mission.id} loaded={loaded} save={save} mission={capitalSquad.length ? { ...mission, fixedSquad: [...capitalSquad] } : mission} layout={layout} trainee={trainee} label={nameOf(loaded.book.story, trainee)}
         expedition={hush ? 'Hush expedition' : expeditionFight?.expedition?.route?.name} formationRun={hush} ground={ground || undefined} pack={loaded.book.story} bossArt={ground && ground.boss ? loaded.assets.get(ground.boss.portrait) : undefined}
-        combatSprites={loaded.release.combatSprites}
+        combatSprites={loaded.visualCombatSprites ?? loaded.release.combatSprites}
         combatShift={loaded.book.combatShift} readiness={battleReadiness}
         acceptsFitted={!!ground && !ground.combat && !expeditionFight && !hush && (!!loaded.book.fourAct || loaded.book.workshop?.missions.includes(mission.id))}
         ashore={sortieAshore} requiredLead={personalLead}

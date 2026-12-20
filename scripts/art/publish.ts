@@ -2,6 +2,8 @@ import { campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseC
   type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile } from '../../packages/domain/src/story/index'
 import { sha, type ImageReplacement, type ResolvedArt } from './model'
 import { campaignArchiveDetachment, retiredWardrobeAssets } from './detached-media'
+import { projectCampaignDerivedMedia } from '../../packages/domain/src/cyber-derived-media'
+import { readHostedDerivedMedia } from './derived-media'
 import { readHostedArchiveMedia } from './archive-media'
 import type { CampaignWardrobe } from '../../packages/domain/src/campaign-wardrobe'
 import { applyCampaignArchiveMedia, type CyberArchiveMediaResolver } from '../../packages/domain/src/cyber-archive-media'
@@ -273,14 +275,23 @@ export async function rollbackArt(storage: ArtStorage, release: string, dryRun =
   const combat = (parsed.combatSprites ?? []).flatMap(row => [row.manifest, row.placements, ...row.pages])
   const detached = await campaignArchiveDetachment(storage, archivePath, prior.bytes)
   const migrated = await readHostedArchiveMedia(storage, archivePath, sha(prior.bytes), parsed)
-  const retainedAssets = parsed.assets.filter(ref => !detached.has(ref.path) && !migrated?.has(ref.path))
-  for (const ref of [...parsed.files, ...parsed.storyPages ?? [], ...retainedAssets, ...combat]) {
+  for (const ref of parsed.storyPages ? [parsed.files.find(row => row.source === 'campaign.json')!, ...parsed.storyPages] : parsed.files) {
     const object = await storage.read(CAMPAIGN_PREFIX + ref.path)
     if (!object) throw new Error(`Rollback file missing: ${ref.path}`)
     verify(ref, object.bytes)
-    if ('source' in ref) files[String(ref.source)] = json(object.bytes)
+    if ('source' in ref) files[ref.source] = json(object.bytes)
+    else Object.assign(files, documentsInStoryPage(ref, json(object.bytes)))
   }
-  parseCampaignBook(files, campaign)
+  const book = parseCampaignBook(files, campaign)
+  const derived = await readHostedDerivedMedia(storage)
+  const assetPins = new Map(parsed.assets.map(ref => [ref.id, ref]))
+  const retired = derived && projectCampaignDerivedMedia(book, parsed, assetPins, derived).omitted
+  for (const ref of [...parsed.assets, ...combat]) {
+    if (detached.has(ref.path) || migrated?.has(ref.path) || retired?.has(ref.path)) continue
+    const object = await storage.read(CAMPAIGN_PREFIX + ref.path)
+    if (!object) throw new Error(`Rollback file missing: ${ref.path}`)
+    verify(ref, object.bytes)
+  }
   if (gameplayFingerprint(files) !== gameplayFingerprint(current.files)) throw new Error('Art selection cannot replace a different story/gameplay release')
   if (!dryRun) {
     await storage.put(selection, prior.bytes, current.pointer.generation)

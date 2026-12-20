@@ -8,7 +8,7 @@ export const CONTENT = createContentClient({
   token: () => idToken(FIREBASE),
   cacheName: 'cyber-master',
   // The pointer is mutable, and Hosting can retain an earlier 404 for its URL.
-  fetch: (input, init) => /\/content\/(campaign\/(preview|pilot|four-act|base-art)\.json|campaign\/archive-media\.json|edition\/selected\.json|looks\/index\.json)$/.test(input)
+  fetch: (input, init) => /\/content\/(campaign\/(preview|pilot|four-act|base-art)\.json|campaign\/(archive-media|derived-media)\.json|edition\/selected\.json|looks\/index\.json)$/.test(input)
     ? fetch(`${input}?check=${Date.now()}`, { ...init, cache: 'no-store' })
     : fetch(input, init),
 })

@@ -1086,3 +1086,15 @@ test('an exact archived helmet scene still displays its approved Neutral', () =>
   assert.deepEqual(wardrobeSceneArt(projected.book, 'invented-briefing').portraits, [portrait])
   assert.deepEqual(projected.assets.get(id), approved)
 })
+
+test('the normal sprite publisher rejects an exact retired bundle while allowing a different approved bundle', async t => {
+  const f = await spriteFixture(t)
+  const old = await f.writeBundle('officer-one', 9000001, 'v001')
+  const registry = 'art/universes/cyberpunk/derived-retirement.json'
+  f.platform.add(registry, encode({ schemaVersion: 1, kind: 'derived-art-retirement', universe: 'cyberpunk',
+    expressions: [], sprites: [old.manifestSha256] }))
+  await assert.rejects(f.publish(await f.index([old])), /exact retired payload/)
+  assert.equal(f.platform.writes.length, 0)
+  const current = await f.writeBundle('officer-one-v2', 9000001, 'v002')
+  assert((await f.publish(await f.index([current]))).promoted)
+})
