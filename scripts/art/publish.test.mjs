@@ -1095,6 +1095,11 @@ test('the normal sprite publisher rejects an exact retired bundle while allowing
     expressions: [], sprites: [old.manifestSha256] }))
   await assert.rejects(f.publish(await f.index([old])), /exact retired payload/)
   assert.equal(f.platform.writes.length, 0)
+  const derivative = await f.writeBundle('officer-one-v2', 9000001, 'v002', {
+    sources: [{ label: 'Synthetic old template', sha256: old.manifestSha256 }],
+  })
+  await assert.rejects(f.publish(await f.index([derivative])), /retired payload or template/)
+  assert.equal(f.platform.writes.length, 0)
   const current = await f.writeBundle('officer-one-v2', 9000001, 'v002')
   assert((await f.publish(await f.index([current]))).promoted)
 })

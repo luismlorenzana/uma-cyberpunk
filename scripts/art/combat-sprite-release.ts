@@ -250,7 +250,9 @@ export async function publishCombatSprites(storage: ArtStorage, platform: ArtSto
     if (pages.size !== source.pages.length || pages.size !== ref.pages.length || ref.pages.some(page => pages.get(page.file) !== page.sha256)) {
       throw new Error('Combat sprite page pins disagree with producer approval: ' + source.character)
     }
-    if (withdrawn(ref)) throw new Error('Combat sprite approval contains an exact retired payload: ' + key)
+    if (withdrawn(ref) || stage.bundle.sources.some(pin => retired.has(pin.sha256) || gameRetired.has(pin.sha256))) {
+      throw new Error('Combat sprite approval contains an exact retired payload or template: ' + key)
+    }
     if (!source.loadouts || source.loadouts.length) refs.set(key, ref)
     const platformRef = <T extends CampaignReleaseFile>(file: T): T => ({ ...file, path: root + file.path.split('/').at(-1)! })
     plans.set(key, { path, prior, payloads: stage.payloads, bytes: encode({ schemaVersion: 1, ...identity, version: source.version,
