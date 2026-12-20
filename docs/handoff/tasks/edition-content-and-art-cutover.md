@@ -4,7 +4,7 @@ Prepare the accepted UC43 Campaign Edition successor for hosted selection. Own s
 
 ## December 19 preparation receipt
 
-GH8B is deployed at `8963925`. The private Story review handback and its one-date projection are under the BOOK-declared UC43 packet. Source acceptance and the matching Edition Art handback are pending.
+GH8B is deployed at `8963925`. The private Story review handback and its one-date projection are under the BOOK-declared UC43 packet. Source acceptance and the matching Edition Art handback were pending at this rehearsal.
 
 | Evidence | Result |
 | --- | --- |
@@ -14,6 +14,22 @@ GH8B is deployed at `8963925`. The private Story review handback and its one-dat
 | Art and selection | The carried roster portrait matched the official asset byte count and hash. The selected archive has no scoped convoy entry or secured image or Spire Relay backdrop. The second pointer read returned the same generation. Stage, refusal, prior generation and rollback exercises use synthetic storage in the publisher tests. |
 
 For the first authored acceptance, use the exact scene, step and option in the private Story handback. Obtain the accepted `kit/handback/uc43.json`, complete dates and perks, verified relationship and visit registers, the updated bridge revision and anchors, and completed Prism intake. The matching Edition Art needs the berth and Spire Relay placements, the approved neutral and resolved outfit and expression cues, and the convoy entry and secured images. Date scenes pin the accepted dates digest. Board and bridge visuals keep the verified asset digests and their optional fallbacks. The private receipts identify the segment and retained predecessor for later staging.
+
+## December 20 accepted Story intake
+
+The accepted UC43 receipt and its reviewed option-length correction pass the normal BOOK
+importer. The private Story-only candidate contains 68 verified payloads. It covers 200 crew,
+600 dates, 480 visits, 14 bridge sorties with all 28 original anchors, 172 boards and five
+Prism chapters. The private rehearsal verifies the accepted night and its pinned morning,
+separate stay and decline, bridge and ground resume, receipts, replay and rollback. The live
+Edition remains on RL1.
+
+The matching Art receipt still needs five placement keys. These cover the shared date berth,
+both convoy cues, the exact board backdrop and the capital settlement location. The approved
+neutral can carry forward when the successor register names its exact consumer. The private
+report and delivery handoff under ignored `content/` record exact consumer addresses,
+source fingerprints and the permitted optional fallbacks. Keep production staging and selection
+behind the successful scoped Art preflight.
 
 ## Presentation preflight
 
@@ -38,7 +54,7 @@ Each Art pin contains the exact approved `id`, `sha256` and integer `bytes`. Ope
 
 The report records the verified placements, allowed fallbacks, source pins, fingerprints and any required binding failures. The command exits unsuccessfully for a stale source or pointer, changed bytes, a missing required placement or an incorrect consumer. It only reads. An approved successor still goes through the existing generation-guarded selection and exact rollback workflow.
 
-The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight still needs the accepted UC43 receipt and full date and relationship revisions, the approved berth and portrait, both convoy images, and the matching ground-board Art.
+The invented archive tests cover a matching bind, an explicit morning cut and expression, missing required placements, stale acceptance and source pins, wrong consumers, same-byte asset aliases, incorrect digest and size, tampering, unchanged fingerprints on Art refresh and exact rollback. The production preflight binds the accepted UC43 receipt and its exact date and corrected relationship revisions. It still needs the matching approved berth, portrait placement, convoy images and ground-board Art.
 
 
 ## Prism and reviewer provenance

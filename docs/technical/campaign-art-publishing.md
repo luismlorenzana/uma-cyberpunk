@@ -297,3 +297,33 @@ the game checks for an update; artwork does not reset a save or award story effe
 New art formats require deployed reader support before selecting them. For example, a composition
 can use the CY48 layer contract, but publishing a weapon sheet does not implement CY57's sprite
 equipment system, and an attack picture does not implement CY61's signature action.
+
+## Retired helmet archive media
+
+The normal campaign Art and sprite publishers resolve verified retired helmet bindings through
+the internal metadata sidecar. It pins each exception to an exact immutable Ranked or Legacy
+Preview manifest and its asset rows. Archive verification checks all required payloads and all
+surviving bindings. The current renderer uses approved Standard Base Art, an existing neutral
+portrait or the builtin fallback at a retired visual binding. Archive files, Story, gameplay and
+save pins retain their original bytes. A new presentation archive omits inherited retired image
+bindings from its own config and manifest.
+
+Run the metadata verifier from the game root with the scoped ignored receipt:
+
+```powershell
+pnpm exec tsx scripts/art/detached-media.ts selection
+pnpm exec tsx scripts/art/detached-media.ts verify <sidecar.json>
+```
+
+Initial publication uses `select <sidecar.json> <expected-generation>` after deployment and
+reads back the selected metadata. The sidecar writes no image payloads and remains immutable.
+Keep exact key, digest, generation and binding evidence under ignored `content/base-art-retirement/`.
+A surviving scene, wardrobe, expression, sprite or saved release consumer vetoes removal of the
+exact path. Make the reviewed live paths unavailable with their original versions still recoverable. Verify the
+archived books and current selections against those absent paths before removing the exact
+noncurrent generations. Repeat both the loader check and the storage readback afterward.
+
+The Cyberpunk retirement classified 238 exact game CDN image keys as optional across 45 retained
+archives and retained 19 with surviving bindings. The authenticated storage readback reopened
+RL1, Ranked and Legacy Preview with the detached paths absent. The exact Edition, Ranked,
+Preview and Standard Base Art selections held their generations through the operation.
