@@ -2,6 +2,26 @@
 
 Prepare the accepted UC43 Campaign Edition successor for hosted selection. Own source receipts, map and portrait/appearance bindings, staged archives and release verification. The already published Campaign Edition and Ranked book are recovery references. [Coordination plan](../../three-game-rollout.md) · [GH8A compatibility contract](../../technical/edition-release-boundary.md) · [GH8B Calendar and Morale contract](../../technical/edition-calendar-morale.md)
 
+## Production cutover
+
+UC43 selected `gh8c-uc43-native-2b78e0ef0fae` at generation `1797780379462894` with manifest
+SHA-256 `543300a2d3517de94461a18c9b7ead14565481c960522377542c6706b0afd80f`. The hosted verifier read back all 406 payloads.
+The retained RL1 manifest `gh67-791c9fe50d42-784a33840b76` at SHA-256 `27e1747f3005c6c0b4ec5e19eb9bd94b8d00947048db49ad74c4503670381cdd`
+reopened through its normal pinned loader. The signed profile rehearsal kept active runs on
+RL1 and backed up an idle profile after cloud reconciliation before adopting UC43.
+
+The installed campaign kept Standard Base Art `base-edf6389d0783a1b699698fd4` at generation
+`1797737517671730`. Ranked kept its release and save scope. Edition has 200 actor
+bindings and 2,200 standard Base Art files. Ranked has 162 actor bindings and 1,567 files
+across the same eleven slot types. The UC43 archive carries 338 exact approved Art files,
+including its reviewed neutral. Missing berth, convoy, ground, settlement and optional Prism
+scenery use the declared native presentation.
+
+The automated path covers first contact, relationship and date outcomes, bridge and ground
+resume, the pinned night replay and all four local Prism sign receipts. The authored ending
+can render and retains its normal six-side account gate. See [protected CI](https://github.com/luismlorenzana/uma-cyberpunk/actions/runs/50642025812)
+and [production deploy](https://github.com/luismlorenzana/uma-cyberpunk/actions/runs/50642424750).
+
 ## December 19 preparation receipt
 
 GH8B is deployed at `8963925`. The private Story review handback and its one-date projection are under the BOOK-declared UC43 packet. Source acceptance and the matching Edition Art handback were pending at this rehearsal.

@@ -12,7 +12,7 @@ The [edition design handbook](../design/previews/edition-handbook.html) covers t
 
 ## Three-game rollout
 
-[GH8A’s compatibility contract](../technical/edition-release-boundary.md) is ready for GH8B and GH8C. [GH8B · Calendar, Operations and readiness](../technical/edition-calendar-morale.md) uses its release contract. [GH8C · Edition Story and Art cutover](tasks/edition-content-and-art-cutover.md) takes the accepted Story slice and matching art through staging. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
+[GH8A’s compatibility contract](../technical/edition-release-boundary.md) is ready for GH8B and GH8C. [GH8B · Calendar, Operations and readiness](../technical/edition-calendar-morale.md) uses its release contract. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
 
 ## Ranked campaign records and follow-through
 
@@ -70,6 +70,7 @@ Keep the packet's implementation, script, art, release IDs and acceptance aligne
 
 | Delivery | Date | Result |
 | --- | --- | --- |
+| [GH8C · UC43 Edition Story and Art cutover](archive/edition-content-and-art-cutover.md) | 2026-12-20 | Selected the verified UC43 archive with preserved RL1 recovery, approved portraits, declared native scenery and unchanged Ranked and Standard Base Art pins. |
 | [Retired helmet archive media](../technical/campaign-art-publishing.md#retired-helmet-archive-media) | 2026-12-20 | Verified 238 exact game image versions absent, retained 19 live bindings and reopened the unchanged RL1, Ranked and Preview archives. |
 | [GH8B · Calendar, weekly dates and Morale](../technical/edition-calendar-morale.md) | 2026-12-19 | Delivered fixture-verified date outcomes, combat readiness and pinned replay. Accepted UC43 and approved Art remain GH8C inputs. |
 | [GH8A · Edition release and save continuity](../technical/edition-release-boundary.md) | 2026-12-19 | Added the BOOK adapter and proven 40-party profile continuity with retained ground, bridge and memory archives. GH8C owns the accepted successor and hosted selection. |
