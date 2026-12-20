@@ -22,3 +22,21 @@ Integrate the approved standard Cyberpunk Base Art selection into Campaign Editi
 ## Initial audit
 
 The standard board projection reports 1,092 Base Art references across 177 actors at Ranker revision 1664. The legacy look, expression and enemy indexes report 346 rows, 1,538 bases and 1,257 rows respectively. These counts describe the indexes. The approved handoff is needed for per-slot coverage and retirement classification.
+
+The scoped legacy metadata inventory classified 171 paths, including 57 retired slot-06 records and 114 earlier standard aliases. Twenty-one original legacy keys are still present. The relocation records and exact digests remain tied to published release or compatibility references in this snapshot. The deletion allowlist is empty. The ignored receipt at `content/base-art-retirement/retirement-inventory.json` carries exact keys, generations, checked digest references and classifications.
+
+## Game publisher commands
+
+Run from Cyberpunk with the coordinator's private standard-only handoff. The board files must match the approved SHA-256 pins. The game stages only content-addressed Campaign payloads and changes only its separate `campaign/base-art.json` pointer.
+
+```sh
+pnpm exec tsx scripts/art/base-art.ts selection
+pnpm exec tsx scripts/art/base-art.ts audit <standard-handoff.json>
+pnpm exec tsx scripts/art/base-art.ts stage <standard-handoff.json>
+pnpm exec tsx scripts/art/base-art.ts verify <selection.json>
+pnpm exec tsx scripts/art/base-art.ts select <standard-handoff.json> <expected-generation>
+```
+
+Save the `selection` object from a stage receipt as the private verification input. Selection revalidates the latest exact producer pins and verifies all staged payloads. Restoring a previous game Art selection uses that exact staged manifest and the current game Art generation. The shared Platform indexes and both Story pointers follow their own procedures.
+
+Edition board bindings use the exact seat and franchise board. Ranked uses the exact string or integer Story speaker. Standard portrait context follows an explicit outfit where authored. The wardrobe also exposes the four seasons, four date slots, both armor slots and Pilot Suit when approved. Scene compositions, expression crops, ship cinematics, board backgrounds and sprite animations keep their own renderers.

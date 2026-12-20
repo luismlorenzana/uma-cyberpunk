@@ -7,17 +7,20 @@ const decode = (value: Uint8Array) => JSON.parse(new TextDecoder().decode(value)
 
 export async function loadCyberBaseArt(content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<CyberBaseArt | undefined> {
   // Presentation is optional and must never hold a Story archive or offline recovery open.
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let stop = () => {}
   try {
     return await Promise.race([
       (async () => {
         const pin = parseCyberBaseSelection(decode(await content.pack(CYBER_BASE_POINTER)))
         return parseCyberBaseArt(decode(await content.pack(pin.path, pin)))
       })(),
-      new Promise<undefined>(resolve => { timer = setTimeout(resolve, 2500) }),
+      new Promise<undefined>(resolve => {
+        const timer = setTimeout(resolve, 2500)
+        stop = () => clearTimeout(timer)
+      }),
     ])
   } catch { return undefined }
-  finally { clearTimeout(timer) }
+  finally { stop() }
 }
 
 export function useCyberBaseUrl(file?: CyberBaseFile) {

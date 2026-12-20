@@ -59,8 +59,8 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
     const portraits = presentation?.portraits[String(speaker)]
     const seat = seats.get(speaker)
     const wardrobe = loaded.catalog.looks?.[seat?.id ?? String(speaker)]
-    const actor = seat && cyberBaseActor(loaded.baseArt, 'edition', seat.id)
-    const standard = actor?.board === seat?.board ? actor?.outfits : undefined
+    const binding = seat && cyberBaseActor(loaded.baseArt, 'edition', seat.id)
+    const standard = binding?.board === seat?.board ? binding?.outfits : undefined
     const selected = !scene.look && look === 'ship-casual' && !portraits?.[look] && !wardrobe?.[look] ? 'street' : look
     const slot = cyberBaseSlot(selected)
     const outfit = portraits?.[selected]
