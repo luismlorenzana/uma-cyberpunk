@@ -409,9 +409,11 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const deployed = opened.plan.cast === 'any' && active.pair
       ? editionFormation(opened.release.catalog, opened.plan, active.pair).flatMap(seat => typeof seat.speaker === 'number' ? [seat.speaker] : [])
       : undefined
+    const signContext = opened.plan.prism?.startsWith('heart-') ? 'cabin'
+      : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
     return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} title={title} exit={exit} squad={deployed}
       exitLabel={backLabel}
-      lookContext={opened.plan.kind === 'shared' || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined}
+      lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
       resume={(editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
         save: answers => update(state => recordEditionSceneAnswers(state, active, answers)) } : undefined}
       openBattle={(id, effects, rapport) => {

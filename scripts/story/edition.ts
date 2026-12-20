@@ -15,6 +15,7 @@ import { readEditionExpressionAlbum } from './edition-expressions'
 import { readEditionPresentation } from './edition-presentation'
 import { readEditionDuets, readEditionVisitPlan } from './edition-duets'
 import { bindEditionDates, readEditionUc43 } from './edition-dates'
+import { bindEditionPrism } from './edition-prism'
 import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
@@ -223,6 +224,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     catalog.chapters.push(...delivery.rows)
     pins['registers/approved-duets.json'] = delivery.sha256
   }
+  if (uc43) catalog.chapters.push(...bindEditionPrism(uc43.prism, catalog, book, pins))
   const plan = new Map(catalog.chapters.map(row => [row.id, row]))
   const files = { ...input.files }
   for (const id of Object.keys(book.chapters)) {
@@ -346,7 +348,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
         skippedExpressionOutfits: expressionArt.skipped.length, expressionRevision: expressionArt.revision } : {}),
       ...(relationships ? { relationshipRevision: relationships.sha256, relationshipProfiles: Object.keys(relationships.catalog.profiles).length,
         relationshipActivities: relationships.activities, restBindings: Object.keys(relationships.catalog.rest).length } : {}),
-      ...(uc43 ? { dateChapters: catalog.chapters.filter(plan => plan.kind === 'date').length,
+      ...(uc43 ? { prismChapters: catalog.chapters.filter(plan => plan.prism).length, dateChapters: catalog.chapters.filter(plan => plan.kind === 'date').length,
         datesRevision: uc43.pins['relationships/dates.json'], perksRevision: uc43.pins['relationships/perks.json'],
         uc43Receipt: uc43.pins['relationships/uc43-handback.json'] } : {}),
       ...(duets ? { approvedDuets: catalog.chapters.filter(plan => plan.kind === 'duet').length } : {}),
@@ -357,9 +359,9 @@ function pack(source: EditionSource, out: string, release: string, frame: boolea
   const archive = editionArchive(release)
   const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile)
   const expectedVisits = catalog.social ? 480 : 410
-  if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits ||
+  if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits + (summary.prismChapters ?? 0) ||
       summary.approvedDuets !== expectedVisits || summary.authoredBridgeSorties !== 14)) {
-    throw new Error('The authored re-cut release needs the full base Story, the approved visits, and the bridge cues')
+    throw new Error('The authored re-cut release needs the full base Story, the approved visits and Prism chapters, and the bridge cues')
   }
   if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
   if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')

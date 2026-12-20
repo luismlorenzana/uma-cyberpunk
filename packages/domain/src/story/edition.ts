@@ -62,6 +62,7 @@ export const EDITION_LABELS = {
   ship: 'First Days Aboard', bond: 'Meet the Captain', 'capital-op': 'Capital Operation', 'capital-settle': 'Capital Settlement',
   reveal: 'The Reveal', crossing: 'The Crossing', reach: 'Expedition Landing', end: 'Expedition Battle',
   homecoming: 'Homecoming', node: 'Capital Node', concord: 'The Concord', hush: 'The Hush', lark: 'Lark',
+  prism: 'Ship Sign', 'true-ending': 'Lark Epilogue',
   night: 'Night Visit', shared: 'Shared Evening', duet: 'Two-Uma Visit', date: 'Date',
 } as const
 
@@ -133,6 +134,7 @@ export interface EditionChapterPlan {
   romance?: EditionRomance
   duet?: { id: string; members: [string, string]; yes: [string, string] }
   date?: EditionDate
+  prism?: 'heart-glimmer' | 'heart-lit' | 'deed-glimmer' | 'deed-lit' | 'whole'
   world: string
   number: number
   danger: number
