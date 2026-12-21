@@ -441,7 +441,7 @@ export function editionVisitBlock(progress: EditionProgress, catalog: EditionCat
   return ''
 }
 
-export function editionAcceptRun(progress: EditionProgress, run: EditionRun, plan: EditionChapterPlan, catalog?: EditionCatalog) {
+export function editionAcceptRun(progress: EditionProgress, run: EditionRun, plan: EditionChapterPlan, catalog?: EditionCatalog): EditionProgress {
   const previous = progress.runs[run.chapter]
   if (previous) return progress
   if (!editionVisitKind(plan)) return { ...progress, runs: { ...progress.runs, [run.chapter]: run } }
@@ -452,8 +452,9 @@ export function editionAcceptRun(progress: EditionProgress, run: EditionRun, pla
     if (!catalog) return progress
     const watch = editionRelationshipWatch(progress)
     const shore = watch % 3 === 0
+    const dated: EditionRun = { ...run, dateWatch: watch, ...(shore ? { shoreDate: true } : {}) }
     return { ...progress, appointments, ...dateWatchUse(watch, shore, shore ? shoreBookingInstance(run.chapter, watch) : undefined),
-      runs: { ...progress.runs, [run.chapter]: { ...run, dateWatch: watch, ...(shore ? { shoreDate: true } : {}) } } }
+      runs: { ...progress.runs, [run.chapter]: dated } }
   }
   const night = editionNightUsage(progress)
   if (night.watch % 3 !== 2 || night.used) return progress
