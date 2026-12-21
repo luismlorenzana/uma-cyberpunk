@@ -248,7 +248,8 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
   const key = run.pickedDate ? run.chapter + ':' + run.pickedDate.instance
     : progress.captain ? run.chapter + ':booked:' + run.dateWatch : stayed ? run.chapter : run.chapter + ':declined'
   const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes, title: date.title, participants: [date.seat],
-    ...(run.pickedDate ? { dateVenue: run.pickedDate.venue, art: run.pickedDate.art ?? null } : {}),
+    ...(run.pickedDate ? { dateVenue: run.pickedDate.venue, art: run.pickedDate.art ?? null }
+      : run.bookedDateArt !== undefined ? { art: run.bookedDateArt } : {}),
     outcome, ...(stayed ? {} : { declined: true }) }
   const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
