@@ -9,7 +9,7 @@ const web = fileURLToPath(new URL('../apps/web/', import.meta.url))
 const output = join(web, '.cache', 'canonical-build')
 const build = spawnSync(process.execPath, [join(web, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', output], {
   cwd: web,
-  env: { ...process.env, VITE_CYBER_INSTALLED_EDITION: '1', VITE_CYBER_CANONICAL_ENTRY: '1' },
+  env: { ...process.env, VITE_CYBER_INSTALLED_EDITION: '1', VITE_CYBER_CANONICAL_ENTRY: '0' },
   stdio: 'inherit',
 })
 if (build.error) throw build.error
@@ -25,4 +25,4 @@ assert(modules.includes('src/edition/CanonicalEntry.tsx'), 'Missing canonical ti
 assert(!modules.includes('src/campaign/CampaignScreen.tsx'), 'Ranked screen is present in the canonical bundle')
 assert(!modules.includes('src/app/Root.tsx'), 'Legacy boot is present in the canonical bundle')
 const { initialGzip } = await checkSize(output)
-console.log('Verified canonical /campaign candidate and PWA identity. Initial JS ' + initialGzip + ' bytes gzip.')
+console.log('Verified the installed Edition /campaign canonical entry and PWA identity. Initial JS ' + initialGzip + ' bytes gzip.')
