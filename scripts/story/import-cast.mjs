@@ -2,7 +2,8 @@
 // Builds the private cast pack the sandbox uses to show a name and a face for every id in the story:
 // - the Umas: the Ranker's ten batches (its 100 Playable Umas, each outfit as the Uma she is, a sister under her own
 //   name) and the Uma NPCs board, keyed by outfit id as the story keys them;
-// - the heroines: every unit on the Ranker's boss, key and regular boards, keyed by board id;
+// - the franchise characters: everyone the Ranker's five boards place (UMA, GEN, HSR, WUWA, ZZZ), by stable id, and
+//   whoever the pack already here lists, so an older story's names still show;
 // - the pictures uma-quest's cast pack already holds for those ids (never downloaded again);
 // - for every heroine, the pictures she still lacks (face, figure art, splash) from the Ranker's own local mirror
 //   (copied, never downloaded), so the Foes page and her profile show her;
@@ -27,8 +28,9 @@ const quest = resolve(process.env.UMA_QUEST_STORIES ?? join(repo, '../uma-story-
 const ranker = resolve(process.env.UMA_RANKER_DIR ?? join(repo, '../uma-platform/content/authoring/ranker'))
 const target = join(resolve(process.env.UMA_CYBER_STORIES ?? join(repo, '../uma-story-authoring/content/cyberpunk/stories')), 'cast-pack')
 
-/** The pack's Umas and heroines from the Ranker's plan. Pure, so it can be tested on an invented plan. */
-export function castFromPlan(plan) {
+/** The pack's Umas and franchise characters from the Ranker's plan; `earlier` are the characters the pack being replaced
+ * lists. Pure, so it can be tested on an invented plan. */
+export function castFromPlan(plan, earlier = []) {
   if (plan?.kind !== 'tier-plan' || !Array.isArray(plan.boards)) throw new Error('Not the Ranker’s plan (kind tier-plan)')
   const board = (id) => plan.boards.find((b) => b.id === id)?.order ?? []
   const franchiseRankings = plan.rankerCanon?.franchiseRankings
@@ -63,14 +65,16 @@ export function castFromPlan(plan) {
     seen.add(e.defaultOutfit)
   }
   const heroines = [], known = new Set()
-  // A unit is taken from the first board that ranks her: her boss board, then Key enemies, then Regular enemies.
-  const boards = [...plan.boards.filter((b) => b.id.endsWith('-bosses')), ...plan.boards.filter((b) => b.id === 'key-enemies' || b.id === 'regular-enemies')]
-  for (const b of boards) for (const e of b.order ?? []) {
-    if (known.has(e.id)) continue
-    known.add(e.id)
-    const rank = ranks.get(e.id)
-    heroines.push({ id: e.id, name: e.name, franchise: e.franchise ?? '', category: e.category ?? '', board: b.id, tier: e.tier, ...(rank ? { franchiseRank: rank } : {}) })
+  const add = (id, name, franchise) => {
+    if (known.has(id)) return
+    known.add(id)
+    const rank = ranks.get(id)
+    heroines.push({ id, name, franchise: franchise ?? '', board: rank?.board ?? 'none', tier: rank?.tier ?? '', ...(rank ? { franchiseRank: rank } : {}) })
   }
+  for (const { tiers } of franchiseRankings ?? []) for (const { slots } of tiers) for (const { pick } of slots) {
+    if (pick && !Number.isSafeInteger(pick.outfitId)) add(pick.id, pick.name, pick.franchise)
+  }
+  for (const x of earlier) add(x.id, x.name, x.franchise)
   const revision = plan.boards.find((b) => b.id === 'umas')?.revision ?? null
   if (franchiseRankings) {
     const boardOrder = new Map(franchiseRankings.map(({ id }, index) => [id, index]))
@@ -166,13 +170,13 @@ async function newestQuestPack() {
 async function main() {
   let plan
   try { plan = JSON.parse(await readFile(planPath, 'utf8')) } catch { throw new Error(`No Ranker plan at ${planPath}: run pnpm ranker:pull in uma-platform first.`) }
-  const cast = castFromPlan(plan)
+  const json = async (path) => { try { return JSON.parse(await readFile(path, 'utf8')) } catch { return null } }
+  const cast = castFromPlan(plan, (await json(join(target, 'pack.json')))?.heroines)
   const source = await newestQuestPack()
   const withPictures = picturesFrom(source?.pack, cast)
   const fromQuest = new Set([...cast.umas, ...cast.heroines].flatMap((c) => Object.values(c.images ?? {})))
   const units = await rankerUnits()
   const fromRanker = picturesFromRanker(units, cast)
-  const json = async (path) => { try { return JSON.parse(await readFile(path, 'utf8')) } catch { return null } }
   const profiles = profilesFrom({ sisters: (await json(join(ranker, 'profiles.json')))?.sisters, tags: await json(join(quest, 'tags.json')), units }, cast)
   const pack = parseCastPack({ schemaVersion: 1, kind: PACK_KIND, id: `ranker-${new Date().toISOString().slice(0, 10)}`, builtAt: new Date().toISOString(), pictures: source?.pack.id ?? null, ...cast })
 
@@ -187,7 +191,7 @@ async function main() {
   await writeFile(join(target, 'pack.json.part'), `${JSON.stringify(pack, null, 2)}\n`)
   await rename(join(target, 'pack.json.part'), join(target, 'pack.json'))
   const pictured = pack.heroines.filter((x) => x.images).length + pack.umas.filter((u) => u.images).length
-  console.log(`Cast pack ${pack.id}: ${pack.umas.length} Umas, ${pack.heroines.length} heroines, ${pictured} with pictures (${withPictures} from uma-quest's pack, the heroines' others and splashes from the Ranker's mirror; ${copied} files${missing ? `, ${missing} missing` : ''}), ${profiles} with profile facts → ${target}`)
+  console.log(`Cast pack ${pack.id}: ${pack.umas.length} Umas, ${pack.heroines.length} franchise characters, ${pictured} with pictures (${withPictures} from uma-quest's pack, the others and splashes from the Ranker's mirror; ${copied} files${missing ? `, ${missing} missing` : ''}), ${profiles} with profile facts → ${target}`)
   if (!source) console.log('No uma-quest cast pack found, so there are no pictures yet: ids show as initials.')
 }
 

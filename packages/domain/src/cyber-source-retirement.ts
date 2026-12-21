@@ -3,7 +3,7 @@ export const CYBER_SOURCE_RETIREMENT = 'campaign/source-retirement.json'
 export const CYBER_SOURCE_LOOKS = 'art/universes/cyberpunk/'
 export const CYBER_SOURCE_ENEMIES = 'enemy-art/cyberpunk/'
 
-const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)|character-art\/uma-cyberpunk\/(?:uma|human|elf|devil|angel)\/(?:base-art|expressions|splash-art)\/images)\/[a-z0-9-]+\.([a-f0-9]{16})\.(?:png|webp)$/
+const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)|character-art\/uma-cyberpunk\/(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/(?:base-art|expressions|splash-art)\/images)\/[a-z0-9-]+\.([a-f0-9]{16})\.(?:png|webp)$/
 interface SourcePin { path: string; sha256: string; bytes: number }
 export interface CyberSourceRetirement { schemaVersion: 1; sources: SourcePin[] }
 

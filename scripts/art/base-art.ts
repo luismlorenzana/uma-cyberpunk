@@ -23,7 +23,7 @@ interface BoardAsset { actorId: string; path: string; sha256: string; bytes: num
 
 const pointer = CAMPAIGN_PREFIX + CYBER_BASE_POINTER
 const boardPath = (board: CyberBaseBoard) => 'character-art/uma-cyberpunk/' + board + '/base-art/board-index.json'
-const mediaPath = /^uma-cyberpunk\/(uma|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.([a-f0-9]{16})\.(png|webp)$/
+const mediaPath = /^uma-cyberpunk\/(uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.([a-f0-9]{16})\.(png|webp)$/
 const privateMarker = /(?:^|[/-])(?:private|owner-only|personal-studio)(?:[./-]|$)/i
 
 export async function compileCyberBaseArt(storage: Pick<ArtStorage, 'read'>, handoff: Handoff) {
