@@ -3,7 +3,7 @@ import { ApiError, request } from '../api/client'
 import { onAppForeground } from '../app/foreground'
 import { freshEdition, parseEditionProgress, type EditionProgress } from './progress'
 
-interface Backup {
+export interface EditionBackup {
   revision: number
   key: string | null
   progress: EditionProgress | null
@@ -13,7 +13,7 @@ interface LastSync { revision: number; content: string }
 const editionSavePath = '/api/campaign/edition/save'
 const content = (progress: EditionProgress) => JSON.stringify(progress)
 
-function backup(value: Backup): Backup {
+function backup(value: EditionBackup): EditionBackup {
   const progress = parseEditionProgress(value?.progress)
   if (!Number.isSafeInteger(value?.revision) || value.revision < 0 ||
       (value.revision === 0 ? value.key !== null || value.progress !== null : typeof value.key !== 'string' || !progress)) {
@@ -22,7 +22,7 @@ function backup(value: Backup): Backup {
   return { ...value, progress }
 }
 
-export function useEditionSync({ enabled, slot, scoped, device, current, progress, replace }: {
+export function useEditionSync({ enabled, slot, scoped, device, current, progress, replace, retireOwner }: {
   enabled: boolean
   slot: string
   scoped: boolean
@@ -30,14 +30,15 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
   current: RefObject<EditionProgress>
   progress: EditionProgress
   replace: (value: EditionProgress) => void
+  retireOwner?: string
 }) {
-  const [conflict, setConflict] = useState<Backup>()
+  const [conflict, setConflict] = useState<EditionBackup>()
   const [error, setError] = useState('')
   const [ready, setReady] = useState(!enabled)
   const methods = useRef({ replace })
   methods.current = { replace }
   const saving = useRef(false)
-  const conflictRef = useRef<Backup | undefined>(undefined)
+  const conflictRef = useRef<EditionBackup | undefined>(undefined)
   const queue = useRef<() => void>(() => {})
   const meta = device + '.backup'
   const path = scoped ? `${editionSavePath}?slot=${encodeURIComponent(slot)}` : editionSavePath
@@ -53,7 +54,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     setReady(false)
     let reconciled = false
     try {
-      const remote = backup(await request<Backup>(path, { cache: 'no-store' }))
+      const remote = backup(await request<EditionBackup>(path, { cache: 'no-store' }))
       const local = current.current
       const last = readMeta()
       const baseline = { ...freshEdition(), socialWatch: 0 }
@@ -88,14 +89,14 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
   }
 
   async function upload(revision: number, uploaded: EditionProgress) {
-    const result = backup(await request<Backup>(path, { method: 'PUT', body: JSON.stringify({ revision, key: slot, progress: uploaded }) }))
+    const result = backup(await request<EditionBackup>(path, { method: 'PUT', body: JSON.stringify({ revision, key: slot, progress: uploaded }) }))
     recordMeta(result.revision, uploaded)
     if (current.current !== uploaded) queue.current()
   }
 
   function handle(failure: unknown) {
     if (failure instanceof ApiError && failure.status === 409) {
-      const current = (failure.body as { current?: Backup } | null)?.current
+      const current = (failure.body as { current?: EditionBackup } | null)?.current
       if (current) {
         try {
           const remote = backup(current)
@@ -147,6 +148,36 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     } catch (failure) { handle(failure) }
     finally { saving.current = false }
   }
+
+  useEffect(() => {
+    if (!enabled || !scoped || !ready || !retireOwner || !navigator.serviceWorker || !navigator.locks) return
+    const lifetime = new AbortController()
+    const { signal } = lifetime
+    let checking = false
+    const attempt = () => {
+      if (checking || signal.aborted || conflictRef.current || document.visibilityState !== 'visible' || !navigator.onLine) return
+      const snapshot = current.current
+      checking = true
+      void import('../save/retired-device').then(({ removeRetiredDeviceSaves }) =>
+        removeRetiredDeviceSaves({
+          uid: retireOwner, slot, device, snapshot,
+          readBackup: async () => backup(await request<EditionBackup>(path, { method: 'GET', cache: 'no-store', signal })),
+          stillCurrent: () => !signal.aborted && !conflictRef.current && current.current === snapshot && document.visibilityState === 'visible',
+        }),
+      ).catch(() => { /* Storage or read unavailable. A later foreground check can retry. */ })
+        .finally(() => { checking = false })
+    }
+    const stopForeground = onAppForeground(attempt)
+    window.addEventListener('focus', attempt)
+    navigator.serviceWorker.addEventListener('controllerchange', attempt)
+    attempt()
+    return () => {
+      lifetime.abort()
+      stopForeground()
+      window.removeEventListener('focus', attempt)
+      navigator.serviceWorker.removeEventListener('controllerchange', attempt)
+    }
+  }, [enabled, scoped, ready, retireOwner, slot, device, path, current])
 
   return { ready, conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict, retry: () => void sync(),
     dismissConflict: () => setConflict(undefined) }

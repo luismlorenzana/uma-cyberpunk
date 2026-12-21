@@ -27,6 +27,13 @@ Canonical NPC dialogue uses the authored speaker name and words. Non-playable gr
 2. After the hosted canonical profile smoke passes, deploy the read-only policy for the existing Firestore-backed installed Edition configuration. Verify old save endpoints return `410` before any rescue or commit can recreate retired data. The historical edition slot, Ranked, Pilot, deck campaign and unscoped save reads remain available for verification. Canonical writes still require the matching explicit scope, a valid Captain and the exact book pin.
 3. Reconcile a separate exact save inventory with the deployed readers and the verified rollback scope before any separately scheduled purge. Keep the canonical slot and shared archive objects out of the purge. The guard uses the existing production configuration. `CYBER_RETIRED_SAVE_WRITES_DISABLED=1` also enables it in isolated tests.
 
+### Retired device copies
+
+The installed app checks for retired device copies after the authenticated Canon book and save settle. A fresh read of the exact Canon slot must match the named, book-pinned device snapshot and its backup revision, or confirm revision zero alongside an empty device slot. The cleanup uses a same-origin Web Lock and the active service worker's window inventory. An additional open game window, an older worker, an unavailable browser API, or a changing save defers cleanup until a later launch, return to the app, or worker update. The check reads the backup through the regular signed API.
+
+- IndexedDB scope includes `uma-cyberpunk`, `uma-cyberpunk-campaign`, `uma-cyberpunk-campaign-pilot`, and `uma-cyberpunk-campaign-four-act`. Remove the same owner's `save/main` and their `safety` rows. Keep the databases, other accounts' rows, and the `campaign` content store.
+- Local storage scope includes `cyber.edition.v1.<party>.<canon>.authored.owner.<uid>` and its `.backup`, `.recovery`, and `.before.<release>` keys. Keep Canon and ownerless progress, frame and sandbox data, authoring, release pointers, portraits and other media, preferences, and auth data. Cloud records follow the separate retirement sequence above.
+
 | Scope | Dependencies to preserve |
 | --- | --- |
 | Installed entry | Keep PWA app ID, scope, signed auth, update handling and service worker navigation exclusions. Verify the `/campaign` shortcut in both old and new installations. |

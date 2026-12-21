@@ -127,14 +127,20 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const dateStarting = useRef(false)
   const [offer, setOffer] = useState<EditionChapterPlan>()
   const [notice, setNotice] = useState('')
-  const backup = useEditionSync({ enabled: owner, slot, scoped: selected.catalog.parties.length === 40, device: key, current: saved, progress, replace: snapshot => {
-    setOpened(undefined)
-    setConversation(undefined)
-    setMemory(undefined)
-    persist(snapshot)
-    if (canonical) { setAtTitle(true); setNaming(false) }
-    else setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
-  } })
+  const retireOwner = useMemo(() => canonical && installedEditionEnabled && owner && signInEnabled &&
+    profileBook && canonicalBookAvailable(profileBook) ? offlineUid : undefined, [canonical, owner, profileBook, offlineUid])
+  const backup = useEditionSync({
+    enabled: owner, slot, scoped: selected.catalog.parties.length === 40, device: key, current: saved, progress,
+    retireOwner,
+    replace: snapshot => {
+      setOpened(undefined)
+      setConversation(undefined)
+      setMemory(undefined)
+      persist(snapshot)
+      if (canonical) { setAtTitle(true); setNaming(false) }
+      else setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
+    },
+  })
   const party = selected.catalog.parties[progress.party - 1] ?? selected.catalog.parties[0]!
   const pair = selected.catalog.pairs.find(row => row.id === party.pair)!
   const member = party.seats.find(seat => seat.id === progress.member) ?? party.seats.find(seat => seat.id === party.leader)!

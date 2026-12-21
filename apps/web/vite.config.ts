@@ -76,7 +76,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           // Large installation icons are requested by the installer, outside the offline game shell.
-          globIgnores: ['icons/*512.png'],
+          globIgnores: ['icons/*512.png', 'retired-save-clients-v1.js'],
+          importScripts: ['retired-save-clients-v1.js'],
           // three.js arrives as a lazy chunk in CY7: precache it too, so the game opens offline after install.
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: '/index.html',
