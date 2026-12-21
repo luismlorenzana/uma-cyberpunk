@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+// The new edition through this game's real route: a new game, her first scene, a reload in the middle, and the end. The
+// same steps run in all three games (uma-engine's `testing`). Nothing live is opened on the way.
+import 'fake-indexeddb/auto'
+import { playFirstScene } from '@luismlorenzana/uma-engine/testing'
+import { AuthProvider } from '@luismlorenzana/uma-kit/auth'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { routes } from '../app/router'
+import { GAME, WORDS } from './settings'
+
+let root: Root | undefined
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  // No server: the invented pack plays, and the save stays on the device.
+  vi.stubGlobal('fetch', async () => { throw new TypeError('offline') })
+  Object.defineProperty(HTMLImageElement.prototype, 'decode', { value: async () => {}, configurable: true })
+})
+afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals() })
+
+const settle = async (ms = 0) => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise((r) => setTimeout(r, i ? 0 : ms)) }) }
+
+it('plays, saves and comes back in the middle of a scene', async () => {
+  const open = async () => {
+    await act(async () => root?.unmount())
+    document.body.innerHTML = '<div id="root"></div>'
+    root = createRoot(document.getElementById('root')!)
+    const router = createMemoryRouter(routes, { initialEntries: ['/next'] })
+    await act(async () => { root!.render(<AuthProvider config={null}><RouterProvider router={router} /></AuthProvider>) })
+    await settle()
+  }
+  const played = await playFirstScene({ open, settle, act: async (work) => { await act(async () => work()) } })
+  expect(played.leftAt).toBeGreaterThan(0)
+  expect(played.cameBackAt).toBe(played.leftAt)
+  expect(played.end).toBe(WORDS.tiers.met)
+  expect(played.home).toContain(WORDS.tiers.met)
+  expect((await indexedDB.databases()).map((db) => db.name)).toEqual([`uma-${GAME}-next`])
+}, 30_000)

@@ -16,6 +16,9 @@ export const LAZY_MODULES = [
   'uma-stage/dist/esm/sprites/actor.js',
   'src/board/scene.ts',
   'packages/battle/src/battle.ts',
+  // The new edition loads only at /next.
+  'uma-engine/dist/esm/react/NextApp.js',
+  'src/next/NextGame.tsx',
 ]
 
 export function entrySrc(html) {

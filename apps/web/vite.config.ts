@@ -104,10 +104,11 @@ export default defineConfig(({ mode }) => {
       // uma-kit's peers resolve to this app's copies.
       dedupe: ['react', 'react-dom', 'react-router', 'motion'],
     },
-    build: { target: 'es2022', manifest: true },
-    server: { port: 5214, strictPort: true, host: combatReview ? '127.0.0.1' : true, proxy: { '/api': 'http://localhost:8121' } },
+    // The preload polyfill is for browsers older than iOS 17. Leaving it out keeps the first load inside its 180 KB.
+    build: { target: 'es2022', manifest: true, modulePreload: { polyfill: false } },
+    server: { port: 5214, strictPort: true, host: combatReview ? '127.0.0.1' : true, proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8121' } },
     preview: { port: 5214, proxy: { '/api': 'http://localhost:8121' } },
     // uma-kit goes through Vite in tests, so it shares this app's react-router instance (and its context).
-    test: { environment: 'node', server: { deps: { inline: ['@luismlorenzana/uma-kit'] } } },
+    test: { environment: 'node', server: { deps: { inline: ['@luismlorenzana/uma-kit', '@luismlorenzana/uma-engine'] } } },
   }
 })

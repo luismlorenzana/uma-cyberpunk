@@ -15,13 +15,18 @@ const CampaignAccount = /* @__PURE__ */ lazy(() => {
 })
 const editionPreviewEnabled = installedEditionEnabled || import.meta.env.DEV || import.meta.env.MODE === 'edition-preview'
 const EditionScreen = lazy(() => import('../edition/EditionScreen'))
+// The new edition, on its own (uma-platform P260): not linked from here, loaded only at its own address.
+const NextGame = lazy(() => import('../next/NextGame'))
+const next = { path: '/next/*', element: <Suspense fallback={null}><NextGame /></Suspense> }
 const boarding = <div className="fixed inset-0 flex items-center justify-center bg-[#0b0d17] text-white/60">Boarding…</div>
 const fallback = { path: '*', element: <Navigate to={campaignEntry} replace /> }
 
 export const routes: RouteObject[] = canonicalEntryEnabled ? [
+  next,
   { path: campaignEntry, element: <Suspense fallback={boarding}><EditionScreen canonical /></Suspense> },
   fallback,
 ] : [
+  next,
   ...(editionPreviewEnabled ? [{ path: campaignEdition, element: <Suspense fallback={boarding}><EditionScreen /></Suspense> }] : []),
   ...(import.meta.env.DEV ? [{ path: '/play', element: <Suspense fallback={boarding}><EditionScreen canonical /></Suspense> }] : []),
   {
