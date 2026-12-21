@@ -32,12 +32,21 @@ export interface SocialPlacement extends SocialAnchor {
   sceneId: string
   name: string
 }
+export interface SocialMap {
+  art: SocialImage
+  anchors: { id: string; label: string; x: number; y: number }[]
+}
+export interface SocialMaps {
+  district?: SocialMap & { party: number; chapter: string; scene: string; place: string }
+  deck?: SocialMap
+}
 export interface SocialArt extends SocialScope {
   schemaVersion: 1
   revision: string
   walkLooks: string[]
   walk: WalkSet[]
   locations: Record<string, SocialAnchor[]>
+  maps?: SocialMaps
   portraits?: { actorId: string; outfitId: string; neutral: SocialImage; defaultNeutral?: true; expressions: Record<string, SocialImage> }[]
   splashes?: { dateId: string; venueId: string; sceneId: string; cueId: string; participantIds: string[]; image: SocialImage }[]
 }
@@ -58,7 +67,7 @@ export function parseSocialArt(raw: unknown, scope: SocialScope): SocialArt {
   const art = raw as SocialArt
   const fail = () => { throw new Error('Invalid Cyberpunk social art catalog') }
   if (!art || art.schemaVersion !== 1 || !sameSocialScope(art, scope) || !sha.test(art.manifestSha256) || !id(art.revision) ||
-      !Array.isArray(art.walkLooks) || art.walkLooks.length !== 5 || !art.walkLooks.every(id) || new Set(art.walkLooks).size !== 5 ||
+      !Array.isArray(art.walkLooks) || (art.walkLooks.length !== 5 && !(art.maps && art.walkLooks.length === 0 && art.walk?.length === 0)) || !art.walkLooks.every(id) || new Set(art.walkLooks).size !== 5 ||
       !Array.isArray(art.walk) || art.walk.length > 1500 || !art.locations || Array.isArray(art.locations)) return fail()
   const walkKeys = new Set<string>()
   for (const set of art.walk) {
@@ -102,6 +111,18 @@ export function parseSocialArt(raw: unknown, scope: SocialScope): SocialArt {
     if ((![cue.dateId, cue.venueId, cue.sceneId, ...cue.participantIds].every(id) || !/^[a-z0-9][a-z0-9._:\[\]-]{0,120}$/.test(cue.cueId)) || !cue.participantIds.length ||
         new Set(cue.participantIds).size !== cue.participantIds.length || cueKeys.has(key) || !socialImage(cue.image)) return fail()
     cueKeys.add(key)
+  }
+  if (art.maps !== undefined) {
+    const { district, deck } = art.maps ?? {}
+    const valid = (map: SocialMap, names: readonly string[]) => socialImage(map.art) &&
+      Array.isArray(map.anchors) && map.anchors.length === names.length &&
+      names.every(name => map.anchors.some(anchor => anchor?.id === name)) &&
+      map.anchors.every(anchor => typeof anchor.label === 'string' && !!anchor.label.trim() && anchor.label.length <= 40 &&
+        [anchor.x, anchor.y].every(value => Number.isFinite(value) && value > 0 && value < 1))
+    if (art.lane !== 'edition' || (!district && !deck) ||
+      district && (!Number.isSafeInteger(district.party) || district.party < 1 ||
+        ![district.chapter, district.scene, district.place].every(id) || !valid(district, ['workshop', 'stairs', 'street'])) ||
+      deck && !valid(deck, ['bridge', 'quarters', 'mess', 'passage', 'work'])) return fail()
   }
   return art
 }

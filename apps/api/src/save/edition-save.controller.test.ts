@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import { mkdtemp, rm, rmdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, GoneException, NotFoundException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { newSave } from '@cyber/domain'
 import { expect, it } from 'vitest'
@@ -55,6 +55,28 @@ it('keeps edition backups isolated and refuses stale, malformed and different-ca
     expect(await ranked.load('owner-a')).toMatchObject({ revision: 2, save: { account: { updatedAt: rankedNext.account.updatedAt } } })
     expect(await controller.load('owner-a')).toEqual({ ...upload, revision: 1 })
     expect(await controller.load('owner-b', slot)).toMatchObject({ revision: 0, progress: null })
+    const canonical = 'cyber.edition.canon.v1.575.1664.authored'
+    const captain = { name: 'Vale', pronouns: 'she' }
+    const fresh = { ...recut, key: canonical, progress: { ...recut.progress, party: 1, captain, book: carried.progress.book } }
+    expect(await controller.load('owner-a', canonical)).toMatchObject({ revision: 0, progress: null })
+    expect(() => controller.put('owner-a', fresh)).toThrow(BadRequestException)
+    expect(() => controller.put('owner-a', fresh, slot)).toThrow(BadRequestException)
+    expect(await controller.put('owner-a', fresh, canonical)).toEqual({ ...fresh, revision: 1 })
+    expect(() => controller.put('owner-a', { ...fresh, progress: { ...fresh.progress, captain: { name: '', pronouns: 'she' } } }, canonical)).toThrow(BadRequestException)
+    expect(await controller.load('owner-a', canonical)).toEqual({ ...fresh, revision: 1 })
+    expect(await controller.load('owner-b', canonical)).toMatchObject({ revision: 0, progress: null })
+    expect(await controller.load('owner-a', slot)).toEqual({ ...carried, revision: 2 })
+    expect(await ranked.load('owner-a')).toMatchObject({ revision: 2 })
+
+    const readOnly = new ConfigService({ CYBER_EDITION_SAVE_ENABLED: '1', CYBER_RETIRED_SAVE_WRITES_DISABLED: '1' })
+    const sealedEdition = new EditionSaveController(store, readOnly)
+    const sealedRanked = new FourActSaveController(saveRepository(config, 'four-act'), readOnly)
+    expect(() => sealedEdition.put('owner-a', upload)).toThrow(GoneException)
+    expect(() => sealedEdition.put('owner-a', { ...carried, revision: 2 }, slot)).toThrow(GoneException)
+    await expect(sealedRanked.put('owner-a', { baseRevision: 2, save: rankedFirst })).rejects.toThrow(GoneException)
+    expect(await sealedEdition.load('owner-a', slot)).toEqual({ ...carried, revision: 2 })
+    expect(await sealedRanked.load('owner-a')).toMatchObject({ revision: 2 })
+    expect(await sealedEdition.put('owner-a', { ...fresh, revision: 1 }, canonical)).toEqual({ ...fresh, revision: 2 })
   } finally {
     await Promise.all(['.campaign-edition', '.campaign-edition.tmp', '.campaign-four-act', '.campaign-four-act.tmp',
       '.campaign-four-act.rescue.json'].map(suffix => rm(join(folder, 'ranked.json' + suffix), { force: true })))

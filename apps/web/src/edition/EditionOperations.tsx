@@ -1,5 +1,5 @@
 import { editionEligiblePairs, editionStores, EDITION_LABELS, EDITION_SHARED_CUTTER, stationDate, type EditionChapterPlan } from '@cyber/domain'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import { editionCommissionReady, editionCutter } from './fleet'
 import { editionPassageChapterBlock, editionVoyageAway } from './expeditions'
@@ -13,8 +13,9 @@ const acts = ['II', 'III', 'IV'] as const
 const PAGE = 12
 const scopeLabel = { II: 'Homestretch and capitals', III: 'Expeditions', IV: 'Finale' }
 
-export default function EditionOperations({ loaded, progress, busy, notice, open, goHome, commission, advance, transfer, bookVisit, region, changeRegion, act, changeAct, fleet, changeFleet, update }: {
+export default function EditionOperations({ loaded, progress, busy, notice, open, goHome, commission, advance, transfer, bookVisit, region, changeRegion, act, changeAct, fleet, changeFleet, update, navigation }: {
   loaded: LoadedEdition
+  navigation?: ReactNode
   progress: EditionProgress
   busy: boolean
   notice: string
@@ -100,7 +101,10 @@ export default function EditionOperations({ loaded, progress, busy, notice, open
   return <main className="edition-panel">
     <header className="edition-header">
       <div><h1>Operations</h1><p>{progress.socialWatch === undefined ? date.month + ' ' + date.day + ' · ' + date.phase + ' ' + date.hour : 'Operations watch ' + (progress.engineering.absoluteWatch + 1)} · {settlements}/5 capitals · {returns}/{catalog.pairs.length} homecomings</p></div>
-      <nav className="edition-nav"><button onClick={goHome}>Homestretch</button><button aria-pressed={fleet && !itinerary} onClick={() => { changeFleet(itinerary ? true : !fleet); setItinerary(undefined) }}>Fleet</button></nav>
+      <div className="edition-nav">{navigation && <button onClick={goHome}>Back</button>}
+        {navigation ?? <button onClick={goHome}>Homestretch</button>}
+        <button aria-pressed={fleet && !itinerary} onClick={() => { changeFleet(itinerary ? true : !fleet); setItinerary(undefined) }}>Fleet</button>
+      </div>
     </header>
     {notice && <p role="alert">{notice}</p>}
     {!fleet && !itinerary && <EditionPrismSign loaded={loaded} progress={progress} side="deed" busy={busy} open={open} />}

@@ -17,6 +17,16 @@ export interface Captain {
 export const CAPTAIN_NAME_MAX = 24
 export const DEFAULT_CAPTAIN: Captain = { name: 'Captain', pronouns: 'they', romance: 'ask', named: false }
 
+export type CaptainIdentity = Pick<Captain, 'name' | 'pronouns'>
+
+export function parseCaptainIdentity(value: unknown): CaptainIdentity | undefined {
+  if (!value || typeof value !== 'object') return
+  const { name, pronouns } = value as Partial<CaptainIdentity>
+  if (typeof name !== 'string' || !name.trim() || name.length > CAPTAIN_NAME_MAX ||
+      !pronouns || !PRONOUNS.includes(pronouns)) return
+  return { name: name.trim(), pronouns }
+}
+
 const FORMS: Record<Pronouns, Record<'they' | 'them' | 'their' | 'theirs' | "they're", string>> = {
   they: { they: 'they', them: 'them', their: 'their', theirs: 'theirs', "they're": "they're" },
   she: { they: 'she', them: 'her', their: 'her', theirs: 'hers', "they're": "she's" },

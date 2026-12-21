@@ -1,7 +1,7 @@
 import type { Role } from '@cyber/battle'
 import { cyberBaseActor, campaignLevel, CAMPAIGN_XP_THRESHOLDS, editionBoardedPairCount, editionBoardingStatus, EDITION_LABELS, editionRooms, editionRoster, editionStores, stationDate, GIFT_NAME, TOPIC_NAME, EDITION_HABITATS, POSTS, ROLE_NAME, ROLES, STATION_MODULES,
   type EditionChapterPlan, type EditionDuty, type EditionProject, type EditionParty, type EditionResident, type EditionRoom, type EditionServiceRoom, type EditionRecipe, type Rig } from '@cyber/domain'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { scenePlaceName } from '../story/ScenePlayer'
 import type { LoadedEdition } from './load'
 import EditionEngineering from './EditionEngineering'
@@ -26,8 +26,10 @@ export const editionInitials = (name: string) => name.split(/\s+/).map(word => w
 interface ListedResident extends EditionResident { room?: EditionRoom }
 export type EditionShipView = 'decks' | 'roster' | 'quarters' | 'engineering' | 'calendar' | 'navigation' | 'workshop' | 'crew-book'
 
-export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, openParty, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar, converse, replay, discardConversation }: {
+export default function EditionHomestretch({ loaded, progress, notice, storageUnavailable, opening, close, select, openParty, move, updateEngineering, resumeBoarding, operations, chooseRole, setDuty, setPower, setAutoStaff, bookVisit, cancelVisit, shortContact, travel, fitRig, fabricate, cancelFabrication, portWork, view, setView, advanceCalendar, converse, replay, discardConversation, navigation, deckMap }: {
   loaded: LoadedEdition
+  navigation?: ReactNode
+  deckMap?: ReactNode
   progress: EditionProgress
   notice: string
   storageUnavailable: boolean
@@ -109,7 +111,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
     <header className="edition-header">
       <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard · {separate ? 'Operations watch ' + (progress.engineering.absoluteWatch + 1) : date.month + ' ' + date.day + ' ' + date.hour}
         {' '}· {stores.fuel} fuel · {stores.provisions} provisions</p></div>
-      <nav className="edition-nav"><button type="button" onClick={() => operations()}>Operations</button><button type="button" onClick={close}>Back to parties</button></nav>
+      {navigation ?? <nav className="edition-nav"><button type="button" onClick={() => operations()}>Operations</button><button type="button" onClick={close}>Back to parties</button></nav>}
     </header>
     {notice && <p role="alert">{notice}</p>}
     {storageUnavailable && <p role="status">Device storage is unavailable. Progress stays in this session.</p>}
@@ -126,15 +128,16 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       })}
     </section>}
     <nav className="edition-nav" aria-label="Homestretch rooms">
-      <button type="button" aria-pressed={view === 'decks'} onClick={() => switchView('decks')}>Decks</button>
+      {!navigation && <button type="button" aria-pressed={view === 'decks'} onClick={() => switchView('decks')}>Decks</button>}
       <button type="button" aria-pressed={view === 'roster'} onClick={() => switchView('roster')}>Roster</button>
-      {separate && <button type="button" aria-pressed={bookView} onClick={() => switchView('crew-book')}>Crew Book</button>}
+      {separate && !navigation && <button type="button" aria-pressed={bookView} onClick={() => switchView('crew-book')}>Crew Book</button>}
       <button type="button" aria-pressed={quarterView} onClick={() => switchView('quarters')}>Quarters</button>
       <button type="button" aria-pressed={view === 'engineering'} onClick={() => switchView('engineering')}>Engineering</button>
       <button type="button" aria-pressed={view === 'workshop'} onClick={() => switchView('workshop')}>Workshop</button>
-      <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>
+      {!navigation && <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>}
       <button type="button" aria-pressed={view === 'navigation'} onClick={() => switchView('navigation')}>Navigation</button>
     </nav>
+    {view === 'decks' && deckMap}
     {(view === 'decks' || view === 'navigation') && <SocialStage
       title={view === 'decks' ? 'Deck crew' : 'Port entrance'}
       scene={view === 'decks' ? 'ship-deck' : progress.anchor ?? loaded.catalog.parties[0]!.world}
@@ -205,6 +208,8 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
 function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookView, move, chooseRole, open, opening, book, contact, fitRig, converse, replay, openParty, openCalendar }: {
   row: ListedResident
   loaded: LoadedEdition
+  navigation?: ReactNode
+  deckMap?: ReactNode
   progress: EditionProgress
   vacancies: readonly EditionRoom[]
   quarterView: boolean

@@ -1,12 +1,13 @@
 import { cyberBaseActor, CAMPAIGN_ACT_XP, DEFAULT_CAPTAIN, editionGroundMaterials, EDITION_LATE_ARMOR_FLOOR, editionBoardedPairCount, editionBoardingStatus, editionChapterScenes, editionFormation, editionRoster, EDITION_LABELS, moveEditionCabin, ROLE_NAME, ROLES, editionOwnsRig, editionRigProblem, cancelEditionPart, startEditionProject, editionAssignDuty, editionSetPower, walkSteps,
   type EditionChapterPlan, type EditionRecipe, type Rig, type EditionDuty, type EditionProject, type EditionServiceRoom, type EffectStep, type LookContext, type Scene } from '@cyber/domain'
 import type { Role } from '@cyber/battle'
+import type { Captain, CaptainIdentity } from '@cyber/domain'
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
-import { BootGates } from '@luismlorenzana/uma-kit/places'
+import { BootGates, UpdateNotice } from '@luismlorenzana/uma-kit/places'
 import { markStageRequested, TurnedStage, type StageLayout } from '@luismlorenzana/uma-stage'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { installedEditionEnabled } from '../app/edition-config'
+import { canonicalEntryEnabled, installedEditionEnabled } from '../app/edition-config'
 import { signInEnabled } from '../app/firebase-config'
 import { ScenePlayer, scenePlaceName, type SceneResume } from '../story/ScenePlayer'
 import { groundObjective } from '../battle/ground-objective'
@@ -17,7 +18,7 @@ import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, open
 import { CyberBaseBust, useCyberBasePresentation } from '../content/base-art'
 import { captureDateArt, type SocialMediaPin } from '../content/social-art'
 import { useDateArt } from '../content/date-art'
-import { EditionAvatar, useEditionSceneLooks } from './looks'
+import { EditionAvatar, useEditionArtUrl, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, startEditionPickedDate, editionPickedDateBlock, editionCancelVisit, editionChapterBlock, finishEditionGround,
   editionSaveKey, editionSceneAnswers, editionVisitBlock, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
@@ -28,56 +29,64 @@ import { advanceEditionStation, moveEditionStation, orderEditionCutter, queueEdi
 import EditionBridgeScreen from './EditionBridgeScreen'
 import EditionOperations from './EditionOperations'
 import EditionHomestretch, { editionInitials, editionPartyTitle, type EditionShipView } from './EditionHomestretch'
+import { CanonicalMap, useCanonicalMaps } from './CanonicalMap'
+import { CanonicalCaptainSetup, CanonicalNavigation, CanonicalOpenings, CanonicalTitle } from './CanonicalEntry'
+import { canonicalBookAvailable, canonicalOpenings, canonicalPlaceBlocked, recommendedOpening, type CanonicalOpening, type CanonicalPlace } from './canonical'
 import './edition.css'
 
 const EditionTactics = lazy(() => import('./EditionTactics'))
 const previewBoot = async () => ({ firstLaunch: false })
 const boardingLabel = { name: 'Uma Cyberpunk', tagline: 'Campaign edition' }
 
-export default function EditionScreen() {
+export default function EditionScreen({ canonical = false }: { canonical?: boolean }) {
   const auth = useAuth()
   useEffect(() => { markStageRequested() }, [])
-  if (installedEditionEnabled && !signInEnabled) {
-    return <main className="edition-panel"><p role="alert">This build is missing its sign-in configuration.</p><Link to="/campaign">Back to campaign</Link></main>
+  if (!import.meta.env.DEV && (installedEditionEnabled || canonical && canonicalEntryEnabled) && !signInEnabled) {
+    return <main className="edition-panel"><p role="alert">This build is missing its sign-in configuration.</p>{!canonical && <Link to="/campaign">Back to campaign</Link>}</main>
   }
-  return <BootGates auth={auth} boot={previewBoot} words={boardingLabel}>
-    <TurnedStage>{layout => <EditionEntry layout={layout} />}</TurnedStage>
-  </BootGates>
+  return <>
+    {canonical && <UpdateNotice />}
+    <BootGates auth={auth} boot={previewBoot} words={canonical ? { name: 'Uma Cyberpunk', tagline: 'Homestretch' } : boardingLabel}>
+      <TurnedStage>{layout => <EditionEntry layout={layout} canonical={canonical} />}</TurnedStage>
+    </BootGates>
+  </>
 }
 
-function EditionEntry({ layout }: { layout: StageLayout }) {
+function EditionEntry({ layout, canonical }: { layout: StageLayout; canonical: boolean }) {
   const auth = useAuth()
-  const uid = installedEditionEnabled ? auth.user?.uid : 'local-preview'
+  const uid = installedEditionEnabled || canonical && canonicalEntryEnabled ? auth.user?.uid : 'local-preview'
   const [state, setState] = useState<{ loaded?: LoadedEdition; failed?: boolean }>({})
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    void loadEdition(undefined, uid).then(loaded => { if (active) setState({ loaded }) }, error => {
-      if (active) { console.warn('Edition preview:', error); setState({ failed: true }) }
+    void loadEdition(undefined, uid).then(loaded => {
+      if (active) setState(canonical && !canonicalBookAvailable(loaded) ? { failed: true } : { loaded })
+    }, error => {
+      if (active) { console.warn('Campaign book:', error); setState({ failed: true }) }
     })
     return () => { active = false }
-  }, [attempt, uid])
-  if (state.loaded) return <EditionAccount layout={layout} selected={state.loaded} />
+  }, [attempt, canonical, uid])
+  if (state.loaded) return <EditionAccount layout={layout} selected={state.loaded} canonical={canonical} />
   return <main className="edition-panel">
-    <h1>Campaign edition</h1>
-    {state.failed ? <><p role="alert">Campaign Edition is unavailable. Try again or open the ranked campaign.</p>
-      <button onClick={() => { setState({}); setAttempt(value => value + 1) }}>Try again</button></> : <p role="status">Opening the edition…</p>}
-    <Link to="/campaign">Live campaign</Link>
+    <h1>{canonical ? 'Homestretch' : 'Campaign edition'}</h1>
+    {state.failed ? <><p role="alert">{canonical ? 'The campaign book is unavailable.' : 'Campaign Edition is unavailable. Try again or open the ranked campaign.'}</p>
+      <button onClick={() => { setState({}); setAttempt(value => value + 1) }}>Try again</button></> : <p role="status">Opening the campaign…</p>}
+    {!canonical && <Link to="/campaign">Live campaign</Link>}
   </main>
 }
 
-function EditionAccount({ layout, selected }: { layout: StageLayout; selected: LoadedEdition }) {
+function EditionAccount({ layout, selected, canonical }: { layout: StageLayout; selected: LoadedEdition; canonical: boolean }) {
   const auth = useAuth()
-  const slot = editionSaveKey(selected)
-  const uid = installedEditionEnabled && !selected.release.frame ? auth.user?.uid : undefined
+  const slot = editionSaveKey(selected, canonical)
+  const uid = (installedEditionEnabled || canonical && canonicalEntryEnabled) && !selected.release.frame ? auth.user?.uid : undefined
   const key = uid ? `${slot}.owner.${uid}` : slot
-  return <EditionCampaign key={key} layout={layout} selected={selected} deviceKey={key} owner={!!uid} offlineUid={uid ?? 'local-preview'} />
+  return <EditionCampaign key={key} layout={layout} selected={selected} deviceKey={key} owner={!!uid} offlineUid={uid ?? 'local-preview'} canonical={canonical} />
 }
 
-function EditionCampaign({ layout, selected: available, deviceKey: key, owner, offlineUid }: {
-  layout: StageLayout; selected: LoadedEdition; deviceKey: string; owner: boolean; offlineUid: string
+function EditionCampaign({ layout, selected: available, deviceKey: key, owner, offlineUid, canonical }: {
+  layout: StageLayout; selected: LoadedEdition; deviceKey: string; owner: boolean; offlineUid: string; canonical: boolean
 }) {
-  const slot = editionSaveKey(available)
+  const slot = editionSaveKey(available, canonical)
   const [progress, setProgress] = useState(() => readEditionProgress(key))
   const pin = progress.book
   const [archiveRead, setArchiveRead] = useState<{
@@ -86,9 +95,10 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const [retryArchive, setRetryArchive] = useState(0)
   const read = archiveRead?.selected === available && archiveRead.pin?.release === pin?.release
     && archiveRead.pin?.sha256 === pin?.sha256 ? archiveRead : undefined
-  const useSelected = editionProfileUsesSelected(available, pin)
+  const useSelected = canonical && !pin || editionProfileUsesSelected(available, pin)
   const profileBook = useSelected ? available : read?.archive?.book
   const selected = useCyberBasePresentation(profileBook ?? available)
+  const maps = useCanonicalMaps(selected, canonical)
   useEffect(() => {
     if (useSelected) return
     let active = true
@@ -98,14 +108,17 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     )
     return () => { active = false }
   }, [available, useSelected, offlineUid, pin, retryArchive])
+  const auth = useAuth()
   const saved = useRef(progress)
+  const [atTitle, setAtTitle] = useState(canonical)
+  const [naming, setNaming] = useState(false)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
   const openedPresentation = useCyberBasePresentation(opened?.release)
   const [conversation, setConversation] = useState<LoadedEdition>()
   const [memory, setMemory] = useState<{ receipt: EditionMemory; release: LoadedEdition; index: number }>()
-  const [destination, setDestination] = useState<'party' | 'ship' | 'operations'>(() =>
-    selected.catalog.sorties && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) ? 'ship' : 'party')
+  const [destination, setDestination] = useState<'party' | 'ship' | 'operations' | 'district' | 'district-heroines'>(() =>
+    canonical ? 'district' : selected.catalog.sorties && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) ? 'ship' : 'party')
   const [shipView, setShipView] = useState<EditionShipView>('decks')
   const [operationRegion, setOperationRegion] = useState('all')
   const [operationAct, setOperationAct] = useState<'II' | 'III' | 'IV'>('II')
@@ -119,27 +132,33 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     setConversation(undefined)
     setMemory(undefined)
     persist(snapshot)
-    setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
+    if (canonical) { setAtTitle(true); setNaming(false) }
+    else setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
   } })
   const party = selected.catalog.parties[progress.party - 1] ?? selected.catalog.parties[0]!
   const pair = selected.catalog.pairs.find(row => row.id === party.pair)!
   const member = party.seats.find(seat => seat.id === progress.member) ?? party.seats.find(seat => seat.id === party.leader)!
   const systems = [...new Set(selected.catalog.parties.map(row => row.system))]
   const local = selected.catalog.parties.filter(row => row.system === party.system)
+  const openings = useMemo(() => canonical ? canonicalOpenings(selected) : [], [canonical, selected])
+  const captain = canonical && progress.captain ? { ...DEFAULT_CAPTAIN, ...progress.captain, named: true } : DEFAULT_CAPTAIN
+  const boarded = canonical && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) > 0
+  const recommendation = recommendedOpening(openings)
+  const openingPlace = recommendation && selected.story.chapters[recommendation.plan.id]?.scenes[0]?.place
 
   useEffect(() => {
     if (!profileBook) return
     const before = saved.current
     let after = reconcileEditionProgress(before, profileBook.catalog)
     try {
-      after = reconcileEditionBook(read?.archive ?? { book: profileBook, successors: [] }, after, backup.ready, (prior, snapshot) => {
+      if (!canonical || after.captain) after = reconcileEditionBook(read?.archive ?? { book: profileBook, successors: [] }, after, backup.ready, (prior, snapshot) => {
         localStorage.setItem(key + '.before.' + prior.release, JSON.stringify({ ...snapshot, book: prior }))
       })
     } catch { setNotice('Device storage is needed to back up progress before updating the book.') }
     if (after !== before) persist(after)
     // Read and write the current snapshot, including concurrent sync replacements.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileBook, read, backup.ready, progress, key])
+  }, [profileBook, read, backup.ready, progress, key, canonical])
 
   function persist(next: EditionProgress) {
     saved.current = next
@@ -159,9 +178,60 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   function selectParty(number: number, member?: string) { update(state => ({ ...state, party: number, member })) }
   function goToCrewBook(seat: string) {
     update(state => ({ ...state, resident: seat }))
-    setShipView(saved.current.socialWatch === undefined ? 'roster' : 'crew-book')
-    setDestination('ship')
+    moveView(saved.current.socialWatch === undefined ? 'roster' : 'crew-book')
+  }
+
+  function moveView(place: CanonicalPlace) {
     setNotice('')
+    if (canonical && canonicalPlaceBlocked(place, boarded)) {
+      setNotice('Finish Act I with both sister parties and board the Homestretch to open this area.')
+      return
+    }
+    if (canonical) update(state => state.place === place ? state : {
+      ...state, place, ...(place === 'operations' ? { returnPlace: state.place } : {}),
+    })
+    if (place === 'party' || place === 'district' || place === 'operations') {
+      setDestination(place)
+      return
+    }
+    if (canonical && !boarded && place === 'crew-book') {
+      setDestination('district-heroines')
+      return
+    }
+    setShipView(place)
+    setDestination('ship')
+  }
+
+  function selectOpening(opening: CanonicalOpening, place: 'district' | 'party' = 'party') {
+    selectParty(opening.party.number, opening.seat.id)
+    moveView(place)
+  }
+
+  function beginCanonical(profile: CaptainIdentity, guided: boolean) {
+    if (saved.current.captain) return
+    update(state => ({ ...state, captain: profile }))
+    setNaming(false)
+    setAtTitle(false)
+    if (guided && recommendation) {
+      selectOpening(recommendation, 'district')
+      void open(recommendation.plan)
+    } else moveView('party')
+  }
+
+  function continueCanonical() {
+    setAtTitle(false)
+    const snapshot = saved.current
+    const place = snapshot.place ?? (boarded ? 'decks' : 'district')
+    moveView(canonicalPlaceBlocked(place, boarded) ? 'district' : place)
+    const paused = snapshot.chapterFocus && snapshot.runs[snapshot.chapterFocus]
+    const plan = paused && selected.catalog.chapters.find(row => row.id === paused.chapter)
+    if (plan) void open(plan)
+    else if (snapshot.relationshipRun) void converse(snapshot.relationshipRun.seat, snapshot.relationshipRun.chapter)
+  }
+
+  function showTitle() {
+    setNotice('')
+    setAtTitle(true)
   }
 
   function moveCabin(seat: string, room: string) {
@@ -229,6 +299,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       const archived = await openEditionRun(selected, id => loadEdition(id, offlineUid), run)
       if (saved.current !== snapshot) return
       if (!snapshot.runs[run.chapter]) update(state => editionAcceptRun(state, run, archived.plan, archived.release.catalog))
+      if (canonical && saved.current.runs[run.chapter]) update(state => ({ ...state, chapterFocus: run.chapter }))
       if (!saved.current.runs[run.chapter]) return
       setOpened(archived)
     } catch (error) {
@@ -248,6 +319,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       const release = await openEditionArchive(selected, id => loadEdition(id, offlineUid), active)
       if (saved.current.relationshipRun !== active) return
       if (!release.story.chapters[chapter] || !release.catalog.relationships?.profiles[seat]?.some(row => row.chapter === chapter)) throw new Error('Conversation not in release')
+      if (canonical) update(state => ({ ...state, chapterFocus: undefined }))
       setConversation(release)
     } catch {
       setNotice('The saved conversation is unavailable. Try again when its release is available.')
@@ -313,15 +385,29 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       <p role="alert">The saved book is unavailable. Try again when its archive is restored.</p>
       <button onClick={() => { setArchiveRead(undefined); setRetryArchive(value => value + 1) }}>Try again</button>
     </> : <p role="status">Opening the saved book…</p>}
-    <Link to="/campaign">Live campaign</Link>
+    {!canonical && <Link to="/campaign">Live campaign</Link>}
   </main>
 
+  const firstPlace = openingPlace ? scenePlaceName(openingPlace) : 'Homestretch'
+  if (canonical && (atTitle || !progress.captain)) {
+    if (naming && !progress.captain) return <CanonicalCaptainSetup place={firstPlace}
+      begin={profile => beginCanonical(profile, true)} browse={profile => beginCanonical(profile, false)} back={() => setNaming(false)} />
+    return <CanonicalTitle captain={progress.captain} place={boarded ? 'Homestretch' : firstPlace}
+      waiting={owner && !backup.ready && !backup.error} play={() => setNaming(true)} continueGame={continueCanonical}
+      saveProfile={profile => update(state => ({ ...state, captain: profile }))} owner={owner} syncError={backup.error}
+      retry={backup.retry} signOut={owner ? () => { void auth.signOut() } : undefined} />
+  }
+
+  const currentTab = destination === 'district-heroines' ? 'crew-book' : destination === 'ship'
+    ? shipView === 'calendar' || shipView === 'crew-book' ? shipView : 'decks'
+    : destination
+  const navigation = canonical ? <CanonicalNavigation current={currentTab} select={moveView} aboard={boarded} title={showTitle} /> : undefined
   const social = progress.relationshipRun
   if (conversation && social) {
     const chapter = conversation.story.chapters[social.chapter]!
     const scene = editionChapterScenes(chapter)[social.index]
     const title = conversation.catalog.relationships?.profiles[social.seat]?.find(row => row.chapter === social.chapter)?.title ?? 'Conversation'
-    if (scene) return <EditionScene key={social.chapter + ':' + social.index} scene={scene} book={conversation} chapter={chapter.id}
+    if (scene) return <EditionScene key={social.chapter + ':' + social.index} scene={scene} book={conversation} captain={captain} chapter={chapter.id}
       world={chapter.world} title={title} exit={() => setConversation(undefined)} exitLabel="Pause conversation"
       resume={{ answers: social.answers, save: answers => update(state => saveEditionRelationshipAnswers(state, social, answers)) }}
       finish={(flags, rapport) => {
@@ -343,7 +429,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const plan = release.catalog.chapters.find(row => row.id === chapter.id)
     const close = () => setMemory(undefined)
     const unavailable = () => { setNotice('This memory could not restore its recorded branch.'); close() }
-    return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} chapter={chapter.id} world={chapter.world}
+    return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} captain={captain} chapter={chapter.id} world={chapter.world}
       dateArt={receipt.art} dateVenue={receipt.dateVenue} title={receipt.outcome ? receipt.declined ? 'Memory · Declined' : 'Memory · Stayed' : 'Memory'} exit={close} exitLabel="Close memory" replay={{ answers: decodeEditionAnswers(receipt.scenes[index]!), unavailable }}
       lookContext={plan?.kind === 'shared' || plan?.ending || plan?.date?.watch === 'free' ? 'ship' : plan && !plan.date && editionVisitKind(plan) ? 'cabin' : undefined}
       openBattle={unavailable} finish={() => index + 1 === receipt.scenes.length ? close() : setMemory({ ...memory, index: index + 1 })} />
@@ -360,7 +446,8 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const chapter = opened.release.story.chapters[active.chapter]!
     const title = opened.plan.date?.title ?? opened.plan.ending?.title ?? EDITION_LABELS[opened.plan.kind]
     const exit = () => setOpened(undefined)
-    const backLabel = destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
+    const backLabel = destination === 'party' ? canonical ? 'Back to Chapters' : 'Back to party'
+      : destination === 'district' ? 'Back to district' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
     if (active.bridge) return <EditionBridgeScreen release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
       update={change => update(state => {
         const next = change(state)
@@ -375,7 +462,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
         <h1>{title}</h1>
         <p>{mission.brief}</p>
         <p><strong>{groundObjective(battle.input.objective, battle.input.units)}</strong></p>
-        {!opened.release.catalog.scenarios[mission.id] && <p>Preview layout</p>}
+        {!canonical && !opened.release.catalog.scenarios[mission.id] && <p>Preview layout</p>}
         <h2>Deployment · {battle.input.units.filter(unit => unit.side === 'squad').length} seats</h2>
         {opened.plan.act !== 'I' && <p>Issued reinforcement meets the Level {EDITION_LATE_ARMOR_FLOOR} armor standard for this deployment.</p>}
         <ol>{editionFormation(opened.release.catalog, opened.plan, active.pair).map((seat, i) => {
@@ -431,10 +518,11 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       : undefined
     const signContext = opened.plan.prism?.startsWith('heart-') ? 'cabin'
       : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
-    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
-      exitLabel={backLabel}
+    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} captain={captain} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
+      exitLabel={backLabel} mapBackdrop={opened.release.manifestSha256 === selected.manifestSha256 && maps?.district?.chapter === opened.plan.id &&
+        maps.district.scene === scene.id ? maps.district.art : undefined}
       lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.ending || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
-      resume={(editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
+      resume={(canonical || editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
         save: answers => update(state => recordEditionSceneAnswers(state, active, answers)) } : undefined}
       openBattle={(id, effects, rapport) => {
         const mission = chapter.missions.find(row => row.id === id)
@@ -467,21 +555,25 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       }} />
   }
 
-  if (destination === 'operations') return <EditionOperations loaded={selected} progress={progress} busy={opening} notice={notice}
-    open={(plan, selectedPair) => void open(plan, selectedPair)} goHome={() => setDestination('ship')} region={operationRegion} changeRegion={setOperationRegion} act={operationAct} changeAct={setOperationAct}
+  if (destination === 'operations') return <EditionOperations loaded={selected} progress={progress} busy={opening} notice={notice} navigation={navigation}
+    open={(plan, selectedPair) => void open(plan, selectedPair)} goHome={() => canonical ? moveView(progress.returnPlace ?? 'decks') : setDestination('ship')} region={operationRegion} changeRegion={setOperationRegion} act={operationAct} changeAct={setOperationAct}
     fleet={operationFleet} changeFleet={setOperationFleet}
     commission={id => update(state => orderEditionCutter(state, selected.catalog, id))} advance={() => updateEngineering()}
     transfer={(id, item, direction) => update(state => transferEditionStores(state, id, item, direction))}
     bookVisit={bookVisit} update={update} />
 
-  if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable}
-    opening={opening} close={() => { setDestination('party'); setNotice('') }} select={seat => update(state => ({ ...state, resident: seat }))}
-    openParty={(number, seat) => { selectParty(number, seat); setDestination('party'); setNotice('') }}
+  if (destination === 'ship') return <EditionHomestretch loaded={selected} progress={progress} notice={notice} storageUnavailable={storageUnavailable} navigation={navigation}
+    deckMap={boarded && maps?.deck ? <CanonicalMap map={maps.deck} label="Homestretch map" actions={{
+      bridge: () => moveView('operations'), quarters: () => moveView('quarters'), mess: () => moveView('crew-book'),
+      passage: () => moveView('roster'), work: () => moveView('engineering'),
+    }} /> : undefined}
+    opening={opening} close={() => moveView('party')} select={seat => update(state => ({ ...state, resident: seat }))}
+    openParty={(number, seat) => { selectParty(number, seat); moveView('party') }}
     discardConversation={chapter => update(state => endEditionRelationship(state, chapter))}
-    view={shipView} setView={setShipView} converse={(seat, chapter) => void converse(seat, chapter)} replay={id => void replayMemory(id)}
-    advanceCalendar={() => saved.current.socialWatch === undefined ? updateEngineering() : update(advanceEditionRelationshipWatch)}
+    view={shipView} setView={moveView} converse={(seat, chapter) => void converse(seat, chapter)} replay={id => void replayMemory(id)}
+    advanceCalendar={() => canonical || saved.current.socialWatch !== undefined ? update(advanceEditionRelationshipWatch) : updateEngineering()}
     move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={(plan, today) => void open(plan, undefined, false, today)}
-    operations={(region, fleet, act) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); if (act) setOperationAct(act); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} fabricate={fabricate} cancelFabrication={cancelFabrication} bookVisit={bookVisit}
+    operations={(region, fleet, act) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); if (act) setOperationAct(act); moveView('operations') }} chooseRole={chooseRole} fitRig={fitRig} fabricate={fabricate} cancelFabrication={cancelFabrication} bookVisit={bookVisit}
     travel={world => update(state => moveEditionStation(state, selected.catalog, world))}
     portWork={world => update(state => completeEditionPortWork(state, selected.catalog, world))}
     cancelVisit={id => update(state => editionCancelVisit(state, id))}
@@ -492,6 +584,11 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const group = plans.filter(row => row.party === party.number && (row.kind === 'reunion' || row.act === 'I'))
   const boarding = plans.find(row => row.id === pair.aboard)!
   const boardingStatus = editionBoardingStatus(pair, progress.completed, progress.flags)
+  const districtMap = maps?.district?.party === party.number ? maps.district : undefined
+  const home = solo.find(plan => plan.id === districtMap?.chapter)
+  const errand = solo.find(plan => plan.kind === 'errand')
+  const openFromMap = (plan?: EditionChapterPlan) =>
+    plan && !opening && !editionChapterBlock(selected, progress, plan) ? () => void open(plan) : undefined
   function chapterCard(plan: EditionChapterPlan) {
     const repairing = plan.id === boarding.id && boardingStatus === 'partial'
     const lock = editionChapterBlock(selected, progress, plan)
@@ -501,19 +598,55 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     </button>
   }
 
+  if (destination === 'district-heroines') return <main className="edition-panel edition-home">
+    <header className="edition-header"><h1>Heroines</h1>{navigation}</header>
+    <p>Open a heroine’s prologue in Chapters. Ship facilities open after shared boarding.</p>
+    <section className="edition-seats" aria-label="District heroines">{party.seats.map(seat =>
+      <button type="button" key={seat.id} onClick={() => { selectParty(party.number, seat.id); moveView('party') }}>
+        {seat.name}
+      </button>)}</section>
+  </main>
+
   return <main className="edition-panel edition-home">
     <header className="edition-header">
-      <div><h1>Campaign edition</h1><p>{selected.release.frame ? 'Development frame' : 'The Homestretch campaign'}</p></div>
-      <nav className="edition-nav" aria-label="Campaign edition">
+      <div><h1>{destination === 'district' ? scenePlaceName(party.place ?? party.world) : canonical ? 'Chapters' : 'Campaign edition'}</h1>
+        <p>{canonical ? captain.name : selected.release.frame ? 'Development frame' : 'The Homestretch campaign'}</p></div>
+      {navigation ?? <nav className="edition-nav" aria-label="Campaign edition">
         <button type="button" onClick={() => { setDestination('ship'); setNotice('') }}>Homestretch</button>
         <button type="button" onClick={() => { setOperationRegion('all'); setOperationFleet(false); setDestination('operations') }}>Operations</button>
         <Link to="/campaign">Live campaign</Link>
-      </nav>
+      </nav>}
     </header>
     {notice && <p role="alert">{notice}</p>}
     {storageUnavailable && <p role="status">Device storage is unavailable. Progress stays in this session.</p>}
     {backup.error && <p role="status">{backup.error}</p>}
-    <section className="edition-picker" aria-label="Party selection">
+    {canonical && <>
+      {destination === 'district' && districtMap && <CanonicalMap map={districtMap} label="District map" actions={{
+        workshop: openFromMap(home), stairs: openFromMap(errand), street: () => moveView('party'),
+      }} />}
+      {destination === 'district' && <section className="canonical-recommended" aria-label="District objectives">
+        <div><h2>{party.place ? scenePlaceName(party.place) : scenePlaceName(party.world)}</h2><p>{member.name}</p></div>
+        {(() => {
+          const next = [...solo, ...group, boarding].find(plan => !editionChapterBlock(selected, progress, plan))
+          return next ? chapterCard(next) : <button type="button" onClick={() => moveView('party')}>See chapter requirements</button>
+        })()}
+      </section>}
+      {destination === 'party' && boarded && <button type="button" onClick={() => moveView('operations')}>Operations</button>}
+      {Object.keys(progress.runs).length > 0 || social ? <section className="edition-nav" aria-label="Paused chapters">
+        {Object.keys(progress.runs).flatMap(id => {
+          const plan = plans.find(row => row.id === id)
+          return plan ? [<button type="button" key={id} disabled={opening} onClick={() => void open(plan)}>
+            Resume {plan.ending?.title ?? plan.date?.title ?? EDITION_LABELS[plan.kind]}
+          </button>] : []
+        })}
+        {social && <button type="button" disabled={opening} onClick={() => void converse(social.seat, social.chapter)}>Resume conversation</button>}
+      </section> : null}
+      {destination === 'party' && <CanonicalOpenings openings={openings} busy={opening}
+        recommend={!progress.completed.length && !Object.keys(progress.runs).length}
+        choose={row => { selectOpening(row, 'district'); void open(row.plan) }} show={selectOpening} />}
+      {destination === 'district' && <button type="button" onClick={() => moveView('party')}>Browse chapters</button>}
+    </>}
+    {destination !== 'district' && <section className="edition-picker" aria-label="Party selection">
       <div className="edition-field"><label htmlFor="edition-system">Home system</label><select id="edition-system" value={party.system} onChange={event => selectParty(selected.catalog.parties.find(row => row.system === event.target.value)!.number)}>
         {systems.map(system => <option key={system} value={system}>{scenePlaceName(system)}</option>)}
       </select></div>
@@ -521,7 +654,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
         {local.map(row => <option key={row.number} value={row.number}>{editionPartyTitle(row)}</option>)}
       </select></div>
       <button onClick={() => selectParty(party.sister)}>Open sister party {party.sister}</button>
-    </section>
+    </section>}
     <section aria-label="Party roster">
       <h2>{editionPartyTitle(party)}</h2>
       <p>{party.place ? scenePlaceName(party.place) : 'Home district awaiting Story'}</p>
@@ -534,11 +667,11 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
         <span>{ROLE_NAME[progress.roles?.[seat.id] ?? seat.role]} · {scenePlaceName(seat.job)}</span>
       </button>)}</div>
     </section>
-    <label className="edition-field" htmlFor="edition-member-class">Active class for {member.name}
+    {destination !== 'district' && <label className="edition-field" htmlFor="edition-member-class">Active class for {member.name}
       <select id="edition-member-class" value={progress.roles?.[member.id] ?? member.role} onChange={event => chooseRole(member.id, event.target.value as Role)}>
         {ROLES.map(role => <option key={role} value={role}>{ROLE_NAME[role]}</option>)}
       </select>
-    </label>
+    </label>}
     <div className="edition-routes">
       <section><h2>{member.name} · Prologue</h2>{solo.map(chapterCard)}</section>
       <section><h2>Reunion and Act I</h2>{group.map(chapterCard)}</section>
@@ -552,14 +685,15 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   </main>
 }
 
-function EditionScene({ scene, book: source, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue }: {
-  scene: Scene; book: LoadedEdition; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
+function EditionScene({ scene, book: source, captain, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue, mapBackdrop }: {
+  scene: Scene; book: LoadedEdition; captain: Captain; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
   resume?: SceneResume
   replay?: { answers: readonly number[]; unavailable: () => void }
   lookContext?: LookContext
   dateArt?: SocialMediaPin | null
   dateVenue?: string
+  mapBackdrop?: import('@cyber/domain').EditionArtFile
   finish: (flags: Record<string, boolean>, rapport: number, restCompleted: boolean) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
 }) {
@@ -574,11 +708,12 @@ function EditionScene({ scene, book: source, chapter, world, title, exit, exitLa
   const dateCues = useDateArt(book.manifestSha256 ? { lane: 'edition', release: book.release.release, manifestSha256: book.manifestSha256 } : undefined,
     scene, plan?.date ? { dateId: chapter, venueId: dateVenue ?? plan.world, participantIds: [plan.date.seat], art: dateArt } : undefined)
   const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext, plan?.date ? dateArt ?? null : undefined)
+  const mapUrl = useEditionArtUrl(mapBackdrop)
   const effect = (step: EffectStep) => { if (!replay && step.kind === 'flag') flags.current[step.flag] = step.set }
   if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}
     onBond={effect => { if (effect.kind === 'rapport') rapport.current += effect.amount }}
-    captainOverride={DEFAULT_CAPTAIN} presentation={{ ...presentation, dateCues, dateTracking: !!plan?.date }} heading={{ title }} onEffect={effect}
+    captainOverride={captain} presentation={{ ...presentation, backdrop: mapUrl ?? presentation.backdrop, dateCues, dateTracking: !!plan?.date }} heading={{ title }} onEffect={effect}
     onStepComplete={morningStep ? step => { if (step === morningStep) sawMorning.current = true } : undefined}
     battleTitle={() => title} resume={resume} replay={replay} onExit={exit} exitLabel={exitLabel}
     onBattle={async mission => { if (!leaving.current) { leaving.current = true; openBattle(mission, flags.current, rapport.current) } }}
