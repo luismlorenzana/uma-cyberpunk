@@ -31,7 +31,7 @@ import EditionOperations from './EditionOperations'
 import EditionHomestretch, { editionInitials, editionPartyTitle, type EditionShipView } from './EditionHomestretch'
 import { CanonicalMap, useCanonicalMaps } from './CanonicalMap'
 import { CanonicalCaptainSetup, CanonicalNavigation, CanonicalOpenings, CanonicalTitle } from './CanonicalEntry'
-import { canonicalBookAvailable, canonicalOpenings, canonicalPlaceBlocked, recommendedOpening, type CanonicalOpening, type CanonicalPlace } from './canonical'
+import { canonicalBookAvailable, canonicalHasBoarded, canonicalOpenings, canonicalPlaceBlocked, recommendedOpening, type CanonicalOpening, type CanonicalPlace } from './canonical'
 import { CanonicalMenu, type CanonicalMenuPage } from './CanonicalMenu'
 import './edition.css'
 
@@ -152,7 +152,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const local = selected.catalog.parties.filter(row => row.system === party.system)
   const openings = useMemo(() => canonical ? canonicalOpenings(selected) : [], [canonical, selected])
   const captain = canonical && progress.captain ? { ...DEFAULT_CAPTAIN, ...progress.captain, named: true } : DEFAULT_CAPTAIN
-  const boarded = canonical && editionBoardedPairCount(editionRoster(selected.catalog, progress.completed, progress.flags)) > 0
+  const boarded = canonical && canonicalHasBoarded(selected.catalog, progress)
   const recommendation = recommendedOpening(openings)
   const openingPlace = recommendation && selected.story.chapters[recommendation.plan.id]?.scenes[0]?.place
 
@@ -193,7 +193,8 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
 
   function moveView(place: CanonicalPlace) {
     setNotice('')
-    if (canonical && canonicalPlaceBlocked(place, boarded)) {
+    const aboard = canonical && canonicalHasBoarded(selected.catalog, saved.current)
+    if (canonical && canonicalPlaceBlocked(place, aboard)) {
       setNotice('Finish Act I with both sister parties and board the Homestretch to open this area.')
       return
     }
@@ -204,7 +205,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       setDestination(place)
       return
     }
-    if (canonical && !boarded && place === 'crew-book') {
+    if (canonical && !aboard && place === 'crew-book') {
       setDestination('district-heroines')
       return
     }
@@ -420,7 +421,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       play={() => setNaming(true)} continueGame={continueCanonical} saveProfile={saveProfile} {...saveState} />
   }
 
-  const currentTab = destination === 'district-heroines' ? 'crew-book' : destination === 'ship'
+  const currentTab = destination === 'operations' ? 'party' : destination === 'district-heroines' ? 'crew-book' : destination === 'ship'
     ? shipView === 'calendar' || shipView === 'crew-book' ? shipView : 'decks'
     : destination
   const navigation = canonical ? <>
@@ -473,8 +474,10 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const chapter = opened.release.story.chapters[active.chapter]!
     const title = opened.plan.date?.title ?? opened.plan.ending?.title ?? EDITION_LABELS[opened.plan.kind]
     const exit = () => setOpened(undefined)
+    const shipReturn = canonical && shipView === 'calendar' ? 'Back to Calendar'
+      : canonical && shipView === 'crew-book' ? 'Back to Heroines' : 'Back to Homestretch'
     const backLabel = destination === 'party' ? canonical ? 'Back to Chapters' : 'Back to party'
-      : destination === 'district' ? 'Back to district' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
+      : destination === 'district' ? 'Back to district' : destination === 'ship' ? shipReturn : 'Back to Operations'
     if (active.bridge) return <EditionBridgeScreen canonical={canonical} release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
       update={change => update(state => {
         const next = change(state)
@@ -575,6 +578,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
         if (result === saved.current) { setNotice('The chapter did not record its required outcome.'); exit(); return }
         update(() => result)
         if (!result.runs[chapter.id]) {
+          if (canonical && !boarded && opened.plan.kind === 'aboard' && result.place === 'decks') moveView('decks')
           if (opened.plan.date && result.dateReceipts?.[opened.plan.date.seat]?.outcome === 'declined') setNotice('Date recorded · Declined')
           if (opened.plan.duet && !result.completed.includes(chapter.id)) setNotice('The visit can be booked another night.')
           exit()

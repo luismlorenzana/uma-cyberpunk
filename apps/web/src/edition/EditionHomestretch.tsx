@@ -107,6 +107,10 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
     setPage(undefined)
   }
 
+  function rememberProfile() {
+    if (navigation && focus && progress.resident !== focus.seat.id) select(focus.seat.id)
+  }
+
   return <main className="edition-panel">
     <header className="edition-header">
       <div><h1>Homestretch</h1><p><strong>{aboard.length} of {roster.length}</strong> aboard · {separate ? 'Operations watch ' + (progress.engineering.absoluteWatch + 1) : date.month + ' ' + date.day + ' ' + date.hour}
@@ -198,8 +202,10 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
         </nav>}
       </section>
       {focus && <ResidentProfile key={focus.seat.id} row={focus} loaded={loaded} progress={progress}
-        vacancies={vacancies} quarterView={quarterView} bookView={bookView} move={move} chooseRole={chooseRole} open={resumeBoarding} opening={opening}
-        book={bookVisit} contact={shortContact} fitRig={fitRig} converse={converse} replay={replay}
+        vacancies={vacancies} quarterView={quarterView} bookView={bookView} move={move} chooseRole={chooseRole} opening={opening}
+        open={(...args) => { rememberProfile(); resumeBoarding(...args) }}
+        book={bookVisit} contact={shortContact} fitRig={fitRig}
+        converse={(...args) => { rememberProfile(); converse(...args) }} replay={id => { rememberProfile(); replay(id) }}
         openParty={openParty} openCalendar={() => switchView('calendar')} />}
     </div></>}
   </main>

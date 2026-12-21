@@ -1,10 +1,14 @@
-import type { EditionChapterPlan, EditionParty, EditionSeat } from '@cyber/domain'
+import { editionBoardedPairCount, editionRoster, type EditionCatalog, type EditionChapterPlan, type EditionParty, type EditionSeat } from '@cyber/domain'
 import type { LoadedEdition } from './load'
 
 export const CANONICAL_PLACES = ['district', 'decks', 'calendar', 'crew-book', 'party', 'operations', 'roster', 'quarters', 'engineering', 'navigation', 'workshop'] as const
 export type CanonicalPlace = typeof CANONICAL_PLACES[number]
 export const canonicalPlaceBlocked = (place: CanonicalPlace, boarded: boolean) =>
   !boarded && place !== 'district' && place !== 'party' && place !== 'crew-book'
+
+export function canonicalHasBoarded(catalog: EditionCatalog, progress: { completed: string[]; flags: string[] }) {
+  return editionBoardedPairCount(editionRoster(catalog, progress.completed, progress.flags)) > 0
+}
 
 export interface CanonicalOpening {
   party: EditionParty

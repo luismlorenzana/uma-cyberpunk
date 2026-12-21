@@ -2,7 +2,7 @@ import { replayBattle, type BattleAction, type BattleInput, type Role } from '@c
 import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionBoardingStatus, EDITION_LABELS, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
 import { parseCaptainIdentity, type CaptainIdentity } from '@cyber/domain'
-import { CANONICAL_PLACES, type CanonicalPlace } from './canonical'
+import { CANONICAL_PLACES, canonicalHasBoarded, type CanonicalPlace } from './canonical'
 import type { SocialMediaPin } from '../content/social-art'
 import type { LoadedEdition } from './load'
 import { editionPrismBlock } from './prism'
@@ -536,6 +536,9 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
   const rapport = plan.kind === 'bond' && plan.member && run.rapport
     ? { ...progress.rapport, [plan.member]: (progress.rapport?.[plan.member] ?? 0) + run.rapport } : progress.rapport
   const next = { ...progress, runs, rapport, completed: completed ? progress.completed : [...progress.completed, chapter.id], flags: [...flags], boardingReleases }
+  if (plan.kind === 'aboard' && progress.captain && catalog && !canonicalHasBoarded(catalog, progress) && canonicalHasBoarded(catalog, next)) {
+    return { ...next, place: 'decks' }
+  }
   return finishEditionVisitJournal(next, run, plan, catalog, plan.kind === 'night' && !!plan.member &&
     run.flags[editionNightFlag(plan.member, 'declined')] === true)
 }
