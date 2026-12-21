@@ -1,8 +1,8 @@
 # uma-cyberpunk
 
-A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed ranked campaign follows the Captain and 50 independent Uma routes. The edition in development follows 250 playable Umas in 50 parties through their home systems, the Homestretch, ten-seat expeditions and the finale.
+A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed Campaign Edition follows 200 playable Umas in 40 parties through their home systems, the Homestretch, ten-seat expeditions and the finale. The earlier ranked campaign, with 50 independent Uma routes, keeps its own book and save.
 
-**Current development.** The [full edition implementation roadmap](docs/design/edition-implementation-roadmap.md) tracks all 21 packages through installed iPhone release. Start with the [edition design handbook](docs/design/previews/edition-handbook.html) for six detailed chapters. Use the [visual campaign guide](docs/design/previews/campaign-edition.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html). The [edition design and rollout](docs/design/campaign-edition.md) follows the game from the verified GH2 preview through the work required for the installed app.
+**Current development.** The first two parties, from first meeting to ending ([shared ledger](docs/three-game-ledger.md#current-canon-and-two-party-release)). Start with the [edition design](docs/design/campaign-edition.md) or its [visual guide](docs/design/previews/campaign-edition.html). The [implementation roadmap](docs/design/edition-implementation-roadmap.md) has the live counts and the 21 packages it was built from. The [design handbook](docs/design/previews/edition-handbook.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html) were written for the earlier 50-party edition.
 
 ## Layout
 
@@ -22,7 +22,7 @@ A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Sc
 | Path | What |
 |---|---|
 | [Active handoff](docs/handoff/README.md) | Start here for current packets |
-| [Edition design](docs/design/campaign-edition.md) | Four pillars, five-seat parties, sister-pair boarding and the installed release plan |
+| [Edition design](docs/design/campaign-edition.md) | What is live, the play path, the four pillars and what comes next |
 | [Ranked four-act game design](docs/design/campaign-rework.md) | Live-book recruitment, rehabilitation, planetary liberation, expeditions and finale |
 | [Ranked production roadmap](docs/handoff/four-act-roadmap.md) | Development, Story, Art and release history for the installed ranked book |
 | [Systems plan](docs/technical/four-act-campaign.md) | Graph, eligibility, ship context, ten-unit battles and fresh save |

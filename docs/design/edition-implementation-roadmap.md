@@ -2,9 +2,34 @@
 
 The [relationship rework](edition-relationship-rework.md) specifies the independent calendar, Crew Book, authored relationship progression and combat benefits for the re-cut.
 
-The [GH6 re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a) describes the pending 40-party Campaign Edition. The 50-party figures below describe the previous edition.
+**Status on December 21, 2026.** The Campaign Edition is live with **40 parties**, on the synced book (UC43). This plan was written on December 13 for 50 parties, and the edition was re-cut to the Ranker's 40 on December 17 ([re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a)). The counts table, the scope and the acceptance matrix below give the live figures. The package notes, GH3-01 to GH3-21, are kept as written for 50 parties: read their counts through the table. Current work is the [two-party release](../three-game-ledger.md#current-canon-and-two-party-release).
 
-**December 13, 2026.** The delivery target is one fully playable edition inside the normal installed iPhone app, from Home through Lark and continued play aboard. The release includes all four pillars, a reclassable 250-Uma roster, the Homestretch and cutter fleet, and the complete ground and bridge campaign. Use one edition save from start to finish.
+## The counts, then and now
+
+| Count | This plan, 50 parties | Live edition, 40 parties |
+| --- | --- | --- |
+| Parties and sister pairs | 50 and 25 | **40 and 20** |
+| In each of the five systems | 10 parties, 5 pairs | **8 parties, 4 pairs** |
+| Playable Umas | 250 | **200** |
+| Leaders at a capital or Queen node | 10 | **8** |
+| Umas on an expedition or in a final battle | 10 | **10** |
+| Chapters, with nights and evenings | 1,420 | **1,140** |
+| Prologue and Act I chapters | 725 | **580** |
+| Act I ground boards | 150 | **120** |
+| Capital, expedition and finale boards | 5, 50 and 7 | **5, 40 and 7** |
+| All ground boards | 212 | **172** |
+| Bridge sorties, and the chapters they open | 14 and 33 | **14 and 28** |
+| Pair cutters | 25 | **20** |
+| Personal nights and party evenings | 250 and 50 | **200 and 40** |
+| Two-Uma visits | 491 | **480** |
+| Dates | None | **600** |
+| Private cabins and reserve berths | 280 and 30 | **280 and 30** |
+
+Sources: the [GH5, GH6 and GH7 records](../handoff/edition-story-debrief.md) and the [UC43 cutover](../handoff/archive/edition-content-and-art-cutover.md).
+
+## The plan
+
+**December 13, 2026.** The delivery target is one fully playable edition inside the normal installed iPhone app, from Home through Lark and continued play aboard. The release includes all four pillars, a reclassable roster, the Homestretch and cutter fleet, and the complete ground and bridge campaign. Use one edition save from start to finish.
 
 The [current integration receipt](../handoff/edition-integration.md) tracks implemented systems, acceptance evidence and pending handbacks against this roadmap.
 
@@ -18,18 +43,20 @@ Internal integration builds can prove pieces during development. The owner-facin
 
 ## Scope and starting evidence
 
-| Domain | Full delivery | Starting evidence |
+| Domain | Full delivery, at the live counts | Starting evidence, December 13 |
 | --- | --- | --- |
-| Campaign | Five systems, 50 parties of five, 25 sister pairs, 250 playable seats. Prologue, four acts, Lark and return to Homestretch. | GH2 verified 725 chapters through boarding. NE3-R accepted 395 later chapters. |
-| Ground | 212 total ground boards. 150 already verified in GH2 and 62 later boards to wire and validate. Act II has five, Act III has 50, and Act IV has seven. | Five-seat deployment, legal replays and protected Collar rescues are proven. Ten-seat deployment engine exists. |
+| Campaign | Five systems, 40 parties of five, 20 sister pairs, 200 playable seats. Prologue, four acts, Lark and return to Homestretch. | GH2 verified 725 chapters through boarding. NE3-R accepted 395 later chapters. |
+| Ground | 172 ground boards. Act I has 120, Act II five, Act III 40 and Act IV seven. | GH2 verified 150 Act I boards. Five-seat deployment, legal replays and protected Collar rescues are proven. Ten-seat deployment engine exists. |
 | Bridge | 14 separate game phases. Five capital sorties, a Gate crossing and six shared approach sorties, then Concord and Hush. | Initial profiles passed the existing reducer at minimum hull, power and zero drills. |
-| Management | Homestretch, 280 private cabins after the two Habitats, 30 reserve berths, duties, industry, maps, stock, and one shared plus up to 25 pair cutters. | Branch proof for 250-seat housing and both projects. Ranked runtime offers reusable duties, production and logistics. |
-| Relationships | 250 personal bonds, 250 personal nights, 50 party evenings and approved two-Uma visits with the Captain. | NE3-R bonds accepted. NE4 nights and party evenings are scoped. Two-Uma pair register and scenes are a separate delivery. |
+| Management | Homestretch, 280 private cabins after the two Habitats, 30 reserve berths, duties, industry, maps, stock, and one shared plus up to 20 pair cutters. | Branch proof for 250-seat housing and both projects. Ranked runtime offers reusable duties, production and logistics. |
+| Relationships | 200 personal bonds, 200 personal nights, 40 party evenings, 600 dates and 480 two-Uma visits with the Captain. | NE3-R bonds accepted. NE4 nights and party evenings are scoped. Two-Uma pair register and scenes are a separate delivery. |
 | Installed game | Owner-authenticated content and save, campaign picker, background resume, offline recovery, compatible archives and physical iPhone sign-off. | Ranked app already works in production. GH2 edition preview and GH3 housing are separate builds. |
 
-The base register contains 1,420 chapters, including NE4. Supplemental bridge cues and two-Uma visits have their own approved scope and coverage receipts. All 212 ground boards and 14 bridge phases are part of the same campaign, with their own receipts and a total of 226 combat operations. Replay is read-only. The ranked app content uses the ranked slot.
+The base register contains 1,140 chapters, including nights and evenings. Supplemental bridge cues, dates and two-Uma visits have their own approved scope and coverage receipts. All 172 ground boards and 14 bridge phases are part of the same campaign, with their own receipts and a total of 186 combat operations. Replay is read-only. The ranked app content uses the ranked slot.
 
 ## Decisions that let work start
+
+From here to the acceptance matrix, the plan reads as written on December 13, for 50 parties.
 
 | Topic | Working rule | What closes it |
 | --- | --- | --- |
@@ -284,13 +311,15 @@ Each package closes with an integrated build, real campaign entry and output, re
 
 ## Acceptance matrix
 
+Required coverage is at the live counts, for 40 parties.
+
 | Area | Required coverage | Evidence |
 | --- | --- | --- |
-| Roster and early campaign | 250 unique seats, all 50 parties, all 25 two-flag boardings, 150 early boards and 50 protected civilian rescues. | Catalog audit, reachability, legal replay and real menu checkpoints. |
-| Station and navigation | 250 residents, 280 cabins and 30 reserve berths, temporary overflow, both builds, actual duty/power/industry outputs, five systems and all 25 commissionable cutters. | Two system orders, visible forecasts, a depleted round trip, housing during a pending build and safe recovery. |
-| Ground and class | 62 later boards, fixed cast and up to ten active Umas, all class changes, valid tools on every mandatory board, merged readiness and reward behavior. | Stock, upgraded and low-stock runs plus hands-on large battles and saved replays. |
-| Bridge | 14 mandatory first clears, 25 approach consumers, one Gate, exact allocation and receipts, a legal loss and retry, two finale pair choices. | Profile validation, every bridge scenario with protected outcomes, and interactive release flows. |
-| Relationships | 250 bonds, 250 nights, 50 party evenings and the entire approved two-Uma list. | Accepted content pins, presence, consent, friendship, deferred and reload checks, 250-seat watch balance. |
+| Roster and early campaign | 200 unique seats, all 40 parties, all 20 two-flag boardings, 120 early boards and 40 protected civilian rescues. | Catalog audit, reachability, legal replay and real menu checkpoints. |
+| Station and navigation | 200 residents, 280 cabins and 30 reserve berths, temporary overflow, both builds, actual duty/power/industry outputs, five systems and all 20 commissionable cutters. | Two system orders, visible forecasts, a depleted round trip, housing during a pending build and safe recovery. |
+| Ground and class | 52 later boards, fixed cast and up to ten active Umas, all class changes, valid tools on every mandatory board, merged readiness and reward behavior. | Stock, upgraded and low-stock runs plus hands-on large battles and saved replays. |
+| Bridge | 14 mandatory first clears, 20 approach consumers, one Gate, exact allocation and receipts, a legal loss and retry, two finale pair choices. | Profile validation, every bridge scenario with protected outcomes, and interactive release flows. |
+| Relationships | 200 bonds, 200 nights, 40 party evenings, 600 dates and all 480 two-Uma visits. | Accepted content pins, presence, consent, friendship, deferred and reload checks, 200-seat watch balance. |
 | Art | All required backgrounds/rooms, roster faces, outfits and approved cues, fixed sprites and true combat effects, scoped publish. | Byte/hash check, exact bindings, large formation playback and no unapproved or missing required consumers. |
 | Installed app | Real iPhone launch, two-scope save, archive resume, normal deploy, offline fallback, conflict handling, Lark and post-ending. | Phone receipt, selected release digest, production version and rollback path. |
 
