@@ -2,12 +2,13 @@ import { EDITION_LABELS, type EditionChapterPlan } from '@cyber/domain'
 import EditionDateActions from './EditionDateActions'
 import type { LoadedEdition } from './load'
 import { editionChapterBlock, type EditionProgress } from './progress'
-import { editionActivities, editionActivityBlock, editionGroundReadiness, editionMorale, editionMoraleTier, editionStanding, editionStandingLabel, EDITION_MORALE_MAX } from './relationships'
+import { canonicalEditionRelationshipLabel, editionActivities, editionActivityBlock, editionGroundReadiness, editionMorale, editionMoraleTier, editionStanding, editionStandingLabel, EDITION_MORALE_MAX } from './relationships'
 
-export default function EditionRelationshipBook({ loaded, progress, seat, busy, converse, replay, open, book }: {
+export default function EditionRelationshipBook({ loaded, progress, seat, aboard, busy, converse, replay, open, book }: {
   loaded: LoadedEdition
   progress: EditionProgress
   seat: string
+  aboard?: boolean
   busy: boolean
   converse: (seat: string, chapter: string) => void
   replay: (memory: string) => void
@@ -38,7 +39,7 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
   const role = editionStanding(progress, seat)
   return <>
     <section aria-label="Bond" className="edition-housing">
-      <h3>{editionStandingLabel[role]}</h3>
+      <h3>{progress.captain ? canonicalEditionRelationshipLabel(progress, loaded, seat, !!aboard) : editionStandingLabel[role]}</h3>
       {social && <>
         <p>Morale {morale}/{EDITION_MORALE_MAX}</p>
         <meter aria-label="Morale" min={0} max={EDITION_MORALE_MAX} value={morale} />

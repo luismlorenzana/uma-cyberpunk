@@ -5,17 +5,17 @@ import EditionCalendar from './EditionCalendar'
 import EditionOperations from './EditionOperations'
 import { canonicalJournal } from './CanonicalMenu'
 import EditionRelationshipBook from './EditionRelationshipBook'
-import { openEditionMemory, openEditionRun } from './archive'
+import { openEditionMemory, openEditionProfile, openEditionRun, pinEditionBook, reconcileEditionBook } from './archive'
 import { describe, expect, it } from 'vitest'
 import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
   type EditionRelationshipActivity, type EditionSeat, type EditionSortie, type Chapter, type Mission } from '@cyber/domain'
 import { advanceEditionStation, editionCrewAtStation, issueEditionOrder, launchEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionChapterBlock, editionReservedWatch, editionScheduleVisit,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionChapterBlock, editionPickedDateBlock, editionReservedWatch, editionScheduleVisit,
   editionVisitBlock, editionVisitContacts, editionVisitSlots, freshEdition, parseEditionProgress, recordEditionSceneAnswers,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
-import { beginEditionRelationship, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
+import { beginEditionRelationship, canonicalEditionRelationshipLabel, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
   editionBridgeReadiness, editionGroundReadiness, editionMorale, editionStanding,
   endEditionRelationship, finishEditionRelationshipScene, saveEditionRelationshipAnswers } from './relationships'
 
@@ -272,6 +272,91 @@ async function completeDate(progress: EditionProgress, choice: number) {
   const answered = recordEditionSceneAnswers(progress, current, played.answers)
   return advanceEditionChapter(answered, { ...answered.runs[dateId]!, flags: played.flags }, dateChapter, datePlan, socialBook.catalog)
 }
+
+const dailyBook: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog,
+  social: { ...socialBook.catalog.social!, dailyDates: [dateId, alternate.id] },
+} }
+
+it('keeps discovery distinct from accepted relationship milestones and requires trust on the approved courtship path', () => {
+  const progress = reload({ ...start(), captain: { name: 'Ione', pronouns: 'she' } })
+  const beforeContact = { ...progress, completed: ['ne-aboard'] }
+  expect(canonicalEditionRelationshipLabel(beforeContact, dailyBook, member, false)).toBe('Relationship')
+  expect(canonicalEditionRelationshipLabel(beforeContact, dailyBook, member, true)).toBe('Met')
+  expect(canonicalEditionRelationshipLabel(progress, dailyBook, member, true)).toBe('Friend')
+  const romance = activities.find(row => row.kind === 'romance')!
+  expect(editionActivityBlock(progress, dailyBook, member, romance)).toBe('Reach Trusted first.')
+  expect(editionActivityBlock(progress, socialBook, member, romance)).toBe('')
+  for (const [claims, label] of [
+    [{ trusted: true }, 'Trusted'], [{ romance: true }, 'Dating'], [{ 'true-love': true }, 'True Love'],
+  ] as const) {
+    const imported = reload({ ...progress, relationships: { [member]: claims } })
+    expect(imported.relationships?.[member]).toEqual(claims)
+    expect(canonicalEditionRelationshipLabel(imported, dailyBook, member, true)).toBe(label)
+  }
+})
+
+it('serves a date on seven eligible days and across rollover, with one outcome per day and unchanged Operations', async () => {
+  const first = { ...datesAt(), captain: { name: 'Ione', pronouns: 'she' } as const, appointments: { 'ne-other-night': 29 } }
+  let progress = first
+  for (const [index, watch] of [1, 4, 7, 10, 13, 16, 19, 22].entries()) {
+    while (progress.socialWatch! < watch) progress = advanceEditionRelationshipWatch(progress) as typeof first
+    expect(editionVisitSlots(progress, dailyBook.catalog, datePlan)[0]).toBe(watch)
+    expect(editionPickedDateBlock(dailyBook, progress, dateId, datePlan.world)).toBe('')
+    const choice = index % 2
+    const scheduled = editionScheduleVisit(progress, dailyBook, datePlan, watch)
+    const instance = '00000000-0000-4000-8000-' + String(watch).padStart(12, '0')
+    const launched = choice
+      ? startEditionPickedDate(dailyBook, progress, dateId, datePlan.world, instance)
+      : editionAcceptRun(scheduled, beginEditionChapter(dailyBook, scheduled, datePlan)!, datePlan, dailyBook.catalog)
+    const paused = reload(recordEditionSceneAnswers(launched, launched.runs[dateId]!, [0, choice]))
+    expect((await openEditionRun(dailyBook, async () => { throw new Error('Unexpected archive') }, paused.runs[dateId]!)).release).toBe(dailyBook)
+    const settled = reload(await completeDate(paused, choice))
+    expect(await completeDate(paused, choice)).toEqual(settled)
+    expect(advanceEditionChapter(settled, paused.runs[dateId]!, dateChapter, datePlan, dailyBook.catalog)).toBe(settled)
+    expect(settled.dateReceipts?.[member]).toMatchObject({ watch, week: Math.floor(watch / 21), outcome: choice ? 'declined' : accept })
+    expect(editionPickedDateBlock(dailyBook, settled, alternate.id, alternate.world)).toBe('This heroine has a date today.')
+    expect(editionMorale(settled, member)).toBe(100)
+    expect(settled.engineering).toEqual(first.engineering)
+    expect(settled.appointments).toEqual(first.appointments)
+    expect(settled.socialWatch).toBe(watch)
+    progress = settled as typeof first
+  }
+  expect(Object.keys(progress.memories ?? {})).toHaveLength(8)
+  expect(editionPickedDateBlock(socialBook, { ...progress, socialWatch: 25 }, dateId, datePlan.world)).toBe('This heroine has a date this week.')
+})
+
+it('keeps accepted bookings, consumed watches and older date receipts under the appropriate quota', async () => {
+  const progress = { ...datesAt(), captain: { name: 'Ione', pronouns: 'she' } as const }
+  const later = editionScheduleVisit(progress, dailyBook, datePlan, 4)
+  expect(editionPickedDateBlock(dailyBook, later, dateId, datePlan.world)).toBe('')
+  const opened = startEditionPickedDate(dailyBook, later, dateId, datePlan.world, '00000000-0000-4000-8000-000000000001')
+  expect(opened.appointments?.[dateId]).toBe(4)
+  const held = { ...progress, appointments: { 'ne-other-night': 2 } }
+  expect(editionPickedDateBlock(dailyBook, held, dateId, datePlan.world)).toBe('This Free watch or Night is booked.')
+  expect(editionVisitSlots(held, dailyBook.catalog, datePlan)[0]).toBe(4)
+  const receipt = { chapter: dateId, release: socialBook.release.release, week: 0, outcome: 'declined' }
+  const legacy = reload({ ...progress, socialWatch: 4, dateReceipts: { [member]: receipt } })
+  expect(editionPickedDateBlock(dailyBook, legacy, dateId, datePlan.world)).toBe('An earlier date holds this week.')
+  const recovered = reload({ ...legacy, memories: { [dateId + ':booked:1']: { ...receipt, scenes: ['01'] } } })
+  expect(editionPickedDateBlock(dailyBook, recovered, dateId, datePlan.world)).toBe('')
+  expect(editionPickedDateBlock(dailyBook, { ...recovered, socialWatch: 1 }, dateId, datePlan.world)).toBe('This heroine has a date today.')
+
+  const profile = { partyRevision: 1, canonRevision: 2 }
+  const parent: LoadedEdition = { ...socialBook, manifestSha256: 'a'.repeat(64), catalog: { ...socialBook.catalog, ...profile } }
+  const prior = pinEditionBook(parent, recovered)
+  const successor: LoadedEdition = { ...dailyBook, manifestSha256: 'b'.repeat(64), release: { ...dailyBook.release,
+    release: 'invented-daily-successor', continuity: { profile, prior: prior.book! } } }
+  const archive = await openEditionProfile(successor, async () => parent, prior.book)
+  const pending = { ...prior, appointments: { [dateId]: 7 } }
+  let backups = 0
+  const backup = () => { backups++ }
+  expect(reconcileEditionBook(archive, pending, true, backup)).toBe(pending)
+  const adopted = reconcileEditionBook(archive, prior, true, backup)
+  expect(backups).toBe(1)
+  expect(adopted.book?.release).toBe(successor.release.release)
+  expect(adopted.memories).toEqual(prior.memories)
+  expect(editionPickedDateBlock(successor, adopted, dateId, datePlan.world)).toBe('')
+})
 
 describe('UC43 fixture date and readiness flow', () => {
   it('shares eligibility across booking, launch and reopen, and keeps a declined branch in the old book', async () => {

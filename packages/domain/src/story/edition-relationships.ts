@@ -42,6 +42,8 @@ export interface EditionSocial {
   perks: Record<string, Record<EditionPerkTier, string>>
   /** The receipt allows routes to open for these existing seats with their original IDs. */
   expandedSeats: string[]
+  /** Exact dates approved for the daily pool in the signed book. */
+  dailyDates?: string[]
 }
 
 export interface EditionMoraleUse {

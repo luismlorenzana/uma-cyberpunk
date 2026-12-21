@@ -10,6 +10,12 @@ The installed Campaign Edition uses one social watch and one Operations watch. C
 - **Start date** opens the chosen route at its authored port. Canon requires an eligible Free watch and its Night for both immediate and booked starts. Calendar and Heroines show the signed venue. New runs keep the Story archive and the verified presentation revision or native fallback. A paused instance reopens through **Resume date**.
 - Saves keep the latest weekly receipt per heroine, memories for booked routes and outcomes, and a memory for each immediately started date instance. Both paths pin the immutable Story release. The immutable chapter provides the venue for booked dates. Immediate dates also record the selected venue. New memories keep the presentation choice made at start. Replaying the recorded choices leaves scheduling, resources, Morale and progression intact.
 
+## Approved daily dates
+
+The first two parties can receive an additive `kit/handback/daily-dates.json` alongside the unchanged `uc43.json`. The book handback uses schema 1, its truthful `accepted` and `by`, the exact `uc43Sha256` and `datesSha256`, and `dates` containing the approved route IDs. The importer only admits existing exact date chapters for those seats. Each approved pool includes a Dating-stage route aboard. The live signed book stays weekly until it includes that handback.
+
+Calendar and Heroines use the same native rules for date launches and appointments. Approved daily routes require a Free watch and its Night, retain their authored port, and share one date per heroine per Captain’s day. A booked or consumed watch still blocks reuse. New receipts record their starting watch. Older booked receipts can use an exact matching Journal entry. An older receipt with an unknown day still covers its original week. An approved daily pool makes new Dating progress require Trusted and preserves already settled courtship.
+
 ## Morale and Operations
 
 Morale starts at 0 and caps at 100 for each heroine. An approved conversation adds 10. An approved date stay or pinned personal-night heart branch with its morning fills the bar. Choosing to leave, friendship and memory replay spend no Morale and earn no stay refill. A confirmed stay on the new book gives one meter refill instead of a new legacy rest receipt. Existing rest receipts retain their unused lane through expiry. If valid for a launch they take priority over Morale for that heroine on the ground or for the sortie on the bridge.

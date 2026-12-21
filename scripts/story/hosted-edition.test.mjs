@@ -183,7 +183,7 @@ test('accepted date intake binds exactly three scenesets, their invitation outco
   }
   const source = { root: f.root, dates: { schemaVersion: 1, dates: rows }, placement, expanded: [],
     perks: { schemaVersion: 1, slots: tiers, seats: { [seat]: Object.fromEntries(tiers.map(tier => [tier, 'I can cover this position.'])) } } }
-  const catalog = { parties: [{ seats: [{ id: seat, speaker: seat }] }], chapters: [], relationships: { profiles: { [seat]: romances } } }
+  const catalog = { parties: [{ number: 1, seats: [{ id: seat, speaker: seat }] }], chapters: [], relationships: { profiles: { [seat]: romances } } }
   const story = { worlds: { home: { locations: [{ id: 'dock' }] } } }
   const files = {}
   const pins = {}
@@ -191,6 +191,11 @@ test('accepted date intake binds exactly three scenesets, their invitation outco
   assert.equal(bound.plans.length, 3)
   assert.equal(bound.plans[1].date.watch, 'shore')
   assert.deepEqual(Object.keys(bound.social.perks[seat]), tiers)
+  assert.equal(bound.social.dailyDates, undefined)
+  const daily = { ...source, dailyDates: rows.slice(0, 2).map(row => row.chapter) }
+  assert.deepEqual(bindEditionDates(daily, catalog, story, {}, {}).social.dailyDates, daily.dailyDates)
+  assert.throws(() => bindEditionDates({ ...daily, dailyDates: [rows[1].chapter] }, catalog, story, {}, {}), /Dating-stage route aboard/)
+  assert.throws(() => bindEditionDates(daily, { ...catalog, parties: [{ ...catalog.parties[0], number: 3 }] }, story, {}, {}), /first-pair heroine/)
   assert.equal(pins['relationships/dates/' + rows[2].chapter + '.json'], rows[2].sha256)
   const wrong = structuredClone(source)
   wrong.dates.dates[0].sha256 = '0'.repeat(64)
@@ -429,7 +434,15 @@ test('UC43 acceptance binds the recorded reviewer to the pinned relationship app
     }
     await f.write('register.json', register)
     await f.write('receipt.json', JSON.stringify(receipt))
-    assert.equal(read().pins['relationships/uc43-handback.json'], digest(JSON.stringify(receipt)))
+    const handbackSha = digest(JSON.stringify(receipt))
+    assert.equal(read().pins['relationships/uc43-handback.json'], handbackSha)
+    const daily = { schemaVersion: 1, accepted, by: reviewer, uc43Sha256: handbackSha, datesSha256: digest(dates), dates: ['ne-date-invented-1'] }
+    await f.write('daily-dates.json', JSON.stringify(daily))
+    assert.deepEqual(read().dailyDates, daily.dates)
+    assert.equal(read().pins['relationships/daily-dates.json'], digest(JSON.stringify(daily)))
+    await f.write('daily-dates.json', JSON.stringify({ ...daily, datesSha256: '0'.repeat(64) }))
+    assert.throws(read, /approved daily dates pinned/)
+    await rm(join(f.root, 'daily-dates.json'))
     await f.write('receipt.json', JSON.stringify({ ...receipt, by: 'Unmatched reviewer' }))
     assert.throws(read, /differs from the pinned relationship approval/)
   }
