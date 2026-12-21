@@ -396,17 +396,18 @@ it says otherwise:
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
 mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it (UC34).
 
-**What we hand back** is the contract's `BattleReport`. Moments are ids, never lines, and Life turns them into scenes:
+**What we hand back** is the contract's `BattleReport`. A moment says what kind it was, who did it (`by`) and for `whom` or
+against which `foe`; never a line. Life turns them into scenes:
 
-| Moment | When |
+| `kind` | When |
 |---|---|
-| `covered:<who>` | She took a hit that would have broken someone |
-| `carried:<who>` · `raised:<who>` | She walked someone out, or stood them up |
+| `covered` | She took a hit that would have broken someone |
+| `carried` · `raised` | She walked someone out, or stood them up |
 | `last-standing` | The other four were kneeling and she finished it |
-| `disarmed:<foe>` | She broke a big attack with a turn to spare |
+| `disarmed` | She broke a big attack with a turn to spare |
 | `knelt` | Her rig broke, and who was closest |
 | `resonance` | You called her name |
-| `first-pair:<who>` | Their first pair move |
+| `first-pair` | Their first pair move |
 
 ## 11. Your part: the Captain's Orders
 
@@ -572,7 +573,7 @@ finish by hand, twice, and enjoyed the second time.
 | Track | What |
 |---|---|
 | **Life** | `BondView` as written. One addition: her ties, as ids, so partners have a head start |
-| **Engine** | The `/next/rpg` slot, and the journal save when it's ready. Until then the slice keeps its own |
+| **Engine** | `@luismlorenzana/uma-engine`: I export one `Extension`, and the shell opens it at `/next/rpg` on its journal save. Until the shell is in this game, the slice keeps its own save |
 | **Stand-in art** | A figure in four facings: standing, aiming, hit, kneeling. One each for a Mute, the Chorus, a Lieutenant. If arms can be separate pieces, a broken one can come off |
 | **Stand-in story** | One line each for a break, a kneel, a Cover and a win |
 
