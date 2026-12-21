@@ -25,18 +25,24 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
   const usedFlags = new Set(Object.values(book.chapters).flatMap(chapter => editionChapterScenes(chapter)
     .flatMap(scene => [...walkSteps(scene.steps, '')].flatMap(({ step }) => step.kind === 'flag' ? [step.flag] : []))))
   const plans = p.list(receipt.endings, 'endings', (value, at): EditionChapterPlan => {
-    const row = p.object(value, at, ['seat', 'chapter', 'sha256', 'title', 'standing', 'after', 'flag'])
+    const row = p.object(value, at, ['seat', 'chapter', 'sha256', 'title', 'standing', 'after', 'milestone', 'milestoneFlag', 'scene', 'resolved', 'deferred'])
     const id = p.slug(row.chapter, at + '.chapter')
     const seat = seats.get(p.slug(row.seat, at + '.seat'))
     const after = p.slug(row.after, at + '.after')
-    const flag = p.slug(row.flag, at + '.flag')
+    const milestone = p.slug(row.milestone, at + '.milestone')
+    const milestoneFlag = p.slug(row.milestoneFlag, at + '.milestoneFlag')
+    const sceneId = p.slug(row.scene, at + '.scene')
+    const resolved = p.object(row.resolved, at + '.resolved', ['flag', 'path', 'epilogue'])
+    const deferred = p.object(row.deferred, at + '.deferred', ['flag', 'path'])
+    const resolveFlag = p.slug(resolved.flag, at + '.resolved.flag')
+    const deferFlag = p.slug(deferred.flag, at + '.deferred.flag')
     const title = p.text(row.title, at + '.title', 80)
     const standing = row.standing
     const prerequisite = catalog.chapters.find(plan => plan.id === after)
-    if (!seat || completedSeats.has(seat.id) || !id.startsWith('ne-') || book.chapters[id] || usedFlags.has(flag) ||
+    if (!seat || completedSeats.has(seat.id) || !id.startsWith('ne-') || book.chapters[id] || resolveFlag === deferFlag || usedFlags.has(resolveFlag) || usedFlags.has(deferFlag) ||
         catalog.chapters.some(plan => plan.id === id) || prerequisite?.act !== 'IV' || prerequisite.prism || prerequisite.ending ||
         !book.chapters[after] || standing !== 'trusted' && standing !== 'true-love' || standing === 'true-love' && seat.romance === 'friend-only' ||
-        !catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === standing && activity.accept)) {
+        !catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === standing && activity.chapter === milestone && activity.accept === milestoneFlag)) {
       return p.fail(at, 'invalid seat, relationship milestone, chapter, Act IV prerequisite or completion flag')
     }
 
@@ -49,22 +55,38 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
     const places = new Set(book.worlds[chapter.world]?.locations.map(place => place.id))
     const steps = chapter.scenes.flatMap(scene => [...walkSteps(scene.steps, '')].map(({ step }) => step))
     const flags = steps.filter(step => step.kind === 'flag')
+    const closing = chapter.scenes.at(-1)
+    const turn = closing?.steps.at(-1)
+    const options = turn?.kind === 'captain' || turn?.kind === 'choice' ? turn.options : []
+    const anchors = new Map([...walkSteps(closing?.steps ?? [], 'steps')].map(({ path, step }) => [path, step]))
+    const binding = (path: unknown, flag: string) => {
+      const step = typeof path === 'string' && anchors.get(path)
+      return step && step.kind === 'flag' && step.set && step.flag === flag ? step : undefined
+    }
+    const finish = binding(resolved.path, resolveFlag)
+    const defer = binding(deferred.path, deferFlag)
+    const next = typeof resolved.epilogue === 'string' && anchors.get(resolved.epilogue)
+    const closure = next && (next.kind === 'line' || next.kind === 'thought' || next.kind === 'narrate') ? next : undefined
+    const resolution = finish && options.find(option => option.then.some(step => step === finish))
+    const deferral = defer && options.find(option => option.then.some(step => step === defer))
     if (chapter.id !== id || chapter.layer !== 'scripted' || chapter.needs.length !== 1 || chapter.needs[0] !== after ||
         chapter.missions.length || chapter.debrief.steps.length ||
         !chapter.scenes.some(scene => scene.cast.some(actor => (actor.outfit ?? actor.heroine) === seat.speaker)) ||
         chapter.scenes.some(scene => !places.has(scene.place) || 'after' in scene.trigger ||
           scene.cast.some(actor => !actor.minor && (actor.outfit ?? actor.heroine) !== seat.speaker)) ||
         steps.some(step => !allowed.has(step.kind) || step.kind === 'captain' && step.options.some(option => option.rapport)) ||
-        flags.length !== 1 || flags[0]?.flag !== flag || !flags[0].set || !chapter.scenes.at(-1)?.steps.includes(flags[0])) {
-      return p.fail(at, 'chapter must tell this seat’s ending and close with its own unconditional outcome')
+        closing?.id !== sceneId || options.length !== 2 || flags.length !== 2 || !finish || !resolution || !closure ||
+        resolution.then.indexOf(closure) <= resolution.then.indexOf(finish) || !deferral || resolution === deferral) {
+      return p.fail(at, 'chapter must bind distinct resolve and defer branches and an epilogue after resolution')
     }
     if (Object.hasOwn(files, path)) return p.fail(at, 'duplicate chapter')
     files[path] = raw
     pins['relationships/endings/' + id + '.json'] = sha256
     completedSeats.add(seat.id)
-    usedFlags.add(flag)
+    usedFlags.add(resolveFlag)
+    usedFlags.add(deferFlag)
     return { id, kind: 'personal-ending', act: 'IV', stage: 'ne4', world: chapter.world, number: chapter.number, danger: chapter.danger,
-      leads: chapter.leads, needs: chapter.needs, cast: [seat.id], member: seat.id, flags: [flag], battles: 0, ending: { standing, title } }
+      leads: chapter.leads, needs: chapter.needs, cast: [seat.id], member: seat.id, flags: [resolveFlag], battles: 0, ending: { standing, title, defer: deferFlag } }
   }, seats.size)
   if (!plans.length) return p.fail('endings', 'expected a reviewed group')
   pins['relationships/personal-endings.json'] = editionDigest(bytes)

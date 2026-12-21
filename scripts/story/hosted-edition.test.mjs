@@ -744,15 +744,23 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   const seat = 'invented'
   const after = 'ne-fixture-lark'
   const flag = 'ne-personal-invented-complete'
+  const defer = 'ne-personal-invented-defer'
+  const milestone = 'ne-invented-milestone'
+  const milestoneFlag = 'invented-milestone'
   const parent = 'a'.repeat(64)
   const raw = { schemaVersion: 1, layer: 'scripted', id, world: 'fixture-port', number: 8, danger: 1, leads: [101], needs: [after],
     scenes: [{ id: 'last-dock', place: 'dock', trigger: { talk: 'dock' }, cast: [{ heroine: seat }],
-      steps: [{ narrate: 'They watch the cutters leave.' }, { flag }] }] }
+      steps: [{ narrate: 'They watch the cutters leave.' }, { choice: [
+        { text: 'Speak now', then: [{ flag }, { narrate: 'The harbor lamps turn on.' }] },
+        { text: 'Wait', then: [{ flag: defer }] },
+      ] }] }] }
   const rawBytes = JSON.stringify(raw)
   const catalog = { chapters: [{ id: after, kind: 'lark', act: 'IV' }], parties: [{ seats: [{ id: seat, speaker: seat, romance: 'yes' }] }],
-    relationships: { profiles: { [seat]: [{ kind: 'true-love', accept: 'invented-milestone' }] } } }
+    relationships: { profiles: { [seat]: [{ kind: 'true-love', chapter: milestone, accept: milestoneFlag }] } } }
   const story = { chapters: { [after]: { scenes: [], debrief: { steps: [] } } }, worlds: { 'fixture-port': { locations: [{ id: 'dock' }] } } }
-  const row = { seat, chapter: id, sha256: digest(rawBytes), title: 'The Last Dock', standing: 'true-love', after, flag }
+  const row = { seat, chapter: id, sha256: digest(rawBytes), title: 'The Last Dock', standing: 'true-love', after, milestone,
+    milestoneFlag, scene: 'last-dock', resolved: { flag, path: 'steps[1].choice[0].then[0]', epilogue: 'steps[1].choice[0].then[1]' },
+    deferred: { flag: defer, path: 'steps[1].choice[1].then[0]' } }
   const receipt = { schemaVersion: 1, accepted: '2026-12-19', by: 'Fixture Story reviewer', uc43Sha256: parent, endings: [row] }
   const read = (files = {}, pins = { 'relationships/uc43-handback.json': parent }) =>
     readEditionPersonalEndings(join(f.root, 'kit', 'uc43.json'), join(f.root, 'relationships', 'register.json'), catalog, story, files, pins)
@@ -767,6 +775,7 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   assert.equal(plan.member, seat)
   assert.deepEqual(plan.needs, [after])
   assert.deepEqual(plan.flags, [flag])
+  assert.equal(plan.ending.defer, defer)
   assert.deepEqual(files['chapters/' + id + '.json'], raw)
   assert.equal(pins['relationships/personal-endings.json'], digest(JSON.stringify(receipt)))
   assert.throws(() => read({}, { 'relationships/uc43-handback.json': 'b'.repeat(64) }), /accepted UC43 handback/)
@@ -780,5 +789,29 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   const wrongFlag = JSON.stringify({ ...raw, scenes: [{ ...raw.scenes[0], steps: [{ flag: 'ne-unrelated-complete' }] }] })
   await writeReceipt({ ...receipt, endings: [{ ...row, sha256: digest(wrongFlag) }] })
   await writeChapter(wrongFlag)
-  assert.throws(() => read(), /unconditional outcome/)
+  assert.throws(() => read(), /distinct resolve and defer/)
+  await writeChapter(rawBytes)
+  await writeReceipt({ ...receipt, endings: [{ ...row, resolved: { ...row.resolved, epilogue: 'steps[0]' } }] })
+  assert.throws(() => read(), /epilogue after resolution/)
+  await writeReceipt({ ...receipt, endings: [{ ...row, milestoneFlag: 'other-seat-receipt' }] })
+  assert.throws(() => read(), /relationship milestone/)
+})
+
+test('the current UC43 archive can carry bridge approval through an additive ending release', () => {
+  const { editionPredecessorBridgeApproval } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
+  const register = 'a'.repeat(64)
+  const bridge = 'b'.repeat(64)
+  const rl1Register = 'c'.repeat(64)
+  const uc43 = { priorRelationshipSha256: rl1Register, pins: {
+    'relationships/uc43-handback.json': 'd'.repeat(64),
+    'relationships/uc43-relationship-options.json': 'e'.repeat(64),
+  } }
+  const previous = { ...uc43.pins, 'registers/approved-relationships.json': register, 'story/approved-bridge-cues.json': bridge }
+  assert.equal(editionPredecessorBridgeApproval(previous, uc43, register), bridge)
+  assert.equal(editionPredecessorBridgeApproval({ 'registers/approved-relationships.json': rl1Register,
+    'story/approved-bridge-cues.json': bridge }, uc43, register), bridge)
+  assert.equal(editionPredecessorBridgeApproval(previous, uc43, 'f'.repeat(64)), undefined)
+  assert.equal(editionPredecessorBridgeApproval({ ...previous, 'relationships/uc43-relationship-options.json': 'f'.repeat(64) }, uc43, register), undefined)
+  assert.equal(editionPredecessorBridgeApproval({ ...previous, 'relationships/uc43-handback.json': undefined }, uc43, register), undefined)
+  assert.equal(editionPredecessorBridgeApproval(previous, undefined, register), undefined)
 })

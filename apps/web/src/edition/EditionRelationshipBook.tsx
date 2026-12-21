@@ -23,7 +23,7 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
   const memories = Object.entries(progress.memories ?? {}).flatMap(([id, entry]) => {
     const plan = plans.get(entry.chapter)
     const title = entry.participants?.includes(seat) ? entry.title : activities.get(entry.chapter)?.title ?? (plan && (plan.date?.title ?? plan.ending?.title ?? EDITION_LABELS[plan.kind]))
-    return title ? [{ id, title, declined: entry.declined, outcome: entry.outcome }] : []
+    return title ? [{ id, title, declined: entry.declined, deferred: !!plan?.ending, outcome: entry.outcome }] : []
   }).reverse()
   const datePlans = [...plans.values()].filter(plan => plan.date?.seat === seat)
   const ending = [...plans.values()].find(plan => plan.member === seat && plan.ending)
@@ -74,7 +74,7 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
       <h3>Memories</h3>
       {memories.length === 0 && <p>Completed scenes will appear here.</p>}
       <ul className="edition-crew-list">{memories.map(memory => <li key={memory.id}>
-        <button disabled={busy} onClick={() => replay(memory.id)}>Replay {memory.title}{memory.declined ? ' · Declined' : memory.outcome ? ' · Stayed' : ''}</button>
+        <button disabled={busy} onClick={() => replay(memory.id)}>Replay {memory.title}{memory.declined ? memory.deferred ? ' · Deferred' : ' · Declined' : memory.outcome ? ' · Stayed' : ''}</button>
       </li>)}</ul>
     </section>
   </>
