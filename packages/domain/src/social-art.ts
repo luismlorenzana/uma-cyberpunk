@@ -2,7 +2,6 @@ import type { Scene } from './story/types'
 
 export const SOCIAL_ART_POINTER = 'campaign/social-art.json'
 export type SocialScope = { lane: 'ranked' | 'edition'; release: string; manifestSha256: string }
-export type SocialMediaPin = { sha256: string; bytes: number }
 export type SocialImage = { path: string; sha256: string; bytes: number; width: number; height: number }
 export const facings = ['S', 'W', 'N', 'E'] as const
 export type Facing = typeof facings[number]
@@ -46,12 +45,6 @@ export interface SocialArt extends SocialScope {
 const sha = /^[a-f0-9]{64}$/
 const id = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9._:-]{0,95}$/.test(value)
 const whole = (value: number) => Number.isSafeInteger(value) && value >= 0
-export function socialMediaPin(value: unknown): value is SocialMediaPin {
-  const pin = value as Partial<SocialMediaPin> | null
-  return !!pin && typeof pin.sha256 === 'string' && sha.test(pin.sha256) &&
-    typeof pin.bytes === 'number' && whole(pin.bytes) && pin.bytes > 0 && pin.bytes <= 4 * 1024 * 1024
-}
-export const socialMediaPath = (pin: SocialMediaPin) => 'campaign/files/pack.' + pin.sha256 + '.json'
 const between = (value: number) => Number.isFinite(value) && value >= 0 && value <= 100
 export const sameSocialScope = (a: SocialScope, b: SocialScope) =>
   a?.lane === b.lane && a.release === b.release && a.manifestSha256 === b.manifestSha256

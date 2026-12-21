@@ -1,5 +1,5 @@
 import type { CabinNight } from './campaign-cabins'
-import type { SocialMediaPin } from './social-art'
+import type { SocialMediaPin } from './social-media-pin'
 
 export interface RankedDateCursor {
   instance: string
