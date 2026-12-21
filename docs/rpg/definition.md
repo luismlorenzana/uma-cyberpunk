@@ -1,8 +1,8 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, first draft for the owner's reaction.** Nothing here is built yet. The live game and
-> `packages/battle` stay as they are; this describes `packages/rpg`, which starts as a copy of the best of it. Every
-> number is a first number, to be settled by playing the slice. Visual page, with things to try:
+> **Status: 21 December 2026, being built.** The program took my picks on the four taste calls, and each stays easy to
+> change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
 ## The short answer
@@ -175,8 +175,8 @@ breaks it. A guard's Core has 18: a blade from behind does 21.
 
 ### Charge: spend it or hold it
 
-Three pips, one more each turn, shown on the ring at her feet, theirs too. **Wait** gives one extra and brings her next turn
-sooner.
+Three pips, one more each turn, shown on the ring at her feet, theirs too. **Hold:** a turn without a strike earns one extra.
+If she stayed where she was as well, her next turn comes a quarter sooner.
 
 | Spend it on your turn | Or hold it for theirs (one pip each) |
 |---|---|
@@ -234,15 +234,16 @@ theirs.
 | By | You've |
 |---|---|
 | **0:30** | Named the Captain and picked her |
-| **2:00** | Watched one full-screen scene with a choice in it. It ends on an open channel: she's in trouble and you're the only ship listening |
+| **2:00** | Watched one full-screen scene with a choice in it: the end of her Errand, going wrong. She opens a channel, and yours is the only voice that answers |
 | **2:15** | Seen the board, the machine and what it's aiming at |
 | **4:30** | Won, or lost and taken a turn back |
-| **5:00** | Kept your first part, and she's asking to come aboard |
+| **5:00** | Helped her keep a part, and she's asked who you are |
 
 ### The last lift
 
-A freight lift is stuck halfway with people in it. A machine is turning its cannon on them. She and one of her five have
-pulled two rigs out of the cargo: one rifle, one blade.
+A freight lift is stuck halfway with people in it. A machine is turning its cannon on them. She has
+pulled two rigs out of the cargo, a rifle and a blade, and the port's crane hand takes the second one. You're a voice in her
+ear, a long way off.
 
 | | |
 |---|---|
@@ -304,14 +305,14 @@ aboard. The board is dressed for her home system. Every foe is a drawn figure, s
 | **The last lift** | About 2 minutes | Sides, facing, Charge |
 | **Debrief** | 20 seconds | Keep one part: the soldier's shield arm, because you left it whole |
 | **Shift change** | 4 minutes | **Spending** Charge on a charged move. Cover. Opening a Collar |
-| **The Hangar** | 1 minute | Put that shield arm on somebody |
-| **The dry lock** | 10 minutes | All five. Height and pushing. Your first Order. A board that changes |
+| **The Hangar** | 1 minute | Put that shield arm on somebody. Until the ship arrives it's a bench in her port |
+| **The dry lock** | 10 minutes | All five. Height and pushing. Your first Order, by voice. A board that changes |
 | **A contract** | 5 minutes | Oil, water and live wires. What weight does |
-| **The picket** | 3 minutes | The bridge |
+| **The picket** | 3 minutes | The bridge, once the ship is there |
 
-**This needs the canon's yes.** Today her opening has no tactics fight, and you don't meet her until she's aboard. I'd put
-this fight at the end of her Errand: it goes wrong, she calls, and the Homestretch answers. That's how you meet, and she
-comes aboard straight after, which the Life track needs for minute eight as well.
+**Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
+keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
+she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays behind.
 
 ## 6. Missions that ask for something
 
@@ -501,13 +502,13 @@ against which `foe`; never a line. Life turns them into scenes:
 
 ## 12. Your part: the Captain's Orders
 
-You're on the bridge, never on the field. You have **two Orders a mission,** three with the Uplink, given on any of your
-turns, free:
+You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** three with the Uplink, given on
+any of your turns, free. Until the ship reaches her at the end of Act I, you have the two that need only a voice:
 
 | Order | From | Does |
 |---|---|---|
-| **Go now** | Always | Someone's next turn comes at once |
-| **Hold that thought** | Always | A big attack's countdown is one turn longer |
+| **Go now** | Your voice, from the start | Someone's next turn comes at once |
+| **Hold that thought** | Your voice, from the start | A big attack's countdown is one turn longer |
 | **Strike from orbit** | Battery | Marks nine tiles; lands next round, on anyone |
 | **Drop a wall** | Flight deck | Three tiles of cover |
 | **Pull her out** | Med bay | Someone kneeling stands at a quarter, beside your landing |
@@ -658,15 +659,14 @@ app can't vibrate, so the freeze and the sound carry the weight.
 | **Ship** | Four stations, power, protecting something, cutters | Rounds with shown plans and parts to break | Allocating by drop-down, drills, fuel and provisions as a gate |
 | **Canon's words** | Rig, Core, Charge, Crossfire, Cover, Tech, Collar, Rig Break, Resonance, Morale, the five Back units | – | – |
 
-**Four lines in the canon would change** if the owner agrees, and the main session owns those pages: Tech is no longer a
-roll; Act III's ten fight as two fives; Trusted hands on a turn, as the shared contract says, where the player page gives her
-a Crossfire; and the first Heroine's Errand ends in a short fight, with you on the channel (section 5). Everything else fits
-as written.
+**Four lines in the canon change with this,** accepted by the program on 21 December: Tech is no longer a roll; Act III's ten
+fight as two fives; Trusted hands on a turn; and the first Heroine's Errand ends in a short fight, with you as a voice on her
+channel (section 5). Everything else fits as written.
 
 **The package:** of the engine's 4,100 lines, about 1,400 carry over nearly whole (seed, map, movement, sight, timeline,
 terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are new.
 
-## 17. The slice, once the owner has reacted
+## 17. The slice
 
 At `/next/rpg`: loaded only when opened, not linked from the live game, its own save, simple shapes until the stand-in art
 lands.
@@ -674,7 +674,7 @@ lands.
 | Piece | What it is |
 |---|---|
 | **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
-| **The first fight: The last lift** (six turns) | Section 5, exactly: the lesson, the hints, the rewind, and a foe you can see |
+| **The first fight: The last lift** (six turns) | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
 | **Shift change** (short) | A Collared dockhand and four guards on a night platform. Get behind her, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
@@ -694,7 +694,7 @@ finish by hand, twice, and enjoyed the second time.
 | **Stand-in art** | A figure in four facings: standing, aiming, hit, kneeling. First: a rifle rig, a blade rig, a soldier with a gun and a shield, and a machine with a cannon arm. Then a Lieutenant. If arms can be separate pieces, a broken one can come off |
 | **Engine** | Sounds by name, loaded before the fight opens; music in layers. A new game that reaches the first fight in two minutes |
 | **Stand-in art** | Then the sounds, in the order section 15 gives |
-| **Stand-in story** | The scene before the first fight, ending on the open channel, and about six short radio lines inside it. Then one line each for a break, a kneel, a Cover and a win |
+| **Stand-in story** | The end of her Errand, up to the open channel, and about six short radio lines inside the fight. The last one asks who you are. Then one line each for a break, a kneel, a Cover and a win |
 
 ## 18. The calls
 
@@ -724,13 +724,15 @@ finish by hand, twice, and enjoyed the second time.
 | **RG22** | One fixed view with a flat plan; the attack plays on the board |
 | **RG23** | Two or three taps a turn; four buttons at most |
 | **RG24** | Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence |
-| **RG25** | The first fight is six turns, two against two, over by minute five, and it can be lost |
+| **RG25** | The first fight ends her Errand: six turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
 | **RG26** | It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind |
 | **RG27** | One new thing a mission after that |
 
-### Four that need the owner's taste
+### Four calls of taste
 
-| | My pick | The other way | What tips it |
+The program took my picks so the slice could start. Each one lives in a single place, so changing it later is small.
+
+| | Being built | The other way | What tips it |
 |---|---|---|---|
 | **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? |
 | **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? |
