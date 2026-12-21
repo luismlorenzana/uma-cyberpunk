@@ -51,7 +51,7 @@ export function closeNight(save: Save, book: CampaignBook): Save {
   const [morning = null, ...mornings] = station.night?.mornings ?? []
   const { night, ...rest } = station
   const next = book.stationStory ? { ...save, station: mornings.length && night ? { ...rest, night: { ...night, mornings } } : rest } : save
-  return settleCampaignDay(next, { day: save.campaignDay.day + 1, pending: morning }, book)
+  return settleCampaignDay(next, { ...save.campaignDay, day: save.campaignDay.day + 1, pending: morning }, book)
 }
 
 export function nextQueuedMorning(save: Save): Save {
@@ -66,7 +66,7 @@ export function finishNightContact(save: Save, book: CampaignBook, actors: reado
   const station = save.station
   const night = station?.night
   if (!book.stationStory || !station || !night || night.day !== save.campaignDay.day) {
-    return settleCampaignDay(save, { day: save.campaignDay.day + 1, pending: morning }, book)
+    return settleCampaignDay(save, { ...save.campaignDay, day: save.campaignDay.day + 1, pending: morning }, book)
   }
   const lastContact = { ...station.lastContact }
   for (const actor of actors) lastContact[String(actor)] = night.day

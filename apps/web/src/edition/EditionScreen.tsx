@@ -15,8 +15,9 @@ import { useEditionSync } from './sync'
 import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
   pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
 import { CyberBaseBust } from '../content/base-art'
+import { useDateArt } from '../content/date-art'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, editionCancelVisit, editionChapterBlock, finishEditionGround,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, startEditionPickedDate, editionPickedDateBlock, editionCancelVisit, editionChapterBlock, finishEditionGround,
   editionSaveKey, editionSceneAnswers, editionVisitBlock, recordEditionSceneAnswers, editionScheduleVisit, editionShortContact, editionVisitKind, readEditionProgress, reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import { completeEditionPortWork } from './ports'
@@ -191,8 +192,14 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     update(state => ({ ...state, engineering: { ...state.engineering, autoStaff } }))
   }
 
-  async function open(plan: EditionChapterPlan, pairId?: string, accepted = false) {
+  async function open(plan: EditionChapterPlan, pairId?: string, accepted = false, today = false) {
     if (opening) return
+    if (today && !saved.current.runs[plan.id]) {
+      const reason = editionPickedDateBlock(selected, saved.current, plan.id, plan.world)
+      if (reason) { setNotice(reason); return }
+      const instance = crypto.randomUUID()
+      update(state => startEditionPickedDate(selected, state, plan.id, plan.world, instance))
+    }
     const snapshot = saved.current
     const run = beginEditionChapter(selected, snapshot, plan, pairId)
     if (!run) {
@@ -460,7 +467,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     discardConversation={chapter => update(state => endEditionRelationship(state, chapter))}
     view={shipView} setView={setShipView} converse={(seat, chapter) => void converse(seat, chapter)} replay={id => void replayMemory(id)}
     advanceCalendar={() => saved.current.socialWatch === undefined ? updateEngineering() : update(advanceEditionRelationshipWatch)}
-    move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={plan => void open(plan)}
+    move={moveCabin} updateEngineering={updateEngineering} setDuty={setDuty} setPower={setPower} setAutoStaff={setAutoStaff} resumeBoarding={(plan, today) => void open(plan, undefined, false, today)}
     operations={(region, fleet, act) => { setOperationRegion(region ?? 'all'); setOperationFleet(!!fleet); if (act) setOperationAct(act); setDestination('operations') }} chooseRole={chooseRole} fitRig={fitRig} fabricate={fabricate} cancelFabrication={cancelFabrication} bookVisit={bookVisit}
     travel={world => update(state => moveEditionStation(state, selected.catalog, world))}
     portWork={world => update(state => completeEditionPortWork(state, selected.catalog, world))}
@@ -547,12 +554,15 @@ function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, fin
   const morningStep = morning?.scene === scene.id ? [...walkSteps(scene.steps, 'steps')].find(row => row.path === morning.step)?.step : undefined
   const leaving = useRef(false)
   const rapport = useRef(0)
+  const plan = book.catalog.chapters.find(row => row.id === chapter)
+  const dateCues = useDateArt(book.manifestSha256 ? { lane: 'edition', release: book.release.release, manifestSha256: book.manifestSha256 } : undefined,
+    scene, plan?.date ? { dateId: chapter, venueId: world, participantIds: [plan.date.seat] } : undefined)
   const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext)
   const effect = (step: EffectStep) => { if (!replay && step.kind === 'flag') flags.current[step.flag] = step.set }
   if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}
     onBond={effect => { if (effect.kind === 'rapport') rapport.current += effect.amount }}
-    captainOverride={DEFAULT_CAPTAIN} presentation={presentation} heading={{ title }} onEffect={effect}
+    captainOverride={DEFAULT_CAPTAIN} presentation={{ ...presentation, dateCues, dateTracking: !!plan?.date }} heading={{ title }} onEffect={effect}
     onStepComplete={morningStep ? step => { if (step === morningStep) sawMorning.current = true } : undefined}
     battleTitle={() => title} resume={resume} replay={replay} onExit={exit} exitLabel={exitLabel}
     onBattle={async mission => { if (!leaving.current) { leaving.current = true; openBattle(mission, flags.current, rapport.current) } }}

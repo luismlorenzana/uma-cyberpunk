@@ -49,6 +49,11 @@ import { advanceStationWatches, cutterArrival, settleCampaignDay, stationOf, voy
 import { applyCampaignContinuity } from './continuity'
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, dateVisitTitle, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
+import { RankedDates } from './RankedDates'
+import { SocialStage } from '../content/SocialStage'
+import { rankedSocialPeople } from './social-presence'
+import { finishRankedDate, rankedDate, saveRankedDateAnswers, startRankedDate } from './picked-dates'
+import type { RankedDateReceipt } from '@cyber/domain'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
 import { expeditionForQuest, expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock } from './expedition'
 import { beginCampaignEncounter } from './sortie'
@@ -114,6 +119,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [loadIssue, setLoadIssue] = useState<string | null>(null)
   const [check, setCheck] = useState(0)
   const [eveningOpen, setEveningOpen] = useState(false)
+  const [datePicker, setDatePicker] = useState<{ actor?: Speaker }>()
+  const [dateReplay, setDateReplay] = useState<{ receipt: RankedDateReceipt; book: LoadedCampaign; morning?: true }>()
   const [eveningRole, setEveningRole] = useState<'Uma' | 'General' | 'Lieutenant' | 'Shared'>('Uma')
   const [eveningSearch, setEveningSearch] = useState('')
   const [groundPaused, setGroundPaused] = useState(false)
@@ -598,6 +605,26 @@ function Campaign({ layout }: { layout: StageLayout }) {
       onExit={night.phase === 'bed' ? () => commitScene(s => leaveCabinEarly(s, dayNumber, night)) : undefined}
       finish={(effects) => commitScene(s => finishCabinScene(s, loaded.book, dayNumber, night, effects))} />
   }
+  if (dateReplay) {
+    const { receipt, book, morning } = dateReplay
+    const route = rankedDate(book, receipt.route)?.route
+    const scene = morning ? route?.morning : route?.scene
+    if (route && scene) return <CampaignScene key={receipt.instance + ':' + scene} loaded={book} sceneId={scene}
+      captainDate date={{ dateId: receipt.route, venueId: receipt.venue }} fail={message => { setDateReplay(undefined); setError(message) }}
+      onExit={() => setDateReplay(undefined)} exitLabel="Return to dates"
+      replay={{ answers: morning || !receipt.evening ? receipt.answers : receipt.evening,
+        unavailable: () => { setDateReplay(undefined); setError('The saved date cannot be replayed.') } }}
+      finish={() => !morning && receipt.evening && route.morning ? setDateReplay({ receipt, book, morning: true }) : setDateReplay(undefined)} />
+  }
+  if (loaded && day && night && (night.kind === 'visit' || night.kind === 'morning') && night.picked && !error) {
+    const { picked, scene } = night
+    const route = rankedDate(loaded, picked.route)?.route
+    if (route && loaded.book.scenes.has(scene)) return <CampaignScene key={picked.instance + ':' + scene} loaded={loaded}
+      sceneId={scene} captainDate date={{ dateId: picked.route, venueId: picked.venue }} fail={setError} heading={{ title: route.title }}
+      resume={{ answers: picked.answers, save: answers => { void updateSave(s => saveRankedDateAnswers(s, loaded, scene, picked.instance, answers)) } }}
+      onExit={night.kind === 'visit' ? () => commitScene(s => finishRankedDate(s, loaded, scene, picked.instance, [], true)) : undefined}
+      exitLabel="Leave date" finish={effects => commitScene(s => finishRankedDate(s, loaded, scene, picked.instance, effects))} />
+  }
   const nightPair = night && 'pair' in night ? pairs.find((pair) => pair.id === night.pair) : undefined
   const nightSector = night && 'pair' in night ? loaded?.book.sectors?.find((sector) => sectorNightId(sector) === night.pair
     && (sector.shared?.visit === night.scene || sector.shared?.morning === night.scene)) : undefined
@@ -647,6 +674,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     const room = loaded.book.management?.locations.find(({ id }) => id === location)
     if (room && locationAvailable(save, loaded.book, room)) return <Suspense fallback={<div className={viewport}>Opening location…</div>}>
       <LocationScreen key={room.id} loaded={loaded} save={save} location={room} back={() => setLocation(null)}
+        crewProfile={actor => { setLocation(null); openResidentProfile(actor) }}
         error={error} />
     </Suspense>
   }
@@ -1087,6 +1115,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
           navigation={deck ? () => openNavigation() : undefined}
           roster={menuReady && !missionState ? () => selectView('Roster') : undefined}
           operations={menuReady && !missionState ? () => selectView('Operations') : undefined} />}
+        {deck && loaded && save && <SocialStage title="Deck crew" scene="ship-deck"
+          scope={loaded.manifestSha256 ? { lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined}
+          people={rankedSocialPeople(save, loaded.book)}
+          choose={actor => openResidentProfile(Number(actor))} />}
         {commandBridge && loaded && save && navigation && <Suspense fallback={<p role="status">Opening bridge…</p>}>
           <BridgePanel book={loaded.book} save={save} port={port?.id} complete={complete} navigation={navigation}
             open={expedition ? openExpeditionQuest : openCampaignQuest} travel={openNavigation} navigate={() => openNavigation()}
@@ -1098,8 +1130,19 @@ function Campaign({ layout }: { layout: StageLayout }) {
           <RecruitCrew initialSystem={recruitSystem} book={loaded.book} save={save} assets={loaded.assets}
             meet={startRecruitTrip} cargo={() => selectView('Home', 'Cargo')} />
         </Suspense>}
+        {menuReady && datePicker && loaded && save && <details open>
+          <summary className="min-h-11 cursor-pointer">Date catalogue</summary>
+          <RankedDates loaded={loaded} save={save} actor={datePicker.actor}
+            start={(route, venue) => { const instance = crypto.randomUUID(); commitScene(s => startRankedDate(s, loaded, route, venue, instance)) }}
+            replay={receipt => { void (receipt.release === loaded.release.release ? Promise.resolve(loaded) :
+              loadCampaign(undefined, owner ?? undefined, 'four-act', receipt.release)).then(book => {
+                if (rankedDate(book, receipt.route)) setDateReplay({ receipt, book })
+                else setError('The saved date is unavailable.')
+              }, () => setError('The saved date book is unavailable.')) }} />
+          <button type="button" className={campaignControl} onClick={() => setDatePicker(undefined)}>Close dates</button>
+        </details>}
         {menuReady && currentView === 'Calendar' && loaded && save && <Suspense fallback={<p role="status">Opening calendar…</p>}>
-          <StationCalendar book={loaded.book} save={save} travel={openNavigation} room={focusStationRoom} quarters={() => openQuarters('Visits')}
+          <StationCalendar book={loaded.book} save={save} dates={() => setDatePicker({})} travel={openNavigation} room={focusStationRoom} quarters={() => openQuarters('Visits')}
             observance={(scene, flag) => setStationScene({ scene, flag })}
             openCare={(id, missed) => { const quest = navigation?.quests.get(id); if (quest) openCare(quest, missed) }}
             openVisit={openResidentVisit} />
@@ -1120,7 +1163,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
           <RosterScreen book={loaded.book} save={save} assets={loaded.assets} baseArt={loaded.baseArt} complete={complete} navigation={navigation}
             port={port?.id} open={openCampaignQuest} travel={openNavigation}
             relationshipActions={{ canVisit: canRest, visit: actor => openResidentVisit(actor, true), shared: sharedFromRoster,
-              discuss: discussSharedEvening, report: setReportScene, calendar: () => selectView('Calendar'), quarters: () => openQuarters('Residents') }}
+              discuss: discussSharedEvening, dates: actor => setDatePicker({ actor }), report: setReportScene, calendar: () => selectView('Calendar'), quarters: () => openQuarters('Residents') }}
             browse={rosterBrowse} onBrowse={setRosterBrowse} />
         </Suspense>}
         {menuReady && currentView === 'Operations' && navigation && loaded && save && <Suspense fallback={<p role="status">Opening operations…</p>}>

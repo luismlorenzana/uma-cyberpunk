@@ -9,6 +9,7 @@ import { editionCrewAtStation } from './fleet'
 import EditionCalendar from './EditionCalendar'
 import EditionEquipment from './EditionEquipment'
 import EditionDecks from './EditionDecks'
+import { SocialStage } from '../content/SocialStage'
 import EditionWorkshop from './EditionWorkshop'
 import { CyberBaseBust, CyberBaseWardrobe } from '../content/base-art'
 import { EditionAvatar } from './looks'
@@ -39,7 +40,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
   setDuty: (room: EditionDuty, actor?: string) => void
   setPower: (room: EditionServiceRoom) => void
   setAutoStaff: (value: boolean) => void
-  resumeBoarding: (plan: EditionChapterPlan) => void
+  resumeBoarding: (plan: EditionChapterPlan, today?: boolean) => void
   operations: (region?: string, fleet?: boolean, act?: 'II' | 'III' | 'IV') => void
   travel: (world: string) => void
   portWork: (world: string) => void
@@ -134,6 +135,13 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       <button type="button" aria-pressed={view === 'calendar'} onClick={() => switchView('calendar')}>Calendar</button>
       <button type="button" aria-pressed={view === 'navigation'} onClick={() => switchView('navigation')}>Navigation</button>
     </nav>
+    {(view === 'decks' || view === 'navigation') && <SocialStage
+      title={view === 'decks' ? 'Deck crew' : 'Port entrance'}
+      scene={view === 'decks' ? 'ship-deck' : progress.anchor ?? loaded.catalog.parties[0]!.world}
+      scope={loaded.manifestSha256 ? { lane: 'edition', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined}
+      people={editionCrewAtStation(progress, loaded.catalog).filter(({ seat }) => !Object.values(progress.engineering.duties ?? {}).includes(seat.id))
+        .map(({ seat }) => ({ id: seat.id, name: seat.name }))}
+      choose={actor => { switchView('crew-book'); select(actor) }} />}
     {view === 'decks' ? <EditionDecks progress={progress} occupied={cabins.length - vacancies.length} capacity={cabins.length}
       reserve={reserveUsed} waiting={waiting} room={switchView} operations={fleet => operations(undefined, fleet)} />
     : view === 'engineering' ? <EditionEngineering separate={separate} engineering={progress.engineering} boardedPairs={editionBoardedPairCount(roster)}
@@ -203,7 +211,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   bookView: boolean
   move: (seat: string, room: string) => boolean
   chooseRole: (seat: string, role: Role) => void
-  open: (plan: EditionChapterPlan) => void
+  open: (plan: EditionChapterPlan, today?: boolean) => void
   openParty: (party: number, seat: string) => void
   openCalendar: () => void
   opening: boolean

@@ -11,7 +11,7 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
   busy: boolean
   converse: (seat: string, chapter: string) => void
   replay: (memory: string) => void
-  open: (plan: EditionChapterPlan) => void
+  open: (plan: EditionChapterPlan, today?: boolean) => void
   book: (plan: EditionChapterPlan, watch: number) => void
 }) {
   const rows = editionActivities(progress, loaded, seat)
@@ -56,8 +56,8 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
         </div>
       })}
     </section>
-    {!!datePlans.length && <section aria-label="Weekly dates" className="edition-housing">
-      <h3>Weekly dates</h3>
+    {!!datePlans.length && <section aria-label="Dates" className="edition-housing">
+      <h3>Dates</h3>
       {datePlans.map(plan => <EditionDateActions key={plan.id} loaded={loaded} progress={progress} plan={plan}
         busy={busy} open={open} book={book} />)}
     </section>}

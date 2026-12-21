@@ -1,7 +1,7 @@
 import { stationDate, type EditionChapterPlan } from '@cyber/domain'
 import { useState } from 'react'
 import type { LoadedEdition } from './load'
-import { editionChapterAvailable, editionHasVisitBooking, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
+import { editionChapterAvailable, editionHasVisitBooking, editionPickedDateBlock, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
 
 export function editionDateTime(watch: number) {
   const date = stationDate(watch)
@@ -13,7 +13,7 @@ export default function EditionDateActions({ loaded, progress, plan, busy, open,
   progress: EditionProgress
   plan: EditionChapterPlan
   busy?: boolean
-  open: (plan: EditionChapterPlan) => void
+  open: (plan: EditionChapterPlan, today?: boolean) => void
   book: (plan: EditionChapterPlan, watch: number) => void
 }) {
   const [requested, setRequested] = useState<number>()
@@ -26,12 +26,14 @@ export default function EditionDateActions({ loaded, progress, plan, busy, open,
   const watch = requested !== undefined && slots.includes(requested) ? requested : slots[0]
   const reason = editionVisitBlock(progress, loaded.catalog, plan, choosing)
   const today = booking === editionRelationshipWatch(progress)
+  const pickBlock = editionPickedDateBlock(loaded, progress, plan.id, plan.world)
   return <div className="edition-operation-row">
     <div><strong>{plan.date.title}</strong>
       <p>{plan.date.watch === 'shore' ? 'Shore leave' : plan.date.watch === 'free' ? 'Aboard' : 'Port date'}
-        {booked && booking !== undefined ? ' · ' + editionDateTime(booking) : ''}{reason ? ' · ' + reason : ''}</p>
+        {booked && booking !== undefined ? ' · ' + editionDateTime(booking) : ''}{pickBlock ? ' · ' + pickBlock : ''}</p>
     </div>
     <div className="edition-nav">
+      {!paused && <button disabled={busy || !!pickBlock} onClick={() => open(plan, true)}>Start date</button>}
       {(paused || booked && today) && <button disabled={busy || !!reason} onClick={() => open(plan)}>{paused ? 'Resume date' : 'Open date'}</button>}
       {choosing && watch !== undefined && <>
         <label className="edition-field">Free watch<select value={watch} onChange={event => setRequested(Number(event.target.value))}>

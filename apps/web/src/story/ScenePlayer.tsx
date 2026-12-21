@@ -1,3 +1,5 @@
+import { useDateFrame } from '../content/date-art'
+import type { SocialImage } from '../content/social-art'
 import { backdropFrame, playClosingBackdrop, type SceneBackdropCue } from './backdrop-cues'
 import { lookFor, placeLookContext, type Look, type LookContext } from '@cyber/domain'
 import { LookPortrait } from '../looks/looks'
@@ -51,6 +53,8 @@ export interface ScenePresentation {
   location?: string
   backdrop?: string
   backdropCues?: SceneBackdropCue[]
+  dateCues?: readonly { step: Step; file: SocialImage }[]
+  dateTracking?: boolean
   portraits: ScenePortraitImage[]
   illustrations?: Record<string, string>
   composition?: Omit<CampaignComposition, 'layers'> & { layers: (CampaignComposition['layers'][number] & { url: string })[] }
@@ -98,6 +102,10 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [expressions, setExpressions] = useState<Partial<Record<Speaker, string>>>({})
   const [illustration, setIllustration] = useState<string | null>(null)
+  const [dateBeat, setDateBeat] = useState<Step>()
+  const dateFrame = useDateFrame(presentation?.dateCues, dateBeat)
+  const dateCues = useRef(presentation?.dateCues)
+  dateCues.current = presentation?.dateCues
   const [splash, setSplash] = useState<NonNullable<ScenePresentation['backdropCues']>[number]>()
   const [log, setLog] = useState<Extract<Prompt, { kind: 'line' }>[]>([])
   const [said, setSaid] = useState<Extract<Prompt, { kind: 'line' }>>()
@@ -200,6 +208,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
     }
     const ui: SceneUi = {
       beforeStep: (step) => {
+        if (live && (dateCues.current?.some(cue => cue.step === step) || presentation?.dateTracking && !dateCues.current)) setDateBeat(step)
         const cue = cuts.get(step)
         if (live && cue) setSplash(backdropFrame(cue))
         // A fast-forwarded line can still be the question the player is about to answer.
@@ -268,10 +277,11 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
   return (
     <div data-scene={scene.id} className="absolute inset-0 select-none bg-gradient-to-b from-[#141827] via-[#0e1222] to-[#05060c] text-[#e8ebf5]">
       {image ? <img alt="" src={image} className="absolute inset-0 size-full object-cover" data-scene-illustration />
+        : dateFrame ? <img key={dateFrame} src={dateFrame} alt="" className="absolute inset-0 size-full object-contain" data-date-cue />
         : splash?.url ? <img key={splash.url} alt="" src={splash.url} className="absolute inset-0 size-full object-contain" data-scene-timed-splash
           onError={() => setSplash(current => current === splash ? undefined : current)} />
         : presentation?.backdrop && <img alt="" src={presentation.backdrop} className="absolute inset-0 size-full object-cover opacity-70" data-scene-backdrop />}
-      {!image && !splash?.url && composition && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${composition.width} ${composition.height}`}
+      {!image && !dateFrame && !splash?.url && composition && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${composition.width} ${composition.height}`}
         preserveAspectRatio="xMidYMid meet" data-scene-composition>
         {composition.layers.map((layer) => <CompositionLayer key={layer.url + ':' + layer.asset} layer={layer} />)}
       </svg>}

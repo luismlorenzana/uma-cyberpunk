@@ -31,6 +31,7 @@ export interface EditionRun {
   memoryScenes?: string[]
   restCompleted?: true
   dateWatch?: number
+  pickedDate?: { instance: string; venue: string }
 }
 
 export interface EditionProgress {
@@ -204,7 +205,8 @@ export function editionSceneAnswers(run: EditionRun) {
 
 export function recordEditionSceneAnswers(progress: EditionProgress, run: EditionRun, sceneAnswers: number[]): EditionProgress {
   const current = progress.runs[run.chapter]
-  if (!current || current.release !== run.release || current.index !== run.index || current.dateWatch !== run.dateWatch || current.battle || current.bridge ||
+  if (!current || current.release !== run.release || current.index !== run.index || current.dateWatch !== run.dateWatch ||
+      current.pickedDate?.instance !== run.pickedDate?.instance || current.battle || current.bridge ||
       sceneAnswers.length <= editionSceneAnswers(current).length || sceneAnswers.length > 500) return progress
   return { ...progress, runs: { ...progress.runs, [run.chapter]: { ...current, sceneAnswers } } }
 }
@@ -274,6 +276,26 @@ function dateBlock(progress: EditionProgress, catalog: EditionCatalog, plan: Edi
   if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined)) return 'Resume the visit in progress.'
   const port = progress.anchor ?? catalog.parties[0]?.world
   return port === plan.world ? '' : 'Available at another port.'
+}
+
+export function editionPickedDateBlock(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string) {
+  const open = progress.runs[chapter]
+  if (open) return !open.pickedDate || open.pickedDate.venue === venue ? '' : 'Resume the date at its recorded venue.'
+  const plan = loaded.catalog.chapters.find(row => row.id === chapter)
+  if (!plan?.date || !loaded.story.chapters[chapter] || !editionChapterAvailable(loaded, progress, plan)) return 'Awaiting Story.'
+  if (plan.world !== venue) return 'This date does not use that venue.'
+  if (Object.values(progress.runs).some(run => run.battle || run.bridge)) return 'Resume the operation in progress.'
+  return dateBlock(progress, loaded.catalog, plan, editionVisitContacts(progress, loaded.catalog))
+}
+
+export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string, instance: string) {
+  if (progress.runs[chapter] || !/^[a-f0-9-]{36}$/.test(instance) ||
+      progress.memories?.[chapter + ':' + instance] || editionPickedDateBlock(loaded, progress, chapter, venue)) return progress
+  const appointments = { ...progress.appointments }
+  delete appointments[chapter]
+  const run: EditionRun = { release: loaded.release.release, chapter, index: 0, flags: {}, victories: [],
+    dateWatch: editionRelationshipWatch(progress), pickedDate: { instance, venue } }
+  return { ...progress, appointments, runs: { ...progress.runs, [chapter]: run } }
 }
 
 function dateWatchBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number) {
@@ -446,7 +468,8 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
   const completed = progress.completed.includes(chapter.id)
   const repairing = plan.kind === 'aboard' && plan.flags.some(flag => !progress.flags.includes(flag))
   const current = progress.runs[chapter.id]
-  if (current?.index !== run.index || current.release !== run.release || current.dateWatch !== run.dateWatch || (completed && !repairing) || run.battle || run.bridge) return progress
+  if (current?.index !== run.index || current.release !== run.release || current.dateWatch !== run.dateWatch ||
+      current.pickedDate?.instance !== run.pickedDate?.instance || (completed && !repairing) || run.battle || run.bridge) return progress
   if (progress.socialWatch !== undefined && editionTracksMemory(plan) && (run.index === 0 || current.memoryScenes?.length === run.index)) {
     run = { ...run, memoryScenes: [...(current.memoryScenes ?? []), encodeEditionAnswers(editionSceneAnswers(current))] }
   }

@@ -23,6 +23,7 @@ export interface RelationshipActions {
   discuss: (actor: Speaker) => void
   report: (scene: string) => void
   calendar: () => void
+  dates: (actor: Speaker) => void
   quarters: () => void
 }
 
@@ -42,8 +43,8 @@ export function CharacterRelationships({ book, save, entry, port, complete, navi
     <CampaignQuestRow quest={quest} book={book} save={save} port={port} complete={complete} navigation={navigation}
       open={open} travel={travel} title="Open chapter" />
   </ul>
-  const visit = (outfit?: number) => actions && <ResidentVisit book={book} save={save} actor={actor} outfit={outfit}
-    canVisit={actions.canVisit} visit={actions.visit} travel={travel} calendar={actions.calendar} />
+  const visit = (outfit?: number) => actions && <><button type="button" className={campaignControl} onClick={() => actions.dates(actor)}>Dates</button><ResidentVisit book={book} save={save} actor={actor} outfit={outfit}
+    canVisit={actions.canVisit} visit={actions.visit} travel={travel} calendar={actions.calendar} /></>
 
   if (entry.kind === 'Lieutenant' && typeof actor === 'string') {
     const duo = [...book.fourAct?.duos.values() ?? []].find(row => row.returns.some(person => person.heroine === actor))
