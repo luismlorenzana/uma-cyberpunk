@@ -2,7 +2,7 @@ import { BOND_TUNING } from '../crew/bonds'
 import { walkSteps } from './check'
 import { P } from './parse'
 import { campaignSpeaker, type CampaignAlly } from './campaign-allies'
-import type { Scene, StoryPack } from './types'
+import type { Scene, Step, StoryPack } from './types'
 
 export interface DateVisit {
   scene: string
@@ -37,6 +37,32 @@ export interface CampaignDate {
   regular: DateVisit
   awards: { quest: string; rapport: number }[]
   routes?: PickableRankedDate[]
+}
+
+/** The scene player follows one branch, then continues through the remaining steps. Keep only the two outcome bits. */
+function pickedDateEndings(steps: readonly Step[], states: Set<number>, story: StoryPack,
+  bits: ReadonlyMap<string, number>, p: P, path: string, calls = new Set<string>()): Set<number> {
+  for (const step of steps) {
+    if (step.kind === 'battle' || step.kind === 'join' || step.kind === 'aboard' || step.kind === 'refit') {
+      p.fail(path, 'a picked date cannot change the roster or ship or start a battle')
+    }
+    if (step.kind === 'flag') {
+      const bit = bits.get(step.flag)
+      if (bit !== undefined) states = new Set([...states].map(state => step.set ? state | bit : state & ~bit))
+      continue
+    }
+    if (step.kind === 'call') {
+      const call = story.calls[step.call]
+      if (!call?.branches.length || calls.has(step.call)) p.fail(path, 'invalid or recursive date Call ' + step.call)
+      states = new Set(call.branches.flatMap(branch => [...pickedDateEndings(branch.then, states, story, bits, p, path,
+        new Set([...calls, step.call]))]))
+      continue
+    }
+    const branches = step.kind === 'choice' || step.kind === 'captain' ? step.options.map(option => option.then)
+      : step.kind === 'path' ? [step.trust, step.heart] : []
+    if (branches.length) states = new Set(branches.flatMap(branch => [...pickedDateEndings(branch, states, story, bits, p, path, calls)]))
+  }
+  return states
 }
 
 export function parseCampaignDates(value: unknown, story: StoryPack, scenes: ReadonlyMap<string, Scene>,
@@ -139,9 +165,12 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
       }
       const entry = visit(row, field, true)
       const accept = p.slug(row.accept, field + '.accept'), decline = p.slug(row.decline, field + '.decline')
-      const steps = [...walkSteps(scenes.get(entry.scene)!.steps, field)].map(row => row.step)
-      const flags = new Set(steps.flatMap(step => step.kind === 'flag' && step.set ? [step.flag] : []))
-      if (accept === decline || !flags.has(accept) || !flags.has(decline)) p.fail(field, 'expected distinct authored stay and decline outcomes')
+      const bits = new Map([[accept, 1], [decline, 2]])
+      const endings = pickedDateEndings(scenes.get(entry.scene)!.steps, new Set([0]), story, bits, p, field + '.scene')
+      if (endings.size !== 2 || !endings.has(1) || !endings.has(2)) {
+        p.fail(field, 'expected distinct authored stay and decline outcomes, one at every ending')
+      }
+      if (entry.morning) pickedDateEndings(scenes.get(entry.morning)!.steps, new Set([0]), story, new Map(), p, field + '.morning')
       return { ...entry, id, venues, rank: p.int(row.rank, field + '.rank', 1, 10), accept, decline,
         rapport: p.int(row.rapport, field + '.rapport', 0, 1000) }
     }, 30)

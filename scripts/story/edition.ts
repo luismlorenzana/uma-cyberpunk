@@ -16,6 +16,7 @@ import { readEditionPresentation } from './edition-presentation'
 import { readEditionDuets, readEditionVisitPlan } from './edition-duets'
 import { bindEditionDates, readEditionUc43 } from './edition-dates'
 import { bindEditionPrism } from './edition-prism'
+import { readEditionPersonalEndings } from './edition-endings'
 import { readEditionRelationships } from './edition-relationships'
 import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
@@ -329,7 +330,11 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
     catalog.chapters.push(...dates.plans)
     Object.assign(pins, uc43.pins)
   }
-  const presentationBook = relationships ? parseBook(files) : book
+  const supplementedBook = relationships ? parseBook(files) : book
+  const endingPlans = uc43 && handbackPath && relationshipFile
+    ? readEditionPersonalEndings(handbackPath, relationshipFile, catalog, supplementedBook, files, pins) : []
+  catalog.chapters.push(...endingPlans)
+  const presentationBook = endingPlans.length ? parseBook(files) : supplementedBook
   const placeholderIds = new Set(catalog.placeholders)
   for (const chapter of Object.values(compiled.chapters)) {
     const spec = plan.get(chapter.id)!
@@ -402,6 +407,7 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
       ...(uc43 ? { prismChapters: catalog.chapters.filter(plan => plan.prism).length, dateChapters: catalog.chapters.filter(plan => plan.kind === 'date').length,
         datesRevision: uc43.pins['relationships/dates.json'], perksRevision: uc43.pins['relationships/perks.json'],
         uc43Receipt: uc43.pins['relationships/uc43-handback.json'] } : {}),
+      ...(endingPlans.length ? { personalEndings: endingPlans.length } : {}),
       ...(duets ? { approvedDuets: catalog.chapters.filter(plan => plan.kind === 'duet').length } : {}),
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }

@@ -1,7 +1,7 @@
 import { newMember, newSave, parseSave, type CampaignBook } from '@cyber/domain'
 import { expect, it, vi } from 'vitest'
 import type { LoadedCampaign } from './load'
-import { finishRankedDate, saveRankedDateAnswers, startRankedDate } from './picked-dates'
+import { finishRankedDate, rankedSceneRelease, saveRankedDateAnswers, startRankedDate } from './picked-dates'
 
 vi.mock('./dates', () => ({ dateEligible: () => true }))
 vi.mock('../bonds/bonds', () => ({ giveRapport: (save: ReturnType<typeof newSave>) => ({ ...save, crew: save.crew.map(row => ({
@@ -16,7 +16,8 @@ const instance = '00000000-0000-4000-8000-000000000001'
 const another = '00000000-0000-4000-8000-000000000002'
 const first = () => {
   const state = newSave('captain', '2026-01-01T00:00:00Z')
-  return { ...state, crew: [newMember(outfit)] }
+  const member = newMember(outfit)
+  return { ...state, crew: [{ ...member, bond: { ...member.bond, rank: 10, path: 'heart' as const } }] }
 }
 
 it('pins the chosen date, reopens its saved cursor, and settles stay and decline without advancing unrelated state', () => {
@@ -42,4 +43,24 @@ it('pins the chosen date, reopens its saved cursor, and settles stay and decline
   expect(decline.ship).toEqual(initial.ship)
   expect(decline.wallet).toEqual(initial.wallet)
   expect(decline.mission).toBe(initial.mission)
+})
+
+it('honors Heart and the authored overnight rank and uses the pending release after a cold reload', () => {
+  const initial = first()
+  const low = { ...initial, crew: [{ ...initial.crew[0]!, bond: { ...initial.crew[0]!.bond, rank: 8 } }] }
+  expect(startRankedDate(low, loaded, 'first', 'dock', instance)).toBe(low)
+  const trust = { ...initial, crew: [{ ...initial.crew[0]!, bond: { ...initial.crew[0]!.bond, path: 'trust' as const } }] }
+  expect(startRankedDate(trust, loaded, 'first', 'dock', instance)).toBe(trust)
+  const opened = startRankedDate(initial, loaded, 'first', 'dock', instance)
+  const paused = parseSave(JSON.parse(JSON.stringify({ ...opened, station: undefined })))
+  expect(rankedSceneRelease(paused)).toBe('invented-ranked')
+  const otherBook = { ...loaded, release: { ...loaded.release, release: 'newer-ranked' } }
+  const accept = { kind: 'flag', flag: 'yes-stay', set: true } as const
+  const decline = { kind: 'flag', flag: 'no-thanks', set: true } as const
+  expect(finishRankedDate(paused, otherBook, 'first-date', instance, [accept])).toBe(paused)
+  expect(finishRankedDate(paused, loaded, 'first-date', instance, [accept, decline])).toBe(paused)
+  expect(finishRankedDate(paused, loaded, 'first-date', instance, [])).toBe(paused)
+  const settled = finishRankedDate(paused, loaded, 'first-date', instance, [accept, { ...accept, set: false }, decline])
+  expect(settled.campaignDay.dateReceipts?.[0]).toMatchObject({ outcome: 'declined', release: 'invented-ranked', venue: 'dock' })
+  expect(settled.crew).toBe(paused.crew)
 })

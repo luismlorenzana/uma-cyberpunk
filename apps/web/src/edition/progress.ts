@@ -156,6 +156,17 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
     const requirement = EDITION_LABELS[first.kind] + (seat ? ' · ' + seat.name : first.party ? ' · Party ' + first.party : '')
     return 'Finish ' + requirement + (missing.length > 1 ? ' · ' + missing.length + ' left' : '')
   }
+  if (plan.ending && plan.member) {
+    const seat = plan.member
+    const contact = editionVisitContacts(progress, catalog)(seat)
+    if (contact) return contact
+    if (!progress.relationships?.[seat]?.[plan.ending.standing]) {
+      return plan.ending.standing === 'true-love' ? 'Reach True Love with this crew member.' : 'Reach Deep Trust with this crew member.'
+    }
+    if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined || run.battle || run.bridge)) {
+      return 'Resume the activity in progress.'
+    }
+  }
   if (plan.prism) return editionPrismBlock(catalog, progress, plan.prism)
   return editionReady(plan, catalog, progress.completed, progress.flags) ? '' : 'Finish shared boarding'
 }

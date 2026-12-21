@@ -54,7 +54,7 @@ import { useCyberBasePresentation } from '../content/base-art'
 import { captureDateArt } from '../content/social-art'
 import { SocialStage } from '../content/SocialStage'
 import { rankedSocialPeople } from './social-presence'
-import { finishRankedDate, rankedDate, saveRankedDateAnswers, startRankedDate } from './picked-dates'
+import { finishRankedDate, rankedDate, rankedSceneRelease, saveRankedDateAnswers, startRankedDate } from './picked-dates'
 import type { RankedDateReceipt } from '@cyber/domain'
 import { ExpeditionLaunchReview, ExpeditionPanel } from './ExpeditionPanel'
 import { expeditionForQuest, expeditionLaunchPrerequisite, expeditionPlan, expeditionQuestBlock } from './expedition'
@@ -102,8 +102,7 @@ export function CampaignAccount() {
 function Campaign({ layout }: { layout: StageLayout }) {
   const save = useGame((g) => g.save)
   const owner = useGame((g) => g.uid)
-  const sceneRelease = save?.salvage?.active?.release ?? (save?.station?.recruit || save?.campaignDay.pending || save?.station?.night?.mornings.length
-    ? save.station?.sceneRelease : undefined)
+  const sceneRelease = rankedSceneRelease(save)
   const [loadedSource, setLoaded] = useState<LoadedCampaign | null>(null)
   const loaded = useCyberBasePresentation(loadedSource)
   const [readyRelease, setReadyRelease] = useState<LoadedCampaign | null>(null)
@@ -613,7 +612,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     const { receipt, book, morning } = dateReplay
     const route = rankedDate(book, receipt.route)?.route
     const scene = morning ? route?.morning : route?.scene
-    if (route && scene) return <CampaignScene key={receipt.instance + ':' + scene} loaded={book} sceneId={scene}
+    if (route?.venues.includes(receipt.venue) && scene) return <CampaignScene key={receipt.instance + ':' + scene} loaded={book} sceneId={scene}
       captainDate date={{ dateId: receipt.route, venueId: receipt.venue, art: receipt.art }} fail={message => { setDateReplay(undefined); setError(message) }}
       onExit={() => setDateReplay(undefined)} exitLabel="Return to dates"
       replay={{ answers: morning || !receipt.evening ? receipt.answers : receipt.evening,
@@ -622,8 +621,10 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }
   if (loaded && day && night && (night.kind === 'visit' || night.kind === 'morning') && night.picked && !error) {
     const { picked, scene } = night
-    const route = rankedDate(loaded, picked.route)?.route
-    if (route && loaded.book.scenes.has(scene)) return <CampaignScene key={picked.instance + ':' + scene} loaded={loaded}
+    const row = rankedDate(loaded, picked.route)
+    const route = row?.route
+    if (row?.date.companion === night.companion && route?.venues.includes(picked.venue) &&
+        scene === (night.kind === 'morning' ? route.morning : route.scene) && loaded.book.scenes.has(scene)) return <CampaignScene key={picked.instance + ':' + scene} loaded={loaded}
       sceneId={scene} captainDate date={{ dateId: picked.route, venueId: picked.venue, art: picked.art }} fail={setError} heading={{ title: route.title }}
       resume={{ answers: picked.answers, save: answers => { void updateSave(s => saveRankedDateAnswers(s, loaded, scene, picked.instance, answers)) } }}
       onExit={night.kind === 'visit' ? () => commitScene(s => finishRankedDate(s, loaded, scene, picked.instance, [], true)) : undefined}
@@ -1150,7 +1151,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
             }}
             replay={receipt => { void (receipt.release === loaded.release.release ? Promise.resolve(loaded) :
               loadCampaign(undefined, owner ?? undefined, 'four-act', receipt.release)).then(book => {
-                if (rankedDate(book, receipt.route)) setDateReplay({ receipt, book })
+                if (rankedDate(book, receipt.route)?.route.venues.includes(receipt.venue)) setDateReplay({ receipt, book })
                 else setError('The saved date is unavailable.')
               }, () => setError('The saved date book is unavailable.')) }} />
           <button type="button" className={campaignControl} onClick={() => setDatePicker(undefined)}>Close dates</button>

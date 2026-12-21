@@ -4,6 +4,13 @@ import { dateEligible } from './dates'
 import type { LoadedCampaign } from './load'
 import { stationOf, voyageCrew } from './watch'
 
+export function rankedSceneRelease(save: Save | null | undefined): string | undefined {
+  const pending = save?.campaignDay.pending
+  const picked = pending?.kind === 'visit' || pending?.kind === 'morning' ? pending.picked : undefined
+  return picked?.release ?? save?.salvage?.active?.release ??
+    (save?.station?.recruit || pending || save?.station?.night?.mornings.length ? save.station?.sceneRelease : undefined)
+}
+
 export function rankedDate(loaded: LoadedCampaign, routeId: string) {
   for (const date of loaded.book.dates ?? []) {
     const route = date.routes?.find(row => row.id === routeId)
@@ -17,8 +24,10 @@ export function rankedDateBlock(save: Save, loaded: LoadedCampaign, routeId: str
   if (save.campaignDay.pending || save.pairScene || save.mission || save.expedition) return 'Resume the activity in progress.'
   const member = save.crew.find(item => item.outfit === row.date.companion)
   if (!member || !dateEligible(save, loaded.book, row.date)) return 'Complete this relationship’s requirements.'
-  if (member.bond.rank < row.route.rank) return 'Requires relationship rank ' + row.route.rank
+  const rank = Math.max(row.route.rank, row.date.overnightRank ?? 10)
+  if (member.bond.rank < rank) return 'Requires relationship rank ' + rank
   if (save.captain.romance === 'friends') return 'Captain is set to friendship.'
+  if (member.bond.path !== 'heart') return 'Choose Heart in this relationship first.'
   if (awayMembers(save.operations, save.squads).includes(member.outfit) || voyageCrew(save).has(crewSpeaker(member))) return 'This crew member is away.'
   const current = save.campaignSupply?.port ?? loaded.book.supply?.start
   if (current !== venue) return 'Travel to this port.'
@@ -55,8 +64,14 @@ export function finishRankedDate(save: Save, loaded: LoadedCampaign, scene: stri
   const open = currentDate(save, loaded, scene, instance)
   const row = open && rankedDate(loaded, open.pick.route)
   if (!open || !row || row.date.companion !== open.run.companion || !row.route.venues.includes(open.pick.venue)) return save
-  const set = (flag: string) => effects.some(step => step.kind === 'flag' && step.flag === flag && step.set)
-  const stayed = open.run.kind === 'morning' || !leave && set(row.route.accept) && !set(row.route.decline)
+  if (scene !== (open.run.kind === 'morning' ? row.route.morning : row.route.scene)) return save
+  const set = (flag: string) => {
+    const last = effects.findLast(step => step.kind === 'flag' && step.flag === flag)
+    return last?.kind === 'flag' && last.set
+  }
+  const accepted = set(row.route.accept), declined = set(row.route.decline)
+  if (open.run.kind === 'visit' && !leave && accepted === declined) return save
+  const stayed = open.run.kind === 'morning' || !leave && accepted
   if (stayed && open.run.kind === 'visit' && row.route.morning) {
     return { ...save, campaignDay: { ...save.campaignDay, pending: { kind: 'morning', companion: open.run.companion,
       scene: row.route.morning, picked: { ...open.pick, evening: open.pick.answers, answers: [] } } } }
