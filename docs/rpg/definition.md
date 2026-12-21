@@ -2,7 +2,7 @@
 
 > **Status: 21 December 2026, first draft for the owner's reaction.** Nothing here is built yet. The live game and
 > `packages/battle` stay as they are; this describes `packages/rpg`, which starts as a copy of the best of it. Every
-> number is a first number, to be settled by playing the slice. Visual page, with two things to try:
+> number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
 ## The short answer
@@ -21,8 +21,9 @@ by taking the enemy's rigs apart, piece by piece, from the right side.**
 
 ## 1. Why today's battles don't feel good
 
-I played the live edition at 844×390, then had the game's own AI play all 172 live ground boards four times each, on both
-sides.
+I played the first live mission's opening turns by hand at 844×390 and opened a finale board. Then I had the game's own AI
+play all 172 live ground boards four times each, on both sides, and ran the 14 ship sorties with every order and power split
+repeated from start to finish. The wins below are the AI's; a person would do at least as well.
 
 | What a player feels | What I found |
 |---|---|
@@ -50,7 +51,7 @@ take from them now, and from six more.
 | **Front Mission** 1, 3, 4, 5 | Four-part machines you build. A lost arm loses its weapon, a lost body ends the fight, limbs mend free afterwards. Links: up to four pilots attack or defend together | Parts, weight, the hangar, salvage, links, jobs, the side-on attack | Random targeting, slow turns, setting links up in menus |
 | **Triangle Strategy** | Height, facing, attacks from behind that always crit, an ally on the far side joining in, turns by speed, ground that burns and conducts | The board as the puzzle, the turn strip, follow-ups from position, chains of terrain | Hour-long battles, a camera you have to keep turning |
 | **BATTLETECH** | Which side you're on decides which parts you can hit. A mech off balance is open to called shots | Side decides part. This is the heart of the design | Heat, ammo and tonnage sums |
-| **Into the Breach** | Every enemy attack is shown before it lands, and nothing is left to chance | Big attacks announced on the board, and a forecast that is a promise | Announcing everything: here only the big ones |
+| **Into the Breach** | Every enemy attack is shown before it lands, and your own choices never roll dice | Big attacks announced on the board, and a forecast that is a promise | Announcing everything: here only the big ones |
 | **Fire Emblem Engage** | The right hit "breaks" a foe and stops her countering | Breaking a part spills her Charge, so she can't answer | The weapon triangle |
 | **FTL** | Two ships shoot at each other's systems with too little power for everything | The bridge: aim at systems, never enough power | Real time |
 | **Phantom Brigade** | Win without wrecking the machine and you salvage more of it | What you break, you can't take home | The simulation |
@@ -108,9 +109,10 @@ flowchart LR
 
 ### When the ten go together
 
-Act III sends ten. Ten turns before anything changes is too slow on a phone, and today's ten-seat battles take 35 player
-turns or more on average. So **the ten are two fives on two linked boards**: one five opens the way, the other goes in. What the first
-five manage changes the second board: the gate is open or it isn't, the lights are out or they aren't. You always play five.
+Act III sends ten. Ten turns before anything changes is too slow on a phone, and today's ten-seat battles average
+35 player turns or more. So **the ten are two fives on two linked boards**: one five opens the way, the other goes in. What
+the first five manage changes the second board: the gate is open or it isn't, the lights are out or they aren't. You always
+play five.
 
 ## 4. A battle, moment by moment
 
