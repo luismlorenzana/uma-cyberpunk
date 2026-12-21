@@ -5,7 +5,7 @@ import type { LoadedEdition } from './load'
 import { editionReadyConversations } from './relationships'
 import { editionHasVisitBooking, editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitBlock, editionVisitContacts, editionVisitKind, editionVisitSlots, type EditionProgress } from './progress'
 
-export default function EditionCalendar({ loaded, progress, advance, cancel, book, open, converse, discard }: {
+export default function EditionCalendar({ loaded, progress, advance, cancel, book, open, converse, discard, busy }: {
   loaded: LoadedEdition
   progress: EditionProgress
   advance: () => void
@@ -14,6 +14,7 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   open: (plan: EditionChapterPlan, today?: boolean) => void
   converse: (seat: string, chapter: string) => void
   discard: (chapter: string) => void
+  busy?: boolean
 }) {
   const [moving, setMoving] = useState<string>()
   const [newNight, setNewNight] = useState<number>()
@@ -34,6 +35,10 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   const shownDates = Math.min(datePage, Math.max(0, Math.ceil(dates.length / 6) - 1))
   const uses = editionNightUsage(progress).used
   const paused = loaded.catalog.chapters.filter(plan => editionVisitKind(plan) && !!progress.runs[plan.id])
+  const heldByDate = paused.some(plan => {
+    const at = plan.date && progress.runs[plan.id]?.dateWatch
+    return at !== undefined && (watch === at || watch === at + 1)
+  })
   const title = (plan: EditionChapterPlan) => {
     const member = people.find(row => row.seat.id === plan.member)
     return plan.date?.title ?? (plan.duet ? plan.duet.members.map(id => people.find(row => row.seat.id === id)?.seat.name).filter(Boolean).join(' and ')
@@ -43,20 +48,28 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
     <h2>Captain’s Calendar</h2>
     <p>{date.month} {date.day} · {date.phase} {date.hour}</p>
     {separate && <p>Schedule conversations and visits here. Engineering and missions run on their own watches.</p>}
-    {date.phase === 'Night' && <p>{uses === 0 ? 'Two short contacts or one long visit available.'
+    {heldByDate && <p role="status">{date.phase === 'Night' ? 'Tonight is held by a paused date.' : 'This Free watch is held by a paused date.'}</p>}
+    {!heldByDate && date.phase === 'Night' && <p>{uses === 0 && editionReservedWatch(progress, watch) ? 'Tonight has a booked visit.'
+      : uses === 0 ? 'Two short contacts or one long visit available.'
       : uses === 1 ? 'One short contact left tonight.' : 'Tonight’s visit time is used.'}</p>}
-    {!!booked.length && <p role="status">Advancing the watch will pass this booking. You can schedule it again.</p>}
-    <button disabled={!people.some(row => row.boarding === 'aboard')} onClick={advance}>{separate ? 'Advance calendar' : 'Advance watch'}</button>
+    {!!booked.length && <p role="status">This watch has a booking. Advancing will pass it.</p>}
+    <button disabled={busy || !people.some(row => row.boarding === 'aboard')} onClick={advance}>{separate ? 'Advance calendar' : 'Advance watch'}</button>
     {pending && <section aria-label="Paused conversation"><h3>Paused conversation</h3>
-      <button onClick={() => converse(pending.seat, pending.chapter)}>Resume conversation</button>
-      <button onClick={() => discard(pending.chapter)}>End conversation</button>
+      <button disabled={busy} onClick={() => converse(pending.seat, pending.chapter)}>Resume conversation</button>
+      <button disabled={busy} onClick={() => discard(pending.chapter)}>End conversation</button>
+    </section>}
+    {!!paused.length && <section aria-label="Paused visits"><h3>Paused visits</h3>
+      {paused.map(plan => <div key={plan.id} className="edition-operation-row">
+        <p>{EDITION_LABELS[plan.kind]} · {title(plan)}</p>
+        <button disabled={busy} onClick={() => open(plan)}>{plan.date ? 'Resume date' : 'Resume visit'}</button>
+      </div>)}
     </section>}
     {loaded.catalog.relationships && <section aria-label="Conversation agenda">
       <h3>Conversations this watch</h3>
       {watch % 3 === 1 && <p>{editionReservedWatch(progress, watch) ? 0 : 2 - (progress.freeWatch?.watch === watch ? progress.freeWatch.used : 0)} short contacts left.</p>}
       {!ready.length && !pending && <p>No conversations available this watch.</p>}
       <ul className="edition-crew-list">{ready.slice(shown * 6, (shown + 1) * 6).map(({ seat, activity }) => <li key={activity.chapter}>
-        <button onClick={() => converse(seat.id, activity.chapter)}><strong>{seat.name}</strong><span>{activity.title}</span></button>
+        <button disabled={busy} onClick={() => converse(seat.id, activity.chapter)}><strong>{seat.name}</strong><span>{activity.title}</span></button>
       </li>)}</ul>
       {ready.length > 6 && <nav className="edition-paging" aria-label="Conversation pages">
         <button disabled={shown === 0} onClick={() => setAgendaPage(shown - 1)}>Previous page</button>
@@ -68,18 +81,12 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
       {!dates.length && <p>No authored dates are available in this book.</p>}
       <ul className="edition-crew-list">{dates.slice(shownDates * 6, (shownDates + 1) * 6).map(plan => <li key={plan.id}>
         <p>{names.get(plan.date!.seat)}</p>
-        <EditionDateActions loaded={loaded} progress={progress} plan={plan} open={open} book={book} />
+        <EditionDateActions loaded={loaded} progress={progress} plan={plan} open={open} book={book} busy={busy} />
       </li>)}</ul>
       {dates.length > 6 && <nav className="edition-paging" aria-label="Date pages">
         <button disabled={shownDates === 0} onClick={() => setDatePage(shownDates - 1)}>Previous page</button>
         <button disabled={(shownDates + 1) * 6 >= dates.length} onClick={() => setDatePage(shownDates + 1)}>Next page</button>
       </nav>}
-    </section>}
-    {!!paused.length && <section aria-label="Paused visits"><h3>Paused visits</h3>
-      {paused.map(plan => <div key={plan.id} className="edition-operation-row">
-        <p>{EDITION_LABELS[plan.kind]} · {title(plan)}</p>
-        <button onClick={() => open(plan)}>{plan.date ? 'Resume date' : 'Resume visit'}</button>
-      </div>)}
     </section>}
     <h3>Booked visits</h3>
     {!entries.length && <p>No visits booked. Open a crew profile to see what is ready.</p>}
@@ -93,20 +100,20 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
       return [<li key={id} className="edition-operation-row">
         <p>{EDITION_LABELS[plan.kind]} · {title(plan)} · {appointment.month} {appointment.day} {appointment.hour}{at < watch ? ' · Missed' : ''}{launchBlock ? ' · ' + launchBlock : ''}</p>
         <div className="edition-nav">
-          {at === watch && <button disabled={!!launchBlock} onClick={() => open(plan)}>{plan.date ? 'Open date' : 'Open visit'}</button>}
-          {at < watch && <button disabled={!!editionVisitBlock(progress, loaded.catalog, plan, true, contacts)} onClick={() => book(plan)}>{plan.date ? 'Book another date' : 'Book another night'}</button>}
+          {at === watch && <button disabled={busy || !!launchBlock} onClick={() => open(plan)}>{plan.date ? 'Open date' : 'Open visit'}</button>}
+          {at < watch && <button disabled={busy || !!editionVisitBlock(progress, loaded.catalog, plan, true, contacts)} onClick={() => book(plan)}>{plan.date ? 'Book another date' : 'Book another night'}</button>}
           {separate && at >= watch && <button onClick={() => {
             setMoving(moving === id ? undefined : id)
             setNewNight(undefined)
           }}>{moving === id ? 'Keep booking' : 'Move booking'}</button>}
-          <button onClick={() => { cancel(id); if (moving === id) setMoving(undefined) }}>Cancel booking</button>
+          <button disabled={busy} onClick={() => { cancel(id); if (moving === id) setMoving(undefined) }}>Cancel booking</button>
         </div>
         {separate && moving === id && (selected === undefined ? <p>No other free watch in the next week.</p> :
           <div className="edition-nav">
             <label className="edition-field">{plan.date ? 'New Free watch' : 'New night'}<select value={selected} onChange={event => setNewNight(Number(event.target.value))}>
               {choices.map(at => <option key={at} value={at}>{editionDateTime(at)}</option>)}
             </select></label>
-            <button disabled={!!editionVisitBlock(progress, loaded.catalog, plan, true)} onClick={() => {
+            <button disabled={busy || !!editionVisitBlock(progress, loaded.catalog, plan, true)} onClick={() => {
               book(plan, selected)
               setMoving(undefined)
             }}>Confirm move</button>

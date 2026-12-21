@@ -1,7 +1,9 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { playScene } from '../story/runner'
+import EditionCalendar from './EditionCalendar'
 import EditionOperations from './EditionOperations'
+import { canonicalJournal } from './CanonicalMenu'
 import EditionRelationshipBook from './EditionRelationshipBook'
 import { openEditionMemory, openEditionRun } from './archive'
 import { describe, expect, it } from 'vitest'
@@ -411,6 +413,84 @@ it('offers a paused ground operation across act and system filters', () => {
   }))
   expect(view).toContain('aria-label="Paused operations"')
   expect(view).toMatch(/Resume Expedition Landing.*Ground/)
+})
+
+it('keeps each booked Canon date on its saved release and shows its partner and outcome in the Journal', async () => {
+  const initial = { ...datesAt(), captain: { name: 'Ione', pronouns: 'she' as const },
+    appointments: { 'ne-other-night': 5 } }
+  const booked = editionScheduleVisit(initial, socialBook, datePlan, 1)
+  const first = await completeDate(openBookedDate(booked), 0)
+  const firstKey = Object.keys(first.memories ?? {})[0]!
+  const oldMemory = first.memories![firstKey]!
+  const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-successor' } }
+  const nextWeek = { ...reload(first), socialWatch: 22 }
+  const newBooking = editionScheduleVisit(nextWeek, successor, datePlan, 22)
+  const nextRun = beginEditionChapter(successor, newBooking, datePlan)!
+  const second = reload(await completeDate(editionAcceptRun(newBooking, nextRun, datePlan, successor.catalog), 0))
+  expect(Object.keys(second.memories ?? {})).toHaveLength(2)
+  expect(second.memories?.[firstKey]).toEqual(oldMemory)
+  expect(second.memories?.[firstKey]).toMatchObject({ release: socialBook.release.release, title: datePlan.date?.title, participants: [member] })
+  expect(await openEditionMemory(successor, async () => socialBook, second.memories![firstKey]!)).toBe(socialBook)
+  expect(second.dateReceipts?.[member]).toMatchObject({ release: successor.release.release, week: 1 })
+  expect(second.appointments).toEqual(initial.appointments)
+  expect(second.engineering).toEqual(initial.engineering)
+
+  // Older date memories lacked a title and participants.
+  const { chapter, release, scenes, outcome } = oldMemory
+  const legacy = { ...first, memories: { [dateId]: { chapter, release, scenes, outcome } } }
+  expect(canonicalJournal(socialBook, legacy, 'memories')).toEqual([
+    { key: dateId, title: datePlan.date?.title, detail: crew[0]!.name + ' · Stayed' },
+  ])
+})
+
+it('keeps a legacy UC43 replay through later booked stay and Goodnight receipts', async () => {
+  const initial = { ...datesAt(), captain: { name: 'Ione', pronouns: 'she' as const }, appointments: { 'ne-other-night': 26 } }
+  const source = await playDate(1)
+  const original = { chapter: dateId, release: socialBook.release.release, scenes: ['010'], outcome: 'declined', declined: true as const }
+  const legacy = reload({ ...initial, socialWatch: 22,
+    dateReceipts: { [member]: { chapter: dateId, release: original.release, outcome: original.outcome, week: 0 } },
+    memories: { [dateId + ':declined']: original } })
+  const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-adopted-book' } }
+  async function launch(progress: EditionProgress, week: number, choice: number) {
+    const booked = editionScheduleVisit(progress, successor, datePlan, week * 21 + 1)
+    const started = editionAcceptRun(booked, beginEditionChapter(successor, booked, datePlan)!, datePlan, successor.catalog)
+    const paused = reload(recordEditionSceneAnswers(started, started.runs[dateId]!, [0, choice]))
+    const result = reload(await completeDate(paused, choice))
+    expect(advanceEditionChapter(result, paused.runs[dateId]!, dateChapter, datePlan, successor.catalog)).toBe(result)
+    return result
+  }
+  const stayed = await launch(legacy, 1, 0)
+  const finished = await launch({ ...stayed, socialWatch: 43 }, 2, 1)
+  const memories = finished.memories!
+  expect(Object.keys(memories)).toEqual([dateId + ':declined', dateId + ':booked:22', dateId + ':booked:43'])
+  expect(memories[dateId + ':declined']).toEqual(original)
+  expect(memories[dateId + ':booked:22']).toMatchObject({ outcome: accept, release: 'fixture-adopted-book' })
+  expect(memories[dateId + ':booked:43']).toMatchObject({ outcome: 'declined', release: 'fixture-adopted-book' })
+  expect(finished.dateReceipts?.[member]).toMatchObject({ week: 2, outcome: 'declined' })
+  expect(finished.engineering).toEqual(initial.engineering)
+  expect(finished.appointments).toEqual(initial.appointments)
+  expect(await openEditionMemory(successor, async () => socialBook, memories[dateId + ':declined']!)).toBe(socialBook)
+  expect(await openEditionMemory(successor, async () => { throw new Error('Wrong archive') }, memories[dateId + ':booked:22']!)).toBe(successor)
+  const beforeReplay = JSON.stringify(finished)
+  const journal = canonicalJournal(successor, finished, 'memories')
+  expect(journal.map(row => row.detail)).toEqual([crew[0]!.name + ' · Declined', crew[0]!.name + ' · Stayed', crew[0]!.name + ' · Declined'])
+  expect(await playDate(0, decodeEditionAnswers(memories[dateId + ':declined']!.scenes[0]!))).toEqual(source)
+  expect(JSON.stringify(finished)).toBe(beforeReplay)
+})
+
+it('lists paused visits before the date catalogue and distinguishes a reserved Night', () => {
+  const progress = openBookedDate(editionScheduleVisit(datesAt(), socialBook, datePlan, 1))
+  const render = (progress: EditionProgress) => renderToStaticMarkup(createElement(EditionCalendar, {
+    loaded: socialBook, progress, advance: () => {}, cancel: () => {}, book: () => {}, open: () => {}, converse: () => {}, discard: () => {},
+  }))
+  const paused = render(progress)
+  expect(paused).toContain('Resume date')
+  expect(paused).toContain('This Free watch is held by a paused date.')
+  expect(render({ ...progress, socialWatch: 2 })).toContain('Tonight is held by a paused date.')
+  expect(paused.indexOf('Paused visits')).toBeLessThan(paused.indexOf('aria-label="Dates"'))
+  const reserved = render({ ...datesAt(), socialWatch: 2, appointments: { [night.id]: 2 } })
+  expect(reserved).toContain('Tonight has a booked visit.')
+  expect(reserved).not.toContain('Two short contacts or one long visit available.')
 })
 
 it('shares the weekly cap and preserves future appointments when a picked date settles or reopens', async () => {
