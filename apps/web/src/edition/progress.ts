@@ -166,6 +166,7 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
     if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined || run.battle || run.bridge)) {
       return 'Resume the activity in progress.'
     }
+    if ((progress.anchor ?? catalog.parties[0]?.world) !== plan.world) return 'Available at another port.'
   }
   if (plan.prism) return editionPrismBlock(catalog, progress, plan.prism)
   return editionReady(plan, catalog, progress.completed, progress.flags) ? '' : 'Finish shared boarding'
@@ -487,8 +488,13 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
   }
   const scenes = editionChapterScenes(chapter)
   if (run.index + 1 < scenes.length) return { ...progress, runs: { ...progress.runs, [chapter.id]: { ...run, index: run.index + 1, sceneAnswers: undefined } } }
-  if (plan.flags.some(flag => !run.flags[flag]) || chapter.missions.some(mission => !run.victories.includes(mission.id))) return progress
   const { [chapter.id]: _, ...runs } = progress.runs
+  if (plan.ending && run.flags[plan.ending.defer] === true) {
+    if (plan.flags.some(flag => run.flags[flag])) return progress
+    const flags = progress.flags.includes(plan.ending.defer) ? progress.flags : [...progress.flags, plan.ending.defer]
+    return finishEditionVisitJournal({ ...progress, runs, flags }, run, plan, catalog, true)
+  }
+  if (plan.flags.some(flag => !run.flags[flag]) || chapter.missions.some(mission => !run.victories.includes(mission.id))) return progress
   if (plan.date) return finishEditionDate({ ...progress, runs }, run, plan.date)
   if (plan.duet && plan.duet.yes.some(flag => run.flags[flag] !== true)) return finishEditionVisitJournal({ ...progress, runs }, run, plan, catalog, true)
   const nightFlags = plan.kind === 'night' && plan.member ? EDITION_NIGHT_OUTCOMES.map(outcome => editionNightFlag(plan.member!, outcome)) : []
@@ -496,7 +502,7 @@ export function advanceEditionChapter(progress: EditionProgress, run: EditionRun
     const outcomes = EDITION_NIGHT_OUTCOMES.filter(outcome => run.flags[editionNightFlag(plan.member!, outcome)] === true)
     if (outcomes.length !== 1 || !editionNightOutcomes(plan).includes(outcomes[0]!)) return progress
   }
-  const flags = new Set(progress.flags.filter(flag => !nightFlags.includes(flag)))
+  const flags = new Set(progress.flags.filter(flag => !nightFlags.includes(flag) && flag !== plan.ending?.defer))
   for (const [flag, set] of Object.entries(run.flags)) {
     if (set) flags.add(flag)
     else flags.delete(flag)

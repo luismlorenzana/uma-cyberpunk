@@ -438,14 +438,15 @@ it('starts two selected dates on the same calendar watch and resumes the exact c
 })
 
 it('plays a direct date and records the same seat’s Act IV ending in its own pinned memory', async () => {
-  const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', battles: 0, needs: [] }
+  const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', world: datePlan.world, battles: 0, needs: [] }
   const ending: EditionChapterPlan = { ...lark, id: 'ne-fixture-personal-ending', kind: 'personal-ending', member,
     cast: [member], needs: [lark.id], flags: ['ne-fixture-ending-closed'],
-    ending: { title: 'At the Last Harbor', standing: 'true-love' } }
+    ending: { title: 'At the Last Harbor', standing: 'true-love', defer: 'ne-fixture-ending-deferred' } }
   const chapter: Chapter = { ...make(ending.id), needs: ending.needs, scenes: [{
     ...make(ending.id).scenes[0]!, cast: [{ heroine: member }],
     steps: [{ kind: 'line', speaker: member, text: 'We can see the far shore.' },
-      { kind: 'flag', flag: ending.flags[0]!, set: true }],
+      { kind: 'choice', options: [{ text: 'Stay', then: [{ kind: 'flag', flag: ending.flags[0]!, set: true }] },
+        { text: 'Another day', then: [{ kind: 'flag', flag: ending.ending!.defer, set: true }] }] }],
   }] }
   const candidate: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog, chapters: [
     ...socialBook.catalog.chapters, lark, ending,
@@ -460,22 +461,32 @@ it('plays a direct date and records the same seat’s Act IV ending in its own p
   const wrongSeat = { ...larkDone, relationships: { [crew[1]!.id]: { 'true-love': true } } } satisfies EditionProgress
   expect(editionChapterBlock(candidate, wrongSeat, ending)).toMatch(/True Love/)
   const run = beginEditionChapter(candidate, larkDone, ending)!
-  const opened = editionAcceptRun(larkDone, run, ending, candidate.catalog)
+  const firstVisit = editionAcceptRun(larkDone, run, ending, candidate.catalog)
+  const atDefer = recordEditionSceneAnswers(firstVisit, run, [0, 1])
+  const deferred = reload(advanceEditionChapter(atDefer, { ...atDefer.runs[ending.id]!, flags: { [ending.ending!.defer]: true } },
+    chapter, ending, candidate.catalog))
+  expect(deferred.completed).not.toContain(ending.id)
+  expect(deferred.flags).toContain(ending.ending!.defer)
+  expect(deferred.memories?.[ending.id + ':declined']).toMatchObject({ declined: true, scenes: ['01'] })
+  const retry = beginEditionChapter(candidate, deferred, ending)!
+  const opened = editionAcceptRun(deferred, retry, ending, candidate.catalog)
   const paused = reload(recordEditionSceneAnswers(opened, run, [0]))
   const next = { ...candidate, release: { ...candidate.release, release: 'fixture-after-ending' } }
   const archived = await openEditionRun(next, async () => candidate, paused.runs[ending.id]!)
   expect(archived.release).toBe(candidate)
   expect(advanceEditionChapter(paused, paused.runs[ending.id]!, chapter, ending, candidate.catalog)).toBe(paused)
-  const completedRun = { ...paused.runs[ending.id]!, flags: { [ending.flags[0]!]: true } }
-  const finished = reload(advanceEditionChapter(paused, completedRun, chapter, archived.plan, archived.release.catalog))
+  const resolved = recordEditionSceneAnswers(paused, paused.runs[ending.id]!, [0, 0])
+  const completedRun = { ...resolved.runs[ending.id]!, flags: { [ending.flags[0]!]: true } }
+  const finished = reload(advanceEditionChapter(resolved, completedRun, chapter, archived.plan, archived.release.catalog))
   expect(finished.flags).toContain(ending.flags[0])
+  expect(finished.flags).not.toContain(ending.ending!.defer)
   expect(finished.completed).toContain(ending.id)
   expect(finished.engineering).toEqual(initial.engineering)
   expect(finished.socialWatch).toBe(initial.socialWatch)
   expect(editionMorale(finished, member)).toBe(100)
   expect(advanceEditionChapter(finished, completedRun, chapter, ending, candidate.catalog)).toBe(finished)
   const memory = finished.memories![ending.id]!
-  expect(memory).toMatchObject({ release: candidate.release.release, title: ending.ending!.title, participants: [member], scenes: ['0'] })
+  expect(memory).toMatchObject({ release: candidate.release.release, title: ending.ending!.title, participants: [member], scenes: ['00'] })
   expect(await openEditionMemory(next, async () => candidate, memory)).toBe(candidate)
   const stillPaused = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded: candidate, progress: paused,
     seat: member, busy: false, converse: () => {}, replay: () => {}, open: () => {}, book: () => {} }))
@@ -483,4 +494,5 @@ it('plays a direct date and records the same seat’s Act IV ending in its own p
   const journal = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded: candidate, progress: finished,
     seat: member, busy: false, converse: () => {}, replay: () => {}, open: () => {}, book: () => {} }))
   expect(journal).toContain('Replay At the Last Harbor')
+  expect(journal).toContain('At the Last Harbor · Deferred')
 })

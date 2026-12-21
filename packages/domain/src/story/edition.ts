@@ -147,7 +147,7 @@ export interface EditionChapterPlan {
   romance?: EditionRomance
   duet?: { id: string; members: [string, string]; yes: [string, string] }
   date?: EditionDate
-  ending?: { title: string; standing: 'trusted' | 'true-love' }
+  ending?: { title: string; standing: 'trusted' | 'true-love'; defer: string }
   prism?: 'heart-glimmer' | 'heart-lit' | 'deed-glimmer' | 'deed-lit' | 'whole'
   world: string
   number: number
