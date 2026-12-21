@@ -3,7 +3,7 @@ import { editionBridgeCrew, editionChapterScenes, editionNightFlag, EDITION_LABE
   type EditionBridgeReadiness, type EditionDate, type EditionMoraleUse, type EditionPerkTier, type EditionSeat, type EditionStanding, type ShieldSection } from '@cyber/domain'
 import { TUNING, type UnitInput } from '@cyber/battle'
 import type { LoadedEdition } from './load'
-import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitContacts, editionWeek, type EditionProgress, type EditionRun } from './progress'
+import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionRunDateInstance, editionRunDateNight, editionVisitContacts, editionWeek, type EditionProgress, type EditionRun } from './progress'
 
 export interface EditionRelationshipRun {
   seat: string
@@ -252,7 +252,8 @@ function refillMorale(progress: EditionProgress, seat: string, gain: number) {
 
 export function finishEditionDate(progress: EditionProgress, run: EditionRun, date: EditionDate) {
   if (run.dateWatch === undefined || !Number.isSafeInteger(run.dateWatch) ||
-      !run.pickedDate && run.dateWatch % 3 !== freePhase || !run.memoryScenes?.length) return progress
+      (run.shoreDate ? run.dateWatch % 3 !== 0 || date.watch !== 'shore' : !run.pickedDate && run.dateWatch % 3 !== freePhase) ||
+      !run.memoryScenes?.length) return progress
   const stayed = run.flags[date.accept] === true
   const outcome = stayed ? date.accept : 'declined'
   // A booked Canon date can recur next week. Keep each recorded branch under its own start watch.
@@ -266,9 +267,9 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
     memories: { ...progress.memories, [key]: memory } }
   if (stayed) return refillMorale(next, date.seat, EDITION_MORALE_MAX)
-  const night = run.dateWatch + 1
+  const night = editionRunDateNight(run)!
   // Release the reservation for this date even if the Captain has already reached Night.
-  const ownedNight = progress.night?.watch === night && progress.night.dateInstance === run.pickedDate?.instance
+  const ownedNight = !!progress.night && progress.night.watch === night && progress.night.dateInstance === editionRunDateInstance(run)
   return ownedNight && editionRelationshipWatch(progress) <= night ? { ...next, night: undefined } : next
 }
 

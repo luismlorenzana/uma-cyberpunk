@@ -12,7 +12,7 @@ import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, typ
 import { advanceEditionStation, editionCrewAtStation, issueEditionOrder, launchEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionChapterBlock, editionPickedDateBlock, editionReservedWatch, editionScheduleVisit,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionCancelVisit, editionChapterBlock, editionPickedDateBlock, editionReservedWatch, editionScheduleVisit,
   editionVisitBlock, editionVisitContacts, editionVisitSlots, freshEdition, parseEditionProgress, recordEditionSceneAnswers,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { beginEditionRelationship, canonicalEditionRelationshipLabel, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
@@ -181,15 +181,19 @@ const dateId = 'ne-date-' + member + '-1'
 const accept = dateId + '-ember'
 const datePlan: EditionChapterPlan = { ...night, id: dateId, kind: 'date', world: 'port', cast: [member], needs: ['ne-social-romance'],
   date: { seat: member, title: 'A walk by the windows', stage: 'romance', watch: 'free', accept } }
-const dateScene = make(dateId).scenes[0]!
-const dateChapter: Chapter = { ...make(dateId), scenes: [{ ...dateScene, steps: [
-  { kind: 'line', speaker: member, text: 'Would you like to stay for the evening?' },
-  { kind: 'choice', options: [
-    { text: 'Stay', then: [{ kind: 'flag', flag: accept, set: true }, { kind: 'narrate', text: 'Morning reaches the windows.' }] },
-    { text: 'Another time', then: [{ kind: 'line', speaker: member, text: 'Of course. I will see you tomorrow.' }] },
-  ] },
-] }] }
-const alternate: EditionChapterPlan = { ...datePlan, id: 'ne-date-' + member + '-2', date: { ...datePlan.date!, watch: 'shore' } }
+function makeDateChapter(id: string): Chapter {
+  const chapter = make(id)
+  return { ...chapter, scenes: [{ ...chapter.scenes[0]!, steps: [
+    { kind: 'line', speaker: member, text: 'Would you like to stay for the evening?' },
+    { kind: 'choice', options: [
+      { text: 'Stay', then: [{ kind: 'flag', flag: id + '-ember', set: true }, { kind: 'narrate', text: 'Morning reaches the windows.' }] },
+      { text: 'Another time', then: [{ kind: 'line', speaker: member, text: 'Of course. I will see you tomorrow.' }] },
+    ] },
+  ] }] }
+}
+const dateChapter = makeDateChapter(dateId)
+const alternateId = 'ne-date-' + member + '-2'
+const alternate: EditionChapterPlan = { ...datePlan, id: alternateId, date: { ...datePlan.date!, watch: 'shore', accept: alternateId + '-ember' } }
 const groundPlan: EditionChapterPlan = { ...night, id: 'ne-test-ground', kind: 'strike', act: 'I', party: 1, flags: [], cast: crew.slice(0, 5).map(seat => seat.id) }
 const mission: Mission = { id: 'test-ground', place: 'dock', objective: { kind: 'hold' }, brief: 'Hold the dock.',
   enemies: [], fixedSquad: null, side: [] }
@@ -205,7 +209,7 @@ const socialBook: LoadedEdition = {
     sorties: { [sortie.encounter.id]: sortie }, bridgeByChapter: { [bridgePlan.id]: sortie.encounter.id },
     social: { schemaVersion: 1, perks: {}, expandedSeats: [] },
   },
-  story: { ...book.story, chapters: { ...book.story.chapters, [dateId]: dateChapter, [alternate.id]: { ...dateChapter, id: alternate.id },
+  story: { ...book.story, chapters: { ...book.story.chapters, [dateId]: dateChapter, [alternate.id]: makeDateChapter(alternate.id),
     [groundPlan.id]: { ...make(groundPlan.id), missions: [mission] }, [bridgePlan.id]: make(bridgePlan.id) } },
 }
 it('shows boarded partners and the authored date venue in Calendar and the relationship book', () => {
@@ -245,13 +249,13 @@ function openBookedDate(progress: EditionProgress, plan = datePlan) {
   return editionAcceptRun(progress, run, plan, socialBook.catalog)
 }
 
-async function playDate(choice: number, recorded?: number[]) {
+async function playDate(choice: number, recorded?: number[], chapter = dateChapter) {
   const answers: number[] = []
   const flags: Record<string, boolean> = {}
-  const branch = dateChapter.scenes[0]!.steps[1]!
+  const branch = chapter.scenes[0]!.steps[1]!
   const morning = branch.kind === 'choice' ? branch.options[0]!.then[1] : undefined
   let sawMorning = false
-  await playScene(dateChapter.scenes[0]!, {
+  await playScene(chapter.scenes[0]!, {
     line: async () => { answers.push(0) }, emote: async () => {}, wait: async () => {},
     choose: async () => {
       const answer = recorded?.[answers.length] ?? choice
@@ -276,6 +280,100 @@ async function completeDate(progress: EditionProgress, choice: number) {
 const dailyBook: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog,
   social: { ...socialBook.catalog.social!, dailyDates: [dateId, alternate.id] },
 } }
+
+describe('approved same-day shore leave', () => {
+  const watch = 21
+  const lateVisit = { 'later-visit': 29 }
+  const captain = { name: 'Ione', pronouns: 'she' } as const
+  const assigned = () => {
+    const base = datesAt()
+    return { ...base, captain, socialWatch: watch, freeWatch: { watch: 19, used: 1 }, appointments: lateVisit,
+      engineering: { ...base.engineering, absoluteWatch: 7, duties: { reactor: member } } }
+  }
+  const instance = '00000000-0000-4000-8000-000000000009'
+
+  it('uses the signed daily binding, native port, staffed duty and independent Night capacity', () => {
+    const progress = assigned()
+    expect(editionPickedDateBlock(socialBook, progress, alternate.id, alternate.world)).toBe('Dates start during a Free watch.')
+    expect(editionPickedDateBlock(dailyBook, progress, dateId, datePlan.world)).toBe('Dates start during a Free watch.')
+    expect(editionPickedDateBlock(dailyBook, { ...progress, socialWatch: watch + 1 }, dateId, datePlan.world))
+      .toBe('This heroine is assigned during Free watch.')
+    expect(editionPickedDateBlock(dailyBook, progress, alternate.id, alternate.world)).toBe('')
+    expect(editionVisitSlots(progress, dailyBook.catalog, alternate)).toEqual([watch])
+    expect(editionPickedDateBlock(dailyBook, { ...progress, anchor: 'another-port' }, alternate.id, alternate.world)).toBe('Available at another port.')
+    const staffed = { ...progress, engineering: { ...progress.engineering, autoStaff: false } }
+    expect(editionPickedDateBlock(dailyBook, staffed, alternate.id, alternate.world)).toBe('Her duty needs cover before shore leave.')
+    for (const busy of [
+      { ...progress, shoreWatch: watch },
+      { ...progress, night: { watch: watch + 2, used: 1, contacts: ['different-actor'] } },
+      { ...progress, appointments: { ...lateVisit, 'another-night': watch + 2 } },
+    ]) {
+      expect(editionPickedDateBlock(dailyBook, busy, alternate.id, alternate.world)).toBe('This shore release or Night is booked.')
+      expect(editionScheduleVisit(busy, dailyBook, alternate, watch)).toBe(busy)
+    }
+    const covered = { ...progress, engineering: { ...progress.engineering, duties: {} } }
+    expect(editionPickedDateBlock(dailyBook, covered, alternate.id, alternate.world)).toBe('Dates start during a Free watch.')
+  })
+
+  it('shows the same shore booking on Calendar and Heroines, and cancellation releases its own holds', () => {
+    const progress = assigned()
+    const actions = { open: () => {}, book: () => {}, converse: () => {} }
+    const calendar = renderToStaticMarkup(createElement(EditionCalendar, { loaded: dailyBook, progress, ...actions,
+      advance: () => {}, cancel: () => {}, discard: () => {} }))
+    const heroine = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded: dailyBook, progress,
+      seat: member, busy: false, replay: () => {}, ...actions }))
+    for (const view of [calendar, heroine]) expect(view).toContain('Book shore leave')
+    const booked = reload(editionScheduleVisit(progress, dailyBook, alternate, watch))
+    expect(booked.appointments).toEqual({ ...lateVisit, [alternate.id]: watch })
+    expect(editionReservedWatch(booked, watch)).toBe(true)
+    expect(editionReservedWatch(booked, watch + 1)).toBe(false)
+    expect(editionReservedWatch(booked, watch + 2)).toBe(true)
+    expect(editionReservedWatch(booked, 29)).toBe(true)
+    expect(editionScheduleVisit(booked, dailyBook, alternate, watch)).toBe(booked)
+    const cancelled = editionCancelVisit(booked, alternate.id)
+    expect(cancelled.appointments).toEqual(lateVisit)
+    expect(editionReservedWatch(cancelled, watch + 2)).toBe(false)
+    expect(editionCancelVisit(cancelled, alternate.id)).toBe(cancelled)
+  })
+
+  it.each([false, true])('reopens the exact shore date and settles once with Stay %s', async stayed => {
+    const progress = assigned()
+    const chapter = dailyBook.story.chapters[alternate.id]!
+    const booked = editionScheduleVisit(progress, dailyBook, alternate, watch)
+    const opened = stayed ? startEditionPickedDate(dailyBook, booked, alternate.id, alternate.world, instance) :
+      editionAcceptRun(booked, beginEditionChapter(dailyBook, booked, alternate)!, alternate, dailyBook.catalog)
+    expect(opened.runs[alternate.id]).toMatchObject({ dateWatch: watch, shoreDate: true })
+    expect(opened.appointments).toEqual(lateVisit)
+    expect(opened.freeWatch).toEqual(progress.freeWatch)
+    expect(opened.shoreWatch).toBe(watch)
+    expect(opened.night).toMatchObject({ watch: watch + 2, dateInstance: stayed ? instance : alternate.id + ':booked:' + watch })
+    const paused = reload(recordEditionSceneAnswers(opened, opened.runs[alternate.id]!, [0]))
+    const successor = { ...dailyBook, release: { ...dailyBook.release, release: 'fixture-after-shore' } }
+    expect((await openEditionRun(successor, async () => dailyBook, paused.runs[alternate.id]!)).release).toBe(dailyBook)
+    expect(beginEditionChapter(successor, { ...paused, anchor: 'another-port' }, alternate)).toBe(paused.runs[alternate.id])
+    const played = await playDate(stayed ? 0 : 1, paused.runs[alternate.id]!.sceneAnswers, chapter)
+    expect(played.sawMorning).toBe(stayed)
+    const answered = recordEditionSceneAnswers(paused, paused.runs[alternate.id]!, played.answers)
+    const done = { ...answered.runs[alternate.id]!, flags: played.flags }
+    const settle = (state: EditionProgress) => advanceEditionChapter(state, done, chapter, alternate, dailyBook.catalog)
+    const settled = reload(settle(answered))
+    expect(settled.dateReceipts?.[member]).toMatchObject({ watch, week: 1, outcome: stayed ? alternate.date!.accept : 'declined' })
+    expect(settled.night).toEqual(stayed ? opened.night : undefined)
+    expect(editionMorale(settled, member)).toBe(stayed ? 100 : 0)
+    expect(settled.engineering).toEqual(progress.engineering)
+    expect(settled.socialWatch).toBe(watch)
+    expect(settled.appointments).toEqual(lateVisit)
+    expect(settle(settled)).toBe(settled)
+    if (!stayed) {
+      const unrelated = { watch: watch + 2, used: 1, contacts: ['different-actor'] }
+      expect(settle({ ...answered, night: unrelated }).night).toEqual(unrelated)
+    }
+    const memory = settled.memories![alternate.id + ':' + (stayed ? instance : 'booked:' + watch)]!
+    expect(await openEditionMemory(successor, async () => dailyBook, memory)).toBe(dailyBook)
+    expect(await playDate(stayed ? 1 : 0, decodeEditionAnswers(memory.scenes[0]!), chapter)).toEqual(played)
+    expect(startEditionPickedDate(dailyBook, settled, alternate.id, alternate.world, instance)).toBe(settled)
+  })
+})
 
 it('keeps discovery distinct from accepted relationship milestones and requires trust on the approved courtship path', () => {
   const progress = reload({ ...start(), captain: { name: 'Ione', pronouns: 'she' } })

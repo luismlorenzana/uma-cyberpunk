@@ -4,9 +4,9 @@ import { scenePlaceName } from '../story/ScenePlayer'
 import type { LoadedEdition } from './load'
 import { editionChapterAvailable, editionHasVisitBooking, editionPickedDateBlock, editionRelationshipWatch, editionVisitBlock, editionVisitSlots, type EditionProgress } from './progress'
 
-export function editionDateTime(watch: number) {
+export function editionDateTime(watch: number, shore = false) {
   const date = stationDate(watch)
-  return date.month + ' ' + date.day + ' · ' + date.phase
+  return date.month + ' ' + date.day + ' · ' + (shore && watch % 3 === 0 ? 'Shore leave' : date.phase)
 }
 
 export default function EditionDateActions({ loaded, progress, plan, busy, open, book }: {
@@ -35,15 +35,15 @@ export default function EditionDateActions({ loaded, progress, plan, busy, open,
     <div><strong>{plan.date.title}</strong>
       <p>{venue}{place && place !== plan.world ? ' · ' + scenePlaceName(plan.world) : ''}</p>
       <p>{plan.date.watch === 'shore' ? 'Shore leave' : plan.date.watch === 'free' ? 'Aboard' : 'Port date'}
-        {booked && booking !== undefined ? ' · ' + editionDateTime(booking) : ''}{!paused && pickBlock ? ' · ' + pickBlock : ''}</p>
+        {booked && booking !== undefined ? ' · ' + editionDateTime(booking, plan.date.watch === 'shore') : ''}{!paused && pickBlock ? ' · ' + pickBlock : ''}</p>
       {choosing && watch === undefined && reason && reason !== pickBlock && <p>{reason}</p>}
     </div>
     <div className="edition-nav">
       {!paused && <button disabled={busy || !!pickBlock} onClick={() => open(plan, true)}>Start date</button>}
       {(paused || booked && today) && <button disabled={busy || !!reason} onClick={() => open(plan)}>{paused ? 'Resume date' : 'Open date'}</button>}
       {choosing && watch !== undefined && <>
-        <label className="edition-field">Book a Free watch<select value={watch} onChange={event => setRequested(Number(event.target.value))}>
-          {slots.map(at => <option key={at} value={at}>{editionDateTime(at)}</option>)}
+        <label className="edition-field">{watch % 3 === 0 ? 'Book shore leave' : 'Book a Free watch'}<select value={watch} onChange={event => setRequested(Number(event.target.value))}>
+          {slots.map(at => <option key={at} value={at}>{editionDateTime(at, plan.date?.watch === 'shore')}</option>)}
         </select></label>
         <button disabled={busy} onClick={() => book(plan, watch)}>Book date</button>
       </>}

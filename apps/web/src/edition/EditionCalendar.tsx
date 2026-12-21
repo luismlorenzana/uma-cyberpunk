@@ -3,7 +3,7 @@ import { useState } from 'react'
 import EditionDateActions, { editionDateTime } from './EditionDateActions'
 import type { LoadedEdition } from './load'
 import { editionReadyConversations } from './relationships'
-import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitBlock, editionVisitContacts, editionVisitKind, editionVisitSlots, type EditionProgress } from './progress'
+import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionRunDateInstance, editionRunDateNight, editionVisitBlock, editionVisitContacts, editionVisitKind, editionVisitSlots, type EditionProgress } from './progress'
 
 export default function EditionCalendar({ loaded, progress, advance, cancel, book, open, converse, discard, busy }: {
   loaded: LoadedEdition
@@ -45,10 +45,10 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
     const run = progress.runs[plan.id]
     const at = run?.dateWatch
     if (!plan.date || !run || at === undefined || run.pickedDate && !progress.captain) return false
-    if (watch === at) return progress.freeWatch?.watch === at && progress.freeWatch.used === 2
+    if (watch === at) return run.shoreDate ? progress.shoreWatch === at : progress.freeWatch?.watch === at && progress.freeWatch.used === 2
     const night = progress.night
-    return watch === at + 1 && night?.watch === watch && night.used === 2 &&
-      night.dateInstance === run.pickedDate?.instance
+    return watch === editionRunDateNight(run) && night?.watch === watch && night.used === 2 &&
+      night.dateInstance === editionRunDateInstance(run)
   })
   const title = (plan: EditionChapterPlan) => {
     const member = people.find(row => row.seat.id === plan.member)
@@ -59,7 +59,8 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
     <h2>Captain’s Calendar</h2>
     <p>{date.month} {date.day} · {date.phase} {date.hour}</p>
     {separate && <p>Schedule conversations and visits here. Engineering and missions run on their own watches.</p>}
-    {heldByDate && <p role="status">{date.phase === 'Night' ? 'Tonight is held by a paused date.' : 'This Free watch is held by a paused date.'}</p>}
+    {heldByDate && <p role="status">{date.phase === 'Night' ? 'Tonight is held by a paused date.'
+      : date.phase === 'Duty' ? 'This shore release is held by a paused date.' : 'This Free watch is held by a paused date.'}</p>}
     {!heldByDate && date.phase === 'Night' && <p>{uses === 0 && editionReservedWatch(progress, watch) ? 'Tonight has a booked visit.'
       : uses === 0 ? 'Two short contacts or one long visit available.'
       : uses === 1 ? 'One short contact left tonight.' : 'Tonight’s visit time is used.'}</p>}
@@ -115,7 +116,8 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
       const launchBlock = at === watch ? editionVisitBlock(progress, loaded.catalog, plan, false, contacts) : ''
       const selected = newNight !== undefined && choices.includes(newNight) ? newNight : choices[0]
       return [<li key={id} className="edition-operation-row">
-        <p>{EDITION_LABELS[plan.kind]} · {title(plan)} · {appointment.month} {appointment.day} {appointment.hour}{at < watch ? ' · Missed' : ''}{launchBlock ? ' · ' + launchBlock : ''}</p>
+        <p>{EDITION_LABELS[plan.kind]} · {title(plan)} · {plan.date?.watch === 'shore' && at % 3 === 0 ? editionDateTime(at, true)
+          : appointment.month + ' ' + appointment.day + ' ' + appointment.hour}{at < watch ? ' · Missed' : ''}{launchBlock ? ' · ' + launchBlock : ''}</p>
         <div className="edition-nav">
           {at === watch && <button disabled={busy || !!launchBlock} onClick={() => open(plan)}>{plan.date ? 'Open date' : 'Open visit'}</button>}
           {at < watch && <button disabled={busy || !!editionVisitBlock(progress, loaded.catalog, plan, true, contacts)} onClick={() => book(plan)}>{plan.date ? 'Book another date' : 'Book another night'}</button>}
@@ -125,10 +127,10 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
           }}>{moving === id ? 'Keep booking' : 'Move booking'}</button>}
           <button disabled={busy} onClick={() => { cancel(id); if (moving === id) setMoving(undefined) }}>Cancel booking</button>
         </div>
-        {separate && moving === id && (selected === undefined ? <p>No other free watch in the next week.</p> :
+        {separate && moving === id && (selected === undefined ? <p>No other booking time in the next week.</p> :
           <div className="edition-nav">
-            <label className="edition-field">{plan.date ? 'New Free watch' : 'New night'}<select value={selected} onChange={event => setNewNight(Number(event.target.value))}>
-              {choices.map(at => <option key={at} value={at}>{editionDateTime(at)}</option>)}
+            <label className="edition-field">{plan.date ? 'New date time' : 'New night'}<select value={selected} onChange={event => setNewNight(Number(event.target.value))}>
+              {choices.map(at => <option key={at} value={at}>{editionDateTime(at, plan.date?.watch === 'shore')}</option>)}
             </select></label>
             <button disabled={busy || !!editionVisitBlock(progress, loaded.catalog, plan, true)} onClick={() => {
               book(plan, selected)
