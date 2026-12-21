@@ -36,4 +36,4 @@ The existing social-media publisher stages Standard Art for the exact Edition bo
 
 ## Delivery
 
-Run the default and canonical opt-in builds. Record protected checks and the signed parent readback on the draft PR. Keep production configuration and content selectors fixed pending the coordinated release gate.
+Protected CI runs the default build and `pnpm build:canonical`. The canonical check writes isolated build output, checks the /campaign PWA identity, confirms the canonical screen and title exist, and verifies the Ranked screen and legacy boot are absent from the module graph. Record protected checks and the signed parent readback on the draft PR. Keep production configuration and content selectors fixed pending the coordinated release gate.

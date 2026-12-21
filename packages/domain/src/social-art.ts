@@ -67,7 +67,7 @@ export function parseSocialArt(raw: unknown, scope: SocialScope): SocialArt {
   const art = raw as SocialArt
   const fail = () => { throw new Error('Invalid Cyberpunk social art catalog') }
   if (!art || art.schemaVersion !== 1 || !sameSocialScope(art, scope) || !sha.test(art.manifestSha256) || !id(art.revision) ||
-      !Array.isArray(art.walkLooks) || (art.walkLooks.length !== 5 && !(art.maps && art.walkLooks.length === 0 && art.walk?.length === 0)) || !art.walkLooks.every(id) || new Set(art.walkLooks).size !== 5 ||
+      !Array.isArray(art.walkLooks) || (art.walkLooks.length !== 5 && !(art.maps && art.walkLooks.length === 0 && art.walk?.length === 0)) || !art.walkLooks.every(id) || new Set(art.walkLooks).size !== art.walkLooks.length ||
       !Array.isArray(art.walk) || art.walk.length > 1500 || !art.locations || Array.isArray(art.locations)) return fail()
   const walkKeys = new Set<string>()
   for (const set of art.walk) {
