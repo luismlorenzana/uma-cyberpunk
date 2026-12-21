@@ -53,6 +53,11 @@ test('reads moved wardrobe sources through the pinned Cyberpunk source layout', 
   const scene = { ...entry, from: 'art/universes/cyberpunk/scene-splashes/images/' + hash + '.png',
     to: 'character-art/uma-cyberpunk/elf/splash-art/images/' + hash + '.png' }
   assert.deepEqual((await client(new Map([[key, layout(scene)], [scene.to, image]])).read(scene.from)).bytes, image)
+  // Published art is filed by the five groups; the older folder names above stay readable until those copies go.
+  for (const group of ['uma', 'gen', 'hsr', 'wuwa', 'zzz']) for (const [move, folder] of [[entry, 'human'], [scene, 'elf']]) {
+    const filed = { ...move, to: move.to.replace('/' + folder + '/', '/' + group + '/') }
+    assert.deepEqual((await client(new Map([[key, layout(filed)], [filed.to, image]])).read(filed.from)).bytes, image)
+  }
 })
 
 class MemoryStorage {

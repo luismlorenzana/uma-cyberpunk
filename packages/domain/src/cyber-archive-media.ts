@@ -41,7 +41,8 @@ export interface CyberMasterArmorIdentity {
 export interface CyberArchiveArmorSource {
   catalog: string; generation: string; path: string; file: CyberBaseFile; master?: CyberMasterArmorIdentity
 }
-const armorSourcePath = /^character-art\/uma-cyberpunk\/(uma|human|elf|devil|angel)\/base-art\/images\/([a-z0-9-]+-(?:body|full-combat)-armor(?:-[a-z0-9-]+)?)\.([a-f0-9]{16})\.png$/
+// Published art is filed by the five groups; the four older folder names stay readable for pins already recorded.
+const armorSourcePath = /^character-art\/uma-cyberpunk\/(uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/base-art\/images\/([a-z0-9-]+-(?:body|full-combat)-armor(?:-[a-z0-9-]+)?)\.([a-f0-9]{16})\.png$/
 export function validCyberArchiveArmorSource(source: CyberArchiveArmorSource) {
   const { catalog, generation, path, file, master } = source
   const match = typeof path === 'string' && armorSourcePath.exec(path)
