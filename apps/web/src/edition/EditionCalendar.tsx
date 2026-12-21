@@ -3,7 +3,7 @@ import { useState } from 'react'
 import EditionDateActions, { editionDateTime } from './EditionDateActions'
 import type { LoadedEdition } from './load'
 import { editionReadyConversations } from './relationships'
-import { editionHasVisitBooking, editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitBlock, editionVisitContacts, editionVisitKind, editionVisitSlots, type EditionProgress } from './progress'
+import { editionNightUsage, editionRelationshipWatch, editionReservedWatch, editionVisitBlock, editionVisitContacts, editionVisitKind, editionVisitSlots, type EditionProgress } from './progress'
 
 export default function EditionCalendar({ loaded, progress, advance, cancel, book, open, converse, discard, busy }: {
   loaded: LoadedEdition
@@ -20,6 +20,7 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   const [newNight, setNewNight] = useState<number>()
   const [agendaPage, setAgendaPage] = useState(0)
   const [datePage, setDatePage] = useState(0)
+  const [datePartner, setDatePartner] = useState('')
   const watch = editionRelationshipWatch(progress)
   const separate = progress.socialWatch !== undefined
   const date = stationDate(watch)
@@ -31,7 +32,12 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   const people = editionRoster(loaded.catalog, progress.completed, progress.flags)
   const names = new Map(people.map(row => [row.seat.id, row.seat.name]))
   const contacts = editionVisitContacts(progress, loaded.catalog)
-  const dates = loaded.catalog.chapters.filter(plan => plan.date && loaded.story.chapters[plan.id] && !progress.runs[plan.id])
+  const aboard = new Set(people.filter(row => row.boarding === 'aboard').map(row => row.seat.id))
+  const catalogue = loaded.catalog.chapters.filter(plan => plan.date && loaded.story.chapters[plan.id] &&
+    (!progress.captain || aboard.has(plan.date.seat)))
+  const partners = new Set(catalogue.flatMap(plan => plan.date ? [plan.date.seat] : []))
+  const partner = partners.has(datePartner) ? datePartner : ''
+  const dates = catalogue.filter(plan => !progress.runs[plan.id] && (!partner || plan.date?.seat === partner))
   const shownDates = Math.min(datePage, Math.max(0, Math.ceil(dates.length / 6) - 1))
   const uses = editionNightUsage(progress).used
   const paused = loaded.catalog.chapters.filter(plan => editionVisitKind(plan) && !!progress.runs[plan.id])
@@ -83,7 +89,13 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
     </section>}
     {loaded.catalog.social && <section aria-label="Dates">
       <h3>Dates</h3>
-      {!dates.length && <p>No authored dates are available in this book.</p>}
+      {progress.captain && partners.size > 1 && <label className="edition-field">Date partner
+        <select value={partner} onChange={event => { setDatePartner(event.target.value); setDatePage(0) }}>
+          <option value="">All crew aboard</option>
+          {people.filter(row => partners.has(row.seat.id)).map(({ seat }) => <option key={seat.id} value={seat.id}>{seat.name}</option>)}
+        </select>
+      </label>}
+      {!dates.length && <p>{catalogue.length ? 'No other dates to start.' : progress.captain ? 'No dates for crew aboard yet.' : 'No authored dates are available in this book.'}</p>}
       <ul className="edition-crew-list">{dates.slice(shownDates * 6, (shownDates + 1) * 6).map(plan => <li key={plan.id}>
         <p>{names.get(plan.date!.seat)}</p>
         <EditionDateActions loaded={loaded} progress={progress} plan={plan} open={open} book={book} busy={busy} />

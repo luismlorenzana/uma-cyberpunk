@@ -208,6 +208,35 @@ const socialBook: LoadedEdition = {
   story: { ...book.story, chapters: { ...book.story.chapters, [dateId]: dateChapter, [alternate.id]: { ...dateChapter, id: alternate.id },
     [groundPlan.id]: { ...make(groundPlan.id), missions: [mission] }, [bridgePlan.id]: make(bridgePlan.id) } },
 }
+it('shows boarded partners and the authored date venue in Calendar and the relationship book', () => {
+  const unboarded = { ...crew[1]!, id: 'actor-ashore', name: 'Officer Ashore' }
+  const ashore: EditionChapterPlan = { ...datePlan, id: 'ne-date-actor-ashore-1', member: unboarded.id,
+    date: { ...datePlan.date!, seat: unboarded.id, title: 'A visit ashore' } }
+  const second: EditionChapterPlan = { ...datePlan, id: 'ne-date-actor-1-1', member: crew[1]!.id,
+    date: { ...datePlan.date!, seat: crew[1]!.id, title: 'A walk with another officer' } }
+  const loaded: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog,
+    parties: [...socialBook.catalog.parties, { ...socialBook.catalog.parties[0]!, number: 3, pair: 'other-pair', seats: [unboarded] }],
+    chapters: [ashore, second, ...socialBook.catalog.chapters],
+  }, story: { ...socialBook.story, chapters: { ...socialBook.story.chapters, [ashore.id]: make(ashore.id), [second.id]: make(second.id),
+    [dateId]: { ...dateChapter, scenes: [{ ...dateChapter.scenes[0]!, place: 'harbor-market' }] },
+  } } }
+  const progress = { ...datesAt(), socialWatch: 0, captain: { name: 'Ione', pronouns: 'she' as const } }
+  const actions = { open: () => {}, book: () => {}, converse: () => {} }
+  const calendar = renderToStaticMarkup(createElement(EditionCalendar, { loaded, progress, ...actions,
+    advance: () => {}, cancel: () => {}, discard: () => {} }))
+  expect(calendar).toContain('Date partner')
+  expect(calendar).toContain('A walk with another officer')
+  expect(calendar).not.toContain('A visit ashore')
+  expect(calendar).not.toContain('Officer Ashore')
+  const heroine = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded, progress,
+    seat: member, busy: false, replay: () => {}, ...actions }))
+  for (const view of [calendar, heroine]) {
+    expect(view).toContain('Harbor Market · Port')
+    expect(view).toContain('Dates start during a Free watch.')
+    expect(view).toContain('Book a Free watch')
+  }
+})
+
 const datesAt = () => ({ ...start(), relationships: { [member]: { romance: true as const } } })
 const reload = (progress: EditionProgress) => parseEditionProgress(JSON.parse(JSON.stringify(progress)))!
 
@@ -451,10 +480,13 @@ it('keeps a legacy UC43 replay through later booked stay and Goodnight receipts'
     dateReceipts: { [member]: { chapter: dateId, release: original.release, outcome: original.outcome, week: 0 } },
     memories: { [dateId + ':declined']: original } })
   const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-adopted-book' } }
+  const presentation = { sha256: 'a'.repeat(64), bytes: 240 }
   async function launch(progress: EditionProgress, week: number, choice: number) {
     const booked = editionScheduleVisit(progress, successor, datePlan, week * 21 + 1)
-    const started = editionAcceptRun(booked, beginEditionChapter(successor, booked, datePlan)!, datePlan, successor.catalog)
+    const run = { ...beginEditionChapter(successor, booked, datePlan)!, bookedDateArt: choice === 0 ? presentation : null }
+    const started = editionAcceptRun(booked, run, datePlan, successor.catalog)
     const paused = reload(recordEditionSceneAnswers(started, started.runs[dateId]!, [0, choice]))
+    expect(paused.runs[dateId]?.bookedDateArt).toEqual(run.bookedDateArt)
     const result = reload(await completeDate(paused, choice))
     expect(advanceEditionChapter(result, paused.runs[dateId]!, dateChapter, datePlan, successor.catalog)).toBe(result)
     return result
@@ -464,8 +496,8 @@ it('keeps a legacy UC43 replay through later booked stay and Goodnight receipts'
   const memories = finished.memories!
   expect(Object.keys(memories)).toEqual([dateId + ':declined', dateId + ':booked:22', dateId + ':booked:43'])
   expect(memories[dateId + ':declined']).toEqual(original)
-  expect(memories[dateId + ':booked:22']).toMatchObject({ outcome: accept, release: 'fixture-adopted-book' })
-  expect(memories[dateId + ':booked:43']).toMatchObject({ outcome: 'declined', release: 'fixture-adopted-book' })
+  expect(memories[dateId + ':booked:22']).toMatchObject({ outcome: accept, release: 'fixture-adopted-book', art: presentation })
+  expect(memories[dateId + ':booked:43']).toMatchObject({ outcome: 'declined', release: 'fixture-adopted-book', art: null })
   expect(finished.dateReceipts?.[member]).toMatchObject({ week: 2, outcome: 'declined' })
   expect(finished.engineering).toEqual(initial.engineering)
   expect(finished.appointments).toEqual(initial.appointments)
@@ -578,11 +610,12 @@ it('releases only a canonical picked date’s Night after reloading a Goodnight 
 })
 
 it('plays a direct date and records the same seat’s Act IV ending in its own pinned memory', async () => {
-  const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', world: datePlan.world, battles: 0, needs: [] }
+  const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', world: 'far-berth', battles: 0, needs: [] }
+  const larkChapter: Chapter = { ...make(lark.id), world: lark.world }
   const ending: EditionChapterPlan = { ...lark, id: 'ne-fixture-personal-ending', kind: 'personal-ending', member,
     cast: [member], needs: [lark.id], flags: ['ne-fixture-ending-closed'],
     ending: { title: 'At the Last Harbor', standing: 'true-love', defer: 'ne-fixture-ending-deferred' } }
-  const chapter: Chapter = { ...make(ending.id), needs: ending.needs, scenes: [{
+  const chapter: Chapter = { ...make(ending.id), world: ending.world, needs: ending.needs, scenes: [{
     ...make(ending.id).scenes[0]!, cast: [{ heroine: member }],
     steps: [{ kind: 'line', speaker: member, text: 'We can see the far shore.' },
       { kind: 'choice', options: [{ text: 'Stay', then: [{ kind: 'flag', flag: ending.flags[0]!, set: true }] },
@@ -590,14 +623,20 @@ it('plays a direct date and records the same seat’s Act IV ending in its own p
   }] }
   const candidate: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog, chapters: [
     ...socialBook.catalog.chapters, lark, ending,
-  ] }, story: { ...socialBook.story, chapters: { ...socialBook.story.chapters, [ending.id]: chapter } } }
+  ] }, story: { ...socialBook.story, chapters: { ...socialBook.story.chapters, [lark.id]: larkChapter, [ending.id]: chapter } } }
   const fresh = datesAt()
-  const initial = { ...fresh, relationships: { ...fresh.relationships, [member]: { romance: true, 'true-love': true } } } satisfies EditionProgress
+  const initial = { ...fresh, anchor: datePlan.world, appointments: { 'ne-unrelated-night': 8 },
+    relationships: { ...fresh.relationships, [member]: { romance: true, 'true-love': true } } } satisfies EditionProgress
   const date = startEditionPickedDate(candidate, initial, dateId, datePlan.world, '00000000-0000-4000-8000-000000000003')
   const dated = await completeDate(date, 0)
   expect(editionMorale(dated, member)).toBe(100)
   expect(beginEditionChapter(candidate, dated, ending)).toBeUndefined()
-  const larkDone = { ...dated, completed: [...dated.completed, lark.id] }
+  const larkRun = beginEditionChapter(candidate, dated, lark)!
+  const onLocation = editionAcceptRun(dated, larkRun, lark, candidate.catalog)
+  const larkDone = advanceEditionChapter(onLocation, larkRun, larkChapter, lark, candidate.catalog)
+  expect(larkDone.completed).toContain(lark.id)
+  expect(larkDone.anchor).toBe(datePlan.world)
+  expect(editionChapterBlock(candidate, larkDone, { ...ending, world: 'other-world' })).toBe('Available at another port.')
   const wrongSeat = { ...larkDone, relationships: { [crew[1]!.id]: { 'true-love': true } } } satisfies EditionProgress
   expect(editionChapterBlock(candidate, wrongSeat, ending)).toMatch(/True Love/)
   const run = beginEditionChapter(candidate, larkDone, ending)!
@@ -623,6 +662,8 @@ it('plays a direct date and records the same seat’s Act IV ending in its own p
   expect(finished.completed).toContain(ending.id)
   expect(finished.engineering).toEqual(initial.engineering)
   expect(finished.socialWatch).toBe(initial.socialWatch)
+  expect(finished.anchor).toBe(initial.anchor)
+  expect(finished.appointments).toEqual(initial.appointments)
   expect(editionMorale(finished, member)).toBe(100)
   expect(advanceEditionChapter(finished, completedRun, chapter, ending, candidate.catalog)).toBe(finished)
   const memory = finished.memories![ending.id]!

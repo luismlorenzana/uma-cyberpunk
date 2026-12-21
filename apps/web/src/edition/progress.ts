@@ -35,6 +35,7 @@ export interface EditionRun {
   restCompleted?: true
   dateWatch?: number
   pickedDate?: { instance: string; venue: string; art?: SocialMediaPin | null }
+  bookedDateArt?: SocialMediaPin | null
 }
 
 export interface EditionProgress {
@@ -175,7 +176,9 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
     if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined || run.battle || run.bridge)) {
       return 'Resume the activity in progress.'
     }
-    if ((progress.anchor ?? catalog.parties[0]?.world) !== plan.world) return 'Available at another port.'
+    // A settled Lark chapter grants access to its local ending venues. Homestretch keeps its port.
+    const localLark = catalog.chapters.some(chapter => chapter.kind === 'lark' && chapter.world === plan.world && plan.needs.includes(chapter.id))
+    if (!localLark && (progress.anchor ?? catalog.parties[0]?.world) !== plan.world) return 'Available at another port.'
   }
   if (plan.prism) return editionPrismBlock(catalog, progress, plan.prism)
   return editionReady(plan, catalog, progress.completed, progress.flags) ? '' : 'Finish shared boarding'

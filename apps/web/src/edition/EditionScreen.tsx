@@ -313,8 +313,13 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     setNotice('')
     try {
       const archived = await openEditionRun(selected, id => loadEdition(id, offlineUid), run)
+      const starting = !snapshot.runs[run.chapter]
+      const release = archived.release
+      const bookedDateArt = starting && archived.plan.date ? await captureDateArt(release.manifestSha256 ? {
+        lane: 'edition', release: release.release.release, manifestSha256: release.manifestSha256,
+      } : undefined) : undefined
       if (saved.current !== snapshot) return
-      if (!snapshot.runs[run.chapter]) update(state => editionAcceptRun(state, run, archived.plan, archived.release.catalog))
+      if (starting) update(state => editionAcceptRun(state, { ...run, ...(bookedDateArt === undefined ? {} : { bookedDateArt }) }, archived.plan, release.catalog))
       if (canonical && saved.current.runs[run.chapter]) update(state => ({ ...state, chapterFocus: run.chapter }))
       if (!saved.current.runs[run.chapter]) return
       setOpened(archived)
@@ -540,7 +545,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       : undefined
     const signContext = opened.plan.prism?.startsWith('heart-') ? 'cabin'
       : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
-    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} captain={captain} canonical={canonical} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
+    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} captain={captain} canonical={canonical} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate ? active.pickedDate.art : active.bookedDateArt} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
       exitLabel={backLabel} mapBackdrop={opened.release.manifestSha256 === selected.manifestSha256 && maps?.district?.chapter === opened.plan.id &&
         maps.district.scene === scene.id ? maps.district.art : undefined}
       lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.ending || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
