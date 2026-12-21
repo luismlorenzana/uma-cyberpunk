@@ -99,12 +99,12 @@ export function proveEditionCompatibility(prior: Book, next: Book) {
   return { priorChapters: before.identities.size, successorChapters: after.identities.size }
 }
 
-export function readEditionPredecessor(root: string, predecessor: string) {
+export function readEditionPredecessor(root: string, predecessor: string, detachedArt?: ReadonlySet<string>) {
   const manifestBytes = readFileSync(resolve(root, editionArchive(predecessor)))
   const manifest = parseEditionRelease(JSON.parse(manifestBytes.toString('utf8')))
   if (manifest.frame || manifest.release !== predecessor) throw new Error('Expected the exact authored predecessor archive')
   const entries: Record<string, unknown> = Object.create(null)
-  for (const ref of [...manifest.pages, ...(manifest.art ?? [])]) {
+  for (const ref of [...manifest.pages, ...(manifest.art ?? []).filter(file => !detachedArt?.has(file.path))]) {
     const bytes = readFileSync(resolve(root, ref.path))
     if (ref.bytes !== bytes.length || ref.sha256 !== editionDigest(bytes)) throw new Error('Predecessor payload differs: ' + ref.path)
     if (!manifest.pages.includes(ref)) continue
@@ -113,7 +113,7 @@ export function readEditionPredecessor(root: string, predecessor: string) {
       entries[name] = value
     }
   }
-  return { root, manifest, manifestSha256: editionDigest(manifestBytes), entries }
+  return { root, manifest, manifestSha256: editionDigest(manifestBytes), entries, ...(detachedArt ? { detachedArt } : {}) }
 }
 
 export type VerifiedEditionPredecessor = ReturnType<typeof readEditionPredecessor>
