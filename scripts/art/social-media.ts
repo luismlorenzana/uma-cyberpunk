@@ -84,6 +84,18 @@ async function verifySocialStory(storage: ArtStorage, art: SocialArt, manifest: 
     const catalog = raw as EditionCatalog | undefined
     const { pack, errors } = parsePack(docs)
     if (catalog?.schemaVersion !== 1 || !pack || errors.length) throw new Error('Social media Edition Story is incomplete')
+    const district = art.maps?.district
+    if (district) {
+      const plan = catalog.chapters.find(row => row.id === district.chapter)
+      const party = catalog.parties.find(row => row.number === district.party)
+      const chapter = pack.chapters[district.chapter]
+      const scene = chapter?.scenes[0]
+      if (!party || plan?.kind !== 'home' || plan.act !== 'prologue' || plan.party !== party.number ||
+          plan.member !== party.leader || chapter?.world !== party.world ||
+          scene?.id !== district.scene || scene.place !== district.place) {
+        throw new Error('District map does not match the pinned party leader’s Home scene')
+      }
+    }
     for (const party of catalog.parties) {
       places.add(party.world)
       for (const seat of party.seats) actors.add(seat.id)
@@ -115,7 +127,8 @@ export async function selectSocialArt(storage: ArtStorage, bytes: Buffer, expect
   await verifySocialStory(storage, art, decode(archive.bytes))
   const pins = [ ...art.walk.map(row => row.atlas),
     ...(art.portraits ?? []).flatMap(row => [row.neutral, ...Object.values(row.expressions)]),
-    ...(art.splashes ?? []).map(row => row.image) ]
+    ...(art.splashes ?? []).map(row => row.image),
+    ...(art.maps?.district ? [art.maps.district.art] : []), ...(art.maps?.deck ? [art.maps.deck.art] : []) ]
   const retired = new Set([...derived?.retired.portraits ?? [], ...derived?.retired.splashes?.images ?? []].map(row => row.sha256))
   if (pins.some(pin => retired.has(pin.sha256))) throw new Error('Social art contains a retired image')
   const files = new Map<string, typeof pins[number]>()

@@ -2,6 +2,8 @@
 
 ## Campaign edition
 
+[Canonical Homestretch launch](tasks/canonical-campaign-entry.md) tracks the isolated PWA entry, new profile and code retirement.
+
 Use the [full edition implementation roadmap](../design/edition-implementation-roadmap.md) and its [HTML reading view](../design/previews/edition-implementation-roadmap.html) to schedule Game, Story, General Art, Character Art, Sprite Art and installed acceptance. Build toward the complete owner-facing edition.
 
 The [current edition integration receipt](edition-integration.md) records what is playable, how it was verified and what remains before the installed game release. The [Story debrief](edition-story-debrief.md) gives the exact NE4, two-Uma visit, and bridge dialogue handbacks.

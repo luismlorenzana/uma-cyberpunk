@@ -45,6 +45,20 @@ describe('signed social art inputs', () => {
     expect(placeSocialCrew(port, [crew, other], art)).toEqual(arrived)
   })
 
+  it('binds standard map art to Edition with its exact image and native anchors', () => {
+    const edition = { ...scope, lane: 'edition' } as const
+    const draft: SocialArt = { ...fixture, ...edition, walkLooks: [], walk: [], locations: {}, maps: {
+      district: { party: 1, chapter: 'invented-home', scene: 'invented-arrival', place: 'harbor', art: atlas,
+        anchors: ['workshop', 'stairs', 'street'].map((id, index) => ({ id, label: id, x: .25 + .2 * index, y: .5 })) },
+    } }
+    expect(parseSocialArt(draft, edition).maps?.district?.art).toBe(atlas)
+    expect(() => parseSocialArt({ ...draft, lane: 'ranked' }, scope)).toThrow()
+    expect(() => parseSocialArt({ ...draft, maps: undefined }, edition)).toThrow()
+    const district = draft.maps!.district!
+    expect(() => parseSocialArt({ ...draft, maps: { district: { ...district, anchors: district.anchors.slice(1) } } }, edition)).toThrow()
+    expect(() => parseSocialArt({ ...draft, maps: { district: { ...district, art: { ...atlas, width: 0 } } } }, edition)).toThrow()
+  })
+
   it('uses approved event images only at the same venue, cue and participants', () => {
     const art = parseSocialArt(fixture, scope)
     const cue = fixture.splashes![0]!

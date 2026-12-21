@@ -252,10 +252,10 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
     memories: { ...progress.memories, [key]: memory } }
   if (stayed) return refillMorale(next, date.seat, EDITION_MORALE_MAX)
-  if (run.pickedDate) return next
-  // Only release the Night that this date reserved, including a decline replayed after the Free watch ended.
   const night = run.dateWatch + 1
-  return progress.night?.watch === night && editionRelationshipWatch(progress) <= night ? { ...next, night: undefined } : next
+  // Release the reservation for this date even if the Captain has already reached Night.
+  const ownedNight = progress.night?.watch === night && progress.night.dateInstance === run.pickedDate?.instance
+  return ownedNight && editionRelationshipWatch(progress) <= night ? { ...next, night: undefined } : next
 }
 
 function hasRest(progress: EditionProgress, seat: string, lane: 'ground' | 'bridge') {

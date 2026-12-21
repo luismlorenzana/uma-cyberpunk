@@ -51,7 +51,7 @@ export interface BoardFigure {
   id: string
   /** A sprite (an Uma): her own set from master data (`source`), or a stand-in set; else a standee card, with her face
    * (an Uma without a set) or a plain one (an enemy, a guest, a stand-in). */
-  look: { kind: 'sprite'; set: number } | { kind: 'sprite'; source: ActorSource } | { kind: 'standee'; face: CanvasImageSource | null } | CombatLook
+  look: { kind: 'sprite'; set: number } | { kind: 'sprite'; source: ActorSource } | { kind: 'standee'; face: CanvasImageSource | null } | { kind: 'marker' } | CombatLook
   /** The base ring's colour: the side's hue. */
   hue: string
   tile: Tile
@@ -93,7 +93,7 @@ interface Live {
   path: { x: number; z: number }[]
   speed: number
   done: (() => void) | null
-  body: Standee | SpriteActor | CombatSpriteActor
+  body?: Standee | SpriteActor | CombatSpriteActor
   base: Group
   wedge: Mesh
   down: boolean
@@ -151,17 +151,19 @@ export class BoardScene {
   private animating = false
   private recent: number[] = []
   private firstFrame: (() => void) | null
+  private readonly onFrame?: () => void
   private readonly grade = NIGHT_GRADE
   private readonly reducedMotion: MediaQueryList | null
   private readonly standInKit: 'biome' | 'town'
   private readonly fitBoard: boolean
 
-  constructor(canvas: HTMLCanvasElement, options: { saver: boolean; onFirstFrame?: () => void; standInKit?: 'biome' | 'town'; fitBoard?: boolean }) {
+  constructor(canvas: HTMLCanvasElement, options: { saver: boolean; onFirstFrame?: () => void; onFrame?: () => void; standInKit?: 'biome' | 'town'; fitBoard?: boolean }) {
     this.saver = options.saver
     this.standInKit = options.standInKit ?? 'biome'
     this.fitBoard = !!options.fitBoard
     this.pacer = new FramePacer(options.saver ? SAVER_FPS : null)
     this.firstFrame = options.onFirstFrame ?? null
+    this.onFrame = options.onFrame
     this.reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default' })
     this.renderer.outputColorSpace = SRGBColorSpace
@@ -320,7 +322,7 @@ export class BoardScene {
   /** Where a figure's head is on the stage, or null. */
   headOf(id: string): { x: number; y: number } | null {
     const f = this.figures.get(id)
-    return f ? this.project({ x: f.x, y: this.groundAt(f.x, f.z) + (f.body instanceof Standee ? STANDEE_HEAD : FIGURE_HEAD), z: f.z }) : null
+    return f ? this.project({ x: f.x, y: this.groundAt(f.x, f.z) + (!f.body ? 0.35 : f.body instanceof Standee ? STANDEE_HEAD : FIGURE_HEAD), z: f.z }) : null
   }
 
   private groundAt(x: number, z: number): number { return this.map ? levelOf(this.map, Math.floor(x), Math.floor(z)) : 0 }
@@ -330,9 +332,10 @@ export class BoardScene {
   addFigure(spec: BoardFigure): void {
     this.removeFigure(spec.id)
     const body = spec.look.kind === 'combat' ? new CombatSpriteActor(spec.look) : spec.look.kind === 'sprite'
-      ? new SpriteActor('source' in spec.look ? spec.look.source : standInSet(spec.look.set)) : new Standee(spec.look.face)
+      ? new SpriteActor('source' in spec.look ? spec.look.source : standInSet(spec.look.set)) : spec.look.kind === 'standee' ? new Standee(spec.look.face) : undefined
     const { group, wedge } = baseRing(spec.hue)
-    this.scene.add(body.group, body.shadowMesh, group)
+    if (body) this.scene.add(body.group, body.shadowMesh, group)
+    else this.scene.add(group)
     const f: Live = { spec, x: spec.tile[0] + 0.5, z: spec.tile[1] + 0.5, facing: spec.facing, path: [], speed: 1, done: null, body, base: group, wedge, down: false }
     this.figures.set(spec.id, f)
     this.stand(f)
@@ -343,8 +346,8 @@ export class BoardScene {
     const f = this.figures.get(id)
     if (!f) return
     f.done?.()
-    this.scene.remove(f.body.group, f.body.shadowMesh, f.base)
-    f.body.dispose()
+    this.scene.remove(f.base)
+    if (f.body) { this.scene.remove(f.body.group, f.body.shadowMesh); f.body.dispose() }
     f.base.traverse((o) => { const m = o as Mesh; m.geometry?.dispose(); (m.material as MeshBasicMaterial | undefined)?.dispose?.() })
     this.figures.delete(id)
     this.wake()
@@ -638,7 +641,7 @@ export class BoardScene {
         this.stand(f)
       }
       if (f.body instanceof CombatSpriteActor) busy = f.body.update(dt * 1000, f.facing, moving, this.stillCombat) || busy
-      else f.body.update(dt * 1000, FACING[f.facing], moving, false)
+      else f.body?.update(dt * 1000, FACING[f.facing], moving, false)
     }
     for (const [id, { sprite }] of this.combatEffects) {
       const effect = sprite.update(dt * 1000)
@@ -694,6 +697,7 @@ export class BoardScene {
     const lights = this.lamps.filter((l) => l.intensity > 0).map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, color: [l.color.r, l.color.g, l.color.b] as [number, number, number], radius: l.distance, strength: l.intensity / 9 }))
     const worldPerCss = (f.top - f.bottom) / this.css.height
     for (const fig of this.figures.values()) {
+      if (!fig.body) continue
       const ground = new Vector3(fig.x, this.groundAt(fig.x, fig.z), fig.z), rel = ground.clone().sub(snapped)
       const placed = snapped.clone().add(RIGHT.clone().multiplyScalar(snapToGrid(rel.dot(RIGHT), f.left, per)))
         .add(UP.clone().multiplyScalar(snapToGrid(rel.dot(UP), f.bottom, per))).add(FORWARD.clone().multiplyScalar(rel.dot(FORWARD)))
@@ -709,6 +713,7 @@ export class BoardScene {
     const effects = this.effectsOn()
     if (effects) effects.render()
     else this.renderer.render(this.scene, this.camera)
+    this.onFrame?.()
     this.recorder.frame(now)
     this.recent.push(now)
     while (this.recent.length > 0 && now - this.recent[0]! > 1000) this.recent.shift()

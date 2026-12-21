@@ -1,4 +1,5 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, Logger, Put } from '@nestjs/common'
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, GoneException, Inject, Logger, Put } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { parseSavePut, SaveParseError, type SaveEnvelope } from '@cyber/domain'
 import { CAMPAIGN_SAVE_REPOSITORY, FOUR_ACT_SAVE_REPOSITORY, PILOT_SAVE_REPOSITORY, RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
@@ -9,7 +10,7 @@ import { CAMPAIGN_SAVE_REPOSITORY, FOUR_ACT_SAVE_REPOSITORY, PILOT_SAVE_REPOSITO
 export class SaveController {
   private readonly logger = new Logger(SaveController.name)
 
-  constructor(@Inject(SAVE_REPOSITORY) private readonly saves: SaveRepository) {}
+  constructor(@Inject(SAVE_REPOSITORY) private readonly saves: SaveRepository, private readonly config?: ConfigService) {}
 
   @Get()
   load(@CurrentUid() uid: string): Promise<SaveEnvelope> {
@@ -19,6 +20,7 @@ export class SaveController {
   /** 409 carries the stored envelope so the device can reconcile and retry (uma-rpg D32). */
   @Put()
   async put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+    if (this.config?.get('CYBER_RETIRED_SAVE_WRITES_DISABLED') === '1') throw new GoneException('This save is read-only.')
     let request
     try {
       request = parseSavePut(body)
@@ -52,21 +54,21 @@ export class SaveController {
 
 @Controller('campaign/save')
 export class CampaignSaveController extends SaveController {
-  constructor(@Inject(CAMPAIGN_SAVE_REPOSITORY) saves: SaveRepository) {
-    super(saves)
+  constructor(@Inject(CAMPAIGN_SAVE_REPOSITORY) saves: SaveRepository, config?: ConfigService) {
+    super(saves, config)
   }
 }
 
 @Controller('campaign/pilot/save')
 export class PilotSaveController extends SaveController {
-  constructor(@Inject(PILOT_SAVE_REPOSITORY) saves: SaveRepository) {
-    super(saves)
+  constructor(@Inject(PILOT_SAVE_REPOSITORY) saves: SaveRepository, config?: ConfigService) {
+    super(saves, config)
   }
 }
 
 @Controller('campaign/four-act/save')
 export class FourActSaveController extends SaveController {
-  constructor(@Inject(FOUR_ACT_SAVE_REPOSITORY) saves: SaveRepository) {
-    super(saves)
+  constructor(@Inject(FOUR_ACT_SAVE_REPOSITORY) saves: SaveRepository, config?: ConfigService) {
+    super(saves, config)
   }
 }

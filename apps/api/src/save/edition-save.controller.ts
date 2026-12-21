@@ -1,7 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { BadRequestException, Body, ConflictException, Controller, Get, Header, Injectable, NotFoundException, Put, Query } from '@nestjs/common'
+import { BadRequestException, Body, ConflictException, Controller, Get, GoneException, Header, Injectable, NotFoundException, Put, Query } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
+import { parseCaptainIdentity } from '@cyber/domain'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
@@ -14,7 +15,7 @@ interface EditionBackup {
 
 const empty: EditionBackup = { revision: 0, key: null, progress: null }
 const maxBytes = 768 * 1024
-const keyPattern = /^cyber\.edition\.v1\.[a-z0-9-]{1,64}\.[a-z0-9-]{1,64}\.authored$/
+const keyPattern = /^cyber\.edition\.(?:canon\.)?v1\.[a-z0-9-]{1,64}\.[a-z0-9-]{1,64}\.authored$/
 
 function saveSlot(slot?: string) {
   if (slot === undefined) return
@@ -24,8 +25,9 @@ function saveSlot(slot?: string) {
 
 function parseBackup(body: unknown, slot?: string): EditionBackup {
   const request = body as Partial<EditionBackup> | null
-  const progress = request?.progress as { book?: { release?: unknown; sha256?: unknown }; version?: unknown; party?: number; completed?: unknown; flags?: unknown; runs?: unknown } | null
+  const progress = request?.progress as { book?: { release?: unknown; sha256?: unknown }; version?: unknown; party?: number; captain?: unknown; completed?: unknown; flags?: unknown; runs?: unknown } | null
   if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key) || (slot !== undefined && slot !== request.key) ||
+    (request.key.startsWith('cyber.edition.canon.') && (!slot || !progress?.book || !parseCaptainIdentity(progress.captain))) ||
     !Number.isSafeInteger(request.revision) || request.revision! < 0 || request.revision! >= Number.MAX_SAFE_INTEGER ||
     !progress || progress.version !== 1 || !Number.isSafeInteger(progress.party) || progress.party! < 1 || progress.party! > (slot ? 40 : 50) ||
     (progress.book !== undefined && (typeof progress.book?.release !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(progress.book.release) ||
@@ -124,6 +126,9 @@ export class EditionSaveController {
   put(@CurrentUid() uid: string, @Body() body: unknown, @Query('slot') requestedSlot?: string) {
     this.enabled()
     const slot = saveSlot(requestedSlot)
+    if (this.config.get('CYBER_RETIRED_SAVE_WRITES_DISABLED') === '1' && !slot?.startsWith('cyber.edition.canon.')) {
+      throw new GoneException('This save is read-only.')
+    }
     return this.saves.put(uid, parseBackup(body, slot), slot)
   }
 }

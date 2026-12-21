@@ -1,6 +1,8 @@
 import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
 import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionBoardingStatus, EDITION_LABELS, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
+import { parseCaptainIdentity, type CaptainIdentity } from '@cyber/domain'
+import { CANONICAL_PLACES, type CanonicalPlace } from './canonical'
 import type { SocialMediaPin } from '../content/social-art'
 import type { LoadedEdition } from './load'
 import { editionPrismBlock } from './prism'
@@ -38,6 +40,10 @@ export interface EditionRun {
 export interface EditionProgress {
   version: 1
   book?: { release: string; sha256: string }
+  captain?: CaptainIdentity
+  place?: CanonicalPlace
+  returnPlace?: CanonicalPlace
+  chapterFocus?: string
   party: number
   member?: string
   resident?: string
@@ -70,7 +76,7 @@ export interface EditionProgress {
   dateReceipts?: Record<string, EditionDateReceipt>
   restGranted?: string[]
   memories?: Record<string, EditionMemory>
-  night?: { watch: number; used: number; contacts: string[] }
+  night?: { watch: number; used: number; contacts: string[]; dateInstance?: string }
   appointments?: Record<string, number>
   anchor?: string
   portWork?: Record<string, number>
@@ -81,9 +87,9 @@ export const freshEdition = (): EditionProgress => ({
   version: 1, party: 1, completed: [], flags: [], runs: {}, housing: parseEditionHousing(null),
   engineering: parseEditionEngineering(null), boardingReleases: {},
 })
-export function editionSaveKey({ catalog, release }: LoadedEdition) {
+export function editionSaveKey({ catalog, release }: LoadedEdition, canonical = false) {
   const profile = release.continuity?.profile ?? catalog
-  return ['cyber.edition.v1', profile.partyRevision, profile.canonRevision, release.frame ? 'frame' : 'authored'].join('.')
+  return [canonical ? 'cyber.edition.canon.v1' : 'cyber.edition.v1', profile.partyRevision, profile.canonRevision, release.frame ? 'frame' : 'authored'].join('.')
 }
 
 export function parseEditionProgress(raw: unknown): EditionProgress | null {
@@ -97,9 +103,12 @@ export function parseEditionProgress(raw: unknown): EditionProgress | null {
       if (typeof value.book?.release !== 'string' || typeof value.book.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.book.sha256)) return null
       editionArchive(value.book.release)
     }
-    const { socialWatch, ...rest } = value
+    const { socialWatch, captain: rawCaptain, place, returnPlace, chapterFocus, ...rest } = value
+    const captain = parseCaptainIdentity(rawCaptain)
     const housing = parseEditionHousing(value.housing)
-    return { ...rest,
+    return { ...rest, ...(captain ? { captain } : {}), ...(place && CANONICAL_PLACES.includes(place) ? { place } : {}),
+      ...(returnPlace && returnPlace !== 'operations' && CANONICAL_PLACES.includes(returnPlace) ? { returnPlace } : {}),
+      ...(typeof chapterFocus === 'string' && Object.hasOwn(value.runs, chapterFocus) ? { chapterFocus } : {}),
       ...(typeof socialWatch === 'number' && Number.isSafeInteger(socialWatch) && socialWatch >= 0 && socialWatch < Number.MAX_SAFE_INTEGER ? { socialWatch } : {}),
       housing, engineering: parseEditionEngineering(value.engineering, housing.installed),
       boardingReleases: value.boardingReleases ?? {},
@@ -298,35 +307,48 @@ export function editionPickedDateBlock(loaded: LoadedEdition, progress: EditionP
   if (!plan?.date || !loaded.story.chapters[chapter] || !editionChapterAvailable(loaded, progress, plan)) return 'Awaiting Story.'
   if (plan.world !== venue) return 'This date does not use that venue.'
   if (Object.values(progress.runs).some(run => run.battle || run.bridge)) return 'Resume the operation in progress.'
-  return dateBlock(progress, loaded.catalog, plan, editionVisitContacts(progress, loaded.catalog))
+  const now = editionRelationshipWatch(progress)
+  const appointment = progress.appointments?.[chapter]
+  return dateBlock(progress, loaded.catalog, plan, editionVisitContacts(progress, loaded.catalog)) ||
+    dateWeekBlock(progress, plan, now, appointment === now ? chapter : undefined) ||
+    (progress.captain ? dateWatchBlock(progress, plan, now) : '')
 }
 
 export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string, instance: string, art: SocialMediaPin | null = null) {
   if (progress.runs[chapter] || !/^[a-f0-9-]{36}$/.test(instance) ||
       progress.memories?.[chapter + ':' + instance] || editionPickedDateBlock(loaded, progress, chapter, venue)) return progress
-  const appointments = { ...progress.appointments }
-  delete appointments[chapter]
+  const now = editionRelationshipWatch(progress)
+  const appointments = progress.appointments?.[chapter] === now ? { ...progress.appointments } : progress.appointments
+  if (appointments && appointments !== progress.appointments) delete appointments[chapter]
   const run: EditionRun = { release: loaded.release.release, chapter, index: 0, flags: {}, victories: [],
-    dateWatch: editionRelationshipWatch(progress), pickedDate: { instance, venue, art } }
-  return { ...progress, appointments, runs: { ...progress.runs, [chapter]: run } }
+    dateWatch: now, pickedDate: { instance, venue, art } }
+  return { ...progress, appointments, ...(progress.captain ? dateWatchUse(now, instance) : {}), runs: { ...progress.runs, [chapter]: run } }
+}
+
+function dateWeekBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number, ignore?: string) {
+  const seat = plan.date!.seat
+  const week = editionWeek(at)
+  const booked = [1, 2, 3].map(number => 'ne-date-' + seat + '-' + number).some(id => id !== ignore &&
+    editionHasVisitBooking(progress, id) && editionWeek(progress.appointments![id]!) === week)
+  return (progress.dateReceipts?.[seat]?.week ?? -1) >= week || booked ? 'This heroine has a date this week.' : ''
 }
 
 function dateWatchBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number) {
   const now = editionRelationshipWatch(progress)
   if (!Number.isSafeInteger(at) || at < now || at % 3 !== 1) return 'Dates start during a Free watch.'
-  const seat = plan.date!.seat
-  const week = editionWeek(at)
-  const otherDate = [1, 2, 3].map(number => 'ne-date-' + seat + '-' + number).some(id => id !== plan.id &&
-    editionHasVisitBooking(progress, id) && editionWeek(progress.appointments![id]!) === week)
-  if ((progress.dateReceipts?.[seat]?.week ?? -1) >= week || otherDate) {
-    return 'This heroine has a date this week.'
-  }
+  const weekBlock = dateWeekBlock(progress, plan, at, plan.id)
+  if (weekBlock) return weekBlock
   if (progress.freeWatch?.watch === at && progress.freeWatch.used || progress.night?.watch === at + 1 && progress.night.used ||
       editionReservedWatch(progress, at, plan.id) || editionReservedWatch(progress, at + 1, plan.id)) {
     return 'This Free watch or Night is booked.'
   }
   return ''
 }
+
+const dateWatchUse = (watch: number, dateInstance?: string) => ({
+  freeWatch: { watch, used: 2 },
+  night: { watch: watch + 1, used: 2, contacts: [], ...(dateInstance ? { dateInstance } : {}) },
+})
 
 const nextPhase = (watch: number, phase: number) => watch + (phase + 3 - watch % 3) % 3
 
@@ -371,7 +393,7 @@ export function editionAcceptRun(progress: EditionProgress, run: EditionRun, pla
   if (plan.date) {
     if (!catalog) return progress
     const watch = editionRelationshipWatch(progress)
-    return { ...progress, appointments, freeWatch: { watch, used: 2 }, night: { watch: watch + 1, used: 2, contacts: [] },
+    return { ...progress, appointments, ...dateWatchUse(watch),
       runs: { ...progress.runs, [run.chapter]: { ...run, dateWatch: watch } } }
   }
   const night = editionNightUsage(progress)

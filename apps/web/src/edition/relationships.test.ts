@@ -413,17 +413,35 @@ it('offers a paused ground operation across act and system filters', () => {
   expect(view).toMatch(/Resume Expedition Landing.*Ground/)
 })
 
-it('starts two selected dates on the same calendar watch and resumes the exact chosen instance', async () => {
-  const initial = { ...datesAt(), socialWatch: 0 }
+it('shares the weekly cap and preserves future appointments when a picked date settles or reopens', async () => {
+  const future = { [dateId]: 22, 'unrelated-visit': 5 }
+  const initial = { ...datesAt(), socialWatch: 0, appointments: future }
   const instance = '00000000-0000-4000-8000-000000000001'
   const another = '00000000-0000-4000-8000-000000000002'
   expect(startEditionPickedDate(socialBook, initial, dateId, 'wrong-port', instance)).toBe(initial)
+  const sameWeekHold = { ...initial, appointments: { [dateId]: 4 } }
+  expect(startEditionPickedDate(socialBook, sameWeekHold, dateId, datePlan.world, instance)).toBe(sameWeekHold)
+  expect(startEditionPickedDate(socialBook, sameWeekHold, alternate.id, alternate.world, instance)).toBe(sameWeekHold)
+  const bookingToday = { ...initial, socialWatch: 1, appointments: { [dateId]: 1, 'unrelated-visit': 5 } }
+  expect(startEditionPickedDate(socialBook, bookingToday, dateId, datePlan.world, instance).appointments).toEqual({ 'unrelated-visit': 5 })
+  const captain = { name: 'Vale', pronouns: 'they' } as const
+  const canonical = { ...initial, captain }
+  expect(startEditionPickedDate(socialBook, canonical, dateId, datePlan.world, instance)).toBe(canonical)
+  const free = { ...bookingToday, captain }
+  const reserved = { ...free, appointments: { ...free.appointments, 'another-night': 2 } }
+  expect(startEditionPickedDate(socialBook, reserved, dateId, datePlan.world, instance)).toBe(reserved)
+  const immediate = startEditionPickedDate(socialBook, free, dateId, datePlan.world, instance)
+  expect(immediate).toMatchObject({ socialWatch: 1, freeWatch: { watch: 1, used: 2 }, night: { watch: 2, used: 2 } })
+  expect(immediate.appointments).toEqual({ 'unrelated-visit': 5 })
+  expect(startEditionPickedDate(socialBook, immediate, dateId, datePlan.world, instance)).toBe(immediate)
+  expect((await completeDate(immediate, 0)).engineering).toEqual(initial.engineering)
   const art = { sha256: 'c'.repeat(64), bytes: 120 }
   const opened = startEditionPickedDate(socialBook, initial, dateId, datePlan.world, instance, art)
   const active = opened.runs[dateId]!
   expect(active?.pickedDate).toEqual({ instance, venue: datePlan.world, art })
   expect(opened.freeWatch).toBe(initial.freeWatch)
   expect(opened.night).toBe(initial.night)
+  expect(opened.appointments).toBe(future)
   expect(startEditionPickedDate(socialBook, opened, alternate.id, alternate.world, another)).toBe(opened)
   const paused = reload(recordEditionSceneAnswers(opened, active, [0, 0]))
   const settled = await completeDate(paused, 0)
@@ -431,10 +449,44 @@ it('starts two selected dates on the same calendar watch and resumes the exact c
     release: socialBook.release.release, dateVenue: datePlan.world, art,
   })
   expect(advanceEditionChapter(settled, active, dateChapter, datePlan, socialBook.catalog)).toBe(settled)
-  const second = startEditionPickedDate(socialBook, settled, alternate.id, alternate.world, another)
-  expect(second.runs[alternate.id]?.dateWatch).toBe(0)
+  expect(startEditionPickedDate(socialBook, settled, alternate.id, alternate.world, another)).toBe(settled)
+  expect(editionScheduleVisit(settled, socialBook, alternate, 4)).toBe(settled)
+  const pausedDecline = reload(recordEditionSceneAnswers(opened, active, [0, 1]))
+  const decline = await completeDate(pausedDecline, 1)
+  expect(startEditionPickedDate(socialBook, decline, alternate.id, alternate.world, another)).toBe(decline)
+  const nextWeek = { ...settled, socialWatch: 22 }
+  const second = startEditionPickedDate(socialBook, nextWeek, dateId, datePlan.world, another)
+  expect(second.runs[dateId]?.dateWatch).toBe(22)
+  expect(second.appointments).toEqual({ 'unrelated-visit': 5 })
   expect(second.engineering).toEqual(initial.engineering)
-  expect(second.socialWatch).toBe(initial.socialWatch)
+  expect(second.socialWatch).toBe(nextWeek.socialWatch)
+})
+
+it('releases only a canonical picked date’s Night after reloading a Goodnight choice', async () => {
+  const base = { ...datesAt(), socialWatch: 1, appointments: { 'later-visit': 5 } }
+  const captain = { name: 'Vale', pronouns: 'she' } as const
+  const instance = '00000000-0000-4000-8000-000000000004'
+  const other = '00000000-0000-4000-8000-000000000005'
+  const opened = startEditionPickedDate(socialBook, { ...base, captain }, dateId, datePlan.world, instance)
+  expect(opened.night).toEqual({ watch: 2, used: 2, contacts: [], dateInstance: instance })
+  const paused = reload(advanceEditionRelationshipWatch(recordEditionSceneAnswers(opened, opened.runs[dateId]!, [0, 1])))
+  const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-newer' } }
+  expect((await openEditionRun(successor, async () => socialBook, paused.runs[dateId]!)).release).toBe(socialBook)
+  const declined = reload(await completeDate(paused, 1))
+  expect(declined.night).toBeUndefined()
+  expect(declined.freeWatch).toEqual({ watch: 1, used: 2 })
+  expect(declined.appointments).toEqual(base.appointments)
+  expect(declined.dateReceipts?.[member]).toMatchObject({ outcome: 'declined', week: 0 })
+  expect(declined.memories?.[dateId + ':' + instance]?.declined).toBe(true)
+  expect(editionMorale(declined, member)).toBe(0)
+  expect(editionScheduleVisit(declined, socialBook, alternate, 4)).toBe(declined)
+  expect(advanceEditionChapter(declined, paused.runs[dateId]!, dateChapter, datePlan, socialBook.catalog)).toBe(declined)
+
+  const unrelated = { watch: 2, used: 2, contacts: [], dateInstance: other }
+  expect((await completeDate({ ...paused, night: unrelated }, 1)).night).toEqual(unrelated)
+  const oldReservation = { watch: 2, used: 1, contacts: ['other-crew'] }
+  const legacy = startEditionPickedDate(socialBook, { ...base, night: oldReservation }, dateId, datePlan.world, instance)
+  expect((await completeDate(reload(legacy), 1)).night).toEqual(oldReservation)
 })
 
 it('plays a direct date and records the same seat’s Act IV ending in its own pinned memory', async () => {

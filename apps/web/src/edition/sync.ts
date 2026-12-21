@@ -148,6 +148,6 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     finally { saving.current = false }
   }
 
-  return { ready, conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict,
+  return { ready, conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict, retry: () => void sync(),
     dismissConflict: () => setConflict(undefined) }
 }

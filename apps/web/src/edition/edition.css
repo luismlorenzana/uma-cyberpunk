@@ -88,3 +88,45 @@
 @media (min-width: 36rem) {
   .edition-station-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
+
+.canonical-launch {
+  display: grid;
+  justify-items: center;
+  align-items: safe center;
+  background: radial-gradient(ellipse at 75% 10%, #233d4b, transparent 60%), #111923;
+}
+.canonical-map { position: relative; margin-inline: auto; }
+.canonical-map > img { display: block; width: 100%; height: auto; border-radius: .6rem; }
+.edition-panel .canonical-map > button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 .4rem;
+  font-size: .69rem;
+  line-height: 1.12;
+  background: #111e2bde;
+  color: #fff;
+}
+.edition-panel .canonical-map > button:focus-visible { outline: 2px solid #c8f8ff; outline-offset: 2px; }
+.canonical-launch section { width: min(100%, 28rem); }
+.canonical-launch h1 { margin-bottom: .8rem; }
+.canonical-launch summary { min-height: 44px; align-content: center; cursor: pointer; }
+.canonical-launch form { display: grid; gap: .75rem; }
+.canonical-launch form button { justify-self: start; }
+.canonical-nav button[aria-current='page'] { background: #1b454c; border-color: #7dd4d2; }
+.canonical-openings { display: grid; gap: .6rem; margin-block: 1rem; }
+.canonical-openings summary { display: list-item; align-content: center; min-height: 44px; cursor: pointer; }
+.canonical-openings .edition-picker { margin: .4rem 0 0; }
+.canonical-recommended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  background: #192b36;
+  border-inline-start: 3px solid #7dd4d2;
+  border-radius: .35rem;
+  padding: .55rem .8rem;
+}
+.canonical-recommended p { margin-bottom: .3rem; }

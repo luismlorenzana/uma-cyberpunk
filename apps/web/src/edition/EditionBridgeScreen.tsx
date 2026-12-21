@@ -1,7 +1,8 @@
 import { editionBridgeManifest, editionSortieResult, EDITION_RETURN_FUEL, EDITION_SHARED_CUTTER, type EditionBridgeRun,
-  type EditionChapterPlan, type Mission } from '@cyber/domain'
+  type EditionChapterPlan, type Mission, type Speaker } from '@cyber/domain'
 import { scenePlaceName } from '../story/ScenePlayer'
 import EditionBridge from './EditionBridge'
+import { nameOf } from '../story/runner'
 import { advanceEditionStation, editionBridgePairs, editionBridgeShortfall, editionCutter, issueEditionOrder, launchEditionBridge,
   orderEditionCutter, provisionEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { editionUnderway } from './expeditions'
@@ -9,7 +10,8 @@ import type { LoadedEdition } from './load'
 import { advanceEditionChapter, type EditionProgress, type EditionRun } from './progress'
 import { editionBridgeReadiness } from './relationships'
 
-export default function EditionBridgeScreen({ release, plan, progress, run, update, groundRun, close }: {
+export default function EditionBridgeScreen({ release, plan, progress, run, update, groundRun, close, canonical }: {
+  canonical?: boolean
   release: LoadedEdition
   plan: EditionChapterPlan
   progress: EditionProgress
@@ -52,7 +54,8 @@ export default function EditionBridgeScreen({ release, plan, progress, run, upda
   if (!bridge.input && progress.clearedApproaches?.includes(bridge.sortie)) return <main className="edition-panel">
     <h1>Approach secured</h1><p>The earlier sortie opened this route.</p><button onClick={settle}>Continue operation</button>
   </main>
-  return <EditionBridge run={bridge} sortie={sortie} seats={seats} catalog={catalog} baseArt={release.baseArt}
+  const npcName = canonical ? (speaker: Speaker) => release.story.casting.minor.includes(String(speaker)) ? nameOf(release.story, speaker) : undefined : undefined
+  return <EditionBridge npcName={npcName} run={bridge} sortie={sortie} seats={seats} catalog={catalog} baseArt={release.baseArt}
     relationshipReadiness={bridge.input ? bridge.readiness : editionBridgeReadiness(progress, seats, bridge.crew, !!catalog.social)}
     occupied={!bridge.input && (editionUnderway(progress) || Object.values(progress.runs).some(active => !!active.bridge?.input))}
     readiness={!cutter ? 'uncommissioned' : cutter.commissioned > progress.engineering.absoluteWatch ? 'building' : 'ready'}

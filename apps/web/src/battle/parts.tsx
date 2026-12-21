@@ -125,7 +125,7 @@ export function ForecastCard({ state, f, onConfirm, onCancel, children, confirmL
 export interface Doll { key: number; unit: string; at: { x: number; y: number }; text: string; parts: Record<'core' | 'leftArm' | 'rightArm' | 'legs', [number, number]>; side: 'squad' | 'enemy' }
 
 /** The paper doll that pops above a hit unit (TC28): the damage, and her four parts. */
-export function PaperDoll({ d }: { d: Doll }) {
+export function PaperDoll({ d, textOnly }: { d: Doll; textOnly?: boolean }) {
   const hue = SIDE_HUE[d.side]
   const cell = (p: keyof Doll['parts']) => {
     const [hp, max] = d.parts[p]
@@ -134,9 +134,9 @@ export function PaperDoll({ d }: { d: Doll }) {
   return (
     <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-full text-center" style={{ left: d.at.x, top: d.at.y }}>
       <div className="font-display text-[15px] font-bold text-white [text-shadow:0_1px_2px_#000]">{d.text}</div>
-      <div className="mx-auto grid w-10 grid-cols-3 justify-items-center gap-0.5 rounded bg-black/60 p-0.5">
+      {!textOnly && <div className="mx-auto grid w-10 grid-cols-3 justify-items-center gap-0.5 rounded bg-black/60 p-0.5">
         <span />{cell('core')}<span />{cell('leftArm')}<span />{cell('rightArm')}<span />{cell('legs')}<span />
-      </div>
+      </div>}
     </div>
   )
 }
@@ -167,7 +167,7 @@ export interface CutInView { attacker: string; target: string; band: string; rol
 /** The cut-in (TC28): a side view of the two, the Uma facing left on the right, the enemy facing right on the left, with
  * the numbers as they land. An Uma shows her bust from master data (D19); stand-ins and enemies stay cards until the
  * full-body renders and the heroines arrive. */
-export function CutIn({ state, c }: { state: BattleState; c: CutInView }) {
+export function CutIn({ state, c, npcTextOnly }: { state: BattleState; c: CutInView; npcTextOnly?: boolean }) {
   const [missingSplash, setMissingSplash] = useState(false)
   const a = state.units.find((u) => u.id === c.attacker), t = state.units.find((u) => u.id === c.target)
   if (!a || !t) return null
@@ -176,7 +176,7 @@ export function CutIn({ state, c }: { state: BattleState; c: CutInView }) {
     <div className={`flex h-full flex-1 items-center ${right ? 'justify-end pr-[8%]' : 'justify-start pl-[8%]'}`}>
       <div className="flex h-[70%] w-[22%] min-w-24 flex-col items-center justify-end rounded-xl border-2 pb-2 font-display text-[13px] font-bold"
         style={{ borderColor: SIDE_HUE[u.side], color: SIDE_HUE[u.side], background: `linear-gradient(${right ? 270 : 90}deg, ${SIDE_HUE[u.side]}33, transparent)`, transform: right ? 'scaleX(1)' : 'scaleX(1)' }}>
-        {umaOf(state, u.id)
+        {npcTextOnly && u.side === 'enemy' ? null : umaOf(state, u.id)
           ? <div className="mb-1 min-h-0 w-full flex-1 overflow-hidden"><UmaBust outfitId={umaOf(state, u.id)!} label={labelOf(state, u.id)} size={160} className="mx-auto h-full w-auto" /></div>
           : <span className="mb-auto mt-2 text-[28px]">{right ? '◀' : '▶'}</span>}
         {labelOf(state, u.id)}
