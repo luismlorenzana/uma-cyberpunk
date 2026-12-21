@@ -22,6 +22,8 @@ import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate, editionPredeces
 import { laterActOneScenario } from './edition-later-act-one'
 import { bindEditionPredecessor, readEditionPredecessor, type VerifiedEditionPredecessor } from './edition-compatibility'
 import { readEditionInput } from './edition-source'
+import { readHostedArchiveMedia } from '../art/archive-media'
+import { CAMPAIGN_PREFIX, GcsArtStorage } from '../art/storage'
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
@@ -222,15 +224,16 @@ function predecessorRosterArt(prior: VerifiedEditionPredecessor, catalog: Editio
     const current = next.get(seat.id)
     if (current?.speaker !== seat.speaker || current.board !== seat.board) continue
     for (const [outfit, file] of Object.entries(previous.looks?.[seat.id] ?? {})) {
-      if (retiredCyberBaseLook(outfit)) continue
+      if (retiredCyberBaseLook(outfit) || prior.detachedArt?.has(file.path)) continue
       verify(file)
       looks[seat.id] = { ...looks[seat.id], [outfit]: file }
     }
     for (const [outfit, look] of Object.entries(previous.presentation?.portraits[String(seat.speaker)] ?? {})) {
-      if (retiredCyberBaseLook(outfit)) continue
+      if (retiredCyberBaseLook(outfit) || prior.detachedArt?.has(look.neutral.path)) continue
       verify(look.neutral)
-      for (const expression of look.expressions) verify(expression.file)
-      portraits[String(seat.speaker)] = { ...portraits[String(seat.speaker)], [outfit]: look }
+      const expressions = look.expressions.filter(expression => !prior.detachedArt?.has(expression.file.path))
+      for (const expression of expressions) verify(expression.file)
+      portraits[String(seat.speaker)] = { ...portraits[String(seat.speaker)], [outfit]: { ...look, expressions } }
     }
   }
   return { looks, portraits, assets: [...assets.values()] }
@@ -411,17 +414,18 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
       ...(bridgeCues ? { authoredBridgeSorties: Object.values(catalog.sorties ?? {}).filter(row => row.dialogue).length } : {}) } }
 }
 
-function pack(source: EditionSource, out: string, release: string, frame: boolean, predecessor: string | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string, carryArt = false) {
+function pack(source: EditionSource, out: string, release: string, frame: boolean, prior: VerifiedEditionPredecessor | undefined, scenarios?: string, album?: string, placement?: string, duets?: string, bridgeCues?: string, expressionAlbum?: string, relationshipFile?: string, carryArt = false) {
   const archive = editionArchive(release)
-  if (typeof source !== 'string' && !frame && !predecessor) throw new Error('An authored BOOK.json pack requires --predecessor')
-  if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
-  const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
+  if (typeof source !== 'string' && !frame && !prior) throw new Error('An authored BOOK.json pack requires --predecessor')
+  if (frame && prior) throw new Error('A frame cannot inherit an authored edition profile')
   const { files, summary, artFiles, catalog } = readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationshipFile, prior, carryArt)
   const expectedVisits = catalog.social ? 480 : 410
   if (!frame && summary.parties === 40 && (summary.authored !== summary.baseChapters + expectedVisits + (summary.prismChapters ?? 0) ||
       summary.approvedDuets !== expectedVisits || summary.authoredBridgeSorties !== 14)) {
     throw new Error('The authored re-cut release needs the full base Story, the approved visits and Prism chapters, and the bridge cues')
   }
+  const rebound = artFiles.find(({ file }) => prior?.detachedArt?.has(file.path))
+  if (rebound) throw new Error('Edition successor cannot republish detached predecessor media: ' + rebound.file.path)
   const binding = prior ? bindEditionPredecessor(prior, { catalog, story: parseBook(files) }) : undefined
   const names = Object.keys(files).sort(ordered)
   const pages: EditionRelease['pages'] = []
@@ -443,7 +447,8 @@ function pack(source: EditionSource, out: string, release: string, frame: boolea
     ...(binding ? { continuity: binding.continuity } : {}),
     ...(artFiles.length ? { art: artFiles.map(asset => asset.file) } : {}) })
   writeRelease(resolve(out, archive), encode(manifest))
-  return { ...summary, ...binding, release, frame, pages: pages.length }
+  return { ...summary, ...binding, release, frame, pages: pages.length,
+    ...(prior?.detachedArt ? { detachedPredecessorArt: prior.detachedArt.size } : {}) }
 }
 
 function select(out: string, release: string, frame: boolean) {
@@ -458,7 +463,7 @@ function select(out: string, release: string, frame: boolean) {
   return { selected: release, pages: manifest.pages.length, frame: manifest.frame }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+async function editionCommand() {
   const [command, release] = process.argv.slice(2)
   const option = (name: string) => {
     const i = process.argv.indexOf(name)
@@ -485,14 +490,19 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const expressionAlbum = option('--approved-expression-album')
     const relationships = option('--approved-relationships')
     const frame = process.argv.includes('--frame')
+    const carryCurrent = process.argv.includes('--carry-current-art')
     const carryArt = process.argv.includes('--carry-approved-art')
+    if (carryCurrent && (carryArt || !predecessor || frame || command !== 'check' && command !== 'pack')) {
+      throw new Error('--carry-current-art requires check or pack and an authored --predecessor')
+    }
+    const prior = predecessor && (command === 'check' || command === 'pack')
+      ? await readPackPredecessor(out, predecessor, carryCurrent) : undefined
     if (command === 'anchors') console.log(JSON.stringify(readEditionAnchorTemplate(source), null, 2))
     else if (command === 'check') {
       if (frame && predecessor) throw new Error('A frame cannot inherit an authored edition profile')
-      const prior = predecessor ? readEditionPredecessor(out, predecessor) : undefined
-      console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, prior, carryArt).summary))
+      console.log(JSON.stringify(readEditionSource(source, frame, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, prior, carryArt || carryCurrent).summary))
     }
-    else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, predecessor, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, carryArt)))
+    else if (command === 'pack' && release) console.log(JSON.stringify(pack(source, out, release, frame, prior, scenarios, album, placement, duets, bridgeCues, expressionAlbum, relationships, carryArt || carryCurrent)))
     else if (command === 'select' && release) console.log(JSON.stringify(select(out, release, frame)))
     else throw new Error('Use campaign:edition check, anchors, pack <release>, or select <release>')
   } catch (error) {
@@ -500,3 +510,17 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     process.exitCode = 1
   }
 }
+
+async function readPackPredecessor(root: string, release: string, carryCurrent: boolean) {
+  if (!carryCurrent) return readEditionPredecessor(root, release)
+  const archive = editionArchive(release)
+  const bytes = readFileSync(resolve(root, archive))
+  const storage = new GcsArtStorage()
+  const hosted = await storage.read(CAMPAIGN_PREFIX + archive)
+  if (!hosted?.bytes.equals(bytes)) throw new Error('The predecessor differs from the exact hosted Edition archive')
+  const manifest = parseEditionRelease(JSON.parse(bytes.toString('utf8')))
+  const detached = await readHostedArchiveMedia(storage, archive, hash(bytes), manifest)
+  return readEditionPredecessor(root, release, new Set(detached?.keys()))
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) void editionCommand()

@@ -670,9 +670,25 @@ test('a neutral carried from its predecessor must match the exact archive, seat 
   const compiled = read()
   assert.deepEqual(compiled.presentation.portraits.invented.street.neutral, f.standard)
   assert.equal(compiled.assetsById.get('carried-neutral').file, f.standard)
+  assert.throws(() => readEditionPresentation(f.placement, f.revisions.story, f.pack, f.catalog,
+    f.revisions.relationships, f.revisions.dates, { ...prior, detachedArt: new Set([f.standard.path]) }), /exact approved predecessor/)
   rows.portraits[0].priorLook.bytes++
   await f.write('presentation.json', JSON.stringify(rows))
   assert.throws(read, /exact approved predecessor/)
+})
+
+test('predecessor read keeps its manifest while omitting only exact detached media', async t => {
+  const { readEditionPredecessor } = loadTs('./edition-compatibility.ts', import.meta.url)
+  const f = await fixture(t)
+  const original = readEditionPredecessor(f.root, f.release)
+  await rm(join(f.root, f.image.path))
+  assert.throws(() => readEditionPredecessor(f.root, f.release, new Set(['edition/art/other.png'])), /ENOENT/)
+  const detached = new Set([f.image.path])
+  const next = readEditionPredecessor(f.root, f.release, detached)
+  assert.deepEqual(next.manifest, original.manifest)
+  assert.equal(next.manifestSha256, original.manifestSha256)
+  assert.deepEqual(next.entries, original.entries)
+  assert.equal(next.detachedArt, detached)
 })
 
 test('an archived Edition can reopen after its legacy neutral is absent with exact approved same-seat media', async t => {

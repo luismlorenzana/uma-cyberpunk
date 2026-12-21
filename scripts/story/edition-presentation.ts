@@ -35,7 +35,7 @@ const key = /^[a-z0-9][a-z0-9-]{0,95}$/
 const bridgeCues: readonly EditionBridgeArtCue[] = ['entry', ...COMMAND_ORDERS, 'emitter-disabled', 'secured', 'lost']
 
 export function readEditionPresentation(manifest: string, storyRevision: string, story: StoryPack, catalog: EditionCatalog, relationshipRevision?: string, datesRevision?: string,
-  predecessor?: Pick<VerifiedEditionPredecessor, 'manifest' | 'manifestSha256' | 'entries'>) {
+  predecessor?: Pick<VerifiedEditionPredecessor, 'manifest' | 'manifestSha256' | 'entries' | 'detachedArt'>) {
   const path = realpathSync(manifest)
   const root = dirname(path)
   const bytes = readFileSync(path)
@@ -110,7 +110,8 @@ export function readEditionPresentation(manifest: string, storyRevision: string,
       if (retiredCyberBaseLook(row.outfit) || !key.test(row.neutral) || register.has(row.neutral) || carried.has(row.neutral) ||
           prior.release !== predecessor?.manifest.release || prior.manifestSha256 !== predecessor?.manifestSha256 ||
           !originalSeat || originalSeat.board !== nextSeat?.board || originalSeat.speaker !== nextSeat.speaker ||
-          nextSeat.speaker !== row.speaker || !saved || saved.sha256 !== prior.sha256 || saved.bytes !== prior.bytes ||
+          nextSeat.speaker !== row.speaker || !saved || predecessor?.detachedArt?.has(saved.path) ||
+          saved.sha256 !== prior.sha256 || saved.bytes !== prior.bytes ||
           !predecessor?.manifest.art?.some(file => file.path === saved.path && file.sha256 === saved.sha256 && file.bytes === saved.bytes) ||
           row.expressions?.length) {
         throw new Error('Portrait must carry the exact approved predecessor seat and outfit')
