@@ -15,13 +15,19 @@ interface JournalRow { key: string; title: string; detail: string }
 
 export function canonicalJournal(loaded: LoadedEdition, progress: EditionProgress, group: JournalGroup): JournalRow[] {
   const seats = new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.name] as const)))
-  if (group === 'memories') return Object.entries(progress.memories ?? {}).reverse().map(([key, memory]) => {
-    const participants = (memory.participants ?? []).flatMap(id => {
-      const name = seats.get(id)
-      return name ? [name] : []
+  if (group === 'memories') {
+    const plans = new Map(loaded.catalog.chapters.map(plan => [plan.id, plan]))
+    return Object.entries(progress.memories ?? {}).reverse().map(([key, memory]) => {
+      const plan = plans.get(memory.chapter)
+      const date = plan?.date
+      const participants = (memory.participants ?? (date ? [date.seat] : [])).flatMap(id => {
+        const name = seats.get(id)
+        return name ? [name] : []
+      })
+      const outcome = memory.declined ? plan?.ending ? 'Deferred' : 'Declined' : memory.outcome ? 'Stayed' : ''
+      return { key, title: memory.title ?? date?.title ?? 'Recorded memory', detail: [...participants, outcome].filter(Boolean).join(' · ') }
     })
-    return { key, title: memory.title ?? 'Recorded memory', detail: participants.join(' · ') }
-  })
+  }
   if (group === 'chapters') {
     const plans = new Map(loaded.catalog.chapters.map(plan => [plan.id, plan]))
     return [...new Set(progress.completed)].reverse().map(key => {

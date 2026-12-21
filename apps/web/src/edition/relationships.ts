@@ -244,8 +244,10 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
       !run.pickedDate && run.dateWatch % 3 !== freePhase || !run.memoryScenes?.length) return progress
   const stayed = run.flags[date.accept] === true
   const outcome = stayed ? date.accept : 'declined'
-  const key = run.pickedDate ? run.chapter + ':' + run.pickedDate.instance : stayed ? run.chapter : run.chapter + ':declined'
-  const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes,
+  // A booked Canon date can recur next week. Keep each recorded branch under its own start watch.
+  const key = run.pickedDate ? run.chapter + ':' + run.pickedDate.instance
+    : progress.captain ? run.chapter + ':booked:' + run.dateWatch : stayed ? run.chapter : run.chapter + ':declined'
+  const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes, title: date.title, participants: [date.seat],
     ...(run.pickedDate ? { dateVenue: run.pickedDate.venue, art: run.pickedDate.art ?? null } : {}),
     outcome, ...(stayed ? {} : { declined: true }) }
   const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }

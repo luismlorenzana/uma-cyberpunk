@@ -152,7 +152,7 @@ export default function EditionHomestretch({ loaded, progress, notice, storageUn
       crew={editionCrewAtStation(progress, catalog).map(({ seat }) => ({ id: seat.id, name: seat.name }))} />
       : view === 'workshop' ? <EditionWorkshop progress={progress} present={editionCrewAtStation(progress, catalog).map(row => row.seat.id)}
         fabricate={fabricate} cancel={cancelFabrication} advance={() => updateEngineering()} />
-      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} advance={advanceCalendar} cancel={cancelVisit} book={bookVisit} open={resumeBoarding} converse={converse} discard={discardConversation} />
+      : view === 'calendar' ? <EditionCalendar loaded={loaded} progress={progress} busy={opening} advance={advanceCalendar} cancel={cancelVisit} book={bookVisit} open={resumeBoarding} converse={converse} discard={discardConversation} />
       : view === 'navigation' ? <EditionNavigation loaded={loaded} progress={progress} travel={travel} operations={operations} portWork={portWork} /> : <>
     {quarterView && <EditionPrismSign loaded={loaded} progress={progress} side="heart" busy={opening} open={resumeBoarding} />}
     {quarterView && <section className="edition-housing" aria-label="Housing capacity">
