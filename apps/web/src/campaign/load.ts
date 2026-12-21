@@ -15,6 +15,7 @@ export interface LoadedCampaign {
   release: CampaignRelease
   assets: ReadonlyMap<string, CampaignReleaseFile>
   baseArt?: CyberBaseArt
+  manifestSha256?: string
   visualCombatSprites?: CampaignRelease['combatSprites']
   splashFallbacks?: ReadonlySet<string>
 }
@@ -120,7 +121,7 @@ async function loadRelease(content: Pick<typeof CONTENT, 'pack'>, release: Campa
   const projected = derived ? projectCampaignDerivedMedia(current.book, release, current.assets, derived) : current
   const visualCombatSprites = 'combatSprites' in projected ? projected.combatSprites : release.combatSprites
   const splashFallbacks = 'splashFallbacks' in projected ? projected.splashFallbacks : undefined
-  return { book: fourActLocations(projected.book, projected.assets), release, assets: projected.assets, visualCombatSprites, splashFallbacks }
+  return { book: fourActLocations(projected.book, projected.assets), release, assets: projected.assets, manifestSha256, visualCombatSprites, splashFallbacks }
 }
 
 export async function campaignImage(ref: CampaignReleaseFile): Promise<string> {

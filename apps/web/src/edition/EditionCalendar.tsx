@@ -11,7 +11,7 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   advance: () => void
   cancel: (id: string) => void
   book: (plan: EditionChapterPlan, night?: number) => void
-  open: (plan: EditionChapterPlan) => void
+  open: (plan: EditionChapterPlan, today?: boolean) => void
   converse: (seat: string, chapter: string) => void
   discard: (chapter: string) => void
 }) {
@@ -30,8 +30,7 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   const people = editionRoster(loaded.catalog, progress.completed, progress.flags)
   const names = new Map(people.map(row => [row.seat.id, row.seat.name]))
   const contacts = editionVisitContacts(progress, loaded.catalog)
-  const dates = loaded.catalog.chapters.filter(plan => plan.date && loaded.story.chapters[plan.id] &&
-    !progress.runs[plan.id] && !editionHasVisitBooking(progress, plan.id) && !editionVisitBlock(progress, loaded.catalog, plan, true, contacts))
+  const dates = loaded.catalog.chapters.filter(plan => plan.date && loaded.story.chapters[plan.id] && !progress.runs[plan.id])
   const shownDates = Math.min(datePage, Math.max(0, Math.ceil(dates.length / 6) - 1))
   const uses = editionNightUsage(progress).used
   const paused = loaded.catalog.chapters.filter(plan => editionVisitKind(plan) && !!progress.runs[plan.id])
@@ -64,9 +63,9 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
         <button disabled={(shown + 1) * 6 >= ready.length} onClick={() => setAgendaPage(shown + 1)}>Next page</button>
       </nav>}
     </section>}
-    {loaded.catalog.social && <section aria-label="Weekly dates">
-      <h3>Weekly dates</h3>
-      {!dates.length && <p>Ready dates appear here near their port.</p>}
+    {loaded.catalog.social && <section aria-label="Dates">
+      <h3>Dates</h3>
+      {!dates.length && <p>No authored dates are available in this book.</p>}
       <ul className="edition-crew-list">{dates.slice(shownDates * 6, (shownDates + 1) * 6).map(plan => <li key={plan.id}>
         <p>{names.get(plan.date!.seat)}</p>
         <EditionDateActions loaded={loaded} progress={progress} plan={plan} open={open} book={book} />

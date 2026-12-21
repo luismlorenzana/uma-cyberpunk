@@ -1,6 +1,8 @@
 import { campaignSupport, campaignUpkeep, MODULES_BY_ID, PARTS_BY_ID, type ModuleId, type ManagementLocation, type LocationProp, type ManagementReceipt, type Save } from '@cyber/domain'
 import { useEffect, useState } from 'react'
 import { updateSave } from '../save/game'
+import { SocialStage } from '../content/SocialStage'
+import { rankedSocialPeople } from './social-presence'
 import { nameOf } from '../story/runner'
 import { CampaignScene } from './CampaignScene'
 import { campaignImage, type LoadedCampaign } from './load'
@@ -57,8 +59,8 @@ function LocationArt({ loaded, location, state, props }: { loaded: LoadedCampaig
   </div>
 }
 
-export default function LocationScreen({ save, loaded, location, back, error }: {
-  save: Save; loaded: LoadedCampaign; location: ManagementLocation; back: () => void; error: string | null
+export default function LocationScreen({ save, loaded, location, back, error, crewProfile }: {
+  save: Save; loaded: LoadedCampaign; location: ManagementLocation; back: () => void; error: string | null; crewProfile: (actor: number) => void
 }) {
   const [scene, setScene] = useState<{ id: string; key: string } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -89,6 +91,10 @@ export default function LocationScreen({ save, loaded, location, back, error }: 
             {loaded.book.scenes.has(contextScene) && <button type="button" className={`${button} block`} onClick={() => setScene({ id: contextScene, key: context })}>
               {save.management.acknowledged.includes(context) ? 'Look around again' : 'Look around'}
             </button>}
+            {entry.kind === 'port' && <SocialStage title="Port entrance" scene={location.id}
+              scope={loaded.manifestSha256 ? { lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined}
+              people={rankedSocialPeople(save, loaded.book, save.campaignSupply?.port ?? loaded.book.supply?.start)}
+              choose={actor => crewProfile(Number(actor))} />}
             {reports.map(report => <button key={report.key} type="button" className={`${button} block text-left`} onClick={() => setScene({ id: report.scene, key: report.key })}>
               {reportNames[report.event.kind]} · {receiptSubject(report.event, loaded)}
             </button>)}

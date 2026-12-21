@@ -31,7 +31,7 @@ export function voyageCrew(save: Save) {
   return members
 }
 
-function stationPresent(save: Save, book: CampaignBook, inTransit = false): Save['crew'] {
+export function stationPresent(save: Save, book: CampaignBook, inTransit = false): Save['crew'] {
   const station = stationOf(save, book)
   const away = new Set(awayMembers(save.operations, save.squads))
   const ashore = campaignSupport(book, save).ashore

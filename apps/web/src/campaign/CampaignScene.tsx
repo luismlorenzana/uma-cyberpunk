@@ -1,8 +1,9 @@
+import { useDateArt } from '../content/date-art'
 import { battleTitle } from './player-labels'
 import { cyberBaseActor, cyberBaseSlot, lookFor, placeLookContext, wardrobeSceneArt, walkSteps,
   type CampaignReleaseFile, type EffectStep, type Speaker } from '@cyber/domain'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScenePlayer, type SceneDecision, type SceneHeading, type ScenePresentation } from '../story/ScenePlayer'
+import { ScenePlayer, type SceneDecision, type SceneHeading, type ScenePresentation, type SceneResume } from '../story/ScenePlayer'
 import type { BondEffect } from '../story/runner'
 import { campaignImage, type LoadedCampaign } from './load'
 import { loadScenePortraits } from './portraits'
@@ -10,11 +11,14 @@ import { campaignScenePlace, sceneHeading } from './story-labels'
 const viewport = 'absolute inset-0 overflow-y-auto bg-[#0b0d17] px-4 py-3 text-[#e8ebf5]'
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
 
-export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, friendsOnlyFlag, squad = [] }: {
+export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, friendsOnlyFlag, resume, replay, date, squad = [] }: {
   loaded: LoadedCampaign; sceneId: string; finish: (effects: readonly EffectStep[], bondEffects: readonly BondEffect[]) => void; fail: (message: string) => void
   captainDate?: boolean
   friendsOnlyFlag?: string
   decision?: SceneDecision
+  resume?: SceneResume
+  date?: { dateId: string; venueId: string }
+  replay?: { answers: readonly number[]; unavailable: () => void }
   onExit?: () => void
   exitLabel?: string
   squad?: readonly number[]
@@ -23,6 +27,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   battle?: (id: string, effects: readonly EffectStep[]) => Promise<void>
 }) {
   const scene = loaded.book.scenes.get(sceneId)!
+  const dateCues = useDateArt(loaded.manifestSha256 ? { lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined, scene, date)
   const art = useMemo(() => wardrobeSceneArt(loaded.book, sceneId), [loaded, sceneId])
   const standard = useMemo(() => {
     const files = new Map<Speaker, CampaignReleaseFile>()
@@ -107,8 +112,8 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   if (!presentation) return <div className={viewport} style={insets} role="status">
     <strong>{context.title}</strong><p>Loading dialogue…</p>
   </div>
-  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, location: place }}
-    battleTitle={id => battleTitle(loaded.book, id)} decision={decision} friendsOnlyFlag={friendsOnlyFlag} onExit={onExit} exitLabel={exitLabel}
+  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, dateCues, dateTracking: !!date, location: place }}
+    battleTitle={id => battleTitle(loaded.book, id)} decision={decision} resume={resume} replay={replay} friendsOnlyFlag={friendsOnlyFlag} onExit={onExit} exitLabel={exitLabel}
     pathFooter={captainDate ? 'Either choice keeps the campaign open.' : undefined}
     onEffect={(step) => { steps.current.push(step) }}
     onBond={(effect) => { bonds.current.push(effect) }}

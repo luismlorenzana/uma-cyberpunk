@@ -9,7 +9,7 @@ import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, typ
 import { advanceEditionStation, editionCrewAtStation, issueEditionOrder, launchEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionAcceptRun, editionReservedWatch, editionScheduleVisit,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionReservedWatch, editionScheduleVisit,
   editionVisitBlock, editionVisitContacts, editionVisitSlots, freshEdition, parseEditionProgress, recordEditionSceneAnswers,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { beginEditionRelationship, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
@@ -410,4 +410,25 @@ it('offers a paused ground operation across act and system filters', () => {
   }))
   expect(view).toContain('aria-label="Paused operations"')
   expect(view).toMatch(/Resume Expedition Landing.*Ground/)
+})
+
+it('starts two selected dates on the same calendar watch and resumes the exact chosen instance', async () => {
+  const initial = { ...datesAt(), socialWatch: 0 }
+  const instance = '00000000-0000-4000-8000-000000000001'
+  const another = '00000000-0000-4000-8000-000000000002'
+  expect(startEditionPickedDate(socialBook, initial, dateId, 'wrong-port', instance)).toBe(initial)
+  const opened = startEditionPickedDate(socialBook, initial, dateId, datePlan.world, instance)
+  const active = opened.runs[dateId]!
+  expect(active?.pickedDate?.instance).toBe(instance)
+  expect(opened.freeWatch).toBe(initial.freeWatch)
+  expect(opened.night).toBe(initial.night)
+  expect(startEditionPickedDate(socialBook, opened, alternate.id, alternate.world, another)).toBe(opened)
+  const paused = reload(recordEditionSceneAnswers(opened, active, [0, 0]))
+  const settled = await completeDate(paused, 0)
+  expect(settled.memories?.[dateId + ':' + instance]?.release).toBe(socialBook.release.release)
+  expect(advanceEditionChapter(settled, active, dateChapter, datePlan, socialBook.catalog)).toBe(settled)
+  const second = startEditionPickedDate(socialBook, settled, alternate.id, alternate.world, another)
+  expect(second.runs[alternate.id]?.dateWatch).toBe(0)
+  expect(second.engineering).toEqual(initial.engineering)
+  expect(second.socialWatch).toBe(initial.socialWatch)
 })

@@ -237,16 +237,18 @@ function refillMorale(progress: EditionProgress, seat: string, gain: number) {
 }
 
 export function finishEditionDate(progress: EditionProgress, run: EditionRun, date: EditionDate) {
-  if (run.dateWatch === undefined || !Number.isSafeInteger(run.dateWatch) || run.dateWatch % 3 !== freePhase || !run.memoryScenes?.length) return progress
+  if (run.dateWatch === undefined || !Number.isSafeInteger(run.dateWatch) ||
+      !run.pickedDate && run.dateWatch % 3 !== freePhase || !run.memoryScenes?.length) return progress
   const stayed = run.flags[date.accept] === true
   const outcome = stayed ? date.accept : 'declined'
-  const key = stayed ? run.chapter : run.chapter + ':declined'
+  const key = run.pickedDate ? run.chapter + ':' + run.pickedDate.instance : stayed ? run.chapter : run.chapter + ':declined'
   const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes,
     outcome, ...(stayed ? {} : { declined: true }) }
   const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
     memories: { ...progress.memories, [key]: memory } }
   if (stayed) return refillMorale(next, date.seat, EDITION_MORALE_MAX)
+  if (run.pickedDate) return next
   // Only release the Night that this date reserved, including a decline replayed after the Free watch ended.
   const night = run.dateWatch + 1
   return progress.night?.watch === night && editionRelationshipWatch(progress) <= night ? { ...next, night: undefined } : next

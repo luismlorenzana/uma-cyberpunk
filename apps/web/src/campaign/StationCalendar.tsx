@@ -19,9 +19,10 @@ const statusText = {
   completed: 'Completed', future: 'Reserved', missed: 'Missed', travel: 'Travel required', ready: 'Ready now', unavailable: 'Unavailable',
 }
 
-export default function StationCalendar({ book, save, quarters, openVisit, openCare, travel, room, observance }: {
+export default function StationCalendar({ book, save, quarters, openVisit, openCare, travel, room, observance, dates }: {
   book: CampaignBook; save: Save; quarters: () => void; openVisit: (actor: Speaker) => void
   openCare: (quest: string, missed: boolean) => void
+  dates: () => void
   travel: (port: string) => void
   room: (module: StationModule) => void
   observance: (scene: string, flag: string) => void
@@ -94,6 +95,7 @@ export default function StationCalendar({ book, save, quarters, openVisit, openC
 
   return <section className="management-console" aria-label="Captain’s Calendar">
     <header className="management-header">
+      <button type="button" className={campaignControl} onClick={dates}>Dates</button>
       <div><h1 className="campaign-screen-title">Captain’s Calendar</h1>
         <p className="text-sm text-slate-300">{watchLabel(now)} · Charter Year {date.year}</p></div>
       <button type="button" className={campaignControl} onClick={quarters}>Quarters</button>

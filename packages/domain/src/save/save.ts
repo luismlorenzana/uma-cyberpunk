@@ -24,7 +24,7 @@ import { MODULE_IDS, MODULES_BY_ID, PROJECTS_BY_ID, SYSTEM_IDS, type ModuleId, t
 import { OPEN_FROM_START, ROOM_IDS, type RoomId } from '../ship/rooms'
 import { lieutenantRole, validLieutenantFormation, type ExpeditionMember } from '../story/four-act'
 import { emptyStory, type StoryState } from '../story/state'
-import { firstCampaignDay, type CampaignDay, type SoloNight } from '../campaign-day'
+import { firstCampaignDay, type CampaignDay, type RankedDateCursor, type RankedDateReceipt, type SoloNight } from '../campaign-day'
 import { parseCabinNight } from '../story/campaign-cabins'
 import type { PendingPairScene } from '../campaign-pair'
 import { CAMPAIGN_WORKSHOP_ALLOY_MAX, emptyCampaignGear, type CampaignGear } from '../campaign-gear'
@@ -1299,30 +1299,54 @@ function parseCampaignSupply(value: unknown, path: string, day: number): Campaig
     reliefDay: o.reliefDay === null ? null : bounded(o.reliefDay, `${path}.reliefDay`, day) }
 }
 
+function parseRankedDateCursor(value: unknown, path: string, receipt = false): RankedDateCursor {
+  const data = object(value, path, receipt ? ['instance', 'route', 'venue', 'release', 'answers', 'evening', 'outcome']
+    : ['instance', 'route', 'venue', 'release', 'answers', 'evening'])
+  function answers(raw: unknown, field: string) {
+    if (!Array.isArray(raw) || raw.length > 1024) throw new SaveParseError(field, 'invalid date dialogue cursor')
+    return raw.map((answer, index) => count(answer, field + '.' + index))
+  }
+  return { instance: id(data.instance, path + '.instance'), route: id(data.route, path + '.route'),
+    venue: id(data.venue, path + '.venue'), release: id(data.release, path + '.release'), answers: answers(data.answers, path + '.answers'),
+    ...(data.evening === undefined ? {} : { evening: answers(data.evening, path + '.evening') }) }
+}
+
 function parseCampaignDay(value: unknown, path: string): CampaignDay<SoloNight>
 function parseCampaignDay(value: unknown, path: string, allowPair: true): CampaignDay
 function parseCampaignDay(value: unknown, path: string, allowPair = false): CampaignDay {
-  const o = object(value, path, ['day', 'pending'])
+  const o = object(value, path, ['day', 'pending', 'dateReceipts'])
+  let dateReceipts: RankedDateReceipt[] | undefined
+  if (o.dateReceipts !== undefined) {
+    if (!Array.isArray(o.dateReceipts) || o.dateReceipts.length > 24) throw new SaveParseError(path, 'invalid date history')
+    dateReceipts = o.dateReceipts.map((raw, index) => {
+      const cursor = parseRankedDateCursor(raw, path + '.dateReceipts.' + index, true)
+      const { outcome } = raw as Record<string, unknown>
+      if (outcome !== 'stayed' && outcome !== 'declined') throw new SaveParseError(path, 'invalid date outcome')
+      return { ...cursor, outcome }
+    })
+  }
+  const history = dateReceipts ? { dateReceipts } : {}
   const day = count(o.day, `${path}.day`)
   if (day === 0) throw new SaveParseError(`${path}.day`, 'expected day 1 or later')
-  if (o.pending === null) return { day, pending: null }
+  if (o.pending === null) return { day, ...history, pending: null }
   const pendingPath = `${path}.pending`
   const kind = (o.pending as { kind?: unknown } | null)?.kind
   if (allowPair && (kind === 'pair-visit' || kind === 'pair-morning')) {
     const p = object(o.pending, pendingPath, kind === 'pair-visit' ? ['kind', 'pair', 'scene', 'morning'] : ['kind', 'pair', 'scene'])
     const pair = id(p.pair, `${pendingPath}.pair`), scene = id(p.scene, `${pendingPath}.scene`)
-    return { day, pending: kind === 'pair-morning' ? { kind, pair, scene }
+    return { day, ...history, pending: kind === 'pair-morning' ? { kind, pair, scene }
       : { kind, pair, scene, morning: p.morning === null ? null : id(p.morning, `${pendingPath}.morning`) } }
   }
   if (kind !== 'visit' && kind !== 'morning') throw new SaveParseError(`${pendingPath}.kind`, 'expected visit or morning')
-  const p = object(o.pending, pendingPath, kind === 'visit' ? ['kind', 'companion', 'scene', 'morning', 'pathChoice'] : ['kind', 'companion', 'scene'])
+  const p = object(o.pending, pendingPath, kind === 'visit' ? ['kind', 'companion', 'scene', 'morning', 'pathChoice', 'picked'] : ['kind', 'companion', 'scene', 'picked'])
   const companion = count(p.companion, `${pendingPath}.companion`)
   if (companion === 0) throw new SaveParseError(`${pendingPath}.companion`, 'expected an outfit id')
   const scene = id(p.scene, `${pendingPath}.scene`)
   const pathChoice = p.pathChoice
   if (pathChoice !== undefined && pathChoice !== 'heart' && pathChoice !== 'trust') throw new SaveParseError(`${pendingPath}.pathChoice`, 'expected Heart or Trust')
-  return { day, pending: kind === 'morning' ? { kind, companion, scene }
-    : { kind, companion, scene, morning: p.morning === null ? null : id(p.morning, `${pendingPath}.morning`), ...(pathChoice ? { pathChoice } : {}) } }
+  const picked = p.picked === undefined ? {} : { picked: parseRankedDateCursor(p.picked, pendingPath + '.picked') }
+  return { day, ...history, pending: kind === 'morning' ? { kind, companion, scene, ...picked }
+    : { kind, companion, scene, morning: p.morning === null ? null : id(p.morning, `${pendingPath}.morning`), ...(pathChoice ? { pathChoice } : {}), ...picked } }
 }
 
 function parseV10(value: unknown, path: string): SaveV10 {

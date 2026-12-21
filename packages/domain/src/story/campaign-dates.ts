@@ -20,6 +20,15 @@ export interface DateMilestone extends DateVisit {
   port?: string
 }
 
+export interface PickableRankedDate extends DateVisit {
+  id: string
+  venues: string[]
+  rank: number
+  accept: string
+  decline: string
+  rapport: number
+}
+
 export interface CampaignDate {
   companion: number
   overnightRank?: number
@@ -27,6 +36,7 @@ export interface CampaignDate {
   milestones: DateMilestone[]
   regular: DateVisit
   awards: { quest: string; rapport: number }[]
+  routes?: PickableRankedDate[]
 }
 
 export function parseCampaignDates(value: unknown, story: StoryPack, scenes: ReadonlyMap<string, Scene>,
@@ -34,7 +44,7 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
   allies: readonly CampaignAlly[] = []): CampaignDate[] {
   const p = new P('campaign.json')
   const cast = new Set([...story.casting.crewOrder, ...story.casting.leads.map(({ outfit }) => outfit)])
-  const usedScenes = new Set(reserved), usedCompanions = new Set(companions)
+  const usedScenes = new Set(reserved), usedCompanions = new Set(companions), usedRoutes = new Set<string>()
   function quest(value: unknown, path: string): string {
     const id = p.slug(value, path)
     return quests.has(id) ? id : p.fail(path, `unknown quest ${id}`)
@@ -53,7 +63,7 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
     return declared
   }
   return p.list(value, 'dates', (value, path) => {
-    const d = p.object(value, path, ['companion', 'after', 'milestones', 'regular', 'awards', 'overnightRank'], ['companion', 'after', 'milestones', 'regular', 'awards'])
+    const d = p.object(value, path, ['companion', 'after', 'milestones', 'regular', 'awards', 'overnightRank', 'routes'], ['companion', 'after', 'milestones', 'regular', 'awards'])
     const related = typeof d.companion === 'string' ? allies.find(ally => ally.heroine === d.companion) : undefined
     const companion = related?.member ?? p.outfit(d.companion, `${path}.companion`)
     if ((!cast.has(companion) && !related) || usedCompanions.has(companion)) p.fail(`${path}.companion`, 'expected a unique crew companion')
@@ -117,6 +127,24 @@ export function parseCampaignDates(value: unknown, story: StoryPack, scenes: Rea
     const after = quest(d.after, `${path}.after`)
     if (related && related.release.quest !== after) p.fail(`${path}.after`, 'Ally dates start at the release quest')
     const overnightRank = d.overnightRank === undefined ? undefined : p.int(d.overnightRank, `${path}.overnightRank`, BOND_TUNING.pathRank, 10)
-    return { companion, after, milestones, regular, awards, ...(overnightRank === undefined ? {} : { overnightRank }) }
+    const routes = d.routes === undefined ? undefined : p.list(d.routes, path + '.routes', (raw, field): PickableRankedDate => {
+      const row = p.object(raw, field, ['id', 'title', 'scene', 'morning', 'venues', 'rank', 'accept', 'decline', 'rapport'],
+        ['id', 'title', 'scene', 'venues', 'rank', 'accept', 'decline', 'rapport'])
+      const id = p.slug(row.id, field + '.id')
+      if (usedRoutes.has(id)) p.fail(field + '.id', 'duplicate date route')
+      usedRoutes.add(id)
+      const venues = p.list(row.venues, field + '.venues', (value, where) => p.slug(value, where), 12)
+      if (!venues.length || new Set(venues).size !== venues.length || venues.some(venue => !ports.has(venue))) {
+        p.fail(field + '.venues', 'expected exact authored ports')
+      }
+      const entry = visit(row, field, true)
+      const accept = p.slug(row.accept, field + '.accept'), decline = p.slug(row.decline, field + '.decline')
+      const steps = [...walkSteps(scenes.get(entry.scene)!.steps, field)].map(row => row.step)
+      const flags = new Set(steps.flatMap(step => step.kind === 'flag' && step.set ? [step.flag] : []))
+      if (accept === decline || !flags.has(accept) || !flags.has(decline)) p.fail(field, 'expected distinct authored stay and decline outcomes')
+      return { ...entry, id, venues, rank: p.int(row.rank, field + '.rank', 1, 10), accept, decline,
+        rapport: p.int(row.rapport, field + '.rapport', 0, 1000) }
+    }, 30)
+    return { companion, after, milestones, regular, awards, ...(routes ? { routes } : {}), ...(overnightRank === undefined ? {} : { overnightRank }) }
   }, 60 + allies.length)
 }
