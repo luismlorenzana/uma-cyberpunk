@@ -1,3 +1,5 @@
+import { FullFramePortrait, type DialoguePortraitChoice } from '@luismlorenzana/uma-stage/dialogue'
+import { readNativeDialogueFrame, type NativeDialogueArt } from '../content/dialogue-art'
 import { useDateFrame } from '../content/date-art'
 import type { SocialImage } from '../content/social-art'
 import { backdropFrame, playClosingBackdrop, type SceneBackdropCue } from './backdrop-cues'
@@ -9,7 +11,7 @@ import { LookPortrait } from '../looks/looks'
 // the scene so far. Busts: master data's by outfit id once the album is wired (CY11); stand-in cards now. CY13: the
 // captain's choices (a tone each) and Trust or Heart in bond scenes, and the captain's name and pronouns in every line.
 import { DEFAULT_CAPTAIN, fillCaptain, type BondPath, type Call, type Captain, type CampaignComposition, type CaptainOption, type ChoiceOption, type Scene, type Speaker, type Step, type StoryPack } from '@cyber/domain'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGame } from '../save/game'
 import { nameOf, playScene, slotLine, type BondEffect, type SceneUi } from './runner'
 import { ScenePortrait, selectScenePortrait, type ScenePortraitImage } from './ScenePortrait'
@@ -55,6 +57,7 @@ export interface ScenePresentation {
   backdropCues?: SceneBackdropCue[]
   dateCues?: readonly { step: Step; file: SocialImage }[]
   dateTracking?: boolean
+  dialogue?: NativeDialogueArt
   portraits: ScenePortraitImage[]
   illustrations?: Record<string, string>
   composition?: Omit<CampaignComposition, 'layers'> & { layers: (CampaignComposition['layers'][number] & { url: string })[] }
@@ -103,6 +106,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
   const [expressions, setExpressions] = useState<Partial<Record<Speaker, string>>>({})
   const [illustration, setIllustration] = useState<string | null>(null)
   const [dateBeat, setDateBeat] = useState<Step>()
+  const sceneBeat = useRef<Step | undefined>(undefined)
   const dateFrame = useDateFrame(presentation?.dateCues, dateBeat)
   const dateCues = useRef(presentation?.dateCues)
   dateCues.current = presentation?.dateCues
@@ -208,6 +212,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
     }
     const ui: SceneUi = {
       beforeStep: (step) => {
+        if (live) sceneBeat.current = step
         if (live && (dateCues.current?.some(cue => cue.step === step) || presentation?.dateTracking && !dateCues.current)) setDateBeat(step)
         const cue = cuts.get(step)
         if (live && cue) setSplash(backdropFrame(cue))
@@ -269,7 +274,15 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
   const speaker = prompt?.kind === 'line' ? prompt.speaker
     : prompt && (prompt.kind === 'choice' || prompt.kind === 'captain' || prompt.kind === 'path') ? said?.speaker ?? null : null
   const image = illustration && presentation?.illustrations?.[illustration]
-  const portrait = speaker === null || !presentation ? null : selectScenePortrait(presentation.portraits, speaker, expressions[speaker])
+  const dialogue = presentation?.dialogue
+  const expression = speaker === null ? undefined : expressions[speaker]
+  const choices = useMemo<readonly DialoguePortraitChoice[]>(() => dialogue && speaker !== null ? dialogue.choose(speaker, expression ?? 'neutral') : [],
+    [dialogue, speaker, expression])
+  const currentIndex = sceneBeat.current ? scene.steps.indexOf(sceneBeat.current) : -1
+  const following = currentIndex >= 0 ? scene.steps[currentIndex + 1] : undefined
+  const preload = dialogue && following?.kind === 'line' && following.speaker !== null
+    ? dialogue.choose(following.speaker, expressions[following.speaker] ?? 'neutral')[0]?.frame : undefined
+  const portrait = speaker === null || !presentation ? null : selectScenePortrait(presentation.portraits, speaker, dialogue ? undefined : expression)
   const composition = presentation?.composition
   const showPortrait = splash && !image ? splash.portraits !== 'hide' : composition ? composition.portraits === 'show' : !image
   const place = scenePlaceName(splash?.location ?? presentation?.location ?? scene.place)
@@ -301,7 +314,10 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
         </header>
         <div className="scene-stage">
           {showPortrait && speaker !== null && <div className="scene-portrait">
-            {portrait ? <ScenePortrait key={portrait.image.url} image={portrait.image} face={portrait.face} />
+            {dialogue ? <FullFramePortrait identity={JSON.stringify([dialogue.identity, scene.id, speaker, expression])}
+              label={speakerLabel} choices={choices} read={readNativeDialogueFrame} preload={preload}
+              className="scene-full-frame" fallback={portrait ? <ScenePortrait image={portrait.image} /> : <Bust name={speakerLabel} speaker={speaker} />} />
+              : portrait ? <ScenePortrait key={portrait.image.url} image={portrait.image} face={portrait.face} />
               : typeof speaker === 'number' && !presentation ? <LookPortrait outfit={speaker} name={speakerLabel}
                 look={lookFor(lookContext ?? placeLookContext(scene.place), scene.look)} mode="bust" className="h-40 w-32"
                 fallback={<Bust name={speakerLabel} speaker={speaker} />} /> : <Bust name={speakerLabel} speaker={speaker} />}

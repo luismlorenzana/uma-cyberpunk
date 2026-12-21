@@ -1,4 +1,5 @@
 import type { CabinNight } from './campaign-cabins'
+import type { SocialMediaPin } from './social-art'
 
 export interface RankedDateCursor {
   instance: string
@@ -7,6 +8,7 @@ export interface RankedDateCursor {
   release: string
   answers: number[]
   evening?: number[]
+  art?: SocialMediaPin | null
 }
 export interface RankedDateReceipt extends RankedDateCursor { outcome: 'stayed' | 'declined' }
 

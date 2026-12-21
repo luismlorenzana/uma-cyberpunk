@@ -1,7 +1,7 @@
 import { AtlasPlayer } from '@luismlorenzana/uma-stage'
 import { useEffect, useRef, useState } from 'react'
 import { CONTENT } from './client'
-import { placeSocialCrew, useSocialArt, walkingSet, type SocialPlacement, type SocialScope, type WalkSet } from './social-art'
+import { placeSocialCrew, useSocialArt, walkingSet, type SocialPerson, type SocialPlacement, type SocialScope, type WalkSet } from './social-art'
 
 function StageActor({ actor, set, choose }: { actor: SocialPlacement; set?: WalkSet; choose: () => void }) {
   const [loaded, setLoaded] = useState<{ set: WalkSet; url: string }>()
@@ -56,7 +56,7 @@ function StageActor({ actor, set, choose }: { actor: SocialPlacement; set?: Walk
       const y = actor.y + (targetY! - actor.y) * offset
       target.style.left = actor.x + (targetX! - actor.x) * offset + '%'
       target.style.top = y + '%'
-      target.style.zIndex = String(Math.round(actor.depth + y - actor.y))
+      target.style.zIndex = String(Math.round(Math.max(0, Math.min(100, actor.depth + y - actor.y))))
       play.play(portion <= 1 ? 'outward' : 'inward')
       play.tick(delta)
       const frame = play.frame
@@ -86,16 +86,26 @@ function StageActor({ actor, set, choose }: { actor: SocialPlacement; set?: Walk
 }
 
 export function SocialStage({ title, scene, scope, people, choose }: {
-  title: string; scene: string; scope?: SocialScope; people: readonly { id: string; name: string }[]; choose: (actor: string) => void
+  title: string; scene: string; scope?: SocialScope; people: readonly SocialPerson[]; choose: (actor: string) => void
 }) {
   const art = useSocialArt(scope)
+  const stage = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  const hasPeople = people.length > 0
+  useEffect(() => {
+    if (!hasPeople || !stage.current) return
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return }
+    const observer = new IntersectionObserver(entries => setVisible(entries.some(entry => entry.isIntersecting)))
+    observer.observe(stage.current)
+    return () => { observer.disconnect(); setVisible(false) }
+  }, [hasPeople, scene])
   const placed = placeSocialCrew(scene, people, art)
-  if (!people.length) return null
+  if (!hasPeople) return null
   return <section aria-label={title} className="space-y-2">
     <h2 className="font-bold">{title}</h2>
-    <div className="relative isolate h-28 overflow-hidden rounded-lg border border-cyan-900 bg-gradient-to-b from-[#0b142a] to-[#1e4650]">
+    <div ref={stage} className="relative isolate h-28 overflow-hidden rounded-lg border border-cyan-900 bg-gradient-to-b from-[#0b142a] to-[#1e4650]">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[101] h-[14%] border-t border-cyan-400/45 bg-[#090f20]" />
-      {placed.map(actor => <StageActor key={actor.actorId} actor={actor} set={walkingSet(art, actor.actorId, actor.lookId)} choose={() => choose(actor.actorId)} />)}
+      {placed.map(actor => <StageActor key={actor.personId} actor={actor} set={visible ? walkingSet(art, actor.actorId, actor.lookId) : undefined} choose={() => choose(actor.personId)} />)}
     </div>
     <details><summary className="min-h-11 cursor-pointer">People here</summary>
       <ul className="flex flex-wrap gap-2">{people.map(person => <li key={person.id}>

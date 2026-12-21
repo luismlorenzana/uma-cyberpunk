@@ -11,6 +11,7 @@ import { require as loadTs } from 'tsx/cjs/api'
 const { sha, parsePublishConfig } = loadTs('./model.ts', import.meta.url)
 const { gameplayFingerprint, loadSelected, publishArtCandidate, rollbackArt } = loadTs('./publish.ts', import.meta.url)
 const { resolveArt } = loadTs('./sources.ts', import.meta.url)
+const { selectSocialArt } = loadTs('./social-media.ts', import.meta.url)
 const { syncWardrobes } = loadTs('./sync.ts', import.meta.url)
 const { CAMPAIGN_PREFIX: PREFIX, COMBAT_SPRITE_PREFIX: SPRITES, ORIGINAL_ART_PREFIX: ORIGINALS,
   GenerationConflict, GcsArtStorage } = loadTs('./storage.ts', import.meta.url)
@@ -410,6 +411,56 @@ async function fixture(configure = () => {}) {
   const resolved = { images, portraits: [], skipped: [], sourceChecks: [] }
   return { storage, original, newer, face, release, selected, resolved }
 }
+
+test('stages and selects social media against one exact Story archive with verified bytes and cues', async () => {
+  const { storage, original } = await fixture()
+  const release = 'fixture-calendar'
+  const actorId = 'fixture-seat'
+  const venueId = 'sw1'
+  const dateId = 'sw1-ch1'
+  const image = { path: 'campaign/files/pack.' + sha(original) + '.png', sha256: sha(original),
+    bytes: original.length, width: 40, height: 60 }
+  const page = encode({ ...STAND_IN_FILES, 'edition-catalog.json': {
+    schemaVersion: 1, parties: [{ world: venueId, seats: [{ id: actorId }] }],
+    chapters: [{ id: dateId, world: venueId, date: { seat: actorId } }],
+  } })
+  const pageRef = { path: 'edition/files/pack.' + sha(page) + '.json', sha256: sha(page), bytes: page.length }
+  const manifest = encode({ schemaVersion: 1, campaign: 'edition', release, frame: false, pages: [pageRef] })
+  storage.add(PREFIX + pageRef.path, page)
+  storage.add(PREFIX + 'edition/releases/' + release + '.json', manifest)
+  const walkLooks = ['walk-a', 'walk-b', 'walk-c', 'walk-d', 'walk-e']
+  const face = ['S', 'W', 'N', 'E']
+  const standing = Object.fromEntries(face.map(facing => [facing, { x: 0, y: 0 }]))
+  const walking = Object.fromEntries(face.map(facing => [facing, [{ x: 16, y: 0, ms: 160 }]]))
+  const cue = { dateId, venueId, sceneId: 'sw1-ch1-s1', cueId: 'steps[0]', participantIds: [actorId], image }
+  const art = { schemaVersion: 1, lane: 'edition', release, manifestSha256: sha(manifest), revision: 'fixture-v1',
+    walkLooks, walk: walkLooks.map(lookId => ({ actorId, lookId, atlas: image, cell: [16, 16], foot: [8, 14], standing, walking })),
+    locations: { [venueId]: [{ actorId, id: 'arrival', x: 26, y: 55, depth: 50, facing: 'S', lookId: walkLooks[0] }] },
+    portraits: [{ actorId, outfitId: 'pilot', neutral: image, expressions: {} }], splashes: [cue] }
+  for (const bad of [{ venueId: 'sw2' }, { sceneId: 'wrong-scene' }, { cueId: 'steps[999]' }, { participantIds: ['other-seat'] }]) {
+    await assert.rejects(selectSocialArt(storage, encode({ ...art, splashes: [{ ...cue, ...bad }] }), '0', true), /does not match an authored date/)
+  }
+  await assert.rejects(selectSocialArt(storage, encode({ ...art, portraits: [{ ...art.portraits[0], actorId: 'other-seat' }] }), '0', true),
+    /actor is absent/)
+  await assert.rejects(selectSocialArt(storage, encode({ ...art, manifestSha256: 'a'.repeat(64) }), '0', true), /exact hosted Story archive/)
+  await assert.rejects(selectSocialArt(storage, encode({ ...art, splashes: [{ ...cue, image: { ...image, width: 39 } }] }), '0', true),
+    /inconsistent descriptors/)
+  assert.deepEqual(storage.writes, [])
+  const staged = await selectSocialArt(storage, encode(art), '0', true)
+  assert.equal(staged.stagedImages, 1)
+  assert.equal(await storage.read(PREFIX + 'campaign/social-art.json'), null)
+  const selected = await selectSocialArt(storage, encode(art), '0')
+  assert.notEqual(selected.generation, '0')
+  assert.equal(selected.sha256, staged.sha256)
+  await assert.rejects(selectSocialArt(storage, encode(art), '0'), /selection moved/)
+  const refresh = await selectSocialArt(storage, encode({ ...art, revision: 'fixture-v2' }), selected.generation)
+  assert.notEqual(refresh.sha256, selected.sha256)
+  const old = await storage.read(PREFIX + selected.path)
+  assert.equal(sha(old.bytes), selected.sha256)
+  const selector = await storage.read(PREFIX + 'campaign/social-art.json')
+  assert.deepEqual(JSON.parse(selector.bytes).catalogs.map(row => row.sha256), [refresh.sha256])
+  assert.equal((await storage.read(PREFIX + 'edition/releases/' + release + '.json')).bytes.compare(manifest), 0)
+})
 
 test('publishes an art-only candidate, preserves every story/rule and unselected image, and is idempotent', async () => {
   const f = await fixture()

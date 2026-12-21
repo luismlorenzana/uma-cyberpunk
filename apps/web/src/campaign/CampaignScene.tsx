@@ -1,3 +1,5 @@
+import type { SocialMediaPin } from '../content/social-art'
+import { useDialogueArt } from '../content/dialogue-art'
 import { useDateArt } from '../content/date-art'
 import { battleTitle } from './player-labels'
 import { cyberBaseActor, cyberBaseSlot, lookFor, placeLookContext, wardrobeSceneArt, walkSteps,
@@ -17,7 +19,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   friendsOnlyFlag?: string
   decision?: SceneDecision
   resume?: SceneResume
-  date?: { dateId: string; venueId: string }
+  date?: { dateId: string; venueId: string; art?: SocialMediaPin | null }
   replay?: { answers: readonly number[]; unavailable: () => void }
   onExit?: () => void
   exitLabel?: string
@@ -29,6 +31,22 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   const scene = loaded.book.scenes.get(sceneId)!
   const dateCues = useDateArt(loaded.manifestSha256 ? { lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined, scene, date)
   const art = useMemo(() => wardrobeSceneArt(loaded.book, sceneId), [loaded, sceneId])
+  const bindings = useMemo(() => {
+    const wardrobe = loaded.book.wardrobe
+    const slot = wardrobe?.scenes.find(row => row.scene === scene.id)
+    return scene.cast.flatMap(actor => {
+      const speaker = actor.outfit ?? actor.heroine ?? actor.minor
+      if (speaker === undefined) return []
+      const member = wardrobe?.members.find(row => row.speaker === speaker)
+      const context = slot?.context ?? (captainDate ? 'cabin' : placeLookContext(scene.place))
+      const outfitId = slot?.outfits?.find(row => row.speaker === speaker)?.look ?? scene.look ??
+        (slot || captainDate ? lookFor(context) : member?.default ?? lookFor(context))
+      return [{ speaker, actorId: String(speaker), outfitId }]
+    })
+  }, [loaded, scene, captainDate])
+  const dialogue = useDialogueArt(loaded.manifestSha256 ? {
+    lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256,
+  } : undefined, bindings, date ? date.art ?? null : undefined)
   const standard = useMemo(() => {
     const files = new Map<Speaker, CampaignReleaseFile>()
     const binding = loaded.book.wardrobe?.scenes.find(row => row.scene === sceneId)
@@ -74,14 +92,14 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
       return image
     }
     const artAssets = new Map([...standard.values()].map(asset => [asset.path, asset]))
-    const portraits = [...(art?.portraits ?? []).filter(row => !standard.has(row.speaker)),
+    const portraits = [...(art?.portraits ?? []).filter(row => !standard.has(row.speaker) && (!dialogue || row.emote === undefined)),
       ...[...standard].map(([speaker, asset]) => ({ speaker, asset: asset.path }))]
     const illustrated = new Set([...walkSteps(scene.steps, '')].flatMap(({ step }) =>
       step.kind === 'illustration' && step.asset ? [step.asset] : []))
     const sceneSteps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step]))
     void Promise.all([
       art?.backdrop ? read(art.backdrop).catch(() => undefined) : undefined,
-      loadScenePortraits(portraits, loaded.book.portraitFaces ?? [], read, (speaker, asset) => {
+      loadScenePortraits(portraits, dialogue ? [] : loaded.book.portraitFaces ?? [], read, (speaker, asset) => {
         const native = loaded.book.wardrobe?.crops.find(row => row.dialogue.asset === asset)?.base
         const member = loaded.book.wardrobe?.members.find(row => row.speaker === speaker)
         const look = member && Object.values(member.looks).find(row => row.portrait === asset)
@@ -107,12 +125,12 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
         ...(art?.composition && layers ? { composition: { ...art.composition, layers: layers.filter((layer) => layer !== null) } } : {}) })
     }, (err: unknown) => { if (live) { console.warn('Campaign scene artwork:', err); fail('Could not open this scene. Try again.') } })
     return () => { live = false; urls.forEach((url) => URL.revokeObjectURL(url)) }
-  }, [loaded, art, scene, standard])
+  }, [loaded, art, scene, standard, dialogue])
 
   if (!presentation) return <div className={viewport} style={insets} role="status">
     <strong>{context.title}</strong><p>Loading dialogue…</p>
   </div>
-  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, dateCues, dateTracking: !!date, location: place }}
+  return <ScenePlayer pack={loaded.book.story} scene={scene} squad={squad} heading={context} presentation={{ ...presentation, dateCues, dateTracking: !!date, dialogue, location: place }}
     battleTitle={id => battleTitle(loaded.book, id)} decision={decision} resume={resume} replay={replay} friendsOnlyFlag={friendsOnlyFlag} onExit={onExit} exitLabel={exitLabel}
     pathFooter={captainDate ? 'Either choice keeps the campaign open.' : undefined}
     onEffect={(step) => { steps.current.push(step) }}

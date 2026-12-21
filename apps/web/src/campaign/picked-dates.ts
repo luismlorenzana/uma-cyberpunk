@@ -1,4 +1,4 @@
-import { awayMembers, campaignSpeaker, campaignSupport, crewSpeaker, type EffectStep, type RankedDateCursor, type Save } from '@cyber/domain'
+import { awayMembers, campaignSpeaker, campaignSupport, crewSpeaker, type EffectStep, type RankedDateCursor, type Save, type SocialMediaPin } from '@cyber/domain'
 import { giveRapport } from '../bonds/bonds'
 import { dateEligible } from './dates'
 import type { LoadedCampaign } from './load'
@@ -27,11 +27,11 @@ export function rankedDateBlock(save: Save, loaded: LoadedCampaign, routeId: str
   return ''
 }
 
-export function startRankedDate(save: Save, loaded: LoadedCampaign, routeId: string, venue: string, instance: string): Save {
+export function startRankedDate(save: Save, loaded: LoadedCampaign, routeId: string, venue: string, instance: string, art: SocialMediaPin | null = null): Save {
   const row = rankedDate(loaded, routeId)
   if (!row || !/^[a-f0-9-]{36}$/.test(instance) || save.campaignDay.dateReceipts?.some(receipt => receipt.instance === instance) ||
       rankedDateBlock(save, loaded, routeId, venue)) return save
-  const picked: RankedDateCursor = { instance, route: routeId, venue, release: loaded.release.release, answers: [] }
+  const picked: RankedDateCursor = { instance, route: routeId, venue, release: loaded.release.release, answers: [], art }
   return { ...save, station: { ...stationOf(save, loaded.book), sceneRelease: picked.release },
     campaignDay: { ...save.campaignDay, pending: { kind: 'visit', companion: row.date.companion,
       scene: row.route.scene, morning: row.route.morning, picked } } }

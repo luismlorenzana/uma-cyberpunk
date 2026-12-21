@@ -1,5 +1,7 @@
 import { cyberBaseActor, cyberBaseSlot, editionBridgeArt, lookFor, placeLookContext, walkSteps, type EditionArtFile, type EditionBridgeArtCue, type LookContext, type Scene, type Speaker } from '@cyber/domain'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { SocialMediaPin } from '../content/social-art'
+import { useDialogueArt } from '../content/dialogue-art'
 import { CONTENT } from '../content/client'
 import type { ScenePresentation } from '../story/ScenePlayer'
 import type { LoadedEdition } from './load'
@@ -40,11 +42,21 @@ export function EditionAvatar({ file, initials }: { file?: EditionArtFile; initi
   </span>
 }
 
-export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene, context?: LookContext): ScenePresentation | undefined {
+export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene, context?: LookContext, pinnedArt?: SocialMediaPin | null): ScenePresentation | undefined {
   const look = lookFor(context ?? placeLookContext(scene.place), scene.look)
   const presentation = loaded.catalog.presentation
   const art = presentation?.scenes[`${chapter}/${scene.id}`]
   const backdrop = art?.backdrop ?? presentation?.backgrounds[`${world}/${scene.place}`]
+  const seats = useMemo(() => new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.speaker, seat] as const))), [loaded.catalog.parties])
+  const bindings = useMemo(() => scene.cast.flatMap(actor => {
+    const speaker = actor.outfit ?? actor.heroine ?? actor.minor
+    if (speaker === undefined) return []
+    const seat = seats.get(speaker)
+    return seat ? [{ speaker, actorId: seat.id, outfitId: look }] : []
+  }), [scene, seats, look])
+  const dialogue = useDialogueArt(loaded.manifestSha256 ? {
+    lane: 'edition', release: loaded.release.release, manifestSha256: loaded.manifestSha256,
+  } : undefined, bindings, pinnedArt)
   const steps = new Map([...walkSteps(scene.steps, 'steps')].map(row => [row.path, row.step] as const))
   const emotesByActor = new Map<Speaker, Set<string>>()
   for (const step of steps.values()) if (step.kind === 'emote') {
@@ -52,7 +64,6 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
     emotes.add(step.emote)
     emotesByActor.set(step.actor, emotes)
   }
-  const seats = new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.speaker, seat] as const)))
   const actors = scene.cast.flatMap(actor => {
     const speaker: Speaker | undefined = actor.outfit ?? actor.heroine ?? actor.minor
     if (speaker === undefined) return []
@@ -65,7 +76,7 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
     const slot = cyberBaseSlot(selected)
     const outfit = portraits?.[selected]
     const file = outfit?.neutral ?? (slot && standard?.[slot]) ?? wardrobe?.[selected]
-    const expressions = outfit?.expressions.filter(expression => emotesByActor.get(speaker)?.has(expression.emote)) ?? []
+    const expressions = dialogue ? [] : (outfit?.expressions.filter(expression => emotesByActor.get(speaker)?.has(expression.emote)) ?? [])
     return file ? [{ speaker, file, expressions }] : []
   })
   const files = actors.flatMap(actor => [actor.file, ...actor.expressions.map(expression => expression.file)])
@@ -75,6 +86,7 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   if (art?.cuts?.some(cut => !!cut.image) && !urls) return undefined
   return {
     backdrop: backdrop && urls?.get(backdrop.path),
+    dialogue,
     backdropCues: art?.cuts?.flatMap(cut => {
       const step = steps.get(cut.step)
       return step ? [{ step, timing: cut.timing === 'after' ? 'after' : undefined,
