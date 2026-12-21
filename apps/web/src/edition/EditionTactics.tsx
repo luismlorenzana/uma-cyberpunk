@@ -8,7 +8,8 @@ import { useEditionArtUrl } from './looks'
 import { editionGroundReadinessText } from './relationships'
 import type { EditionBattleRun } from './progress'
 
-export default function EditionTactics({ layout, battle, save, close, backLabel, retry, continueChapter, reward, sprites, backdrop }: {
+export default function EditionTactics({ layout, battle, save, close, backLabel, retry, continueChapter, reward, sprites, backdrop, npcTextOnly }: {
+  npcTextOnly?: boolean
   layout: StageLayout
   battle: EditionBattleRun
   save: (next: Session) => void
@@ -40,6 +41,6 @@ export default function EditionTactics({ layout, battle, save, close, backLabel,
     <button onClick={close}>{backLabel}</button>
   </section>
   return <BattleView layout={layout} session={session} control={{ squad: 'player', enemy: 'ai' }}
-    debug={false} fitBoard editionSprites={sprites} boardBackdrop={backdropUrl} objectiveLabel={groundObjective(battle.input.objective, battle.input.units)}
+    debug={false} fitBoard npcTextOnly={npcTextOnly} editionSprites={sprites} boardBackdrop={backdropUrl} objectiveLabel={groundObjective(battle.input.objective, battle.input.units)}
     onCommit={save} onEnd={save} quitLabel="Pause" onQuit={close} />
 }

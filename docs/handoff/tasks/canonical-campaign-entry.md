@@ -19,7 +19,7 @@ The canonical launch uses the authored UC43 Edition book with 40 parties and 200
 
 `CanonicalEntry.test.tsx` covers the launcher, all 200 invented prologues, the persisted Captain, the chapter and deck dialogue, Operations handoff, and release adoption. The API tests exercise the canonical slot alongside Edition and Ranked for one account. Run signed acceptance against the installed route separately from invented coverage.
 
-The existing social-media publisher stages Standard Art for the exact Edition book. The district image resolves only for its matching Home chapter, scene and place. Homestretch’s map appears after shared boarding. Before boarding Heroines opens the local cast and chapters. The native buttons remain available if an image cannot load. Keep art masters, private bindings and signed receipts out of the build.
+Canonical NPC dialogue uses the authored speaker name and words. Non-playable ground units use named board markers with the existing targets and status. Playable Heroines retain their approved art. The existing social-media publisher stages Standard Art for the exact Edition book. The district image resolves only for its matching Home chapter, scene and place. Homestretch’s map appears after shared boarding. Before boarding Heroines opens the local cast and chapters. The native buttons remain available if an image cannot load. Keep art masters, private bindings and signed receipts out of the build.
 
 ## Retirement sequence
 
@@ -36,4 +36,4 @@ The existing social-media publisher stages Standard Art for the exact Edition bo
 
 ## Delivery
 
-Protected CI runs the default build and `pnpm build:canonical`. The canonical check writes isolated build output, checks the /campaign PWA identity, confirms the canonical screen and title exist, and verifies the Ranked screen and legacy boot are absent from the module graph. Record protected checks and the signed parent readback on the draft PR. Keep production configuration and content selectors fixed pending the coordinated release gate.
+Protected CI runs the default build and `pnpm build:canonical`. The canonical check writes isolated build output, checks the /campaign PWA identity, confirms the canonical screen and title exist, and verifies the Ranked screen and legacy boot are absent from the module graph. Record protected checks and the signed parent readback on the draft PR. The protected production rollout must build with `VITE_CYBER_CANONICAL_ENTRY=1` and verify the exact hosted shell. Verify hosted owner sign-in and canonical save recovery before enabling `CYBER_RETIRED_SAVE_WRITES_DISABLED=1` through the protected workflow. Verify authenticated old-write rejection before coordinating any purge. For rollback, clear the write barrier and restore the previous installed entry through the same workflow. Preserve the Story and Base Art selectors during the shell change.

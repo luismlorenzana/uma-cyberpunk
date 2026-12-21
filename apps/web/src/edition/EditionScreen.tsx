@@ -407,7 +407,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const chapter = conversation.story.chapters[social.chapter]!
     const scene = editionChapterScenes(chapter)[social.index]
     const title = conversation.catalog.relationships?.profiles[social.seat]?.find(row => row.chapter === social.chapter)?.title ?? 'Conversation'
-    if (scene) return <EditionScene key={social.chapter + ':' + social.index} scene={scene} book={conversation} captain={captain} chapter={chapter.id}
+    if (scene) return <EditionScene key={social.chapter + ':' + social.index} scene={scene} book={conversation} captain={captain} canonical={canonical} chapter={chapter.id}
       world={chapter.world} title={title} exit={() => setConversation(undefined)} exitLabel="Pause conversation"
       resume={{ answers: social.answers, save: answers => update(state => saveEditionRelationshipAnswers(state, social, answers)) }}
       finish={(flags, rapport) => {
@@ -429,7 +429,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const plan = release.catalog.chapters.find(row => row.id === chapter.id)
     const close = () => setMemory(undefined)
     const unavailable = () => { setNotice('This memory could not restore its recorded branch.'); close() }
-    return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} captain={captain} chapter={chapter.id} world={chapter.world}
+    return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} captain={captain} canonical={canonical} chapter={chapter.id} world={chapter.world}
       dateArt={receipt.art} dateVenue={receipt.dateVenue} title={receipt.outcome ? receipt.declined ? 'Memory · Declined' : 'Memory · Stayed' : 'Memory'} exit={close} exitLabel="Close memory" replay={{ answers: decodeEditionAnswers(receipt.scenes[index]!), unavailable }}
       lookContext={plan?.kind === 'shared' || plan?.ending || plan?.date?.watch === 'free' ? 'ship' : plan && !plan.date && editionVisitKind(plan) ? 'cabin' : undefined}
       openBattle={unavailable} finish={() => index + 1 === receipt.scenes.length ? close() : setMemory({ ...memory, index: index + 1 })} />
@@ -448,7 +448,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const exit = () => setOpened(undefined)
     const backLabel = destination === 'party' ? canonical ? 'Back to Chapters' : 'Back to party'
       : destination === 'district' ? 'Back to district' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
-    if (active.bridge) return <EditionBridgeScreen release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
+    if (active.bridge) return <EditionBridgeScreen canonical={canonical} release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
       update={change => update(state => {
         const next = change(state)
         if (!next.runs[active.chapter]) exit()
@@ -489,7 +489,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
           commitEditionGround(state, opened.release.catalog, opened.plan, mission))}>Deploy</button>
       </main>
       return <Suspense fallback={<p className="edition-panel" role="status">Opening the board…</p>}>
-        <EditionTactics layout={layout} battle={battle} close={exit} backLabel={backLabel} sprites={opened.release.catalog.presentation?.sprites}
+        <EditionTactics npcTextOnly={canonical} layout={layout} battle={battle} close={exit} backLabel={backLabel} sprites={opened.release.catalog.presentation?.sprites}
           backdrop={opened.release.catalog.presentation?.boards?.[battle.mission]}
           reward={opened.plan.act === 'prologue' || progress.groundWins?.includes(mission.id) ? undefined : {
             xp: CAMPAIGN_ACT_XP[({ I: 1, II: 2, III: 3, IV: 4 } as const)[opened.plan.act]],
@@ -518,7 +518,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       : undefined
     const signContext = opened.plan.prism?.startsWith('heart-') ? 'cabin'
       : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
-    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} captain={captain} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
+    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} captain={captain} canonical={canonical} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
       exitLabel={backLabel} mapBackdrop={opened.release.manifestSha256 === selected.manifestSha256 && maps?.district?.chapter === opened.plan.id &&
         maps.district.scene === scene.id ? maps.district.art : undefined}
       lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.ending || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
@@ -686,7 +686,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   </main>
 }
 
-function EditionScene({ scene, book: source, captain, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue, mapBackdrop }: {
+function EditionScene({ scene, book: source, captain, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue, mapBackdrop, canonical }: {
   scene: Scene; book: LoadedEdition; captain: Captain; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
   resume?: SceneResume
@@ -695,6 +695,7 @@ function EditionScene({ scene, book: source, captain, chapter, world, title, exi
   dateArt?: SocialMediaPin | null
   dateVenue?: string
   mapBackdrop?: import('@cyber/domain').EditionArtFile
+  canonical: boolean
   finish: (flags: Record<string, boolean>, rapport: number, restCompleted: boolean) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
 }) {
@@ -708,13 +709,16 @@ function EditionScene({ scene, book: source, captain, chapter, world, title, exi
   const plan = book.catalog.chapters.find(row => row.id === chapter)
   const dateCues = useDateArt(book.manifestSha256 ? { lane: 'edition', release: book.release.release, manifestSha256: book.manifestSha256 } : undefined,
     scene, plan?.date ? { dateId: chapter, venueId: dateVenue ?? plan.world, participantIds: [plan.date.seat], art: dateArt } : undefined)
-  const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext, plan?.date ? dateArt ?? null : undefined)
+  const portraitSpeakers = useMemo(() => canonical ? new Set(book.catalog.parties.flatMap(party =>
+    party.seats.filter(seat => !book.story.casting.minor.includes(String(seat.speaker))).map(seat => seat.speaker)))
+    : undefined, [canonical, book.catalog.parties, book.story.casting.minor])
+  const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext, plan?.date ? dateArt ?? null : undefined, portraitSpeakers)
   const mapUrl = useEditionArtUrl(mapBackdrop)
   const effect = (step: EffectStep) => { if (!replay && step.kind === 'flag') flags.current[step.flag] = step.set }
   if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}
     onBond={effect => { if (effect.kind === 'rapport') rapport.current += effect.amount }}
-    captainOverride={captain} presentation={{ ...presentation, backdrop: mapUrl ?? presentation.backdrop, dateCues, dateTracking: !!plan?.date }} heading={{ title }} onEffect={effect}
+    captainOverride={captain} portraitSpeakers={portraitSpeakers} presentation={{ ...presentation, backdrop: mapUrl ?? presentation.backdrop, dateCues, dateTracking: !!plan?.date }} heading={{ title }} onEffect={effect}
     onStepComplete={morningStep ? step => { if (step === morningStep) sawMorning.current = true } : undefined}
     battleTitle={() => title} resume={resume} replay={replay} onExit={exit} exitLabel={exitLabel}
     onBattle={async mission => { if (!leaving.current) { leaving.current = true; openBattle(mission, flags.current, rapport.current) } }}

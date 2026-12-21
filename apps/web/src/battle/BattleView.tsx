@@ -99,6 +99,7 @@ export interface BattleViewProps {
   standInKit?: 'biome' | 'town'
   combatSprites?: CampaignRelease['combatSprites']
   editionSprites?: readonly EditionFixedSprite[]
+  npcTextOnly?: boolean
   boardBackdrop?: string
   onCommit: (s: Session) => void
   onStoryCues?: (cues: readonly Cue[]) => Promise<void>
@@ -123,6 +124,7 @@ export function BattleView(props: BattleViewProps) {
     // Strict Mode tears down its first effect before this microtask, so the mount that stays owns the asset reads.
     queueMicrotask(() => {
       if (!live) return
+      const artInput = props.npcTextOnly ? { ...props.session.input, units: props.session.input.units.filter(unit => unit.side === 'squad') } : props.session.input
       const portrait = props.portrait
       const face = portrait && new Image()
       if (face && portrait) face.src = portrait.url
@@ -151,9 +153,9 @@ export function BattleView(props: BattleViewProps) {
       })
       void Promise.all(splashes).then(rows => { if (live) setSignatureArt(new Map(rows.flat())) })
       void Promise.all([
-        looksFor(props.session.input, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined && props.editionSprites === undefined),
+        looksFor(artInput, art, undefined, (d, n) => { if (live) setLoaded([d, n]) }, props.combatSprites === undefined && props.editionSprites === undefined),
         face ? face.decode().then(() => face, () => null) : undefined,
-        props.editionSprites ? editionCombatLooks(props.session.input, props.editionSprites)
+        props.editionSprites ? editionCombatLooks(artInput, props.editionSprites)
           : props.combatSprites ? campaignCombatLooks(props.session.input, props.combatSprites) : undefined,
         Promise.all(portraits),
       ]).then(([units, decoded, combat, fallback]) => {
@@ -172,7 +174,7 @@ export function BattleView(props: BattleViewProps) {
   return <AlbumArtProvider art={albums}><BattleBoard {...props} looks={looks} signatureArt={signatureArt} splashSources={splashSources.current} /></AlbumArtProvider>
 }
 
-function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, boardBackdrop, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, splashSources }: BattleViewProps & {
+function BattleBoard({ layout, session: first, control, debug, training, objectiveLabel, fitBoard, standInKit, combatSprites, boardBackdrop, npcTextOnly, onCommit, onEnd, onQuit, quitLabel = 'Setup', onStoryCues, onTalkReply, looks, signatureArt, signatureSplashes, splashSources }: BattleViewProps & {
   looks: Map<string, UnitLook | CombatLook>; signatureArt: ReadonlyMap<string, string>
   splashSources: ReadonlyMap<string, Promise<string | undefined>>
 }) {
@@ -191,6 +193,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   const [ui, setUi] = useState<Ui>({ phase: 'watch' })
   const [inspect, setInspect] = useState<string | null>(null)
   const [terrain, setTerrain] = useState<TerrainCard | null>(null)
+  const npcLabels = useRef(new Map<string, HTMLSpanElement>())
   const [dolls, setDolls] = useState<Doll[]>([])
   const [cutIn, setCutIn] = useState<CutInView | null>(null)
   const [resonance, setResonance] = useState<{ unit: string; path: 'trust' | 'heart' | null; key: number } | null>(null)
@@ -435,7 +438,13 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
   useEffect(() => {
     const el = canvas.current
     if (!el) return
-    const sc = new BoardScene(el, { saver: initialSaver(), standInKit, fitBoard })
+    const sc = new BoardScene(el, { saver: initialSaver(), standInKit, fitBoard, onFrame: npcTextOnly ? () => {
+      for (const [id, label] of npcLabels.current) {
+        const point = sc.headOf(id)
+        label.hidden = !point
+        if (point) { label.style.left = point.x + 'px'; label.style.top = point.y + 'px' }
+      }
+    } : undefined })
     scene.current = sc
     sc.resize(layout.width, layout.height, window.devicePixelRatio || 1)
     const s = session.current.state
@@ -446,7 +455,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
       const own = looks.get(u.id)
       // Her own look (an Uma's set or face), else a stand-in set for the first four squad units, else a plain card.
       const standIn = combatSprites === undefined && u.side === 'squad' && ref?.ref?.kind !== 'uma' && sprite < 4 && !/guest/i.test(ref?.label ?? '')
-      const look: BoardFigure['look'] = own?.kind === 'combat' ? own : own?.kind === 'set' ? { kind: 'sprite', source: own.source } : own?.kind === 'face' ? { kind: 'standee', face: own.face }
+      const look: BoardFigure['look'] = npcTextOnly && u.side === 'enemy' ? { kind: 'marker' } : own?.kind === 'combat' ? own : own?.kind === 'set' ? { kind: 'sprite', source: own.source } : own?.kind === 'face' ? { kind: 'standee', face: own.face }
         : standIn || (combatSprites === undefined && ref?.ref?.kind === 'uma' && sprite < 4) ? { kind: 'sprite', set: sprite++ } : { kind: 'standee', face: null }
       sc.addFigure({ id: u.id, tile: [u.x, u.y], facing: u.facing, hue: SIDE_HUE[u.side], look })
     }
@@ -754,6 +763,11 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
     <div className="absolute inset-0 select-none overflow-hidden" style={{ '--ground-stage-height': layout.height + 'px' } as CSSProperties}>
       <canvas ref={canvas} className="block h-full w-full" style={{ touchAction: 'none' }} onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onPointerCancel={() => { scene.current?.pointerCancel(); press.current = null }} />
+      {npcTextOnly && state.units.filter(unit => unit.side === 'enemy' && (unit.status === 'active' || unit.status === 'down')).map(unit =>
+        <span key={unit.id} ref={label => { if (label) npcLabels.current.set(unit.id, label); else npcLabels.current.delete(unit.id) }}
+          data-npc-unit={unit.id} className="pointer-events-none absolute max-w-36 -translate-x-1/2 -translate-y-full truncate rounded bg-black/85 px-1 text-xs text-white">
+          {labelOf(state, unit.id)}
+        </span>)}
       {resonance && (
         <div key={resonance.key} data-resonance={resonance.unit} className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
           <div className={`rounded-2xl px-8 py-5 text-center font-display shadow-2xl ring-2 ${resonance.path === 'heart' ? 'bg-[#ff3dc8]/85 ring-[#ffb3ec]' : 'bg-[#2ee6ff]/85 ring-[#b3f5ff]'} text-[#0b0d17]`}>
@@ -839,8 +853,8 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
         <p>{labelOf(state, me.id)}{playerTurn && ' · Charge ' + me.charge}</p>
         {playerTurn && phaseHint && <p>{phaseHint}</p>}
       </div>}
-      {dolls.map((d) => <PaperDoll key={d.key} d={d} />)}
-      {cutIn && <CutIn key={cutIn.key} state={state} c={cutIn} />}
+      {dolls.map((d) => <PaperDoll key={d.key} d={d} textOnly={npcTextOnly && d.side === 'enemy'} />)}
+      {cutIn && <CutIn key={cutIn.key} state={state} c={cutIn} npcTextOnly={npcTextOnly} />}
       {toast && (
         <button type="button" onClick={() => setToast(null)} className="pointer-events-auto absolute left-1/2 top-16 -translate-x-1/2 rounded-md bg-black/80 px-3 py-2 text-[13px] text-white">{toast}</button>
       )}

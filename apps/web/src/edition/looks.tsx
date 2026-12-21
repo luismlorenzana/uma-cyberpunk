@@ -42,7 +42,7 @@ export function EditionAvatar({ file, initials }: { file?: EditionArtFile; initi
   </span>
 }
 
-export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene, context?: LookContext, pinnedArt?: SocialMediaPin | null): ScenePresentation | undefined {
+export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, world: string, scene: Scene, context?: LookContext, pinnedArt?: SocialMediaPin | null, portraitSpeakers?: ReadonlySet<Speaker>): ScenePresentation | undefined {
   const look = lookFor(context ?? placeLookContext(scene.place), scene.look)
   const presentation = loaded.catalog.presentation
   const art = presentation?.scenes[`${chapter}/${scene.id}`]
@@ -50,10 +50,10 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   const seats = useMemo(() => new Map(loaded.catalog.parties.flatMap(party => party.seats.map(seat => [seat.speaker, seat] as const))), [loaded.catalog.parties])
   const bindings = useMemo(() => scene.cast.flatMap(actor => {
     const speaker = actor.outfit ?? actor.heroine ?? actor.minor
-    if (speaker === undefined) return []
+    if (speaker === undefined || portraitSpeakers && !portraitSpeakers.has(speaker)) return []
     const seat = seats.get(speaker)
     return seat ? [{ speaker, actorId: seat.id, outfitId: look }] : []
-  }), [scene, seats, look])
+  }), [scene, seats, look, portraitSpeakers])
   const dialogue = useDialogueArt(loaded.manifestSha256 ? {
     lane: 'edition', release: loaded.release.release, manifestSha256: loaded.manifestSha256,
   } : undefined, bindings, pinnedArt)
@@ -66,7 +66,7 @@ export function useEditionSceneLooks(loaded: LoadedEdition, chapter: string, wor
   }
   const actors = scene.cast.flatMap(actor => {
     const speaker: Speaker | undefined = actor.outfit ?? actor.heroine ?? actor.minor
-    if (speaker === undefined) return []
+    if (speaker === undefined || portraitSpeakers && !portraitSpeakers.has(speaker)) return []
     const portraits = presentation?.portraits[String(speaker)]
     const seat = seats.get(speaker)
     const wardrobe = loaded.catalog.looks?.[seat?.id ?? String(speaker)]

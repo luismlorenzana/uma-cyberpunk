@@ -77,7 +77,7 @@ export interface SceneResume {
 
 export interface SceneDecision { kind?: 'choice' | 'path'; selected?: number; commit: (index: number) => Promise<void> }
 
-export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBattle, onDone, onBond, presentation, pathFooter, decision, resume, replay, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride }: {
+export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBattle, onDone, onBond, presentation, pathFooter, decision, resume, replay, onExit, exitLabel, lookContext, battleTitle, heading, friendsOnlyFlag, captainOverride, portraitSpeakers }: {
   pack: StoryPack
   scene: Scene | { id: string; place: string; steps: Step[]; look?: Look }
   squad: readonly number[]
@@ -93,6 +93,7 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
   lookContext?: LookContext
   pathFooter?: string
   captainOverride?: Captain
+  portraitSpeakers?: ReadonlySet<Speaker>
   friendsOnlyFlag?: string
   decision?: SceneDecision
   resume?: SceneResume
@@ -275,14 +276,15 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
     : prompt && (prompt.kind === 'choice' || prompt.kind === 'captain' || prompt.kind === 'path') ? said?.speaker ?? null : null
   const image = illustration && presentation?.illustrations?.[illustration]
   const dialogue = presentation?.dialogue
-  const expression = speaker === null ? undefined : expressions[speaker]
-  const choices = useMemo<readonly DialoguePortraitChoice[]>(() => dialogue && speaker !== null ? dialogue.choose(speaker, expression ?? 'neutral') : [],
-    [dialogue, speaker, expression])
+  const portraitSpeaker = speaker !== null && (!portraitSpeakers || portraitSpeakers.has(speaker)) ? speaker : null
+  const expression = portraitSpeaker === null ? undefined : expressions[portraitSpeaker]
+  const choices = useMemo<readonly DialoguePortraitChoice[]>(() => dialogue && portraitSpeaker !== null ? dialogue.choose(portraitSpeaker, expression ?? 'neutral') : [],
+    [dialogue, portraitSpeaker, expression])
   const currentIndex = sceneBeat.current ? scene.steps.indexOf(sceneBeat.current) : -1
   const following = currentIndex >= 0 ? scene.steps[currentIndex + 1] : undefined
-  const preload = dialogue && following?.kind === 'line' && following.speaker !== null
+  const preload = dialogue && following?.kind === 'line' && following.speaker !== null && (!portraitSpeakers || portraitSpeakers.has(following.speaker))
     ? dialogue.choose(following.speaker, expressions[following.speaker] ?? 'neutral')[0]?.frame : undefined
-  const portrait = speaker === null || !presentation ? null : selectScenePortrait(presentation.portraits, speaker, dialogue ? undefined : expression)
+  const portrait = portraitSpeaker === null || !presentation ? null : selectScenePortrait(presentation.portraits, portraitSpeaker, dialogue ? undefined : expression)
   const composition = presentation?.composition
   const showPortrait = splash && !image ? splash.portraits !== 'hide' : composition ? composition.portraits === 'show' : !image
   const place = scenePlaceName(splash?.location ?? presentation?.location ?? scene.place)
@@ -313,14 +315,14 @@ export function ScenePlayer({ pack, scene, squad, onEffect, onStepComplete, onBa
           </div>
         </header>
         <div className="scene-stage">
-          {showPortrait && speaker !== null && <div className="scene-portrait">
-            {dialogue ? <FullFramePortrait identity={JSON.stringify([dialogue.identity, scene.id, speaker, expression])}
+          {showPortrait && portraitSpeaker !== null && <div className="scene-portrait">
+            {dialogue ? <FullFramePortrait identity={JSON.stringify([dialogue.identity, scene.id, portraitSpeaker, expression])}
               label={speakerLabel} choices={choices} read={readNativeDialogueFrame} preload={preload}
-              className="scene-full-frame" fallback={portrait ? <ScenePortrait image={portrait.image} /> : <Bust name={speakerLabel} speaker={speaker} />} />
+              className="scene-full-frame" fallback={portrait ? <ScenePortrait image={portrait.image} /> : <Bust name={speakerLabel} speaker={portraitSpeaker} />} />
               : portrait ? <ScenePortrait key={portrait.image.url} image={portrait.image} face={portrait.face} />
-              : typeof speaker === 'number' && !presentation ? <LookPortrait outfit={speaker} name={speakerLabel}
+              : typeof portraitSpeaker === 'number' && !presentation ? <LookPortrait outfit={portraitSpeaker} name={speakerLabel}
                 look={lookFor(lookContext ?? placeLookContext(scene.place), scene.look)} mode="bust" className="h-40 w-32"
-                fallback={<Bust name={speakerLabel} speaker={speaker} />} /> : <Bust name={speakerLabel} speaker={speaker} />}
+                fallback={<Bust name={speakerLabel} speaker={portraitSpeaker} />} /> : <Bust name={speakerLabel} speaker={portraitSpeaker} />}
           </div>}
           {prompt?.kind === 'line' && <section className="scene-prompt scene-line" data-line aria-label="Current dialogue">
             <div className="scene-line-reading" aria-live="polite" aria-atomic="true"
