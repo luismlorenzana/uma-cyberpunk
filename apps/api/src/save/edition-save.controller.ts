@@ -6,6 +6,7 @@ import { parseCaptainIdentity } from '@cyber/domain'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import { retiredSaveWritesDisabled } from './retired-save-policy'
 
 interface EditionBackup {
   revision: number
@@ -126,7 +127,7 @@ export class EditionSaveController {
   put(@CurrentUid() uid: string, @Body() body: unknown, @Query('slot') requestedSlot?: string) {
     this.enabled()
     const slot = saveSlot(requestedSlot)
-    if (this.config.get('CYBER_RETIRED_SAVE_WRITES_DISABLED') === '1' && !slot?.startsWith('cyber.edition.canon.')) {
+    if (retiredSaveWritesDisabled(this.config) && !slot?.startsWith('cyber.edition.canon.')) {
       throw new GoneException('This save is read-only.')
     }
     return this.saves.put(uid, parseBackup(body, slot), slot)

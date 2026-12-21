@@ -2,6 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, ForbiddenExce
 import { ConfigService } from '@nestjs/config'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { parseSavePut, SaveParseError, type SaveEnvelope } from '@cyber/domain'
+import { retiredSaveWritesDisabled } from './retired-save-policy'
 import { CAMPAIGN_SAVE_REPOSITORY, FOUR_ACT_SAVE_REPOSITORY, PILOT_SAVE_REPOSITORY, RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
 
 // GET and PUT /api/save behind the owner guard (copied from uma-rpg at 30a322a). The server stores what the device sends
@@ -20,7 +21,7 @@ export class SaveController {
   /** 409 carries the stored envelope so the device can reconcile and retry (uma-rpg D32). */
   @Put()
   async put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
-    if (this.config?.get('CYBER_RETIRED_SAVE_WRITES_DISABLED') === '1') throw new GoneException('This save is read-only.')
+    if (retiredSaveWritesDisabled(this.config)) throw new GoneException('This save is read-only.')
     let request
     try {
       request = parseSavePut(body)

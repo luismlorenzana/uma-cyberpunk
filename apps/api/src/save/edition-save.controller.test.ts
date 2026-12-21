@@ -9,6 +9,7 @@ import { expect, it } from 'vitest'
 import { EditionSaveController, EditionSaveStore } from './edition-save.controller'
 import { FourActSaveController } from './save.controller'
 import { saveRepository } from './save.module'
+import { retiredSaveWritesDisabled } from './retired-save-policy'
 
 it('keeps edition backups isolated and refuses stale, malformed and different-catalog writes', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'edition-save-'))
@@ -68,7 +69,10 @@ it('keeps edition backups isolated and refuses stale, malformed and different-ca
     expect(await controller.load('owner-a', slot)).toEqual({ ...carried, revision: 2 })
     expect(await ranked.load('owner-a')).toMatchObject({ revision: 2 })
 
-    const readOnly = new ConfigService({ CYBER_EDITION_SAVE_ENABLED: '1', CYBER_RETIRED_SAVE_WRITES_DISABLED: '1' })
+    expect(retiredSaveWritesDisabled(config)).toBe(false)
+    expect(retiredSaveWritesDisabled(new ConfigService({ PERSISTENCE: 'firestore' }))).toBe(false)
+    expect(retiredSaveWritesDisabled(new ConfigService({ CYBER_RETIRED_SAVE_WRITES_DISABLED: '1' }))).toBe(true)
+    const readOnly = new ConfigService({ CYBER_EDITION_SAVE_ENABLED: '1', PERSISTENCE: 'firestore' })
     const sealedEdition = new EditionSaveController(store, readOnly)
     const sealedRanked = new FourActSaveController(saveRepository(config, 'four-act'), readOnly)
     expect(() => sealedEdition.put('owner-a', upload)).toThrow(GoneException)
