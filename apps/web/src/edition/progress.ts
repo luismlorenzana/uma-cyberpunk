@@ -296,7 +296,7 @@ function dateBlock(progress: EditionProgress, catalog: EditionCatalog, plan: Edi
   if (!progress.housing.assignments[date.seat]) return 'Assign this heroine a berth.'
   const standing = editionStanding(progress, date.seat)
   if (date.stage === 'true-love' ? standing !== 'true-love' : standing !== 'romance' && standing !== 'true-love') {
-    return date.stage === 'true-love' ? 'Available after True Love.' : 'Available after Romance.'
+    return date.stage === 'true-love' ? 'Available after True Love.' : progress.captain ? 'Available after Dating.' : 'Available after Romance.'
   }
   if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined)) return 'Resume the visit in progress.'
   const port = progress.anchor ?? catalog.parties[0]?.world
@@ -313,8 +313,8 @@ export function editionPickedDateBlock(loaded: LoadedEdition, progress: EditionP
   const now = editionRelationshipWatch(progress)
   const appointment = progress.appointments?.[chapter]
   return dateBlock(progress, loaded.catalog, plan, editionVisitContacts(progress, loaded.catalog)) ||
-    dateWeekBlock(progress, plan, now, appointment === now ? chapter : undefined) ||
-    (progress.captain ? dateWatchBlock(progress, plan, now) : '')
+    dateQuotaBlock(progress, loaded.catalog, plan, now, appointment === now ? chapter : undefined) ||
+    (progress.captain ? dateWatchBlock(progress, loaded.catalog, plan, now) : '')
 }
 
 export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string, instance: string, art: SocialMediaPin | null = null) {
@@ -328,19 +328,36 @@ export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionP
   return { ...progress, appointments, ...(progress.captain ? dateWatchUse(now, instance) : {}), runs: { ...progress.runs, [chapter]: run } }
 }
 
-function dateWeekBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number, ignore?: string) {
-  const seat = plan.date!.seat
-  const week = editionWeek(at)
-  const booked = [1, 2, 3].map(number => 'ne-date-' + seat + '-' + number).some(id => id !== ignore &&
-    editionHasVisitBooking(progress, id) && editionWeek(progress.appointments![id]!) === week)
-  return (progress.dateReceipts?.[seat]?.week ?? -1) >= week || booked ? 'This heroine has a date this week.' : ''
+function receiptWatch(progress: EditionProgress, receipt: EditionDateReceipt) {
+  if (typeof receipt.watch === 'number' && Number.isSafeInteger(receipt.watch) && receipt.watch >= 0 && editionWeek(receipt.watch) === receipt.week) return receipt.watch
+  const prefix = receipt.chapter + ':booked:'
+  const watches = Object.entries(progress.memories ?? {}).flatMap(([key, memory]) => {
+    if (!key.startsWith(prefix) || memory.chapter !== receipt.chapter || memory.release !== receipt.release || memory.outcome !== receipt.outcome) return []
+    const text = key.slice(prefix.length)
+    const watch = Number(text)
+    return Number.isSafeInteger(watch) && String(watch) === text && watch >= 0 && editionWeek(watch) === receipt.week ? [watch] : []
+  })
+  return watches.length === 1 ? watches[0] : undefined
 }
 
-function dateWatchBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number) {
+function dateQuotaBlock(progress: EditionProgress, catalog: EditionCatalog, plan: EditionChapterPlan, at: number, ignore?: string) {
+  const seat = plan.date!.seat
+  const daily = !!progress.captain && catalog.social?.dailyDates?.includes(plan.id)
+  const period = daily ? (watch: number) => Math.floor(watch / 3) : editionWeek
+  const receipt = progress.dateReceipts?.[seat]
+  const settledAt = daily && receipt ? receiptWatch(progress, receipt) : undefined
+  if (daily && receipt && settledAt === undefined && receipt.week >= editionWeek(at)) return 'An earlier date holds this week.'
+  const settled = settledAt === undefined ? (receipt?.week ?? -1) >= editionWeek(at) : period(settledAt) >= period(at)
+  const booked = [1, 2, 3].map(number => 'ne-date-' + seat + '-' + number).some(id => id !== ignore &&
+    editionHasVisitBooking(progress, id) && period(progress.appointments![id]!) === period(at))
+  return settled || booked ? `This heroine has a date ${daily ? 'today' : 'this week'}.` : ''
+}
+
+function dateWatchBlock(progress: EditionProgress, catalog: EditionCatalog, plan: EditionChapterPlan, at: number) {
   const now = editionRelationshipWatch(progress)
   if (!Number.isSafeInteger(at) || at < now || at % 3 !== 1) return 'Dates start during a Free watch.'
-  const weekBlock = dateWeekBlock(progress, plan, at, plan.id)
-  if (weekBlock) return weekBlock
+  const quotaBlock = dateQuotaBlock(progress, catalog, plan, at, plan.id)
+  if (quotaBlock) return quotaBlock
   if (progress.freeWatch?.watch === at && progress.freeWatch.used || progress.night?.watch === at + 1 && progress.night.used ||
       editionReservedWatch(progress, at, plan.id) || editionReservedWatch(progress, at + 1, plan.id)) {
     return 'This Free watch or Night is booked.'
@@ -363,10 +380,10 @@ export function editionVisitBlock(progress: EditionProgress, catalog: EditionCat
     const block = dateBlock(progress, catalog, plan, contactBlock)
     if (block) return block
     if (!booking && progress.appointments?.[plan.id] !== now) return 'Open this date at its booked Free watch.'
-    if (!booking || at !== undefined) return dateWatchBlock(progress, plan, at ?? now)
+    if (!booking || at !== undefined) return dateWatchBlock(progress, catalog, plan, at ?? now)
     const first = nextPhase(now, 1)
     const slots = Array.from({ length: 7 }, (_, day) => first + day * 3)
-    return slots.some(watch => watch !== progress.appointments?.[plan.id] && !dateWatchBlock(progress, plan, watch))
+    return slots.some(watch => watch !== progress.appointments?.[plan.id] && !dateWatchBlock(progress, catalog, plan, watch))
       ? '' : 'No free date in the next week.'
   }
   if (!editionReady(plan, catalog, progress.completed, progress.flags)) return 'Finish the required visits or chapters first.'

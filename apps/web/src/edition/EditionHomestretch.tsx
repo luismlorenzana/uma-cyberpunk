@@ -300,7 +300,9 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
     </dl>
     {night && !nightOutcome && <p>Night Visit · {nightBlock || (progress.runs[night.id] ? 'Paused · Ready to resume' : 'Ready')}</p>}
     <div className="edition-nav">
-      {row.boarding !== 'aboard' && <button type="button" onClick={() => openParty(party.number, seat.id)}>Open party route</button>}
+      {(row.boarding !== 'aboard' || bookView && progress.captain) && <button type="button" onClick={() => openParty(party.number, seat.id)}>
+        {progress.captain ? 'Open Chapters' : 'Open party route'}
+      </button>}
       {readyActions.flatMap(plan => plan ? [<button key={plan.id} type="button" disabled={opening || !!chapterStatus(plan)}
         onClick={() => open(plan)}>{progress.runs[plan.id] ? 'Resume ' : ''}{EDITION_LABELS[plan.kind]}</button>] : [])}
       {checkIn && <button type="button" onClick={() => contact(seat.id)}>Short check-in</button>}
@@ -308,7 +310,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
       {bookView && nightBooking && <button type="button" onClick={openCalendar}>Open Calendar</button>}
     </div>
     {standard && <details className="edition-housing"><summary>Wardrobe</summary><CyberBaseWardrobe actor={standard} /></details>}
-    {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} busy={opening} converse={converse} replay={replay} open={open} book={book} />}
+    {bookView && <EditionRelationshipBook loaded={loaded} progress={progress} seat={seat.id} aboard={row.boarding === 'aboard'} busy={opening} converse={converse} replay={replay} open={open} book={book} />}
     {shared && <section className="edition-housing" aria-label="Party evening">
       <h3>Party evening</h3>
       {progress.completed.includes(shared.id) ? <p>Complete</p> : <>

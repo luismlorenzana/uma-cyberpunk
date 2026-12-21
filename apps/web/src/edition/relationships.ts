@@ -32,6 +32,7 @@ export interface EditionDateReceipt {
   chapter: string
   release: string
   week: number
+  watch?: number
   outcome: string
 }
 export interface EditionRest {
@@ -62,6 +63,13 @@ export const editionStandingLabel: Record<EditionStanding, string> = {
   crew: 'Crew bond', trusted: 'Deep trust', romance: 'Partners', 'true-love': 'True Love',
 }
 
+export function canonicalEditionRelationshipLabel(progress: EditionProgress, loaded: LoadedEdition, seat: string, known: boolean) {
+  const standing = editionStanding(progress, seat)
+  if (standing !== 'crew') return { trusted: 'Trusted', romance: 'Dating', 'true-love': 'True Love' }[standing]
+  const contact = loaded.catalog.chapters.find(plan => plan.kind === 'bond' && plan.member === seat)
+  return contact && progress.completed.includes(contact.id) ? 'Friend' : known ? 'Met' : 'Relationship'
+}
+
 export function editionActivityBlock(progress: EditionProgress, loaded: LoadedEdition, seat: string, activity: EditionRelationshipActivity, contacts = editionVisitContacts(progress, loaded.catalog)) {
   const claims = claimsOf(progress, seat)
   if (activity.kind !== 'talk' && claims?.[activity.kind]) return 'Complete'
@@ -73,6 +81,9 @@ export function editionActivityBlock(progress: EditionProgress, loaded: LoadedEd
   if (!chapter.needs.every(id => progress.completed.includes(id))) return 'Finish the required chapter first.'
   const score = progress.rapport?.[seat] ?? 0
   if (activity.kind !== 'talk') {
+    if (activity.kind === 'romance' && progress.captain && !claims?.trusted && loaded.catalog.social?.dailyDates?.includes('ne-date-' + seat + '-1')) {
+      return 'Reach Trusted first.'
+    }
     if (activity.kind === 'true-love') {
       if (!claims?.romance) return 'Confirm the relationship first.'
       const night = loaded.catalog.chapters.find(plan => plan.kind === 'night' && plan.member === seat)
@@ -251,7 +262,7 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
     ...(run.pickedDate ? { dateVenue: run.pickedDate.venue, art: run.pickedDate.art ?? null }
       : run.bookedDateArt !== undefined ? { art: run.bookedDateArt } : {}),
     outcome, ...(stayed ? {} : { declined: true }) }
-  const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }
+  const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), watch: run.dateWatch, outcome }
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
     memories: { ...progress.memories, [key]: memory } }
   if (stayed) return refillMorale(next, date.seat, EDITION_MORALE_MAX)

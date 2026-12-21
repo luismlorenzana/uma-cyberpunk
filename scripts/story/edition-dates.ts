@@ -73,10 +73,20 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
   }
   const dates = pinned(datesPath, rel.datesSha256)
   const perks = pinned(perksPath, rel.perksSha256)
-  return { root, dates: json(dates), perks: json(perks), placement: sync.dates, expanded: sync.friends, prism: { plan: sync.prism, receipt: receipt.prism }, priorStoryRevision: sync.pins!.storyRevision!,
+  const dailyFile = resolve(dirname(receiptPath), 'daily-dates.json')
+  const daily = existsSync(dailyFile) ? readFileSync(dailyFile) : undefined
+  const dailyReceipt = daily && p.object(json(daily), 'daily date receipt', ['schemaVersion', 'accepted', 'by', 'uc43Sha256', 'datesSha256', 'dates'])
+  if (dailyReceipt && (dailyReceipt.schemaVersion !== 1 || typeof dailyReceipt.accepted !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dailyReceipt.accepted) || typeof dailyReceipt.by !== 'string' || !dailyReceipt.by.trim() ||
+      dailyReceipt.uc43Sha256 !== receiptSha256 || dailyReceipt.datesSha256 !== rel.datesSha256 ||
+      !Array.isArray(dailyReceipt.dates) || !dailyReceipt.dates.length)) {
+    throw new Error('Expected approved daily dates pinned to the accepted UC43 handback and date register')
+  }
+  return { root, dates: json(dates), dailyDates: dailyReceipt?.dates, perks: json(perks), placement: sync.dates, expanded: sync.friends, prism: { plan: sync.prism, receipt: receipt.prism }, priorStoryRevision: sync.pins!.storyRevision!,
     priorRelationshipSha256: sync.pins?.register,
     pins: { 'relationships/uc43-handback.json': receiptSha256,
       ...(amendment ? { 'relationships/uc43-relationship-options.json': amendment.sha256 } : {}),
+      ...(daily ? { 'relationships/daily-dates.json': editionDigest(daily) } : {}),
       'relationships/dates.json': editionDigest(dates),
       'relationships/perks.json': editionDigest(perks), 'registers/sync.json': receipt.syncSha256! } }
 }
@@ -160,7 +170,18 @@ export function bindEditionDates(source: NonNullable<ReturnType<typeof readEditi
     perks[seat] = Object.fromEntries(EDITION_PERK_TIERS.map(tier => [tier, p.text(row[tier], seat + '.' + tier, 160)])) as EditionSocial['perks'][string]
   }
   if (Object.keys(perks).length !== seats.size) throw new Error('UC43 needs a perk line at every tier for every heroine')
-  return { plans, social: { schemaVersion: 1, perks, expandedSeats } satisfies EditionSocial }
+  const launchSeats = new Set(catalog.parties.filter(party => party.number === 1 || party.number === 2).flatMap(party => party.seats.map(seat => seat.id)))
+  const dailyPlans = source.dailyDates === undefined ? [] : p.list(source.dailyDates, 'dailyDates', (value, at) => {
+    const id = p.slug(value, at)
+    const plan = plans.find(plan => plan.id === id && plan.date && launchSeats.has(plan.date.seat))
+    if (!plan?.date) return p.fail(at, 'expected an approved date for a first-pair heroine')
+    return plan
+  }, 30)
+  const dailyDates = dailyPlans.map(plan => plan.id)
+  if (new Set(dailyDates).size !== dailyDates.length) throw new Error('Duplicate approved daily date')
+  const aboardChoices = new Set(dailyPlans.flatMap(plan => plan.date?.watch === 'free' && plan.date.stage === 'romance' ? [plan.date.seat] : []))
+  if (dailyPlans.some(plan => !aboardChoices.has(plan.date!.seat))) throw new Error('An approved daily date pool needs a Dating-stage route aboard')
+  return { plans, social: { schemaVersion: 1, perks, expandedSeats, ...(dailyDates.length ? { dailyDates } : {}) } satisfies EditionSocial }
 }
 
 const same = (a: unknown, b: readonly unknown[]) => Array.isArray(a) && a.length === b.length && b.every((value, i) => value === a[i])
