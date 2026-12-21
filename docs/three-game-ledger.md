@@ -1,5 +1,26 @@
 # Uma Games implementation and release ledger
 
+## Current canon and two-party release
+
+**Runtime checkpoint, 21 December 2026.** All three canon games have protected production builds for the two-party runtime. This table tracks the selected Story separately from the runtime that can load its successor. Personal ending counts are for the published book and do not measure completion of the revised two-party contract.
+
+| Game | Current canon and production runtime | Personal endings live | Next selection |
+| --- | --- | --- | --- |
+| **Quest** | Mirrorgate and Aldenmark. The Crownbearer's Crownwheel and kingdom chapters advance independently. Build `3c47cb4` adds save-adoption compatibility for previously deferred courtship over the two-party reader. [Production deploy](https://github.com/luismlorenzana/uma-quest/actions/runs/50893161450) | **10/10** in Tuskbridge and Ribbonlock. **21/200** across the roster. | The private candidate has ten defense-led starts, both party defense conclusions and daily Crownwheel dates. Finish exact signed candidate verification, Story acceptance for the scoped cadence and tier change, and separate Standard Art disposition before moving the Aldenmark selection. |
+| **Farm** | Lanternwell. The Mayor's Home calendar and Road/Hollow advance independently. Build `1e96589` exposes all ten existing First Blooms, shared tiers and household ending prerequisites. [Production deploy](https://github.com/luismlorenzana/uma-farm/actions/runs/50888600903) | **5/10** in The Daybreak Five and The Scarlet Constellation. **5/200** across the roster. | The five Team 2 endings and 80 daily-date runs passed private verification. Issue the exact Story and Art receipts and close the scoped daily cadence. Both Act I party arcs passed. The later Road closure and Silverbank prerequisites remain open. |
+| **Cyberpunk** | Campaign Edition. The Captain's Calendar and Operations advance independently. Build `474b8fb` adds the approved-scope same-day shore leave path over the deployed chapter links and shared relationship tiers. [Production deploy](https://github.com/luismlorenzana/uma-cyberpunk/actions/runs/50894130409) | **1/10** in The Awning Line and The Landings. **1/200** across the roster. | Both parties reached the shared Act III Homecoming. The other nine endings and detached daily-date bindings are in the candidate. Finish their exact Story acceptance and verify the signed installed date, linked Night reservation and successor selection. |
+
+**Common release target.** Lock Ranker parties 1 and 2 at revision 1664 and party revision 575. Each game ships both shared party arcs through their authored conclusions and all ten individual paths from introduction to ending. The broader roster remains on the roadmap.
+
+| Player gate | Shared acceptance |
+| --- | --- |
+| **Meet and court** | Open a meaningful heroine-specific chapter from Chapters or her profile. Retain her own choices and a real party handoff. Quest uses district defense, Farm uses awakening and Home, and Cyberpunk uses Home prologues and boarding. Recruitment and courtship settle independently. |
+| **Book an eligible date** | After mutual courtship, offer a legal authored date each eligible native game day under the scoped successor. Retain native time windows, capacity and reservations. Daily dates have runtime or candidate evidence. The previous Story selections retain their existing cadence until the signed successor is selected. |
+| **Reach an ending** | Friend, Trusted, Dating and True Love have matching player-facing milestones. Preserve existing discoveries, courtship replies and native end prerequisites. Prove both date replies, applicable follow-ups, each ending and pinned Journal replay. |
+| **Deliver** | Record the protected runtime commit, signed content selection, accepted Story, separate Standard Art decision, save compatibility and automated installed routes. Authored candidates, runtime deploys and live Story have distinct status. |
+
+The reference tables below record earlier rollout evidence. Current canon, selector and cohort status are in the tables above.
+
 ## First-release parity
 
 Use the same three measurements for each edition. Platform coverage counts people from the same 200 Ranker Tier 1–4 placements across all five boards, plus distinct approved PNG hashes referenced by the normal platform Base Art board catalogs. Game art coverage counts exact actor and wardrobe bindings within one named consumer release. Story coverage tracks acceptance, installed automated verification, and the actual selected content separately. Keep a previously selected edition or rehearsal in its own row when it remains playable.
