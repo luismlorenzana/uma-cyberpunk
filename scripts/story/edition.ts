@@ -18,7 +18,7 @@ import { bindEditionDates, readEditionUc43 } from './edition-dates'
 import { bindEditionPrism } from './edition-prism'
 import { readEditionPersonalEndings } from './edition-endings'
 import { readEditionRelationships } from './edition-relationships'
-import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate } from './edition-bridge-dialogue'
+import { bindEditionBridgeDialogue, editionBridgeAnchorTemplate, editionPredecessorBridgeApproval } from './edition-bridge-dialogue'
 import { laterActOneScenario } from './edition-later-act-one'
 import { bindEditionPredecessor, readEditionPredecessor, type VerifiedEditionPredecessor } from './edition-compatibility'
 import { readEditionInput } from './edition-source'
@@ -302,9 +302,8 @@ export function readEditionSource(source: EditionSource, frame: boolean, scenari
   }
   if (bridgeCues) {
     const priorPins = predecessor?.entries['source-pins.json'] as Record<string, string> | undefined
-    const priorRelationship = uc43?.priorRelationshipSha256
-    const priorCueApproval = priorRelationship && priorRelationship === priorPins?.['registers/approved-relationships.json']
-      ? priorPins['story/approved-bridge-cues.json'] : undefined
+    const priorCueApproval = editionPredecessorBridgeApproval(priorPins, uc43,
+      priorPins && uc43 && relationshipFile ? hash(readFileSync(relationshipFile)) : undefined)
     pins['story/approved-bridge-cues.json'] = bindEditionBridgeDialogue(bridgeCues, catalog, book, pins, bridgeStoryRevision, priorCueApproval)
   }
   if (carryArt && !predecessor) throw new Error('Carrying Edition portraits requires an exact predecessor archive')

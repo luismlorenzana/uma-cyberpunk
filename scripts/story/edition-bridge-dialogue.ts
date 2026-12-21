@@ -35,6 +35,19 @@ export function editionBridgeAnchorTemplate(catalog: EditionCatalog, story: Stor
   return { schemaVersion: 1, storyRevision, approval: { status: 'draft' }, sorties }
 }
 
+export function editionPredecessorBridgeApproval(previous: Readonly<Record<string, string>> | undefined,
+  uc43: { priorRelationshipSha256?: string; pins: Readonly<Record<string, string>> } | undefined, relationshipSha256?: string) {
+  const previousRelationship = previous?.['registers/approved-relationships.json']
+  const approval = previous?.['story/approved-bridge-cues.json']
+  if (!previous || !previousRelationship || !approval || !uc43) return undefined
+  if (previousRelationship === uc43.priorRelationshipSha256) return approval
+  // A successor may add endings alongside an unchanged accepted and corrected UC43 relationship book.
+  const accepted = uc43.pins['relationships/uc43-handback.json']
+  const amendment = 'relationships/uc43-relationship-options.json'
+  if (accepted && previous['relationships/uc43-handback.json'] === accepted &&
+      previous[amendment] === uc43.pins[amendment] && previousRelationship === relationshipSha256) return approval
+}
+
 export function bindEditionBridgeDialogue(file: string, catalog: EditionCatalog, story: StoryPack, pins: Record<string, string>,
   storyRevision: string, predecessorApproval?: string) {
   const bytes = readFileSync(file)

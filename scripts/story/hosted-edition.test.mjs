@@ -782,3 +782,22 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   await writeChapter(wrongFlag)
   assert.throws(() => read(), /unconditional outcome/)
 })
+
+test('the current UC43 archive can carry bridge approval through an additive ending release', () => {
+  const { editionPredecessorBridgeApproval } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
+  const register = 'a'.repeat(64)
+  const bridge = 'b'.repeat(64)
+  const rl1Register = 'c'.repeat(64)
+  const uc43 = { priorRelationshipSha256: rl1Register, pins: {
+    'relationships/uc43-handback.json': 'd'.repeat(64),
+    'relationships/uc43-relationship-options.json': 'e'.repeat(64),
+  } }
+  const previous = { ...uc43.pins, 'registers/approved-relationships.json': register, 'story/approved-bridge-cues.json': bridge }
+  assert.equal(editionPredecessorBridgeApproval(previous, uc43, register), bridge)
+  assert.equal(editionPredecessorBridgeApproval({ 'registers/approved-relationships.json': rl1Register,
+    'story/approved-bridge-cues.json': bridge }, uc43, register), bridge)
+  assert.equal(editionPredecessorBridgeApproval(previous, uc43, 'f'.repeat(64)), undefined)
+  assert.equal(editionPredecessorBridgeApproval({ ...previous, 'relationships/uc43-relationship-options.json': 'f'.repeat(64) }, uc43, register), undefined)
+  assert.equal(editionPredecessorBridgeApproval({ ...previous, 'relationships/uc43-handback.json': undefined }, uc43, register), undefined)
+  assert.equal(editionPredecessorBridgeApproval(previous, undefined, register), undefined)
+})
