@@ -103,9 +103,8 @@ it('closes the installed canonical opening, deck interaction and separate Operat
   expect(canonicalBookAvailable({ ...book, release: { ...book.release, frame: true } })).toBe(false)
   expect(canonicalBookAvailable({ ...book, story: { ...book.story, chapters: {} } })).toBe(false)
   const openingTitle = renderToStaticMarkup(<CanonicalTitle place="Harbor" waiting={false} play={() => {}} continueGame={() => {}}
-    saveProfile={() => {}} owner syncError="" retry={() => {}} retireDeviceSaves={async () => undefined} />)
+    saveProfile={() => {}} owner={false} syncError="" retry={() => {}} />)
   expect(openingTitle).toContain('>Play<')
-  expect(openingTitle).not.toContain('Remove retired saves')
   expect(openingTitle).toContain('>Settings<')
   const launch = renderToStaticMarkup(<CanonicalCaptainSetup begin={() => {}} browse={() => {}} back={() => {}} place="Harbor" />)
   expect(launch).toContain('Captain’s name')
@@ -151,10 +150,8 @@ it('closes the installed canonical opening, deck interaction and separate Operat
   expect(offClock.memories?.[talk]).toEqual(spoke.memories?.[talk])
   expect(offClock.book).toEqual(start.book)
   const title = renderToStaticMarkup(<CanonicalTitle captain={offClock.captain} place="Homestretch" waiting={false}
-    play={() => {}} continueGame={() => {}} saveProfile={() => {}} owner syncError="" retry={() => {}}
-    retireDeviceSaves={async () => ({ removed: 0, incomplete: false })} />)
+    play={() => {}} continueGame={() => {}} saveProfile={() => {}} owner={false} syncError="" retry={() => {}} />)
   expect(title).toContain('>Continue<')
-  expect(title).toContain('Remove retired saves')
 })
 
 it('keeps retired device data out and adopts compatible canonical updates only after a safe checkpoint', async () => {

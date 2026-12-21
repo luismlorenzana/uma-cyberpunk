@@ -1,7 +1,6 @@
 import { CAPTAIN_NAME_MAX, PRONOUNS, parseCaptainIdentity, type CaptainIdentity, type Pronouns } from '@cyber/domain'
 import { AppearanceCard } from '@luismlorenzana/uma-kit/places'
 import { useState } from 'react'
-import type { RetiredDeviceSavesResult } from '../save/retired-device'
 import { recommendedOpening, type CanonicalOpening } from './canonical'
 
 export type CanonicalDestination = 'district' | 'decks' | 'calendar' | 'crew-book' | 'party' | 'operations'
@@ -48,7 +47,7 @@ export function CanonicalCaptainSetup({ begin, browse, back, place }: {
   </main>
 }
 
-export function CanonicalTitle({ captain, place, waiting, play, continueGame, saveProfile, owner, syncError, retry, retireDeviceSaves, signOut }: {
+export function CanonicalTitle({ captain, place, waiting, play, continueGame, saveProfile, owner, syncError, retry, signOut }: {
   captain?: CaptainIdentity
   place: string
   waiting: boolean
@@ -58,26 +57,8 @@ export function CanonicalTitle({ captain, place, waiting, play, continueGame, sa
   owner: boolean
   syncError: string
   retry: () => void
-  retireDeviceSaves?: () => Promise<RetiredDeviceSavesResult | undefined>
   signOut?: () => void
 }) {
-  const [removing, setRemoving] = useState(false)
-  const [retirementStatus, setRetirementStatus] = useState('')
-  async function removeRetiredSaves() {
-    if (!retireDeviceSaves || removing) return
-    setRemoving(true)
-    setRetirementStatus('')
-    try {
-      const result = await retireDeviceSaves()
-      setRetirementStatus(!result ? 'Confirm your current online backup and try again.'
-        : result.incomplete ? 'Some retired saves could not be removed. Try again.'
-        : result.removed ? 'Retired saves removed from this device.' : 'No retired saves found on this device.')
-    } catch {
-      setRetirementStatus('Confirm your current online backup and try again.')
-    } finally {
-      setRemoving(false)
-    }
-  }
   return <main className="edition-panel canonical-launch">
     <section>
       <h1>Uma Cyberpunk</h1>
@@ -92,14 +73,8 @@ export function CanonicalTitle({ captain, place, waiting, play, continueGame, sa
       <details><summary>Settings</summary><AppearanceCard /></details>
       <details><summary>Save &amp; Sync</summary>
         <p role="status">{syncError || (waiting ? 'Checking online backup…' : owner ? 'Online backup ready.' : 'Saved on this device.')}</p>
-        {owner && <button type="button" onClick={retry} disabled={removing}>Check backup</button>}
-        {captain && retireDeviceSaves && <details>
-          <summary>Retired device saves</summary>
-          <p>Remove old Campaign and Edition progress and recovery copies from this device.</p>
-          <button type="button" onClick={() => void removeRetiredSaves()} disabled={waiting || removing}>Remove retired saves</button>
-          {retirementStatus && <p role="status">{retirementStatus}</p>}
-        </details>}
-        {signOut && <button type="button" onClick={signOut} disabled={removing}>Sign out</button>}
+        {owner && <button type="button" onClick={retry}>Check backup</button>}
+        {signOut && <button type="button" onClick={signOut}>Sign out</button>}
       </details>
     </section>
   </main>

@@ -29,7 +29,7 @@ Canonical NPC dialogue uses the authored speaker name and words. Non-playable gr
 
 ### Retired device copies
 
-From a named Canon profile, open Save & Sync → Retired device saves. The action requires the signed-in owner's exact Canon slot, a fresh nonempty online backup, and matching named, book-pinned progress on the device. The player must choose Remove retired saves on each device. Cleanup stops if the account or verified save changes. Run it again after a storage error to finish any remaining copies.
+The installed app checks for retired device copies after the authenticated Canon book and save settle. A fresh read of the exact Canon slot must match the named, book-pinned device snapshot and its backup revision, or confirm revision zero alongside an empty device slot. The cleanup uses a same-origin Web Lock and the active service worker's window inventory. An additional open game window, an older worker, an unavailable browser API, or a changing save defers cleanup until a later launch, return to the app, or worker update. The check reads the backup through the regular signed API.
 
 - IndexedDB scope includes `uma-cyberpunk`, `uma-cyberpunk-campaign`, `uma-cyberpunk-campaign-pilot`, and `uma-cyberpunk-campaign-four-act`. Remove the same owner's `save/main` and their `safety` rows. Keep the databases, other accounts' rows, and the `campaign` content store.
 - Local storage scope includes `cyber.edition.v1.<party>.<canon>.authored.owner.<uid>` and its `.backup`, `.recovery`, and `.before.<release>` keys. Keep Canon and ownerless progress, frame and sandbox data, authoring, release pointers, portraits and other media, preferences, and auth data. Cloud records follow the separate retirement sequence above.

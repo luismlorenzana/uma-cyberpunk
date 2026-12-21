@@ -127,9 +127,11 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const dateStarting = useRef(false)
   const [offer, setOffer] = useState<EditionChapterPlan>()
   const [notice, setNotice] = useState('')
+  const retireOwner = useMemo(() => canonical && installedEditionEnabled && owner && signInEnabled &&
+    profileBook && canonicalBookAvailable(profileBook) ? offlineUid : undefined, [canonical, owner, profileBook, offlineUid])
   const backup = useEditionSync({
     enabled: owner, slot, scoped: selected.catalog.parties.length === 40, device: key, current: saved, progress,
-    retireOwner: canonical && owner && signInEnabled ? offlineUid : undefined,
+    retireOwner,
     replace: snapshot => {
       setOpened(undefined)
       setConversation(undefined)
@@ -399,7 +401,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     return <CanonicalTitle captain={progress.captain} place={boarded ? 'Homestretch' : firstPlace}
       waiting={owner && !backup.ready && !backup.error} play={() => setNaming(true)} continueGame={continueCanonical}
       saveProfile={profile => update(state => ({ ...state, captain: profile }))} owner={owner} syncError={backup.error}
-      retry={backup.retry} retireDeviceSaves={backup.retireDeviceSaves} signOut={owner ? () => { void auth.signOut() } : undefined} />
+      retry={backup.retry} signOut={owner ? () => { void auth.signOut() } : undefined} />
   }
 
   const currentTab = destination === 'district-heroines' ? 'crew-book' : destination === 'ship'
