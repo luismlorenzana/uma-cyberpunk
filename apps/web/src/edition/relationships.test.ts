@@ -487,6 +487,14 @@ it('lists paused visits before the date catalogue and distinguishes a reserved N
   expect(paused).toContain('Resume date')
   expect(paused).toContain('This Free watch is held by a paused date.')
   expect(render({ ...progress, socialWatch: 2 })).toContain('Tonight is held by a paused date.')
+  const otherHold = { ...progress, socialWatch: 2,
+    night: { watch: 2, used: 2, contacts: [], dateInstance: '00000000-0000-4000-8000-000000000004' } }
+  expect(render(otherHold)).not.toContain('Tonight is held by a paused date.')
+  const olderDate = startEditionPickedDate(socialBook, { ...datesAt(), socialWatch: 0 }, dateId,
+    datePlan.world, '00000000-0000-4000-8000-000000000005')
+  expect(olderDate.runs[dateId]?.dateWatch).toBe(0)
+  expect(render(reload(olderDate))).toContain('Resume date')
+  expect(render(reload(olderDate))).not.toContain('This Free watch is held by a paused date.')
   expect(paused.indexOf('Paused visits')).toBeLessThan(paused.indexOf('aria-label="Dates"'))
   const reserved = render({ ...datesAt(), socialWatch: 2, appointments: { [night.id]: 2 } })
   expect(reserved).toContain('Tonight has a booked visit.')

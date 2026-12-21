@@ -36,8 +36,13 @@ export default function EditionCalendar({ loaded, progress, advance, cancel, boo
   const uses = editionNightUsage(progress).used
   const paused = loaded.catalog.chapters.filter(plan => editionVisitKind(plan) && !!progress.runs[plan.id])
   const heldByDate = paused.some(plan => {
-    const at = plan.date && progress.runs[plan.id]?.dateWatch
-    return at !== undefined && (watch === at || watch === at + 1)
+    const run = progress.runs[plan.id]
+    const at = run?.dateWatch
+    if (!plan.date || !run || at === undefined || run.pickedDate && !progress.captain) return false
+    if (watch === at) return progress.freeWatch?.watch === at && progress.freeWatch.used === 2
+    const night = progress.night
+    return watch === at + 1 && night?.watch === watch && night.used === 2 &&
+      night.dateInstance === run.pickedDate?.instance
   })
   const title = (plan: EditionChapterPlan) => {
     const member = people.find(row => row.seat.id === plan.member)
