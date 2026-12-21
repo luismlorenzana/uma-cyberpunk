@@ -1,12 +1,12 @@
 import { CAPTAIN_NAME_MAX, PRONOUNS, parseCaptainIdentity, type CaptainIdentity, type Pronouns } from '@cyber/domain'
 import { AppearanceCard } from '@luismlorenzana/uma-kit/places'
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import { recommendedOpening, type CanonicalOpening } from './canonical'
 
 export type CanonicalDestination = 'district' | 'decks' | 'calendar' | 'crew-book' | 'party' | 'operations'
 const pronounLabels = { they: 'They / them', she: 'She / her', he: 'He / him' }
 
-function CaptainForm({ initial, save, browse }: {
+export function CaptainForm({ initial, save, browse }: {
   initial?: CaptainIdentity
   save: (captain: CaptainIdentity) => void
   browse?: (captain: CaptainIdentity) => void
@@ -47,44 +47,57 @@ export function CanonicalCaptainSetup({ begin, browse, back, place }: {
   </main>
 }
 
-export function CanonicalTitle({ captain, place, waiting, play, continueGame, saveProfile, owner, syncError, retry, signOut }: {
-  captain?: CaptainIdentity
-  place: string
+export interface CanonicalSaveState {
   waiting: boolean
-  play: () => void
-  continueGame: () => void
-  saveProfile: (value: CaptainIdentity) => void
   owner: boolean
   syncError: string
   retry: () => void
   signOut?: () => void
-}) {
+  storageUnavailable?: boolean
+}
+
+export function CanonicalSaveStatus({ waiting, owner, syncError, retry, signOut, storageUnavailable }: CanonicalSaveState) {
+  return <>
+    <p role="status">{syncError || (waiting ? 'Checking online backup…' : owner ? 'Online backup ready.'
+      : storageUnavailable ? 'Device storage is unavailable.' : 'Saved on this device.')}</p>
+    <div className="edition-nav">
+      {owner && <button type="button" onClick={retry} disabled={waiting}>Check backup</button>}
+      {signOut && <button type="button" onClick={signOut}>Sign out</button>}
+    </div>
+  </>
+}
+
+export function CanonicalTitle({ captain, place, play, continueGame, saveProfile, ...save }: {
+  captain?: CaptainIdentity
+  place: string
+  play: () => void
+  continueGame: () => void
+  saveProfile: (value: CaptainIdentity) => void
+} & CanonicalSaveState) {
   return <main className="edition-panel canonical-launch">
     <section>
       <h1>Uma Cyberpunk</h1>
       <p>{place}</p>
       <div className="edition-nav">
-        <button type="button" className="edition-primary" disabled={waiting} onClick={captain ? continueGame : play}>
+        <button type="button" className="edition-primary" disabled={save.waiting} onClick={captain ? continueGame : play}>
           {captain ? 'Continue' : 'Play'}
         </button>
       </div>
-      {waiting && <p role="status">Checking your saved campaign…</p>}
+      {save.waiting && <p role="status">Checking your saved campaign…</p>}
       {captain && <details><summary>Profile</summary><CaptainForm initial={captain} save={saveProfile} /></details>}
       <details><summary>Settings</summary><AppearanceCard /></details>
-      <details><summary>Save &amp; Sync</summary>
-        <p role="status">{syncError || (waiting ? 'Checking online backup…' : owner ? 'Online backup ready.' : 'Saved on this device.')}</p>
-        {owner && <button type="button" onClick={retry}>Check backup</button>}
-        {signOut && <button type="button" onClick={signOut}>Sign out</button>}
-      </details>
+      <details><summary>Save &amp; Sync</summary><CanonicalSaveStatus {...save} /></details>
     </section>
   </main>
 }
 
-export function CanonicalNavigation({ current, select, aboard, title }: {
+export function CanonicalNavigation({ current, select, aboard, openMenu, busy, menuButton }: {
   current?: CanonicalDestination
   select: (destination: CanonicalDestination) => void
   aboard: boolean
-  title: () => void
+  openMenu: () => void
+  busy?: boolean
+  menuButton?: Ref<HTMLButtonElement>
 }) {
   const destinations = [
     [aboard ? 'decks' : 'district', aboard ? 'Homestretch' : 'District'],
@@ -94,7 +107,7 @@ export function CanonicalNavigation({ current, select, aboard, title }: {
     {destinations.map(([destination, label]) =>
       <button key={destination} type="button" aria-current={current === destination ? 'page' : undefined}
         onClick={() => select(destination)}>{label}</button>)}
-    <button type="button" onClick={title}>Menu</button>
+    <button type="button" ref={menuButton} aria-haspopup="dialog" disabled={busy} onClick={openMenu}>Menu</button>
   </nav>
 }
 
