@@ -1,3 +1,4 @@
+import type { SocialMediaPin } from '../content/social-art'
 import { editionBridgeCrew, editionChapterScenes, editionNightFlag, EDITION_LABELS, type CommandStation, type EditionChapterPlan, type EditionRelationshipActivity,
   type EditionBridgeReadiness, type EditionDate, type EditionMoraleUse, type EditionPerkTier, type EditionSeat, type EditionStanding, type ShieldSection } from '@cyber/domain'
 import { TUNING, type UnitInput } from '@cyber/battle'
@@ -17,6 +18,8 @@ export interface EditionRelationshipRun {
   rapport?: number
 }
 export interface EditionMemory {
+  dateVenue?: string
+  art?: SocialMediaPin | null
   release: string
   chapter: string
   scenes: string[]
@@ -243,6 +246,7 @@ export function finishEditionDate(progress: EditionProgress, run: EditionRun, da
   const outcome = stayed ? date.accept : 'declined'
   const key = run.pickedDate ? run.chapter + ':' + run.pickedDate.instance : stayed ? run.chapter : run.chapter + ':declined'
   const memory: EditionMemory = { chapter: run.chapter, release: run.release, scenes: run.memoryScenes,
+    ...(run.pickedDate ? { dateVenue: run.pickedDate.venue, art: run.pickedDate.art ?? null } : {}),
     outcome, ...(stayed ? {} : { declined: true }) }
   const receipt = { chapter: run.chapter, release: run.release, week: editionWeek(run.dateWatch), outcome }
   const next = { ...progress, dateReceipts: { ...progress.dateReceipts, [date.seat]: receipt },
@@ -363,6 +367,7 @@ export function parseEditionRelationshipState(value: EditionProgress): Partial<E
       const row = entry as EditionMemory | null
       return row && typeof row.release === 'string' && typeof row.chapter === 'string' &&
         Array.isArray(row.scenes) && row.scenes.length <= 41 && row.scenes.every(validScene) &&
+        (row.dateVenue === undefined || typeof row.dateVenue === 'string' && row.dateVenue.length <= 96) &&
         (row.title === undefined || typeof row.title === 'string' && row.title.length <= 80) &&
         (row.participants === undefined || Array.isArray(row.participants) && row.participants.length <= 10 && row.participants.every(id => typeof id === 'string'))
     }))),

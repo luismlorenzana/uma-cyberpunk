@@ -2,12 +2,12 @@ import { walkSteps, type Scene, type Step } from '@cyber/domain'
 import { useEffect, useMemo, useState } from 'react'
 import { loadDerivedMediaPolicy } from './archive-media'
 import { CONTENT } from './client'
-import { socialSplash, useSocialArt, type SocialImage, type SocialScope } from './social-art'
+import { socialSceneParticipants, socialSplash, useSocialArt, type SocialImage, type SocialMediaPin, type SocialScope } from './social-art'
 
-export function useDateArt(scope: SocialScope | undefined, scene: Scene, date?: { dateId: string; venueId: string; participantIds?: string[] }) {
-  const catalog = useSocialArt(date ? scope : undefined)
+export function useDateArt(scope: SocialScope | undefined, scene: Scene, date?: { dateId: string; venueId: string; participantIds?: string[]; art?: SocialMediaPin | null }) {
+  const catalog = useSocialArt(date ? scope : undefined, date?.art ?? null)
   const dateId = date?.dateId, venueId = date?.venueId
-  const participants = date?.participantIds?.join(',') ?? scene.cast.flatMap(row => row.outfit ?? row.heroine ?? []).map(String).join(',')
+  const participants = date?.participantIds?.join(',') ?? socialSceneParticipants(scene).join(',')
   const [policy, setPolicy] = useState<Awaited<ReturnType<typeof loadDerivedMediaPolicy>>>()
   useEffect(() => {
     if (!dateId) return

@@ -22,7 +22,8 @@ const first = () => {
 it('pins the chosen date, reopens its saved cursor, and settles stay and decline without advancing unrelated state', () => {
   const initial = first()
   expect(startRankedDate(initial, loaded, 'second', 'other-port', instance)).toBe(initial)
-  const opened = startRankedDate(initial, loaded, 'second', 'dock', instance)
+  const art = { sha256: 'c'.repeat(64), bytes: 120 }
+  const opened = startRankedDate(initial, loaded, 'second', 'dock', instance, art)
   expect(opened.campaignDay.pending?.scene).toBe('second-date')
   expect(startRankedDate(opened, loaded, 'first', 'dock', another)).toBe(opened)
   const paused = parseSave(JSON.parse(JSON.stringify(saveRankedDateAnswers(opened, loaded, 'second-date', instance, [1]))))
@@ -30,11 +31,11 @@ it('pins the chosen date, reopens its saved cursor, and settles stay and decline
   const morning = finishRankedDate(paused, loaded, 'second-date', instance, [{ kind: 'flag', flag: 'yes-stay', set: true }])
   expect(morning.campaignDay.pending?.scene).toBe('second-morning')
   const settled = finishRankedDate(morning, loaded, 'second-morning', instance, [])
-  expect(settled.campaignDay.dateReceipts?.[0]).toMatchObject({ route: 'second', outcome: 'stayed', evening: [1] })
+  expect(settled.campaignDay.dateReceipts?.[0]).toMatchObject({ route: 'second', outcome: 'stayed', evening: [1], art })
   expect(finishRankedDate(settled, loaded, 'second-morning', instance, [])).toBe(settled)
   const second = startRankedDate(settled, loaded, 'first', 'dock', another)
   const decline = finishRankedDate(second, loaded, 'first-date', another, [{ kind: 'flag', flag: 'no-thanks', set: true }])
-  expect(decline.campaignDay.dateReceipts?.at(-1)?.outcome).toBe('declined')
+  expect(decline.campaignDay.dateReceipts?.at(-1)).toMatchObject({ outcome: 'declined', art: null })
   expect(decline.campaignDay.pending).toBeNull()
   expect(decline.campaignDay.day).toBe(initial.campaignDay.day)
   expect(decline.crew).toBe(settled.crew)

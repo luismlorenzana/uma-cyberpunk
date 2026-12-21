@@ -63,6 +63,13 @@
   overflow: hidden;
   margin-inline-start: 8px;
 }
+.scene-full-frame {
+  width: min(15rem, 36cqw);
+  height: min(11rem, 63cqh);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
 .scene-portrait [data-scene-portrait] { max-width: min(15rem, 36cqw); max-height: min(11rem, 63cqh); }
 .scene-portrait [data-bust] { max-width: 36cqw; max-height: min(9rem, 58cqh); background-color: #172a3e; }
 .scene-prompt {

@@ -29,6 +29,22 @@ describe('signed social art inputs', () => {
     expect(() => parseSocialArt({ ...fixture, walk: [{ ...fixture.walk[0], walking: { ...walking, E: [{ x: 31, y: 0, ms: 1 }] } }] }, scope)).toThrow()
   })
 
+  it('keeps authored positions with their exact speaker through location changes', () => {
+    const port = 'fixture-port'
+    const art = parseSocialArt({ ...fixture, locations: {
+      ...fixture.locations,
+      [port]: [{ id: 'arrival', actorId: 'officer-one', x: 20, y: 50, depth: 40, facing: 'S', lookId: names[4]! }],
+    } }, scope)
+    const crew = { id: '9900001', artActorId: 'officer-one', name: 'One' }
+    const other = { id: '9900002', artActorId: 'other', name: 'Two' }
+    expect(placeSocialCrew(port, [other], art)).toEqual([])
+    const arrived = placeSocialCrew(port, [other, crew], art)
+    expect(arrived).toMatchObject([{ personId: crew.id, actorId: crew.artActorId, sceneId: port, id: 'arrival' }])
+    expect(walkingSet(art, arrived[0]!.actorId, arrived[0]!.lookId)?.atlas).toBe(art.walk[4]!.atlas)
+    expect(placeSocialCrew('ship-deck', [crew], art)[0]?.lookId).toBe(names[0])
+    expect(placeSocialCrew(port, [crew, other], art)).toEqual(arrived)
+  })
+
   it('uses approved event images only at the same venue, cue and participants', () => {
     const art = parseSocialArt(fixture, scope)
     const cue = fixture.splashes![0]!

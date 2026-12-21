@@ -15,6 +15,7 @@ import { useEditionSync } from './sync'
 import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
   pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
 import { CyberBaseBust } from '../content/base-art'
+import { captureDateArt, type SocialMediaPin } from '../content/social-art'
 import { useDateArt } from '../content/date-art'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, attachEditionBridge, beginEditionChapter, editionAcceptRun, startEditionPickedDate, editionPickedDateBlock, editionCancelVisit, editionChapterBlock, finishEditionGround,
@@ -109,6 +110,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const [operationAct, setOperationAct] = useState<'II' | 'III' | 'IV'>('II')
   const [operationFleet, setOperationFleet] = useState(false)
   const [opening, setOpening] = useState(false)
+  const dateStarting = useRef(false)
   const [offer, setOffer] = useState<EditionChapterPlan>()
   const [notice, setNotice] = useState('')
   const backup = useEditionSync({ enabled: owner, slot, scoped: selected.catalog.parties.length === 40, device: key, current: saved, progress, replace: snapshot => {
@@ -193,12 +195,22 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   }
 
   async function open(plan: EditionChapterPlan, pairId?: string, accepted = false, today = false) {
-    if (opening) return
+    if (opening || dateStarting.current) return
     if (today && !saved.current.runs[plan.id]) {
       const reason = editionPickedDateBlock(selected, saved.current, plan.id, plan.world)
       if (reason) { setNotice(reason); return }
-      const instance = crypto.randomUUID()
-      update(state => startEditionPickedDate(selected, state, plan.id, plan.world, instance))
+      dateStarting.current = true
+      try {
+        const instance = crypto.randomUUID()
+        const art = await captureDateArt(selected.manifestSha256 ? {
+          lane: 'edition', release: selected.release.release, manifestSha256: selected.manifestSha256,
+        } : undefined)
+        update(state => startEditionPickedDate(selected, state, plan.id, plan.world, instance, art))
+        if (!saved.current.runs[plan.id]) {
+          setNotice(editionPickedDateBlock(selected, saved.current, plan.id, plan.world) || 'This date is unavailable.')
+          return
+        }
+      } finally { dateStarting.current = false }
     }
     const snapshot = saved.current
     const run = beginEditionChapter(selected, snapshot, plan, pairId)
@@ -331,7 +343,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const close = () => setMemory(undefined)
     const unavailable = () => { setNotice('This memory could not restore its recorded branch.'); close() }
     return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} chapter={chapter.id} world={chapter.world}
-      title={receipt.outcome ? receipt.declined ? 'Memory · Declined' : 'Memory · Stayed' : 'Memory'} exit={close} exitLabel="Close memory" replay={{ answers: decodeEditionAnswers(receipt.scenes[index]!), unavailable }}
+      dateArt={receipt.art} dateVenue={receipt.dateVenue} title={receipt.outcome ? receipt.declined ? 'Memory · Declined' : 'Memory · Stayed' : 'Memory'} exit={close} exitLabel="Close memory" replay={{ answers: decodeEditionAnswers(receipt.scenes[index]!), unavailable }}
       lookContext={plan?.kind === 'shared' || plan?.date?.watch === 'free' ? 'ship' : plan && !plan.date && editionVisitKind(plan) ? 'cabin' : undefined}
       openBattle={unavailable} finish={() => index + 1 === receipt.scenes.length ? close() : setMemory({ ...memory, index: index + 1 })} />
   }
@@ -418,7 +430,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       : undefined
     const signContext = opened.plan.prism?.startsWith('heart-') ? 'cabin'
       : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
-    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} title={title} exit={exit} squad={deployed}
+    return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
       exitLabel={backLabel}
       lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
       resume={(editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
@@ -539,12 +551,14 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   </main>
 }
 
-function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext }: {
+function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue }: {
   scene: Scene; book: LoadedEdition; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
   resume?: SceneResume
   replay?: { answers: readonly number[]; unavailable: () => void }
   lookContext?: LookContext
+  dateArt?: SocialMediaPin | null
+  dateVenue?: string
   finish: (flags: Record<string, boolean>, rapport: number, restCompleted: boolean) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
 }) {
@@ -556,8 +570,8 @@ function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, fin
   const rapport = useRef(0)
   const plan = book.catalog.chapters.find(row => row.id === chapter)
   const dateCues = useDateArt(book.manifestSha256 ? { lane: 'edition', release: book.release.release, manifestSha256: book.manifestSha256 } : undefined,
-    scene, plan?.date ? { dateId: chapter, venueId: world, participantIds: [plan.date.seat] } : undefined)
-  const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext)
+    scene, plan?.date ? { dateId: chapter, venueId: dateVenue ?? plan.world, participantIds: [plan.date.seat], art: dateArt } : undefined)
+  const presentation = useEditionSceneLooks(book, chapter, world, scene, lookContext, plan?.date ? dateArt ?? null : undefined)
   const effect = (step: EffectStep) => { if (!replay && step.kind === 'flag') flags.current[step.flag] = step.set }
   if (!presentation) return <main className="edition-panel"><p role="status">Opening the scene…</p><button onClick={exit}>{exitLabel}</button></main>
   return <ScenePlayer pack={book.story} scene={scene} squad={squad ?? scene.cast.flatMap(actor => actor.outfit ?? [])}

@@ -50,6 +50,7 @@ import { applyCampaignContinuity } from './continuity'
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, dateVisitTitle, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
 import { RankedDates } from './RankedDates'
+import { captureDateArt } from '../content/social-art'
 import { SocialStage } from '../content/SocialStage'
 import { rankedSocialPeople } from './social-presence'
 import { finishRankedDate, rankedDate, saveRankedDateAnswers, startRankedDate } from './picked-dates'
@@ -140,6 +141,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const [rosterBrowse, setRosterBrowse] = useState<RosterBrowse>({ kind: 'Uma', search: '', page: 0 })
   const [operationBrowse, setOperationBrowse] = useState<OperationBrowse>({ type: 'All', act: 'All acts', state: 'Ready', search: '', page: 0 })
   const screen = useRef<HTMLDivElement>(null)
+  const dateStarting = useRef(false)
   const debriefMission = useRef<string | undefined>(undefined)
   const restoredRecruit = useRef(false)
   const interacted = useRef(false)
@@ -231,7 +233,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
   }, [loaded, navigation, save, sceneRelease])
   function commitScene(change: (save: Save) => Save) {
     setSavingScene(true)
-    void updateSave(change).finally(() => setSavingScene(false))
+    return updateSave(change).finally(() => setSavingScene(false))
   }
   if (savingScene) return <div className={viewport} style={insets} role="status">Saving…</div>
   if (sceneRelease && loaded && sceneRelease !== loaded.release.release) {
@@ -610,7 +612,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     const route = rankedDate(book, receipt.route)?.route
     const scene = morning ? route?.morning : route?.scene
     if (route && scene) return <CampaignScene key={receipt.instance + ':' + scene} loaded={book} sceneId={scene}
-      captainDate date={{ dateId: receipt.route, venueId: receipt.venue }} fail={message => { setDateReplay(undefined); setError(message) }}
+      captainDate date={{ dateId: receipt.route, venueId: receipt.venue, art: receipt.art }} fail={message => { setDateReplay(undefined); setError(message) }}
       onExit={() => setDateReplay(undefined)} exitLabel="Return to dates"
       replay={{ answers: morning || !receipt.evening ? receipt.answers : receipt.evening,
         unavailable: () => { setDateReplay(undefined); setError('The saved date cannot be replayed.') } }}
@@ -620,7 +622,7 @@ function Campaign({ layout }: { layout: StageLayout }) {
     const { picked, scene } = night
     const route = rankedDate(loaded, picked.route)?.route
     if (route && loaded.book.scenes.has(scene)) return <CampaignScene key={picked.instance + ':' + scene} loaded={loaded}
-      sceneId={scene} captainDate date={{ dateId: picked.route, venueId: picked.venue }} fail={setError} heading={{ title: route.title }}
+      sceneId={scene} captainDate date={{ dateId: picked.route, venueId: picked.venue, art: picked.art }} fail={setError} heading={{ title: route.title }}
       resume={{ answers: picked.answers, save: answers => { void updateSave(s => saveRankedDateAnswers(s, loaded, scene, picked.instance, answers)) } }}
       onExit={night.kind === 'visit' ? () => commitScene(s => finishRankedDate(s, loaded, scene, picked.instance, [], true)) : undefined}
       exitLabel="Leave date" finish={effects => commitScene(s => finishRankedDate(s, loaded, scene, picked.instance, effects))} />
@@ -1133,7 +1135,17 @@ function Campaign({ layout }: { layout: StageLayout }) {
         {menuReady && datePicker && loaded && save && <details open>
           <summary className="min-h-11 cursor-pointer">Date catalogue</summary>
           <RankedDates loaded={loaded} save={save} actor={datePicker.actor}
-            start={(route, venue) => { const instance = crypto.randomUUID(); commitScene(s => startRankedDate(s, loaded, route, venue, instance)) }}
+            start={async (route, venue) => {
+              if (dateStarting.current) return
+              dateStarting.current = true
+              try {
+                const instance = crypto.randomUUID()
+                const art = await captureDateArt(loaded.manifestSha256 ? {
+                  lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256,
+                } : undefined)
+                await commitScene(s => startRankedDate(s, loaded, route, venue, instance, art))
+              } finally { dateStarting.current = false }
+            }}
             replay={receipt => { void (receipt.release === loaded.release.release ? Promise.resolve(loaded) :
               loadCampaign(undefined, owner ?? undefined, 'four-act', receipt.release)).then(book => {
                 if (rankedDate(book, receipt.route)) setDateReplay({ receipt, book })

@@ -25,6 +25,7 @@ import { OPEN_FROM_START, ROOM_IDS, type RoomId } from '../ship/rooms'
 import { lieutenantRole, validLieutenantFormation, type ExpeditionMember } from '../story/four-act'
 import { emptyStory, type StoryState } from '../story/state'
 import { firstCampaignDay, type CampaignDay, type RankedDateCursor, type RankedDateReceipt, type SoloNight } from '../campaign-day'
+import { socialMediaPin } from '../social-media-pin'
 import { parseCabinNight } from '../story/campaign-cabins'
 import type { PendingPairScene } from '../campaign-pair'
 import { CAMPAIGN_WORKSHOP_ALLOY_MAX, emptyCampaignGear, type CampaignGear } from '../campaign-gear'
@@ -1300,15 +1301,16 @@ function parseCampaignSupply(value: unknown, path: string, day: number): Campaig
 }
 
 function parseRankedDateCursor(value: unknown, path: string, receipt = false): RankedDateCursor {
-  const data = object(value, path, receipt ? ['instance', 'route', 'venue', 'release', 'answers', 'evening', 'outcome']
-    : ['instance', 'route', 'venue', 'release', 'answers', 'evening'])
+  const data = object(value, path, receipt ? ['instance', 'route', 'venue', 'release', 'answers', 'evening', 'art', 'outcome']
+    : ['instance', 'route', 'venue', 'release', 'answers', 'evening', 'art'])
   function answers(raw: unknown, field: string) {
     if (!Array.isArray(raw) || raw.length > 1024) throw new SaveParseError(field, 'invalid date dialogue cursor')
     return raw.map((answer, index) => count(answer, field + '.' + index))
   }
   return { instance: id(data.instance, path + '.instance'), route: id(data.route, path + '.route'),
     venue: id(data.venue, path + '.venue'), release: id(data.release, path + '.release'), answers: answers(data.answers, path + '.answers'),
-    ...(data.evening === undefined ? {} : { evening: answers(data.evening, path + '.evening') }) }
+    ...(data.evening === undefined ? {} : { evening: answers(data.evening, path + '.evening') }),
+    ...(data.art === undefined ? {} : { art: socialMediaPin(data.art) ? { sha256: data.art.sha256, bytes: data.art.bytes } : null }) }
 }
 
 function parseCampaignDay(value: unknown, path: string): CampaignDay<SoloNight>

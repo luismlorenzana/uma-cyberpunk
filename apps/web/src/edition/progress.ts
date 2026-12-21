@@ -1,6 +1,7 @@
 import { replayBattle, type BattleAction, type BattleInput, type Role } from '@cyber/battle'
 import { addEditionMaterials, CAMPAIGN_ACT_XP, editionArchive, editionBoardingStatus, EDITION_LABELS, editionGroundMaterials, freshEditionWorkshop, parseEditionWorkshop, editionChapterScenes, editionEligiblePairs, EDITION_NIGHT_OUTCOMES, editionNightFlag, editionNightOutcomes, ROLES, type EditionBridgeRun, type EditionCutter, editionInstalledHabitats, editionReady, editionRoster, parseEditionEngineering, parseEditionHousing, reconcileEditionHousing,
   type Chapter, type Rig, type EditionCatalog, type EditionChapterPlan, type EditionEngineering, type EditionHousing, type EditionWorkshop } from '@cyber/domain'
+import type { SocialMediaPin } from '../content/social-art'
 import type { LoadedEdition } from './load'
 import { editionPrismBlock } from './prism'
 import { editionStanding, editionTracksMemory, finishEditionDate, encodeEditionAnswers, finishEditionVisitJournal, parseEditionRelationshipState,
@@ -31,7 +32,7 @@ export interface EditionRun {
   memoryScenes?: string[]
   restCompleted?: true
   dateWatch?: number
-  pickedDate?: { instance: string; venue: string }
+  pickedDate?: { instance: string; venue: string; art?: SocialMediaPin | null }
 }
 
 export interface EditionProgress {
@@ -288,13 +289,13 @@ export function editionPickedDateBlock(loaded: LoadedEdition, progress: EditionP
   return dateBlock(progress, loaded.catalog, plan, editionVisitContacts(progress, loaded.catalog))
 }
 
-export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string, instance: string) {
+export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionProgress, chapter: string, venue: string, instance: string, art: SocialMediaPin | null = null) {
   if (progress.runs[chapter] || !/^[a-f0-9-]{36}$/.test(instance) ||
       progress.memories?.[chapter + ':' + instance] || editionPickedDateBlock(loaded, progress, chapter, venue)) return progress
   const appointments = { ...progress.appointments }
   delete appointments[chapter]
   const run: EditionRun = { release: loaded.release.release, chapter, index: 0, flags: {}, victories: [],
-    dateWatch: editionRelationshipWatch(progress), pickedDate: { instance, venue } }
+    dateWatch: editionRelationshipWatch(progress), pickedDate: { instance, venue, art } }
   return { ...progress, appointments, runs: { ...progress.runs, [chapter]: run } }
 }
 

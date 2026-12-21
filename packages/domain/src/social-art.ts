@@ -1,3 +1,5 @@
+import type { Scene } from './story/types'
+
 export const SOCIAL_ART_POINTER = 'campaign/social-art.json'
 export type SocialScope = { lane: 'ranked' | 'edition'; release: string; manifestSha256: string }
 export type SocialImage = { path: string; sha256: string; bytes: number; width: number; height: number }
@@ -15,6 +17,7 @@ export interface WalkSet {
 }
 export interface SocialAnchor {
   id: string
+  actorId?: string
   x: number
   y: number
   depth: number
@@ -22,8 +25,11 @@ export interface SocialAnchor {
   lookId: string
   end?: [number, number]
 }
+export interface SocialPerson { id: string; name: string; artActorId?: string }
 export interface SocialPlacement extends SocialAnchor {
+  personId: string
   actorId: string
+  sceneId: string
   name: string
 }
 export interface SocialArt extends SocialScope {
@@ -71,17 +77,24 @@ export function parseSocialArt(raw: unknown, scope: SocialScope): SocialArt {
   }
   for (const [scene, anchors] of Object.entries(art.locations)) {
     if (!id(scene) || !Array.isArray(anchors) || anchors.length > 32 || new Set(anchors.map(anchor => anchor?.id)).size !== anchors.length ||
-        anchors.some(anchor => !anchor || !id(anchor.id) || ![anchor.x, anchor.y, anchor.depth].every(between) ||
+        anchors.some(anchor => !anchor || !id(anchor.id) || anchor.actorId !== undefined && !id(anchor.actorId) || ![anchor.x, anchor.y, anchor.depth].every(between) ||
           !facings.includes(anchor.facing) || !art.walkLooks.includes(anchor.lookId) ||
           anchor.end !== undefined && (!Array.isArray(anchor.end) || anchor.end.length !== 2 || !anchor.end.every(between)))) return fail()
+    const targeted = anchors.flatMap(anchor => anchor.actorId === undefined ? [] : [anchor.actorId])
+    if (new Set(targeted).size !== targeted.length) return fail()
   }
+  if (art.portraits !== undefined && !Array.isArray(art.portraits)) return fail()
   const portraitKeys = new Set<string>()
+  const defaultNeutrals = new Set<string>()
   for (const row of art.portraits ?? []) {
-    const key = row.actorId + ':' + row.outfitId
+    if (!row || !row.expressions || typeof row.expressions !== 'object' || Array.isArray(row.expressions)) return fail()
+    const key = JSON.stringify([row.actorId, row.outfitId])
     if (!id(row.actorId) || !id(row.outfitId) || portraitKeys.has(key) || !socialImage(row.neutral) ||
+        row.defaultNeutral !== undefined && (row.defaultNeutral !== true || defaultNeutrals.has(row.actorId)) ||
         Object.entries(row.expressions).some(([expression, frame]) => !id(expression) || expression === 'neutral' ||
           !socialImage(frame) || frame.width !== row.neutral.width || frame.height !== row.neutral.height)) return fail()
     portraitKeys.add(key)
+    if (row.defaultNeutral) defaultNeutrals.add(row.actorId)
   }
   const cueKeys = new Set<string>()
   for (const cue of art.splashes ?? []) {
@@ -103,11 +116,25 @@ export function socialSplash(art: SocialArt | undefined, request: Omit<NonNullab
     cue.sceneId === request.sceneId && cue.cueId === request.cueId && [...cue.participantIds].sort().join(',') === participants)?.image
 }
 
-export function placeSocialCrew(scene: string, people: readonly { id: string; name: string }[], art?: SocialArt): SocialPlacement[] {
+export function socialSceneParticipants(scene: Scene): string[] {
+  return [...new Set(scene.cast.flatMap(row => row.outfit ?? row.heroine ?? []).map(String))]
+}
+
+export function placeSocialCrew(scene: string, people: readonly SocialPerson[], art?: SocialArt): SocialPlacement[] {
+  const resolve = (anchor: SocialAnchor, person: SocialPerson): SocialPlacement => ({
+    ...anchor, sceneId: scene, personId: person.id, actorId: person.artActorId ?? person.id, name: person.name,
+  })
   const anchors = art && Object.hasOwn(art.locations, scene) ? art.locations[scene] : undefined
-  return people.slice(0, anchors?.length ?? 6).map((person, i): SocialPlacement => {
-    const x = 14 + i * 14
+  if (!anchors) return people.slice(0, 6).map((person, i) => {
     const y = i % 2 ? 79 : 69
-    return { ...(anchors?.[i] ?? { id: 'native-' + i, x, y, depth: y, facing: 'S', lookId: '' }), actorId: person.id, name: person.name }
+    return resolve({ id: 'native-' + i, x: 14 + i * 14, y, depth: y, facing: 'S', lookId: '' }, person)
+  }).sort((a, b) => a.depth - b.depth)
+
+  const named = new Set(anchors.flatMap(anchor => anchor.actorId === undefined ? [] : [anchor.actorId]))
+  const byActor = new Map(people.map(person => [person.artActorId ?? person.id, person]))
+  const free = people.filter(person => !named.has(person.artActorId ?? person.id)).values()
+  return anchors.flatMap(anchor => {
+    const person = anchor.actorId === undefined ? free.next().value : byActor.get(anchor.actorId)
+    return person ? [resolve(anchor, person)] : []
   }).sort((a, b) => a.depth - b.depth)
 }

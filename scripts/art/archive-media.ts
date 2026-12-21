@@ -16,7 +16,7 @@ const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 const json = (bytes: Buffer): unknown => JSON.parse(bytes.toString('utf8'))
 const key = (path: string) => CAMPAIGN_PREFIX + path
 
-async function checked(storage: Reader, file: EditionArtFile) {
+async function checked(storage: Pick<ArtStorage, 'read'>, file: EditionArtFile) {
   const stored = await storage.read(key(file.path))
   if (!stored || stored.bytes.length !== file.bytes || hash(stored.bytes) !== file.sha256) {
     throw new Error('Archive media payload differs: ' + file.path)
@@ -90,7 +90,7 @@ export async function readHostedArchiveMedia(storage: Reader, archive: string, s
   return pin ? prepared(storage, parseCyberArchiveMedia(json(await checked(storage, pin))), archive, sha256, release) : undefined
 }
 
-async function getEditionDocuments(storage: Reader, release: EditionRelease) {
+export async function getEditionDocuments(storage: Pick<ArtStorage, 'read'>, release: EditionRelease) {
   const result: Record<string, unknown> = Object.create(null)
   await concurrent(release.pages, async page => {
     const value = json(await checked(storage, page)) as Record<string, unknown>
@@ -102,7 +102,7 @@ async function getEditionDocuments(storage: Reader, release: EditionRelease) {
   return result
 }
 
-async function getCampaignDocuments(storage: Reader, release: CampaignRelease) {
+export async function getCampaignDocuments(storage: Pick<ArtStorage, 'read'>, release: CampaignRelease) {
   const files: Record<string, unknown> = Object.create(null)
   const base = release.storyPages ? release.files.filter(ref => ref.source === 'campaign.json') : release.files
   await concurrent(base, async ref => { files[ref.source] = json(await checked(storage, ref)) })

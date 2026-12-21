@@ -417,15 +417,18 @@ it('starts two selected dates on the same calendar watch and resumes the exact c
   const instance = '00000000-0000-4000-8000-000000000001'
   const another = '00000000-0000-4000-8000-000000000002'
   expect(startEditionPickedDate(socialBook, initial, dateId, 'wrong-port', instance)).toBe(initial)
-  const opened = startEditionPickedDate(socialBook, initial, dateId, datePlan.world, instance)
+  const art = { sha256: 'c'.repeat(64), bytes: 120 }
+  const opened = startEditionPickedDate(socialBook, initial, dateId, datePlan.world, instance, art)
   const active = opened.runs[dateId]!
-  expect(active?.pickedDate?.instance).toBe(instance)
+  expect(active?.pickedDate).toEqual({ instance, venue: datePlan.world, art })
   expect(opened.freeWatch).toBe(initial.freeWatch)
   expect(opened.night).toBe(initial.night)
   expect(startEditionPickedDate(socialBook, opened, alternate.id, alternate.world, another)).toBe(opened)
   const paused = reload(recordEditionSceneAnswers(opened, active, [0, 0]))
   const settled = await completeDate(paused, 0)
-  expect(settled.memories?.[dateId + ':' + instance]?.release).toBe(socialBook.release.release)
+  expect(reload(settled).memories?.[dateId + ':' + instance]).toMatchObject({
+    release: socialBook.release.release, dateVenue: datePlan.world, art,
+  })
   expect(advanceEditionChapter(settled, active, dateChapter, datePlan, socialBook.catalog)).toBe(settled)
   const second = startEditionPickedDate(socialBook, settled, alternate.id, alternate.world, another)
   expect(second.runs[alternate.id]?.dateWatch).toBe(0)
