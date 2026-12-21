@@ -1,26 +1,49 @@
 import { CYBER_BASE_POINTER, CYBER_BASE_SLOTS, parseCyberBaseArt, parseCyberBaseSelection,
   type CyberBaseActor, type CyberBaseArt, type CyberBaseFile, type CyberBaseSlot } from '@cyber/domain'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CONTENT } from './client'
 
 const decode = (value: Uint8Array) => JSON.parse(new TextDecoder().decode(value)) as unknown
 
-export async function loadCyberBaseArt(content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<CyberBaseArt | undefined> {
-  // Presentation is optional and must never hold a Story archive or offline recovery open.
+export interface CyberBasePresentation {
+  baseArt?: CyberBaseArt
+  lateBaseArt?: Promise<CyberBaseArt | undefined>
+}
+
+export async function readCyberBaseArt(content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<CyberBaseArt | undefined> {
+  try {
+    const pin = parseCyberBaseSelection(decode(await content.pack(CYBER_BASE_POINTER)))
+    return parseCyberBaseArt(decode(await content.pack(pin.path, pin)))
+  } catch { return undefined }
+}
+
+export async function loadCyberBasePresentation(content: Pick<typeof CONTENT, 'pack'> = CONTENT): Promise<CyberBasePresentation> {
+  // Let Story open while a slow but valid Base Art selection continues reading.
+  const lateBaseArt = readCyberBaseArt(content)
   let stop = () => {}
   try {
-    return await Promise.race([
-      (async () => {
-        const pin = parseCyberBaseSelection(decode(await content.pack(CYBER_BASE_POINTER)))
-        return parseCyberBaseArt(decode(await content.pack(pin.path, pin)))
-      })(),
+    const baseArt = await Promise.race([
+      lateBaseArt,
       new Promise<undefined>(resolve => {
         const timer = setTimeout(resolve, 2500)
         stop = () => clearTimeout(timer)
       }),
     ])
-  } catch { return undefined }
-  finally { stop() }
+    return baseArt ? { baseArt } : { lateBaseArt }
+  } finally { stop() }
+}
+
+export function useCyberBasePresentation<T extends CyberBasePresentation | null | undefined>(book: T): T {
+  const pending = book?.lateBaseArt
+  const [result, setResult] = useState<{ pending: NonNullable<typeof pending>; art: CyberBaseArt }>()
+  useEffect(() => {
+    if (!pending) return
+    let active = true
+    void pending.then(art => { if (active && art) setResult({ pending, art }) })
+    return () => { active = false }
+  }, [pending])
+  return useMemo(() => book && !book.baseArt && result && result.pending === pending
+    ? { ...book, baseArt: result.art, lateBaseArt: undefined } : book, [book, pending, result])
 }
 
 export function useCyberBaseUrl(file?: CyberBaseFile) {

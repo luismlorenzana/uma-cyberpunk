@@ -14,7 +14,7 @@ import { loadEdition, type LoadedEdition } from './load'
 import { useEditionSync } from './sync'
 import { editionProfileUsesSelected, openEditionArchive, openEditionMemory, openEditionProfile, openEditionRun,
   pinEditionBook, reconcileEditionBook, type EditionProfileArchive } from './archive'
-import { CyberBaseBust } from '../content/base-art'
+import { CyberBaseBust, useCyberBasePresentation } from '../content/base-art'
 import { captureDateArt, type SocialMediaPin } from '../content/social-art'
 import { useDateArt } from '../content/date-art'
 import { EditionAvatar, useEditionSceneLooks } from './looks'
@@ -88,7 +88,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     && archiveRead.pin?.sha256 === pin?.sha256 ? archiveRead : undefined
   const useSelected = editionProfileUsesSelected(available, pin)
   const profileBook = useSelected ? available : read?.archive?.book
-  const selected = profileBook ?? available
+  const selected = useCyberBasePresentation(profileBook ?? available)
   useEffect(() => {
     if (useSelected) return
     let active = true
@@ -101,6 +101,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const saved = useRef(progress)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
+  const openedPresentation = useCyberBasePresentation(opened?.release)
   const [conversation, setConversation] = useState<LoadedEdition>()
   const [memory, setMemory] = useState<{ receipt: EditionMemory; release: LoadedEdition; index: number }>()
   const [destination, setDestination] = useState<'party' | 'ship' | 'operations'>(() =>
@@ -360,7 +361,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const title = opened.plan.date?.title ?? EDITION_LABELS[opened.plan.kind]
     const exit = () => setOpened(undefined)
     const backLabel = destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
-    if (active.bridge) return <EditionBridgeScreen release={opened.release} plan={opened.plan} progress={progress} run={active}
+    if (active.bridge) return <EditionBridgeScreen release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
       update={change => update(state => {
         const next = change(state)
         if (!next.runs[active.chapter]) exit()
@@ -381,7 +382,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
           const kit = battle.input.units.find(row => row.id === `ally-${i}`)
           const role = progress.roles?.[seat.id] ?? seat.role
           const boost = battle.readiness?.[seat.id]
-          const standard = cyberBaseActor(opened.release.baseArt, 'edition', seat.id)
+          const standard = cyberBaseActor(openedPresentation?.baseArt, 'edition', seat.id)
           return <li key={seat.id}>
             {standard?.board === seat.board && <CyberBaseBust file={standard.outfits['body-armor']} className="size-10 rounded-md" fallback={null} />}
             <label htmlFor={`edition-class-${i}`}>{seat.name} · {kit?.terminalOnly ? 'Objective Deck issued' : ROLE_NAME[role]}</label>{' '}
@@ -551,7 +552,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   </main>
 }
 
-function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue }: {
+function EditionScene({ scene, book: source, chapter, world, title, exit, exitLabel, finish, openBattle, squad, resume, replay, lookContext, dateArt, dateVenue }: {
   scene: Scene; book: LoadedEdition; chapter: string; world: string; title: string; exit: () => void; exitLabel: string
   squad?: number[]
   resume?: SceneResume
@@ -562,6 +563,7 @@ function EditionScene({ scene, book, chapter, world, title, exit, exitLabel, fin
   finish: (flags: Record<string, boolean>, rapport: number, restCompleted: boolean) => void
   openBattle: (mission: string, flags: Record<string, boolean>, rapport: number) => void
 }) {
+  const book = useCyberBasePresentation(source)
   const flags = useRef<Record<string, boolean>>({})
   const sawMorning = useRef(false)
   const morning = replay ? undefined : book.catalog.relationships?.rest[chapter]?.morning

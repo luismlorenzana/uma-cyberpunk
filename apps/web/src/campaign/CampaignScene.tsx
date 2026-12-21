@@ -1,3 +1,4 @@
+import { useCyberBasePresentation } from '../content/base-art'
 import type { SocialMediaPin } from '../content/social-art'
 import { useDialogueArt } from '../content/dialogue-art'
 import { useDateArt } from '../content/date-art'
@@ -13,7 +14,7 @@ import { campaignScenePlace, sceneHeading } from './story-labels'
 const viewport = 'absolute inset-0 overflow-y-auto bg-[#0b0d17] px-4 py-3 text-[#e8ebf5]'
 const insets = { margin: 'var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)' }
 
-export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, friendsOnlyFlag, resume, replay, date, squad = [] }: {
+export function CampaignScene({ loaded: source, sceneId, finish, fail, battle, captainDate, decision, onExit, placeLabel, exitLabel, heading, friendsOnlyFlag, resume, replay, date, squad = [] }: {
   loaded: LoadedCampaign; sceneId: string; finish: (effects: readonly EffectStep[], bondEffects: readonly BondEffect[]) => void; fail: (message: string) => void
   captainDate?: boolean
   friendsOnlyFlag?: string
@@ -28,6 +29,7 @@ export function CampaignScene({ loaded, sceneId, finish, fail, battle, captainDa
   heading?: SceneHeading
   battle?: (id: string, effects: readonly EffectStep[]) => Promise<void>
 }) {
+  const loaded = useCyberBasePresentation(source)
   const scene = loaded.book.scenes.get(sceneId)!
   const dateCues = useDateArt(loaded.manifestSha256 ? { lane: 'ranked', release: loaded.release.release, manifestSha256: loaded.manifestSha256 } : undefined, scene, date)
   const art = useMemo(() => wardrobeSceneArt(loaded.book, sceneId), [loaded, sceneId])

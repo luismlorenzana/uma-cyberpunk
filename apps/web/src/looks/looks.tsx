@@ -1,14 +1,14 @@
 // Standard base art uses the exact game speaker binding. The caller supplies the official bust or stand-in.
 import { BUST_CROP, LOOK_NAME, cyberBaseActor, cyberBaseSlot, type CyberBaseArt, type Look } from '@cyber/domain'
 import { useEffect, useState, type ReactNode } from 'react'
-import { loadCyberBaseArt, useCyberBaseUrl } from '../content/base-art'
+import { readCyberBaseArt, useCyberBaseUrl } from '../content/base-art'
 
 let selected: Promise<CyberBaseArt | undefined> | undefined
 let checkedAt = 0
 function standardLooks() {
   if (!selected || Date.now() - checkedAt > 30_000) {
     checkedAt = Date.now()
-    selected = loadCyberBaseArt()
+    selected = readCyberBaseArt()
   }
   return selected
 }
