@@ -462,6 +462,33 @@ it('shares the weekly cap and preserves future appointments when a picked date s
   expect(second.socialWatch).toBe(nextWeek.socialWatch)
 })
 
+it('releases only a canonical picked date’s Night after reloading a Goodnight choice', async () => {
+  const base = { ...datesAt(), socialWatch: 1, appointments: { 'later-visit': 5 } }
+  const captain = { name: 'Vale', pronouns: 'she' } as const
+  const instance = '00000000-0000-4000-8000-000000000004'
+  const other = '00000000-0000-4000-8000-000000000005'
+  const opened = startEditionPickedDate(socialBook, { ...base, captain }, dateId, datePlan.world, instance)
+  expect(opened.night).toEqual({ watch: 2, used: 2, contacts: [], dateInstance: instance })
+  const paused = reload(advanceEditionRelationshipWatch(recordEditionSceneAnswers(opened, opened.runs[dateId]!, [0, 1])))
+  const successor = { ...socialBook, release: { ...socialBook.release, release: 'fixture-newer' } }
+  expect((await openEditionRun(successor, async () => socialBook, paused.runs[dateId]!)).release).toBe(socialBook)
+  const declined = reload(await completeDate(paused, 1))
+  expect(declined.night).toBeUndefined()
+  expect(declined.freeWatch).toEqual({ watch: 1, used: 2 })
+  expect(declined.appointments).toEqual(base.appointments)
+  expect(declined.dateReceipts?.[member]).toMatchObject({ outcome: 'declined', week: 0 })
+  expect(declined.memories?.[dateId + ':' + instance]?.declined).toBe(true)
+  expect(editionMorale(declined, member)).toBe(0)
+  expect(editionScheduleVisit(declined, socialBook, alternate, 4)).toBe(declined)
+  expect(advanceEditionChapter(declined, paused.runs[dateId]!, dateChapter, datePlan, socialBook.catalog)).toBe(declined)
+
+  const unrelated = { watch: 2, used: 2, contacts: [], dateInstance: other }
+  expect((await completeDate({ ...paused, night: unrelated }, 1)).night).toEqual(unrelated)
+  const oldReservation = { watch: 2, used: 1, contacts: ['other-crew'] }
+  const legacy = startEditionPickedDate(socialBook, { ...base, night: oldReservation }, dateId, datePlan.world, instance)
+  expect((await completeDate(reload(legacy), 1)).night).toEqual(oldReservation)
+})
+
 it('plays a direct date and records the same seat’s Act IV ending in its own pinned memory', async () => {
   const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', world: datePlan.world, battles: 0, needs: [] }
   const ending: EditionChapterPlan = { ...lark, id: 'ne-fixture-personal-ending', kind: 'personal-ending', member,

@@ -76,7 +76,7 @@ export interface EditionProgress {
   dateReceipts?: Record<string, EditionDateReceipt>
   restGranted?: string[]
   memories?: Record<string, EditionMemory>
-  night?: { watch: number; used: number; contacts: string[] }
+  night?: { watch: number; used: number; contacts: string[]; dateInstance?: string }
   appointments?: Record<string, number>
   anchor?: string
   portWork?: Record<string, number>
@@ -322,7 +322,7 @@ export function startEditionPickedDate(loaded: LoadedEdition, progress: EditionP
   if (appointments && appointments !== progress.appointments) delete appointments[chapter]
   const run: EditionRun = { release: loaded.release.release, chapter, index: 0, flags: {}, victories: [],
     dateWatch: now, pickedDate: { instance, venue, art } }
-  return { ...progress, appointments, ...(progress.captain ? dateWatchUse(now) : {}), runs: { ...progress.runs, [chapter]: run } }
+  return { ...progress, appointments, ...(progress.captain ? dateWatchUse(now, instance) : {}), runs: { ...progress.runs, [chapter]: run } }
 }
 
 function dateWeekBlock(progress: EditionProgress, plan: EditionChapterPlan, at: number, ignore?: string) {
@@ -345,7 +345,10 @@ function dateWatchBlock(progress: EditionProgress, plan: EditionChapterPlan, at:
   return ''
 }
 
-const dateWatchUse = (watch: number) => ({ freeWatch: { watch, used: 2 }, night: { watch: watch + 1, used: 2, contacts: [] } })
+const dateWatchUse = (watch: number, dateInstance?: string) => ({
+  freeWatch: { watch, used: 2 },
+  night: { watch: watch + 1, used: 2, contacts: [], ...(dateInstance ? { dateInstance } : {}) },
+})
 
 const nextPhase = (watch: number, phase: number) => watch + (phase + 3 - watch % 3) % 3
 
