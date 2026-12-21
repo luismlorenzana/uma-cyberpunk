@@ -28,3 +28,11 @@ Ranked remains playable at `/campaign` with its established companion profiles a
 - Obtain the five stable walking look IDs and their approved standard atlases from Platform, plus the exact actor and location placement map.
 - Bind full expression images to the approved speaker, outfit, Neutral frame and Story consumer. Bind each date image to the approved date, participant, venue and beat.
 - Run `pnpm exec tsx scripts/art/social-media.ts stage <catalog> <expected-generation>` against the exact archived release and the approved input. After readback, use the matching guarded `select` command. The shared renderer and native fallbacks are already deployed through [Cyberpunk #163](https://github.com/luismlorenzana/uma-cyberpunk/pull/163).
+
+## Reviewed ending supplements
+
+Edition’s Crew Book opens an approved personal ending after the named Act IV chapter and the same seat’s reviewed relationship milestone. The scene settles its own completion flag and creates a read-only memory. An open scene and its completed memory both read the exact archived release. The shared Lark epilogue still requires the six account Prism sides.
+
+The optional `personal-endings.json` handback sits alongside `uc43.json` in the declared BOOK kit. Supply schema 1, the review date and reviewer in `accepted` and `by`, the exact `uc43Sha256`, and the `endings` rows. Each row gives `seat`, `chapter`, `sha256`, `title`, `standing` (`trusted` or `true-love`), `after` (the registered Act IV prerequisite) and `flag` (the ending’s completion). Place the exact chapter JSON at `relationships/endings/<chapter>.json`. The chapter names the approved prerequisite in `needs` and records its completion flag on the last scene’s main path. The hosted selector and archive continuity checks apply to the resulting successor.
+
+Ranked’s date catalogue requires the established Heart bond and overnight rank for that companion, together with the route’s own rank and port. Each complete branch must end in exactly one of its reviewed outcome flags. Only a stay opens a separately authored morning. The pinned pending release supplies the scene and venue on resume, and the settled receipt preserves them for replay.

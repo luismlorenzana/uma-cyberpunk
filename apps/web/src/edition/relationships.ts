@@ -202,7 +202,7 @@ export function finishEditionRelationshipScene(progress: EditionProgress, loaded
 }
 
 export const editionTracksMemory = (plan: EditionChapterPlan) =>
-  ['bond', 'night', 'shared', 'duet', 'ship', 'date'].includes(plan.kind)
+  ['bond', 'night', 'shared', 'duet', 'ship', 'date', 'personal-ending'].includes(plan.kind)
 
 export function finishEditionVisitJournal(progress: EditionProgress, run: EditionRun, plan: EditionChapterPlan,
   catalog: LoadedEdition['catalog'] | undefined, declined = false): EditionProgress {
@@ -210,7 +210,7 @@ export function finishEditionVisitJournal(progress: EditionProgress, run: Editio
   const key = declined ? run.chapter + ':declined' : run.chapter
   const participants = plan.duet?.members ?? (plan.member ? [plan.member] : plan.cast === 'any' ? [] : plan.cast)
   const memory = run.memoryScenes && !progress.memories?.[key] ? { ...progress.memories, [key]: {
-    chapter: run.chapter, release: run.release, scenes: run.memoryScenes, title: EDITION_LABELS[plan.kind], participants,
+    chapter: run.chapter, release: run.release, scenes: run.memoryScenes, title: plan.ending?.title ?? EDITION_LABELS[plan.kind], participants,
     ...(declined ? { declined: true as const } : {}),
   } } : progress.memories
   const reward = catalog?.relationships?.rest[run.chapter]

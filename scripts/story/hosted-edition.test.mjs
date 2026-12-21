@@ -735,3 +735,50 @@ test('an archived Edition can reopen after its legacy neutral is absent with exa
   f.objects.delete(CAMPAIGN_PREFIX + replacement.path)
   await assert.rejects(verifyHostedEdition(f.remote, f.release, archive.sha256), /media payload differs/)
 })
+
+test('a personal ending binds an exact reviewed chapter and only its seat, Act IV prerequisite and completion flag', async t => {
+  const { readEditionPersonalEndings } = loadTs('./edition-endings.ts', import.meta.url)
+  const f = await fixture(t)
+  const digest = body => createHash('sha256').update(body).digest('hex')
+  const id = 'ne-personal-invented'
+  const seat = 'invented'
+  const after = 'ne-fixture-lark'
+  const flag = 'ne-personal-invented-complete'
+  const parent = 'a'.repeat(64)
+  const raw = { schemaVersion: 1, layer: 'scripted', id, world: 'fixture-port', number: 8, danger: 1, leads: [101], needs: [after],
+    scenes: [{ id: 'last-dock', place: 'dock', trigger: { talk: 'dock' }, cast: [{ heroine: seat }],
+      steps: [{ narrate: 'They watch the cutters leave.' }, { flag }] }] }
+  const rawBytes = JSON.stringify(raw)
+  const catalog = { chapters: [{ id: after, kind: 'lark', act: 'IV' }], parties: [{ seats: [{ id: seat, speaker: seat, romance: 'yes' }] }],
+    relationships: { profiles: { [seat]: [{ kind: 'true-love', accept: 'invented-milestone' }] } } }
+  const story = { chapters: { [after]: { scenes: [], debrief: { steps: [] } } }, worlds: { 'fixture-port': { locations: [{ id: 'dock' }] } } }
+  const row = { seat, chapter: id, sha256: digest(rawBytes), title: 'The Last Dock', standing: 'true-love', after, flag }
+  const receipt = { schemaVersion: 1, accepted: '2026-12-19', by: 'Fixture Story reviewer', uc43Sha256: parent, endings: [row] }
+  const read = (files = {}, pins = { 'relationships/uc43-handback.json': parent }) =>
+    readEditionPersonalEndings(join(f.root, 'kit', 'uc43.json'), join(f.root, 'relationships', 'register.json'), catalog, story, files, pins)
+  const writeReceipt = value => f.write('kit/personal-endings.json', JSON.stringify(value))
+  const writeChapter = text => f.write('relationships/endings/' + id + '.json', text)
+  assert.deepEqual(read(), [])
+  await writeReceipt(receipt)
+  await writeChapter(rawBytes)
+  const files = {}, pins = { 'relationships/uc43-handback.json': parent }
+  const [plan] = read(files, pins)
+  assert.equal(plan.kind, 'personal-ending')
+  assert.equal(plan.member, seat)
+  assert.deepEqual(plan.needs, [after])
+  assert.deepEqual(plan.flags, [flag])
+  assert.deepEqual(files['chapters/' + id + '.json'], raw)
+  assert.equal(pins['relationships/personal-endings.json'], digest(JSON.stringify(receipt)))
+  assert.throws(() => read({}, { 'relationships/uc43-handback.json': 'b'.repeat(64) }), /accepted UC43 handback/)
+  await writeReceipt({ ...receipt, endings: [{ ...row, seat: 'wrong-seat' }] })
+  assert.throws(() => read(), /invalid seat/)
+  await writeReceipt({ ...receipt, endings: [{ ...row, after: 'ne-prism-true-ending' }] })
+  assert.throws(() => read(), /Act IV prerequisite/)
+  await writeReceipt(receipt)
+  await writeChapter(rawBytes + ' ')
+  assert.throws(() => read(), /pin differs/)
+  const wrongFlag = JSON.stringify({ ...raw, scenes: [{ ...raw.scenes[0], steps: [{ flag: 'ne-unrelated-complete' }] }] })
+  await writeReceipt({ ...receipt, endings: [{ ...row, sha256: digest(wrongFlag) }] })
+  await writeChapter(wrongFlag)
+  assert.throws(() => read(), /unconditional outcome/)
+})

@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { playScene } from '../story/runner'
 import EditionOperations from './EditionOperations'
+import EditionRelationshipBook from './EditionRelationshipBook'
 import { openEditionMemory, openEditionRun } from './archive'
 import { describe, expect, it } from 'vitest'
 import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, type EditionChapterPlan,
@@ -9,7 +10,7 @@ import { commandStart, editionPartyFlag, resumeCommand, type EditionCatalog, typ
 import { advanceEditionStation, editionCrewAtStation, issueEditionOrder, launchEditionBridge, retryEditionBridge, settleEditionBridge } from './fleet'
 import { commitEditionGround, prepareEditionGround, retryEditionGround } from './ground'
 import type { LoadedEdition } from './load'
-import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionReservedWatch, editionScheduleVisit,
+import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, startEditionPickedDate, editionAcceptRun, editionChapterBlock, editionReservedWatch, editionScheduleVisit,
   editionVisitBlock, editionVisitContacts, editionVisitSlots, freshEdition, parseEditionProgress, recordEditionSceneAnswers,
   reconcileEditionProgress, type EditionProgress, type EditionRun } from './progress'
 import { beginEditionRelationship, consumeEditionRest, decodeEditionAnswers, editionActivities, editionActivityBlock,
@@ -434,4 +435,52 @@ it('starts two selected dates on the same calendar watch and resumes the exact c
   expect(second.runs[alternate.id]?.dateWatch).toBe(0)
   expect(second.engineering).toEqual(initial.engineering)
   expect(second.socialWatch).toBe(initial.socialWatch)
+})
+
+it('plays a direct date and records the same seat’s Act IV ending in its own pinned memory', async () => {
+  const lark: EditionChapterPlan = { ...groundPlan, id: 'ne-fixture-lark', act: 'IV', kind: 'lark', battles: 0, needs: [] }
+  const ending: EditionChapterPlan = { ...lark, id: 'ne-fixture-personal-ending', kind: 'personal-ending', member,
+    cast: [member], needs: [lark.id], flags: ['ne-fixture-ending-closed'],
+    ending: { title: 'At the Last Harbor', standing: 'true-love' } }
+  const chapter: Chapter = { ...make(ending.id), needs: ending.needs, scenes: [{
+    ...make(ending.id).scenes[0]!, cast: [{ heroine: member }],
+    steps: [{ kind: 'line', speaker: member, text: 'We can see the far shore.' },
+      { kind: 'flag', flag: ending.flags[0]!, set: true }],
+  }] }
+  const candidate: LoadedEdition = { ...socialBook, catalog: { ...socialBook.catalog, chapters: [
+    ...socialBook.catalog.chapters, lark, ending,
+  ] }, story: { ...socialBook.story, chapters: { ...socialBook.story.chapters, [ending.id]: chapter } } }
+  const fresh = datesAt()
+  const initial = { ...fresh, relationships: { ...fresh.relationships, [member]: { romance: true, 'true-love': true } } } satisfies EditionProgress
+  const date = startEditionPickedDate(candidate, initial, dateId, datePlan.world, '00000000-0000-4000-8000-000000000003')
+  const dated = await completeDate(date, 0)
+  expect(editionMorale(dated, member)).toBe(100)
+  expect(beginEditionChapter(candidate, dated, ending)).toBeUndefined()
+  const larkDone = { ...dated, completed: [...dated.completed, lark.id] }
+  const wrongSeat = { ...larkDone, relationships: { [crew[1]!.id]: { 'true-love': true } } } satisfies EditionProgress
+  expect(editionChapterBlock(candidate, wrongSeat, ending)).toMatch(/True Love/)
+  const run = beginEditionChapter(candidate, larkDone, ending)!
+  const opened = editionAcceptRun(larkDone, run, ending, candidate.catalog)
+  const paused = reload(recordEditionSceneAnswers(opened, run, [0]))
+  const next = { ...candidate, release: { ...candidate.release, release: 'fixture-after-ending' } }
+  const archived = await openEditionRun(next, async () => candidate, paused.runs[ending.id]!)
+  expect(archived.release).toBe(candidate)
+  expect(advanceEditionChapter(paused, paused.runs[ending.id]!, chapter, ending, candidate.catalog)).toBe(paused)
+  const completedRun = { ...paused.runs[ending.id]!, flags: { [ending.flags[0]!]: true } }
+  const finished = reload(advanceEditionChapter(paused, completedRun, chapter, archived.plan, archived.release.catalog))
+  expect(finished.flags).toContain(ending.flags[0])
+  expect(finished.completed).toContain(ending.id)
+  expect(finished.engineering).toEqual(initial.engineering)
+  expect(finished.socialWatch).toBe(initial.socialWatch)
+  expect(editionMorale(finished, member)).toBe(100)
+  expect(advanceEditionChapter(finished, completedRun, chapter, ending, candidate.catalog)).toBe(finished)
+  const memory = finished.memories![ending.id]!
+  expect(memory).toMatchObject({ release: candidate.release.release, title: ending.ending!.title, participants: [member], scenes: ['0'] })
+  expect(await openEditionMemory(next, async () => candidate, memory)).toBe(candidate)
+  const stillPaused = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded: candidate, progress: paused,
+    seat: member, busy: false, converse: () => {}, replay: () => {}, open: () => {}, book: () => {} }))
+  expect(stillPaused).toMatch(/Personal ending.*Resume ending/)
+  const journal = renderToStaticMarkup(createElement(EditionRelationshipBook, { loaded: candidate, progress: finished,
+    seat: member, busy: false, converse: () => {}, replay: () => {}, open: () => {}, book: () => {} }))
+  expect(journal).toContain('Replay At the Last Harbor')
 })

@@ -345,7 +345,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     const unavailable = () => { setNotice('This memory could not restore its recorded branch.'); close() }
     return <EditionScene key={receipt.chapter + ':memory:' + index} scene={scene} book={release} chapter={chapter.id} world={chapter.world}
       dateArt={receipt.art} dateVenue={receipt.dateVenue} title={receipt.outcome ? receipt.declined ? 'Memory · Declined' : 'Memory · Stayed' : 'Memory'} exit={close} exitLabel="Close memory" replay={{ answers: decodeEditionAnswers(receipt.scenes[index]!), unavailable }}
-      lookContext={plan?.kind === 'shared' || plan?.date?.watch === 'free' ? 'ship' : plan && !plan.date && editionVisitKind(plan) ? 'cabin' : undefined}
+      lookContext={plan?.kind === 'shared' || plan?.ending || plan?.date?.watch === 'free' ? 'ship' : plan && !plan.date && editionVisitKind(plan) ? 'cabin' : undefined}
       openBattle={unavailable} finish={() => index + 1 === receipt.scenes.length ? close() : setMemory({ ...memory, index: index + 1 })} />
   }
 
@@ -358,7 +358,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const active = opened && progress.runs[opened.plan.id]
   if (opened && active) {
     const chapter = opened.release.story.chapters[active.chapter]!
-    const title = opened.plan.date?.title ?? EDITION_LABELS[opened.plan.kind]
+    const title = opened.plan.date?.title ?? opened.plan.ending?.title ?? EDITION_LABELS[opened.plan.kind]
     const exit = () => setOpened(undefined)
     const backLabel = destination === 'party' ? 'Back to party' : destination === 'ship' ? 'Back to Homestretch' : 'Back to Operations'
     if (active.bridge) return <EditionBridgeScreen release={openedPresentation ?? opened.release} plan={opened.plan} progress={progress} run={active}
@@ -433,7 +433,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       : opened.plan.prism?.startsWith('deed-') ? 'bridge' : undefined
     return <EditionScene key={`${active.chapter}:${active.index}`} scene={scene} book={opened.release} chapter={opened.plan.id} world={opened.plan.world} dateArt={active.pickedDate?.art} dateVenue={active.pickedDate?.venue} title={title} exit={exit} squad={deployed}
       exitLabel={backLabel}
-      lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
+      lookContext={signContext ?? (opened.plan.kind === 'shared' || opened.plan.ending || opened.plan.date?.watch === 'free' ? 'ship' : !opened.plan.date && editionVisitKind(opened.plan) ? 'cabin' : undefined)}
       resume={(editionVisitKind(opened.plan) || progress.socialWatch !== undefined && editionTracksMemory(opened.plan)) ? { answers: editionSceneAnswers(active),
         save: answers => update(state => recordEditionSceneAnswers(state, active, answers)) } : undefined}
       openBattle={(id, effects, rapport) => {

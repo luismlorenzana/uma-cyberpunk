@@ -1,7 +1,7 @@
 import { EDITION_LABELS, type EditionChapterPlan } from '@cyber/domain'
 import EditionDateActions from './EditionDateActions'
 import type { LoadedEdition } from './load'
-import type { EditionProgress } from './progress'
+import { editionChapterBlock, type EditionProgress } from './progress'
 import { editionActivities, editionActivityBlock, editionGroundReadiness, editionMorale, editionMoraleTier, editionStanding, editionStandingLabel, EDITION_MORALE_MAX } from './relationships'
 
 export default function EditionRelationshipBook({ loaded, progress, seat, busy, converse, replay, open, book }: {
@@ -22,10 +22,12 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
   const activities = new Map((loaded.catalog.relationships?.profiles[seat] ?? []).map(activity => [activity.chapter, activity]))
   const memories = Object.entries(progress.memories ?? {}).flatMap(([id, entry]) => {
     const plan = plans.get(entry.chapter)
-    const title = entry.participants?.includes(seat) ? entry.title : activities.get(entry.chapter)?.title ?? (plan && (plan.date?.title ?? EDITION_LABELS[plan.kind]))
+    const title = entry.participants?.includes(seat) ? entry.title : activities.get(entry.chapter)?.title ?? (plan && (plan.date?.title ?? plan.ending?.title ?? EDITION_LABELS[plan.kind]))
     return title ? [{ id, title, declined: entry.declined, outcome: entry.outcome }] : []
   }).reverse()
   const datePlans = [...plans.values()].filter(plan => plan.date?.seat === seat)
+  const ending = [...plans.values()].find(plan => plan.member === seat && plan.ending)
+  const endingBlock = ending && editionChapterBlock(loaded, progress, ending)
   const social = loaded.catalog.social
   const readiness = editionGroundReadiness(progress, [seat], !!social)[seat]
   const tier = editionMoraleTier(progress, seat)
@@ -60,6 +62,13 @@ export default function EditionRelationshipBook({ loaded, progress, seat, busy, 
       <h3>Dates</h3>
       {datePlans.map(plan => <EditionDateActions key={plan.id} loaded={loaded} progress={progress} plan={plan}
         busy={busy} open={open} book={book} />)}
+    </section>}
+    {ending && <section aria-label="Personal ending" className="edition-housing">
+      <h3>{ending.ending?.title}</h3>
+      {endingBlock && <p>{endingBlock}</p>}
+      {endingBlock !== 'Complete' && <button disabled={busy || !!endingBlock} onClick={() => open(ending)}>
+        {progress.runs[ending.id] ? 'Resume ending' : 'Open ending'}
+      </button>}
     </section>}
     <section aria-label="Memories" className="edition-housing">
       <h3>Memories</h3>
