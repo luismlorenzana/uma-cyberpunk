@@ -25,14 +25,16 @@
 
 ## Story canon
 
-- The three Uma books share one story canon, kept by the **Uma Story Canon** session in the sibling
-  `uma-story-authoring` checkout: private, git-ignored there, never committed here. This game's book has its own
-  session (Uma Cyberpunk Story).
+- The three Uma books share one story canon. Its home is `docs/canon` in the private uma-platform repo (UC59), kept by the
+  **Uma Story Canon** session. The books stay in the sibling `uma-story-authoring` checkout: private, git-ignored there,
+  never committed here. This game's book has its own session (Uma Cyberpunk Story).
 - Locally, `content/story-authoring/` links to this game's story folder, `../uma-story-authoring/content/cyberpunk/`
   (UC51). It holds `README.md` and `BOOK.json` (every path), `CANON.md` (what the book and this game's code still
   carry from the canon), `canon/index.html` (the canon pages, live at http://127.0.0.1:4327) and the book.
 - Read `content/story-authoring/CANON.md` before working on a story-facing system (combat, calendar, dates, romance,
-  roster labels). Cite canon calls by id (UC1–UC51); never copy canon or story text into this repo.
+  roster labels). Cite canon calls by id (UC1–UC59); never copy canon or story text into this repo.
+- The map of every repo, path, session and release route is uma-platform's `docs/ecosystem`: locally,
+  `../uma-platform/docs/ecosystem/README.md`.
 
 ## Autonomy: what you do without asking
 
