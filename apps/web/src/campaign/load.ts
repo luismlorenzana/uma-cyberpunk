@@ -43,7 +43,8 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
   try {
     let raw = await content.pack(index)
     let release = requireCampaignIdentity(parseCampaignRelease(decode(raw), index), identity)
-    if (pinned && release.release !== pinned) {
+    const usingSelectedRelease = !pinned || release.release === pinned
+    if (!usingSelectedRelease) {
       const path = campaignArchiveRequest(pinned, await archiveMediaFingerprint(new TextEncoder().encode(pinned)), identity)
       raw = await content.pack(path)
       release = requireCampaignIdentity(parseCampaignRelease(decode(raw), path), identity)
@@ -57,7 +58,7 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
     if (storageKey && !pinned && prior?.manifestSha256 !== manifestSha256 && !await writeCampaignPointer(storageKey, pointer)) {
       try { localStorage.setItem(storageKey, JSON.stringify(pointer)) } catch { /* The current session can still play. */ }
     }
-    const baseArt = identity === 'four-act' && !pinned && content === CONTENT ? await loadCyberBaseArt(content) : undefined
+    const baseArt = identity === 'four-act' && usingSelectedRelease && content === CONTENT ? await loadCyberBaseArt(content) : undefined
     return baseArt ? { ...loaded, baseArt } : loaded
   } catch (error) {
     if (!storageKey || !interrupted(error)) throw error
