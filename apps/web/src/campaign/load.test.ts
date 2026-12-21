@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto'
 import { campaignArchiveRequest, CAMPAIGN_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, STAND_IN_FILES } from '@cyber/domain'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadCampaign, loadDeviceCampaign } from './load'
-import { loadCyberBaseArt } from '../content/base-art'
+import { loadCyberBasePresentation } from '../content/base-art'
 import type { CyberBaseArt } from '@cyber/domain'
 import { CONTENT } from '../content/client'
 
 vi.mock('../content/client', () => ({ CONTENT: { pack: vi.fn() } }))
-vi.mock('../content/base-art', () => ({ loadCyberBaseArt: vi.fn() }))
+vi.mock('../content/base-art', () => ({ loadCyberBasePresentation: vi.fn() }))
 vi.mock('../content/archive-media', async importOriginal => ({
   ...await importOriginal<typeof import('../content/archive-media')>(),
   loadArchiveMedia: vi.fn(),
@@ -85,16 +85,23 @@ describe('campaign release recovery', () => {
     const archive = source('older-release', path, 'four-act')
     vi.mocked(CONTENT.pack).mockImplementation(key => key === path ? archive.pack(key) : current.pack(key))
     const standard: CyberBaseArt = { schemaVersion: 1, rankerRevision: 1, actors: [] }
-    vi.mocked(loadCyberBaseArt).mockResolvedValueOnce(standard)
+    vi.mocked(loadCyberBasePresentation).mockResolvedValueOnce({ baseArt: standard })
 
     const resumed = await loadCampaign(CONTENT, undefined, 'four-act', 'selected-release')
     expect(resumed.baseArt).toBe(standard)
-    expect(loadCyberBaseArt).toHaveBeenCalledTimes(1)
+    expect(loadCyberBasePresentation).toHaveBeenCalledTimes(1)
+
+    const lateBaseArt = Promise.resolve(standard)
+    vi.mocked(loadCyberBasePresentation).mockResolvedValueOnce({ lateBaseArt })
+    const resumedSlowly = await loadCampaign(CONTENT, undefined, 'four-act', 'selected-release')
+    expect(resumedSlowly.baseArt).toBeUndefined()
+    expect(resumedSlowly.lateBaseArt).toBe(lateBaseArt)
 
     const archived = await loadCampaign(CONTENT, undefined, 'four-act', 'older-release')
     expect(archived.release.release).toBe('older-release')
     expect(archived.baseArt).toBeUndefined()
-    expect(loadCyberBaseArt).toHaveBeenCalledTimes(1)
+    expect(archived.lateBaseArt).toBeUndefined()
+    expect(loadCyberBasePresentation).toHaveBeenCalledTimes(2)
   })
 
   it('keeps an interrupted four-act scene on its exact archived release after the active pointer advances', async () => {

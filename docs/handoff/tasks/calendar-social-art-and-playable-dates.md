@@ -17,15 +17,14 @@ Edition media and taps use stable seat IDs. Authored anchors can target a specif
 Use scripts/art/social-media.ts with the reviewed catalog and expected selector generation after
 approved images have been staged. No default date image is borrowed from another route.
 
-## Acceptance still open
+## Installed acceptance
 
-- Read the five walking look IDs and their approved standard atlases from Platform. Run the normal
-  signed routes using current published media and record complete and partial coverage separately.
-- Review the exact Ranked route register with Story. Keep the existing selected Story and Base Art
-  releases until the authored and standard-media receipts are available.
-- The shared renderer was reviewed against Farm and Quest invented inputs in Platform #175.
-  The native adapter resolves the exact speaker and outfit in the verified release, and keeps
-  the approved Neutral and native stand-in fallbacks. A dated rehearsal may fall back when
-  its published image is unavailable or retired.
-- Record exact installed build, route and replay evidence for both campaign editions, including
-  the two supported phone viewports. Use automated checks and signed metadata for verification.
+Campaign Edition at `/campaign/edition` is the production acceptance scope for the current calendar and relationship rollout. The signed UC43 book supplies 600 selectable dates, 200 personal nights, four local Prism signs and the shared Lark epilogue. The [Calendar and Morale route](../../technical/edition-calendar-morale.md) describes its live branches, archive recovery and the account gate at the ending. The current Base Art selection accounts for all 2,200 Edition slots.
+
+Ranked remains playable at `/campaign` with its established companion profiles and saved scenes. Its current signed book has 100 legacy date profiles and zero accepted picker route rows. The existing guard requires new route IDs, exact venues and stable authored outcomes. Story must approve the arrival, separate stay and decline branches, and the morning or closure before a backfill can enter the picker. A Story review of a legacy profile does not approve a new picker placement.
+
+## Pending approved presentation
+
+- Obtain the five stable walking look IDs and their approved standard atlases from Platform, plus the exact actor and location placement map.
+- Bind full expression images to the approved speaker, outfit, Neutral frame and Story consumer. Bind each date image to the approved date, participant, venue and beat.
+- Run `pnpm exec tsx scripts/art/social-media.ts stage <catalog> <expected-generation>` against the exact archived release and the approved input. After readback, use the matching guarded `select` command. The shared renderer and native fallbacks are already deployed through [Cyberpunk #163](https://github.com/luismlorenzana/uma-cyberpunk/pull/163).

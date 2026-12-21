@@ -1,10 +1,10 @@
-import { applyEditionArchiveMedia, projectEditionDerivedMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type CyberBaseArt, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { applyEditionArchiveMedia, projectEditionDerivedMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
-import { loadCyberBaseArt } from '../content/base-art'
+import { loadCyberBasePresentation, type CyberBasePresentation } from '../content/base-art'
 import { CONTENT } from '../content/client'
 import { loadArchiveMedia, loadDerivedMedia } from '../content/archive-media'
 
-export interface LoadedEdition { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string; baseArt?: CyberBaseArt }
+export interface LoadedEdition extends CyberBasePresentation { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string }
 
 const decode = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes))
 
@@ -63,11 +63,11 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
     localStorage.setItem(pointerKey, manifest)
     localStorage.setItem('cyber.edition.pointer.' + uid + '.' + release.release, manifest)
   } catch { /* A full cache still permits play in this session. */ }
-  const [baseArt, media, derived] = await Promise.all([
-    !pinned && !release.frame ? loadCyberBaseArt() : undefined,
+  const [presentation, media, derived] = await Promise.all([
+    !pinned && !release.frame ? loadCyberBasePresentation() : undefined,
     release.frame ? undefined : loadArchiveMedia(CONTENT, editionArchive(release.release), manifestSha256, release),
     release.frame ? undefined : loadDerivedMedia(CONTENT),
   ])
   const current = media ? applyEditionArchiveMedia(catalog, media) : catalog
-  return { release, catalog: derived ? projectEditionDerivedMedia(current, derived) : current, story: pack, manifestSha256, baseArt }
+  return { release, catalog: derived ? projectEditionDerivedMedia(current, derived) : current, story: pack, manifestSha256, ...presentation }
 }

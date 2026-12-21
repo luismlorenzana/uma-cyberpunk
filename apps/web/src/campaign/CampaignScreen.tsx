@@ -50,6 +50,7 @@ import { applyCampaignContinuity } from './continuity'
 import { chooseDatePath, creditCampaignDates, dateAvailable, dateProgress, dateScene, dateVisitTitle, recordDateScene } from './dates'
 import { DatePanel } from './DatePanel'
 import { RankedDates } from './RankedDates'
+import { useCyberBasePresentation } from '../content/base-art'
 import { captureDateArt } from '../content/social-art'
 import { SocialStage } from '../content/SocialStage'
 import { rankedSocialPeople } from './social-presence'
@@ -103,7 +104,8 @@ function Campaign({ layout }: { layout: StageLayout }) {
   const owner = useGame((g) => g.uid)
   const sceneRelease = save?.salvage?.active?.release ?? (save?.station?.recruit || save?.campaignDay.pending || save?.station?.night?.mornings.length
     ? save.station?.sceneRelease : undefined)
-  const [loaded, setLoaded] = useState<LoadedCampaign | null>(null)
+  const [loadedSource, setLoaded] = useState<LoadedCampaign | null>(null)
+  const loaded = useCyberBasePresentation(loadedSource)
   const [readyRelease, setReadyRelease] = useState<LoadedCampaign | null>(null)
   const [location, setLocation] = useState<string | null>(null)
   const [groundReports, setGroundReports] = useState<{ scene: string; squad: readonly number[] }[]>([])

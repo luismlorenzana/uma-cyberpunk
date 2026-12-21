@@ -1,20 +1,19 @@
 import {
   applyCampaignArchiveMedia, projectCampaignDerivedMedia, campaignArchiveRequest, campaignPreviewIndex, campaignReleasePath, documentsInStoryPage, parseCampaignBook, parseCampaignRelease, requireCampaignIdentity,
-  type CyberBaseArt, type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
+  type CampaignBook, type CampaignIdentity, type CampaignRelease, type CampaignReleaseFile,
 } from '@cyber/domain'
 import { fourActLocations } from './four-act-locations'
-import { loadCyberBaseArt } from '../content/base-art'
+import { loadCyberBasePresentation, type CyberBasePresentation } from '../content/base-art'
 import { CONTENT } from '../content/client'
 import { archiveMediaFingerprint, loadArchiveMedia, loadDerivedMedia } from '../content/archive-media'
 import { readCampaignPointer, writeCampaignPointer } from '../save/db'
 
 const decode = (data: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(data))
 
-export interface LoadedCampaign {
+export interface LoadedCampaign extends CyberBasePresentation {
   book: CampaignBook
   release: CampaignRelease
   assets: ReadonlyMap<string, CampaignReleaseFile>
-  baseArt?: CyberBaseArt
   manifestSha256?: string
   visualCombatSprites?: CampaignRelease['combatSprites']
   splashFallbacks?: ReadonlySet<string>
@@ -59,8 +58,9 @@ export async function loadCampaign(content: Pick<typeof CONTENT, 'pack'> = CONTE
     if (storageKey && !pinned && prior?.manifestSha256 !== manifestSha256 && !await writeCampaignPointer(storageKey, pointer)) {
       try { localStorage.setItem(storageKey, JSON.stringify(pointer)) } catch { /* The current session can still play. */ }
     }
-    const baseArt = identity === 'four-act' && usingSelectedRelease && content === CONTENT ? await loadCyberBaseArt(content) : undefined
-    return baseArt ? { ...loaded, baseArt } : loaded
+    const presentation = identity === 'four-act' && usingSelectedRelease && content === CONTENT
+      ? await loadCyberBasePresentation(content) : undefined
+    return presentation ? { ...loaded, ...presentation } : loaded
   } catch (error) {
     if (!storageKey || !interrupted(error)) throw error
     const cached = await device
