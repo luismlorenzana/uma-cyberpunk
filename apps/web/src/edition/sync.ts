@@ -22,7 +22,7 @@ function backup(value: Backup): Backup {
   return { ...value, progress }
 }
 
-export function useEditionSync({ enabled, slot, scoped, device, current, progress, replace }: {
+export function useEditionSync({ enabled, slot, scoped, device, current, progress, replace, retireOwner }: {
   enabled: boolean
   slot: string
   scoped: boolean
@@ -30,6 +30,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
   current: RefObject<EditionProgress>
   progress: EditionProgress
   replace: (value: EditionProgress) => void
+  retireOwner?: string
 }) {
   const [conflict, setConflict] = useState<Backup>()
   const [error, setError] = useState('')
@@ -37,6 +38,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
   const methods = useRef({ replace })
   methods.current = { replace }
   const saving = useRef(false)
+  const scope = useRef<AbortController | undefined>(undefined)
   const conflictRef = useRef<Backup | undefined>(undefined)
   const queue = useRef<() => void>(() => {})
   const meta = device + '.backup'
@@ -110,6 +112,8 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
 
   useEffect(() => {
     if (!enabled) return
+    const lifetime = new AbortController()
+    scope.current = lifetime
     let timer: number | undefined
     const start = () => {
       window.clearTimeout(timer)
@@ -119,6 +123,7 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     const stopForeground = onAppForeground(start)
     void sync()
     return () => {
+      lifetime.abort()
       window.clearTimeout(timer)
       stopForeground()
       queue.current = () => {}
@@ -148,6 +153,25 @@ export function useEditionSync({ enabled, slot, scoped, device, current, progres
     finally { saving.current = false }
   }
 
+  async function retireDeviceSaves(uid: string) {
+    const signal = scope.current?.signal
+    const snapshot = current.current
+    if (!enabled || !scoped || !ready || !signal || signal.aborted || conflictRef.current || saving.current) return
+    saving.current = true
+    try {
+      const remote = backup(await request<Backup>(path, { cache: 'no-store', signal }))
+      const { removeRetiredDeviceSaves } = await import('../save/retired-device')
+      return await removeRetiredDeviceSaves({
+        uid, slot, device, snapshot, remote,
+        stillCurrent: () => !signal.aborted && current.current === snapshot,
+      })
+    } finally {
+      saving.current = false
+      if (!signal.aborted && current.current !== snapshot) queue.current()
+    }
+  }
+
   return { ready, conflict: !!conflict, sameSlot: conflict?.key === slot, error, resolveConflict, retry: () => void sync(),
-    dismissConflict: () => setConflict(undefined) }
+    dismissConflict: () => setConflict(undefined),
+    retireDeviceSaves: retireOwner ? () => retireDeviceSaves(retireOwner) : undefined }
 }

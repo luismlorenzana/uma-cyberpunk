@@ -32,12 +32,18 @@ export interface SafetyCopy {
 /** The safety copies an account keeps on a device. */
 export const SAFETY_COPIES = 5
 
+export const SAVE_DATABASES = {
+  legacy: 'uma-cyberpunk',
+  current: 'uma-cyberpunk-campaign',
+  pilot: 'uma-cyberpunk-campaign-pilot',
+  'four-act': 'uma-cyberpunk-campaign-four-act',
+} as const
+
 let databasePromise: Promise<Dexie> | null = null
 function database(): Promise<Dexie> {
   databasePromise ??= (async () => {
     const { default: DexieDb } = await import('dexie')
-    const name = { legacy: 'uma-cyberpunk', current: 'uma-cyberpunk-campaign', pilot: 'uma-cyberpunk-campaign-pilot', 'four-act': 'uma-cyberpunk-campaign-four-act' }[saveScope]
-    const opened = new DexieDb(name)
+    const opened = new DexieDb(SAVE_DATABASES[saveScope])
     opened.version(1).stores({ save: 'id', safety: '++id, uid' })
     opened.version(2).stores({ campaign: 'id' })
     return opened
