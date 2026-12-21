@@ -600,6 +600,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
 
   if (destination === 'district-heroines') return <main className="edition-panel edition-home">
     <header className="edition-header"><h1>Heroines</h1>{navigation}</header>
+    {notice && <p role="alert">{notice}</p>}
     <p>Open a heroine’s prologue in Chapters. Ship facilities open after shared boarding.</p>
     <section className="edition-seats" aria-label="District heroines">{party.seats.map(seat =>
       <button type="button" key={seat.id} onClick={() => { selectParty(party.number, seat.id); moveView('party') }}>
