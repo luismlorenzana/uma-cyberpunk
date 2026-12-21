@@ -12,7 +12,7 @@
 //   node scripts/story/import-cast.mjs
 //
 // Sources: the Ranker's plan as `pnpm ranker:pull` leaves it in uma-platform (UMA_RANKER_PLAN, default
-// ../uma-platform/content/authoring/tiers/plan.json), the mirror beside it (UMA_RANKER_DIR, default
+// ../uma-platform/content/authoring/ranker/plan.json), the mirror beside it (UMA_RANKER_DIR, default
 // ../uma-platform/content/authoring/ranker) and uma-quest's stories folder (UMA_QUEST_STORIES, default
 // ../uma-quest/content/stories). Target: content/stories/cast-pack/ here (UMA_CYBER_STORIES). All of it is ignored by git.
 import { copyFile, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -22,7 +22,7 @@ import { PACK_KIND, parseCastPack } from './cast-model.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../..')
-const planPath = resolve(process.env.UMA_RANKER_PLAN ?? join(repo, '../uma-platform/content/authoring/tiers/plan.json'))
+const planPath = resolve(process.env.UMA_RANKER_PLAN ?? join(repo, '../uma-platform/content/authoring/ranker/plan.json'))
 const quest = resolve(process.env.UMA_QUEST_STORIES ?? join(repo, '../uma-story-authoring/content/quest/stories'))
 const ranker = resolve(process.env.UMA_RANKER_DIR ?? join(repo, '../uma-platform/content/authoring/ranker'))
 const target = join(resolve(process.env.UMA_CYBER_STORIES ?? join(repo, '../uma-story-authoring/content/cyberpunk/stories')), 'cast-pack')
@@ -31,12 +31,32 @@ const target = join(resolve(process.env.UMA_CYBER_STORIES ?? join(repo, '../uma-
 export function castFromPlan(plan) {
   if (plan?.kind !== 'tier-plan' || !Array.isArray(plan.boards)) throw new Error('Not the Ranker’s plan (kind tier-plan)')
   const board = (id) => plan.boards.find((b) => b.id === id)?.order ?? []
+  const franchiseRankings = plan.rankerCanon?.franchiseRankings
+  const ranks = new Map()
+  const isOfficialTier = (tier) => /^T[1-4]$/.test(tier)
+  for (const { id: board, tiers } of franchiseRankings ?? []) {
+    for (const { tier, slots } of tiers) {
+      for (const { spot, pick } of slots) {
+        if (!pick) continue
+        const key = Number.isSafeInteger(pick.outfitId) ? pick.outfitId : pick.id
+        const previous = ranks.get(key)
+        if (!previous || (isOfficialTier(tier) && !isOfficialTier(previous.tier))) {
+          ranks.set(key, { board, tier, spot })
+        }
+      }
+    }
+  }
+  const slotPosition = ({ tier, spot }) => (Number(tier.slice(1)) - 1) * 10 + spot
   const umas = [], seen = new Set()
   for (const e of board('umas')) {
     if (!Number.isSafeInteger(e.batch) || !Number.isSafeInteger(e.outfitId)) continue // F and the unranked are in no batch
-    umas.push({ outfit: e.outfitId, characterId: e.characterId, identity: e.identity ?? String(e.characterId), name: e.name, title: e.title ?? '', tier: e.tier, batch: e.batch, order: e.order, sister: e.sister === true, playstyle: e.playstyle ?? null, board: 'umas' })
+    const rank = ranks.get(e.outfitId)
+    umas.push({ outfit: e.outfitId, characterId: e.characterId, identity: e.identity ?? String(e.characterId), name: e.name, title: e.title ?? '',
+      tier: rank?.tier ?? e.tier, batch: e.batch, order: rank ? slotPosition(rank) : e.order,
+      sister: e.sister === true, playstyle: e.playstyle ?? null, board: 'umas', ...(rank ? { franchiseRank: rank } : {}) })
     seen.add(e.outfitId)
   }
+  if (franchiseRankings) umas.sort((a, b) => Number(!a.franchiseRank) - Number(!b.franchiseRank) || a.order - b.order)
   for (const e of board('npcs')) {
     if (!Number.isSafeInteger(e.defaultOutfit) || seen.has(e.defaultOutfit)) continue
     umas.push({ outfit: e.defaultOutfit, characterId: e.characterId, identity: String(e.characterId), name: e.name, title: '', tier: e.tier, batch: null, order: e.order, sister: false, playstyle: e.playstyle ?? null, board: 'npcs' })
@@ -48,10 +68,20 @@ export function castFromPlan(plan) {
   for (const b of boards) for (const e of b.order ?? []) {
     if (known.has(e.id)) continue
     known.add(e.id)
-    heroines.push({ id: e.id, name: e.name, franchise: e.franchise ?? '', category: e.category ?? '', board: b.id, tier: e.tier })
+    const rank = ranks.get(e.id)
+    heroines.push({ id: e.id, name: e.name, franchise: e.franchise ?? '', category: e.category ?? '', board: b.id, tier: e.tier, ...(rank ? { franchiseRank: rank } : {}) })
   }
   const revision = plan.boards.find((b) => b.id === 'umas')?.revision ?? null
-  return { umas, heroines, ranker: { boardRevision: revision, profilesRevision: plan.profilesRevision ?? null, generatedAt: plan.generatedAt ?? null } }
+  if (franchiseRankings) {
+    const boardOrder = new Map(franchiseRankings.map(({ id }, index) => [id, index]))
+    heroines.sort((a, b) => {
+      if (!a.franchiseRank || !b.franchiseRank) return Number(!a.franchiseRank) - Number(!b.franchiseRank)
+      return boardOrder.get(a.franchiseRank.board) - boardOrder.get(b.franchiseRank.board)
+        || slotPosition(a.franchiseRank) - slotPosition(b.franchiseRank)
+    })
+  }
+  return { umas, heroines, ranker: { boardRevision: revision, profilesRevision: plan.profilesRevision ?? null, generatedAt: plan.generatedAt ?? null,
+    ...(franchiseRankings ? { franchiseRankings: franchiseRankings.map(({ id, label, franchise, tiers }) => ({ id, label, franchise, tiers })) } : {}) } }
 }
 
 /** The pictures another pack holds for these ids: an Uma's only when it shows this very outfit. */

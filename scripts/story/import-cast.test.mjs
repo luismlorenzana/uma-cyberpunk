@@ -69,6 +69,20 @@ const plan = {
   ],
 }
 
+test('franchise rankings order guests without removing previously imported cast members', () => {
+  const first = { id: 'invented-a', name: 'Guest A', tier: 'T3' }
+  const second = { id: 'invented-b', name: 'Guest B', tier: 'T4' }
+  const plan = { kind: 'tier-plan', boards: [{ id: 'gen-bosses', order: [first, second] }], rankerCanon: {
+    franchiseRankings: [
+      { id: 'uma', tiers: [{ tier: 'T1', slots: [{ spot: 7, pick: { id: second.id, outfitId: null } }] }] },
+      { id: 'gen', tiers: [{ tier: 'T7', slots: [{ spot: 2, pick: { id: second.id } }] }] },
+    ],
+  } }
+  const { heroines } = castFromPlan(plan)
+  assert.deepEqual(heroines.map(({ id, tier }) => [id, tier]), [[second.id, 'T4'], [first.id, 'T3']])
+  assert.deepEqual(heroines[0].franchiseRank, { board: 'uma', tier: 'T1', spot: 7 })
+})
+
 test('the cast comes from the Ranker: its batches and the NPCs by outfit, every board unit once', () => {
   const cast = castFromPlan(plan)
   assert.deepEqual(cast.umas.map((u) => [u.outfit, u.name, u.batch, u.sister, u.board]), [
