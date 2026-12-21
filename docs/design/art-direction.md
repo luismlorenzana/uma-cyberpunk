@@ -10,10 +10,11 @@ ownership and integration requirements.
 The shared standard is **Hardline Anime**. Characters and their surroundings should read as part of
 one illustrated world.
 
-**Battle figures (D81).** Use compact helmeted 2D art with clear armor planes, stable foot anchors
+**Battle figures (D81).** Use compact 2D art with clear armor planes, stable foot anchors
 and readable equipped poses at the 100 CSS px review height. The [combat sprite bundle contract](../technical/combat-sprite-bundles.md)
 specifies four facings, shared body motion, equipment layers and album playback. Use the approved
-full-body art to guide the armor and palette. Illustrations, portraits, splashes and environment
+Body Armor to guide the armor, visible head and palette. Draw the assigned loadout in each complete character frame.
+Illustrations, portraits, splashes and environment
 plates follow the Hardline Anime standards below.
 
 - Confident dark contours with controlled line weight.

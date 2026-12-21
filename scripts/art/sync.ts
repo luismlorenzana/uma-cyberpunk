@@ -48,10 +48,15 @@ export async function main(args = process.argv.slice(2)) {
   const only = (values.get('--only') ?? '').split(',').map(value => value.trim()).filter(Boolean)
   // The accepted sparse workflow promotes character studies into this shared library. This only
   // discovers available identities; the producer still validates all approvals, pieces and states.
-  const universes = resolve(process.env.UNIVERSES_DIR ?? resolve(process.env.UMA_ART_CONTENT ?? resolve(root, 'content'), 'authoring/character-universes'))
+  const content = resolve(process.env.UMA_ART_CONTENT ?? resolve(root, 'content'))
+  const manifestName = 'dialogue-portraits/manifest.json'
+  const manifest = resolve(content, 'uma-cyberpunk/roster', manifestName)
+  const portraitManifest = process.env.UNIVERSES_DIR
+    ? resolve(process.env.UNIVERSES_DIR, 'cyberpunk', manifestName)
+    : existsSync(manifest) ? manifest : resolve(content, 'authoring/character-universes/cyberpunk', manifestName)
   let portraitCharacters = new Set<string>()
   try {
-    const manifest = JSON.parse(await readFile(resolve(universes, 'cyberpunk/dialogue-portraits/manifest.json'), 'utf8')) as { characterNames?: unknown }
+    const manifest = JSON.parse(await readFile(portraitManifest, 'utf8')) as { characterNames?: unknown }
     if (!manifest.characterNames || typeof manifest.characterNames !== 'object' || Array.isArray(manifest.characterNames)) throw new Error('Portrait library needs its characterNames registry')
     portraitCharacters = new Set(Object.keys(manifest.characterNames))
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
