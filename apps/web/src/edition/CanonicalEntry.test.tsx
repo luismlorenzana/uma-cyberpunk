@@ -5,8 +5,9 @@ import { editionChapterScenes, editionPartyFlag, parseCaptainIdentity, type Chap
 import { CAMPAIGN_ENTRY } from '../app/campaign'
 import { playScene } from '../story/runner'
 import { CanonicalCaptainSetup, CanonicalNavigation, CanonicalOpenings, CanonicalTitle } from './CanonicalEntry'
+import { CanonicalMenu, canonicalJournal } from './CanonicalMenu'
 import { CANONICAL_PLACES, canonicalBookAvailable, canonicalOpenings, canonicalPlaceBlocked, recommendedOpening } from './canonical'
-import { openEditionProfile, openEditionRun, pinEditionBook, reconcileEditionBook } from './archive'
+import { openEditionMemory, openEditionProfile, openEditionRun, pinEditionBook, reconcileEditionBook } from './archive'
 import type { LoadedEdition } from './load'
 import { advanceEditionStation, editionCrewAtStation } from './fleet'
 import { advanceEditionChapter, advanceEditionRelationshipWatch, beginEditionChapter, editionAcceptRun, editionSaveKey,
@@ -62,7 +63,8 @@ const book: LoadedEdition = {
     relationships: { profiles: { [seat.id]: [{ chapter: talk, kind: 'talk', threshold: 0, title: 'Deck watch' }] }, rest: {} },
     social: { schemaVersion: 1, perks: {}, expandedSeats: [] },
   },
-  story: { chapters } as StoryPack,
+  story: { chapters, casting: { schemaVersion: 1, leads: [], crewOrder: [], heroines: [], minor: [] },
+    worlds: {}, files: {}, calls: {}, bonds: {}, events: {} } satisfies StoryPack,
 }
 
 const reload = (state: EditionProgress) => parseEditionProgress(JSON.parse(JSON.stringify(state)))!
@@ -130,7 +132,7 @@ it('closes the installed canonical opening, deck interaction and separate Operat
   const boarded = await playChapter(home, aboard)
   const met = await playChapter(boarded, bond)
   expect(editionCrewAtStation(met, book.catalog).map(row => row.seat.id)).toContain(seat.id)
-  const nav = renderToStaticMarkup(<CanonicalNavigation current="decks" select={() => {}} aboard title={() => {}} />)
+  const nav = renderToStaticMarkup(<CanonicalNavigation current="decks" select={() => {}} aboard openMenu={() => {}} />)
   for (const title of ['Homestretch', 'Calendar', 'Heroines', 'Chapters']) expect(nav).toContain(title)
   expect(nav).not.toMatch(/ranked|preview|development/i)
   const free = advanceEditionRelationshipWatch(met)
@@ -152,6 +154,29 @@ it('closes the installed canonical opening, deck interaction and separate Operat
   const title = renderToStaticMarkup(<CanonicalTitle captain={offClock.captain} place="Homestretch" waiting={false}
     play={() => {}} continueGame={() => {}} saveProfile={() => {}} owner={false} syncError="" retry={() => {}} />)
   expect(title).toContain('>Continue<')
+
+  const beforeRead = JSON.stringify(offClock)
+  const view = { select: () => {}, close: () => {}, title: () => {}, saveProfile: () => {}, loaded: book, busy: false,
+    replay: () => {}, notice: '', progress: offClock,
+    save: { owner: true, waiting: false, syncError: 'Online backup is unavailable.', retry: () => {} } }
+  const menu = renderToStaticMarkup(<CanonicalMenu page="menu" {...view} />)
+  const entries = menu.match(/>(Journal|Profile|Settings|Title)<\/button>/g)
+  expect(entries).toEqual(['>Journal</button>', '>Profile</button>', '>Settings</button>', '>Title</button>'])
+  const journal = renderToStaticMarkup(<CanonicalMenu page="journal" {...view} />)
+  expect(journal).toContain('Replay Deck watch')
+  expect(canonicalJournal(book, offClock, 'chapters').map(row => row.key)).toContain(operation.id)
+  expect(canonicalJournal(book, { ...offClock, clearedApproaches: ['invented-bridge'], groundWins: ['invented-ground'] }, 'operations'))
+    .toEqual([
+      { key: 'bridge:invented-bridge', title: 'Archived approach', detail: 'Bridge cleared' },
+      { key: 'ground:invented-ground', title: 'Archived ground operation', detail: 'Ground victory' },
+    ])
+  expect(await openEditionMemory(book, async () => { throw new Error('Wrong pinned book') }, offClock.memories![talk]!)).toBe(book)
+  const settings = renderToStaticMarkup(<CanonicalMenu page="settings" {...view} />)
+  expect(settings).toContain('Save &amp; Sync')
+  expect(settings).toContain('Online backup is unavailable.')
+  const profile = renderToStaticMarkup(<CanonicalMenu page="profile" {...view} />)
+  expect(profile).toContain('value="Vale"')
+  expect(JSON.stringify(offClock)).toBe(beforeRead)
 })
 
 it('keeps retired device data out and adopts compatible canonical updates only after a safe checkpoint', async () => {

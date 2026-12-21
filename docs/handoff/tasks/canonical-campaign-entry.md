@@ -10,6 +10,8 @@ The canonical launch uses the authored UC43 Edition book with 40 parties and 200
 - The four main destinations are District or Homestretch, Calendar, Heroines and Chapters. Operations is reachable from Chapters and the Bridge. Heroines uses the existing Crew Book and relationship rules. The Calendar opens after the shared boarding gate. Opening a place leaves both watches alone.
 - Canonical picked and booked dates use an eligible Free watch and reserve its Night. The picker offers the available booking times outside that watch. Both paths share the weekly limit for each Heroine. Stay and decline both count as a completed date. Goodnight frees only the Night reserved by that date. A resumed date uses its existing transaction. Starting a picked date consumes its own appointment if it is due now and preserves other valid future appointments.
 
+The in-game Menu opens Journal, Profile, Settings and Title. Journal reads settled memories, chapters, Bridge clearances and ground victories. A memory reopens its recorded branch through the pinned archive reader. Settings contains Save & Sync. The four gameplay destinations stay in place while the menu is open.
+
 ## Installed acceptance route
 
 1. Open the installed app at `/campaign`, name the Captain and begin the recommended Rainward Home prologue. Pause at a choice and reopen the same book and recorded answers. Check a second seat through Chapters with the same profile.

@@ -32,6 +32,7 @@ import EditionHomestretch, { editionInitials, editionPartyTitle, type EditionShi
 import { CanonicalMap, useCanonicalMaps } from './CanonicalMap'
 import { CanonicalCaptainSetup, CanonicalNavigation, CanonicalOpenings, CanonicalTitle } from './CanonicalEntry'
 import { canonicalBookAvailable, canonicalOpenings, canonicalPlaceBlocked, recommendedOpening, type CanonicalOpening, type CanonicalPlace } from './canonical'
+import { CanonicalMenu, type CanonicalMenuPage } from './CanonicalMenu'
 import './edition.css'
 
 const EditionTactics = lazy(() => import('./EditionTactics'))
@@ -111,6 +112,9 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
   const auth = useAuth()
   const saved = useRef(progress)
   const [atTitle, setAtTitle] = useState(canonical)
+  const [menu, setMenu] = useState<CanonicalMenuPage>()
+  const menuGeneration = useRef(0)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [naming, setNaming] = useState(false)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [opened, setOpened] = useState<{ release: LoadedEdition; plan: EditionChapterPlan }>()
@@ -137,7 +141,7 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
       setConversation(undefined)
       setMemory(undefined)
       persist(snapshot)
-      if (canonical) { setAtTitle(true); setNaming(false) }
+      if (canonical) { changeMenu(); setAtTitle(true); setNaming(false) }
       else setDestination(editionBoardedPairCount(editionRoster(available.catalog, snapshot.completed, snapshot.flags)) ? 'ship' : 'party')
     },
   })
@@ -235,7 +239,13 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     else if (snapshot.relationshipRun) void converse(snapshot.relationshipRun.seat, snapshot.relationshipRun.chapter)
   }
 
+  function changeMenu(next?: CanonicalMenuPage) {
+    menuGeneration.current += 1
+    setMenu(next)
+  }
+
   function showTitle() {
+    changeMenu()
     setNotice('')
     setAtTitle(true)
   }
@@ -332,17 +342,17 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     } finally { setOpening(false) }
   }
 
-  async function replayMemory(id: string) {
+  async function replayMemory(id: string, fromMenu?: number) {
     const receipt = saved.current.memories?.[id]
     if (!receipt || opening) return
     setOpening(true)
     setNotice('')
     try {
       const release = await openEditionMemory(selected, id => loadEdition(id, offlineUid), receipt)
-      if (saved.current.memories?.[id] !== receipt) return
+      if (saved.current.memories?.[id] !== receipt || (fromMenu !== undefined && fromMenu !== menuGeneration.current)) return
       setMemory({ receipt, release, index: 0 })
     } catch {
-      setNotice('This memory needs the release in which you played it.')
+      if (fromMenu === undefined || fromMenu === menuGeneration.current) setNotice('This memory needs the release in which you played it.')
     } finally { setOpening(false) }
   }
 
@@ -394,20 +404,26 @@ function EditionCampaign({ layout, selected: available, deviceKey: key, owner, o
     {!canonical && <Link to="/campaign">Live campaign</Link>}
   </main>
 
+  const saveState = { waiting: owner && !backup.ready && !backup.error, owner, syncError: backup.error, retry: backup.retry,
+    signOut: owner ? () => { void auth.signOut() } : undefined, storageUnavailable }
+  const saveProfile = (profile: CaptainIdentity) => update(state => ({ ...state, captain: profile }))
   const firstPlace = openingPlace ? scenePlaceName(openingPlace) : 'Homestretch'
   if (canonical && (atTitle || !progress.captain)) {
     if (naming && !progress.captain) return <CanonicalCaptainSetup place={firstPlace}
       begin={profile => beginCanonical(profile, true)} browse={profile => beginCanonical(profile, false)} back={() => setNaming(false)} />
     return <CanonicalTitle captain={progress.captain} place={boarded ? 'Homestretch' : firstPlace}
-      waiting={owner && !backup.ready && !backup.error} play={() => setNaming(true)} continueGame={continueCanonical}
-      saveProfile={profile => update(state => ({ ...state, captain: profile }))} owner={owner} syncError={backup.error}
-      retry={backup.retry} signOut={owner ? () => { void auth.signOut() } : undefined} />
+      play={() => setNaming(true)} continueGame={continueCanonical} saveProfile={saveProfile} {...saveState} />
   }
 
   const currentTab = destination === 'district-heroines' ? 'crew-book' : destination === 'ship'
     ? shipView === 'calendar' || shipView === 'crew-book' ? shipView : 'decks'
     : destination
-  const navigation = canonical ? <CanonicalNavigation current={currentTab} select={moveView} aboard={boarded} title={showTitle} /> : undefined
+  const navigation = canonical ? <>
+    <CanonicalNavigation current={currentTab} select={moveView} aboard={boarded} busy={opening} menuButton={menuButton} openMenu={() => changeMenu('menu')} />
+    {menu && <CanonicalMenu menuButton={menuButton} page={menu} select={changeMenu} close={() => changeMenu()} title={showTitle}
+      saveProfile={saveProfile} save={saveState} loaded={selected} progress={progress} busy={opening}
+      replay={id => void replayMemory(id, menuGeneration.current)} notice={notice} />}
+  </> : undefined
   const social = progress.relationshipRun
   if (conversation && social) {
     const chapter = conversation.story.chapters[social.chapter]!
