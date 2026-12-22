@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. What's said on the channel is in ./staging.
-import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type WeightClass } from '@cyber/rpg'
+import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type Shape, type Twist, type WeightClass } from '@cyber/rpg'
 import { seatOf } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm' }
@@ -36,6 +36,11 @@ export const PART: Readonly<Record<string, { name: string; does: string }>> = {
 export const CLASS: Readonly<Record<WeightClass, { name: string; does: string }>> = {
   light: { name: 'Light', does: 'Acts sooner, goes a tile further, climbs two levels' }, medium: { name: 'Medium', does: 'As she is' }, heavy: { name: 'Heavy', does: 'Can’t be shoved, first Cover’s free. Slower, a tile less' },
 }
+/** The two halves of a signature, in words. Her own name for it is with her (`cast.ts`). */
+export const SHAPE: Readonly<Record<Shape, string>> = { line: 'Down one row, six tiles', leap: 'Over anything, onto a foe', swap: 'Changes places with a crewmate', mark: 'Hits on her do half as much again', field: 'Everyone in nine tiles' }
+export const TWIST: Readonly<Record<Twist, string>> = { later: 'They act later', arms: 'Harder on arms', shelter: 'It leaves a wall', spill: 'Their Charge is gone', mend: 'It mends a little of everything' }
+export const ASK: Readonly<Record<Shape, string>> = { line: 'Tap a row to fire down', leap: 'Tap who she lands on', swap: 'Tap who’s in trouble', mark: 'Tap a foe', field: 'Tap the middle of it' }
+export const signName = (id: string) => seatOf(id).sign ?? 'Signature'
 /** What the unit on her back does in a fight: the button, and what it asks for. */
 export const JOB: Readonly<Record<Job['kind'], { name: string; ask: string; go: string }>> = {
   wall: { name: 'Wall', ask: 'Tap a tile beside her', go: 'Put it there' }, shell: { name: 'Shell', ask: 'Tap where it lands', go: 'Fire' }, jam: { name: 'Jam', ask: 'Tap a foe with Charge', go: 'Jam her' },

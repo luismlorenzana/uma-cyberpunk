@@ -1,7 +1,7 @@
 /* The fight's own look: an open channel over a dark port. Everything is in em, and the frame sets the em from its height,
    so 844×390 and 667×375 get the same screen. The shell's Cyberpunk theme colours win when it's there. */
 .rg { --night: #080d17; --ink: var(--ue-ink, #eafaff); --soft: #a5c0cc; --crew: #59d9f0; --foe: #ff6a55; --charge: #ffd666; --good: #7dffa8; --panel: rgb(8 16 28 / .86); --edge: rgb(89 217 240 / .34);
-  position: absolute; inset: 0; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--ue-display, 'Chakra Petch', ui-sans-serif, system-ui, sans-serif); line-height: 1.25; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none }
+  position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--night); color: var(--ink); font-family: var(--ue-display, 'Chakra Petch', ui-sans-serif, system-ui, sans-serif); line-height: 1.25; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none }
 .rg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 .rg button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation }
 .rg button:focus-visible, .rg g:focus-visible { outline: .15em solid #fff; outline-offset: .1em }
@@ -61,7 +61,7 @@
 .rg-preview header { font-weight: 700; font-size: .95em; margin-bottom: .35em }
 .rg-preview .rg-doll { margin: 0 auto }
 /* A wide phone is a short one: with an answer to show, everything else gives it a little room. */
-@media (min-aspect-ratio: 2/1) { .rg-preview[data-answered] { padding-bottom: .35em } .rg-preview[data-answered] header { margin-bottom: .1em } .rg-preview[data-answered] .rg-doll { width: 8.3em } .rg-preview[data-answered] .rg-answer { margin-top: .3em; padding-block: .15em .2em } .rg-preview[data-answered] ul { margin-top: .3em; gap: .1em; line-height: 1.15 } }
+@container (min-aspect-ratio: 2/1) { .rg-preview[data-answered] { padding-bottom: .35em } .rg-preview[data-answered] header { margin-bottom: .1em } .rg-preview[data-answered] .rg-doll { width: 8.3em } .rg-preview[data-answered] .rg-answer { margin-top: .3em; padding-block: .15em .2em } .rg-preview[data-answered] ul { margin-top: .3em; gap: .1em; line-height: 1.15 } }
 /* The price of it. When it's there it's the first thing to read, so it's the biggest. */
 .rg-answer { margin: .5em -.7em 0; padding: .3em .7em .35em; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .5em; background: #8f2018; color: #fff; border-left: .3em solid #ff8a76 } .rg-answer span { font-weight: 700; font-size: 1.08em } .rg-answer b { grid-row: 1 / 3; grid-column: 2; font-size: 2em; line-height: 1 } .rg-answer small { font-size: .82em; color: #ffd9d2; line-height: 1.15 }
 .rg-answer[data-light] { background: #4d1d18; border-color: #c9685a } .rg-answer[data-light] b { font-size: 1.5em }
@@ -125,7 +125,7 @@
 .rg-found[data-many] div { display: flex; flex-wrap: wrap; gap: .1em .9em } .rg-found[data-many] p { width: 100% }
 @keyframes rg-fade { from { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .rg *, .rg { animation-duration: .01s !important; transition-duration: .01s !important } }
-.rg-title { container-type: size; font-size: 15px; display: grid; place-items: center; background: radial-gradient(90% 120% at 70% 20%, #1b2c4a, #080d17 70%) }
+.rg-title { font-size: 15px; display: grid; place-items: center; background: radial-gradient(90% 120% at 70% 20%, #1b2c4a, #080d17 70%) }
 .rg-title > div { display: grid; gap: .8em; width: min(28em, 86%) } .rg-title h1 { margin: 0; font-size: 2.7em; line-height: 1 } .rg-title p { margin: 0; color: var(--soft) } .rg-title > div > div { display: flex; gap: .6em }
 
 .rg-title nav { display: flex; gap: .6em; margin-top: .4em } .rg-title .rg-took { color: var(--charge) }
@@ -141,6 +141,8 @@
 .rg-job { min-height: 3em; padding: 0 .8em !important; background: rgb(255 214 102 / .1) !important; border: .12em solid rgb(255 214 102 / .5) !important; color: var(--charge) !important; font-weight: 700 !important } .rg-job small { display: block; font-size: .72em; font-weight: 500 } .rg-job:disabled { opacity: .38 }
 .rg-job[aria-pressed='true'] { background: var(--charge) !important; color: #241a02 !important }
 .rg-card .rg-job { display: block }
+/* Two jobs and four buttons don't all fit on a narrow phone. Her rig gives way, unless an answer's about to hurt it. */
+@container (max-aspect-ratio: 2/1) { .rg-card:not([data-hurt]):has(.rg-job ~ .rg-job) .rg-doll { display: none } .rg-card[data-hurt]:has(.rg-job ~ .rg-job) .rg-job:disabled { display: none } }
 .rg-preview header { display: flex; justify-content: space-between; align-items: center; gap: .5em } .rg-preview header { white-space: nowrap } .rg-arm { color: var(--crew) !important; border: .1em solid var(--edge) !important; padding: .2em .5em !important; font-size: .86em !important }
 
 /* The Hangar: who on the left, her rig in the middle, and what she could wear on the right. */
@@ -155,3 +157,13 @@
 .rg-choices { overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; align-content: start } .rg-choices button { display: grid; grid-template-columns: 1fr auto; gap: .05em .5em; text-align: left; padding: .4em .65em !important; min-height: 3.9em; background: var(--panel) !important; border: .12em solid var(--edge) !important } .rg-choices button[aria-pressed='true'] { border-color: var(--charge) !important; background: rgb(60 44 12 / .55) !important } .rg-choices button:disabled { opacity: .45 }
 .rg-choices em { font-style: normal; font-weight: 700; color: var(--charge) } .rg-choices span { grid-column: 1 / 3; font-size: .84em; color: #cfe2ea; line-height: 1.15 } .rg-choices small { grid-column: 1 / 3; font-size: .78em }
 .rg-hangar footer { display: flex; justify-content: flex-end; align-items: flex-end; gap: .6em }
+
+/* Her signature: only there when she's full, and hard to miss when it is. */
+.rg-sign { position: absolute; left: -.2em; right: 0; bottom: 100%; min-height: 2.9em; padding: 0 .8em !important; display: flex !important; align-items: center; justify-content: space-between; gap: .8em; background: linear-gradient(90deg, #5a4210, #2c220c) !important; border-left: .2em solid var(--charge) !important; color: #fff3cf !important } .rg-sign b { font-size: 1.05em; letter-spacing: .01em }
+.rg-sign:not([aria-pressed='true']) { animation: rg-ready 1.6s ease-in-out infinite } .rg-sign[aria-pressed='true'] { background: var(--charge) !important; color: #241a02 !important }
+@keyframes rg-ready { 50% { box-shadow: 0 0 1.2em rgb(255 214 102 / .55) } }
+.rg-cut { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; animation: rg-cut 1.25s cubic-bezier(.2,.9,.2,1) forwards }
+.rg-cut i { position: absolute; inset: 18% -5%; background: linear-gradient(90deg, transparent, var(--hers) 18%, var(--hers) 70%, #05080e); transform: skewY(-4deg); box-shadow: 0 0 3em rgb(0 0 0 / .7), inset 0 .18em 0 var(--glow), inset 0 -.18em 0 var(--glow) }
+.rg-cut img { position: absolute; left: 8%; top: 4%; height: 150%; image-rendering: pixelated; filter: drop-shadow(.5em .2em 0 rgb(0 0 0 / .45)); animation: rg-cut-in 1.25s cubic-bezier(.1,.9,.2,1) forwards }
+.rg-cut div { position: absolute; left: 46%; top: 50%; translate: 0 -50%; color: #fff; text-shadow: 0 .06em 0 #000, 0 0 .5em #000; animation: rg-cut-say 1.25s cubic-bezier(.1,.9,.2,1) forwards } .rg-cut small { display: block; font-size: 1.15em; color: var(--glow); font-weight: 700 } .rg-cut b { font-size: 3.4em; line-height: 1; font-weight: 800 }
+@keyframes rg-cut { 0% { opacity: 0 } 10%, 82% { opacity: 1 } 100% { opacity: 0 } } @keyframes rg-cut-in { from { transform: translateX(-30%) } } @keyframes rg-cut-say { from { transform: translateX(25%) } }

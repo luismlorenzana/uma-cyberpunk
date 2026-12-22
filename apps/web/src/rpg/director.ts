@@ -1,13 +1,13 @@
 // Plays what the rules say happened, cue by cue, on the board and in the ears. It never decides anything: skip it, and the
 // fight is the same (docs/rpg/definition.md §15, The hit).
-import { distance, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
+import { distance, fieldTiles, lineTiles, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'
 import { CHARGED, FOUND, JOB, partName } from './words'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
-export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
+export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void; /** Her signature: a second of her, over everything. */ cut(id: string): void }
 
 const HIT_SOUND: Record<Part, SoundName> = { core: 'hit.core', left: 'hit.arm', right: 'hit.arm', legs: 'hit.legs' }
 
@@ -54,7 +54,25 @@ export class Director {
         if (c.job.kind === 'wall') await view.walls(after)
         else if (c.job.kind === 'shell') await view.shell(c.unit, c.job.at, shellTiles(after, c.job.at))
         else if (c.job.kind === 'jam') { view.impact(c.job.unit, 'core', '#c79bff', 1.6); call(c.job.unit, 'Jammed') }
-      } else if (c.kind === 'mend') {
+      } else if (c.kind === 'sign') {
+        const { aim } = c, from = at(unitOf(before, c.unit)), here = cues.reduce((t, k) => (k.kind === 'move' && k.unit === c.unit ? k.path.at(-1)! : t), from)
+        sounds.play('radio.open')
+        this.page.cut(c.unit)
+        await clock.wait(1050)
+        view.flareUp(c.unit, '#ffd666')
+        if (aim.kind === 'line') { const row = lineTiles(before, here, aim.dir); view.pose(c.unit, 'aim'); view.wash(row, '#bdf6ff'); await clock.wait(160); await view.beam(c.unit, row) }
+        else if (aim.kind === 'leap') await view.leapTo(c.unit, aim.at)
+        else if (aim.kind === 'swap') await view.trade(c.unit, aim.unit)
+        else if (aim.kind === 'field') { view.wash(fieldTiles(before, aim.at), '#8dffb8'); await clock.wait(360) }
+        else view.impact(aim.unit, 'core', '#c79bff', 2.2)
+      } else if (c.kind === 'marked') {
+        view.person(c.unit).marked = true; call(c.unit, 'Marked')
+        await clock.wait(380)
+      } else if (c.kind === 'later') {
+        call(c.unit, 'Later')
+        await clock.wait(200)
+      } else if (c.kind === 'walled') await view.walls(after)
+      else if (c.kind === 'mend') {
         if (c.now > 0) view.person(c.unit).broken.delete(c.part)
         view.flareUp(c.unit, '#8dffb8'); call(c.unit, `${partName(m, c.unit, c.part)} +${c.now - c.was}`)
         await clock.wait(420)

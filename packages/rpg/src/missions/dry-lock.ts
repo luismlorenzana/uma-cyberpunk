@@ -1,10 +1,10 @@
 // The dry lock (docs/rpg/definition.md §5 and §17): a hauler is filling with people, and its gate has to hold until it goes.
 // All five, two levels, a Lieutenant with a cannon, and a water gate that opens behind you. Proved in `dry-lock.test.ts`.
 import { rigged } from '../rig'
-import type { Mission, Rig, Tile, UnitSetup } from '../types'
+import type { Mission, Rig, Signature, Tile, UnitSetup } from '../types'
 
 /** One of the five, in the rig she comes with. The Hangar can change all of it (`rig.ts`). */
-const five = (id: string, at: Tile, first: number, rig: Rig): UnitSetup => rigged({ id, side: 'crew', at, face: 'E', first, charge: 1, reactions: ['join', 'cover', 'counter'], charged: true, arms: { left: null, right: null }, hp: { core: 1, left: 1, right: 1, legs: 1 }, move: 0, climb: 0, every: 100 }, rig)
+const five = (id: string, at: Tile, first: number, signature: Signature, rig: Rig): UnitSetup => rigged({ id, signature, side: 'crew', at, face: 'E', first, charge: 1, reactions: ['join', 'cover', 'counter'], charged: true, arms: { left: null, right: null }, hp: { core: 1, left: 1, right: 1, legs: 1 }, move: 0, climb: 0, every: 100 }, rig)
 const GUARD = { side: 'foe', hp: { core: 18, left: 8, right: 8, legs: 10 }, charge: 1, move: 3, climb: 1, every: 100, reactions: ['counter'] } as const satisfies Partial<UnitSetup>
 const LIGHT = { hp: { core: 14, left: 6, right: 6, legs: 8 } } as const satisfies Partial<UnitSetup>
 const HEIGHTS = [
@@ -26,11 +26,11 @@ export const DRY_LOCK: Mission = {
   cover: [{ id: 'crate', at: [4, 4], hp: 10 }, { id: 'bales', at: [6, 2], hp: 10 }],
   units: [
     { id: 'gate', side: 'crew', fixed: true, at: [0, 3], face: 'E', hp: { core: 46, left: 0, right: 0, legs: 0 }, arms: { left: null, right: null }, charge: 0, move: 0, climb: 0, every: 100, first: 0, reactions: [] },
-    five('her', [2, 1], 0, { core: 'frame', left: null, right: 'rifle', legs: 'walkers', back: 'launcher' }),
-    five('blade', [3, 3], 15, { core: 'frame', left: null, right: 'blade', legs: 'walkers', back: 'thruster' }),
-    five('gun', [1, 3], 30, { core: 'frame', left: 'shield', right: 'machine-gun', legs: 'walkers', back: 'bulwark' }),
-    five('net', [2, 4], 45, { core: 'frame', left: null, right: 'scattergun', legs: 'walkers', back: 'deck' }),
-    five('med', [1, 2], 60, { core: 'frame', left: null, right: 'maul', legs: 'walkers', back: 'med' }),
+    five('her', [2, 1], 0, { shape: 'line', twist: 'later' }, { core: 'frame', left: null, right: 'rifle', legs: 'walkers', back: 'launcher' }),
+    five('blade', [3, 3], 15, { shape: 'leap', twist: 'arms' }, { core: 'frame', left: null, right: 'blade', legs: 'walkers', back: 'thruster' }),
+    five('gun', [1, 3], 30, { shape: 'swap', twist: 'shelter' }, { core: 'frame', left: 'shield', right: 'machine-gun', legs: 'walkers', back: 'bulwark' }),
+    five('net', [2, 4], 45, { shape: 'mark', twist: 'spill' }, { core: 'frame', left: null, right: 'scattergun', legs: 'walkers', back: 'deck' }),
+    five('med', [1, 2], 60, { shape: 'field', twist: 'mend' }, { core: 'frame', left: null, right: 'maul', legs: 'walkers', back: 'med' }),
     { ...GUARD, id: 'front-1', at: [6, 3], face: 'W', arms: { left: 'shield', right: 'machine-gun' }, first: 50 },
     { ...GUARD, id: 'front-2', at: [7, 5], face: 'W', arms: { left: 'shield', right: 'machine-gun' }, first: 65 },
     { ...GUARD, ...LIGHT, id: 'front-3', at: [8, 4], face: 'W', arms: { left: null, right: 'blade' }, first: 75 },
