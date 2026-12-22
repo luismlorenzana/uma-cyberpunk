@@ -226,7 +226,9 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     // She's in front of a tile you could walk to. The first tap means her; the same tap again means what's behind her.
     const behind = hit.unit === target && !lit && !!hit.tile && !unitOf(shown, target!).held && !same(hit.tile, at(unitOf(shown, target!))) && paths.some((p) => same(p.to, hit.tile!))
     if (behind) { sounds.play('tile.pick'); setTarget(null); setPlan({ to: hit.tile!, option: null, hold: [] }); return }
-    if (hit.unit && !guest && (hit.unit !== target || !lit)) { aimAt(hit.unit); return }
+    // Somebody else's body in front of a lit tile only counts if she could be struck from anywhere.
+    const blocks = lit && !!target && hit.unit !== target && !waysTo(shown, acting, hit.unit ?? target).length
+    if (hit.unit && !guest && !blocks && (hit.unit !== target || !lit)) { aimAt(hit.unit); return }
     if (hit.tile) stand(hit.tile)
   }
   /** A tap while she's picking something for her job: whoever it lands on, or the tile. */

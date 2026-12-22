@@ -4,7 +4,7 @@ import { SHIP, type Approach, type Flank, type Landing, type Ship, type ShipCue,
 import type { Line, Say } from './index'
 
 export const CREWED: Readonly<Record<Station, string>> = { helm: 'blade', guns: 'her', shields: 'gun', engineering: 'net' }
-export const STATION: Readonly<Record<Station, string>> = { helm: 'Helm', guns: 'Guns', shields: 'Shields', engineering: 'Engines' }
+export const STATION: Readonly<Record<Station, string>> = { helm: 'Helm', guns: 'Guns', shields: 'Shields', engineering: 'Engineering' }
 export const FLANK: Readonly<Record<Flank, string>> = { port: 'Port', bow: 'Bow', starboard: 'Starboard' }
 export const REACH = ['far', 'near', 'alongside'] as const
 /** What each part is, what it does up here, and what it is to the five once they're down. */
