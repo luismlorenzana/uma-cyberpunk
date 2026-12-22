@@ -3,6 +3,7 @@
 import type { Ending, Forecast, Mission, Played, State, Turn } from '@cyber/rpg'
 import type { Place } from '../board/builder'
 import type { Reveal } from '../board/scene'
+import { DRY_LOCK } from './dry-lock'
 import { LAST_LIFT } from './last-lift'
 import { SHIFT_CHANGE } from './shift-change'
 
@@ -29,13 +30,13 @@ export interface Staging {
   tension(s: State): number
   /** A hum under the music, that climbs with it. */
   hums?: true
-  /** What a count is called on the turn strip. */
-  count?: string
+  /** What's on the turn strip that isn't anybody's turn, by its id. */
+  cards?: Readonly<Record<string, string>>
   won: { title: string; text: string }
   /** The last word, and what the player says to it. */
   last: { line: string; button: string }
   lost(ending: Extract<Ending, { won: false }>): { title: string; text: string }
 }
 
-export const STAGINGS: Readonly<Record<string, Staging>> = { 'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE }
+export const STAGINGS: Readonly<Record<string, Staging>> = { 'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK }
 export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

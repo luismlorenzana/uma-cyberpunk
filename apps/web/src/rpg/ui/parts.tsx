@@ -13,13 +13,13 @@ export function Face({ id }: { id: string }) {
 }
 
 /** Who's next, with the big attack between them. */
-export function Strip({ state, length, cancelled, count }: { state: State; length: number; cancelled: boolean; count: string }) {
-  const next = upcoming(state, length + 4), cut = next.findIndex((n) => n.kind === 'count')
+export function Strip({ state, length, cancelled, cards = {} }: { state: State; length: number; cancelled: boolean; cards?: Readonly<Record<string, string>> | undefined }) {
+  const next = upcoming(state, length + 30), cut = next.findIndex((n) => n.kind === 'count')
   // The count is always on show, even when it's further off than the strip is long.
   const shown = cut >= length ? [...next.slice(0, length - 1), next[cut]!] : next.slice(0, length)
   return <ol className="rg-strip" aria-label="Turn order">
-    {shown.map((n, i) => n.kind === 'count'
-      ? <li key="count" className="rg-chip" data-count data-off={cancelled || undefined} aria-label={count}>{cut >= length && <i className="rg-gap" />}<b>{count}</b></li>
+    {shown.map((n, i) => n.kind !== 'unit'
+      ? <li key={n.id} className="rg-chip" data-count={n.kind} data-off={(cancelled && n.kind === 'count') || undefined} aria-label={cards[n.id]}>{cut >= length && n.kind === 'count' && <i className="rg-gap" />}<b>{cards[n.id]}</b></li>
       : <li key={`${n.id}${n.at}`} className="rg-chip" data-side={sideOf(state, n.id)} data-held={unitOf(state, n.id).held || undefined} data-now={i === 0 || undefined} aria-label={nameOf(n.id)}><Face id={n.id} /></li>)}
   </ol>
 }
@@ -62,6 +62,8 @@ export function Preview({ state, option, cast, held, can, onAim, onHold, onCharg
       </li>}
       {(option.from === 'left' || option.from === 'right') && target.hp[option.from] <= 0 && <li data-tone="soft">That side of her Core is open</li>}
       {cast.also && <li>{nameOf(cast.also.unit)} too: −{sum(cast.also.parts)}{cast.also.kneels ? ', and she kneels' : cast.also.breaks.length ? `, ${partName(m, cast.also.unit, cast.also.breaks[0]!).toLowerCase()} breaks` : ''}</li>}
+      {cast.pushes && <li>{cast.pushes.tiles ? `Shoved ${cast.pushes.tiles === 1 ? 'a tile' : `${cast.pushes.tiles} tiles`}${cast.pushes.fell ? ', off the ledge' : ''}` : 'Nowhere to shove her'}{cast.pushes.into ? ` into the ${nameOf(cast.pushes.into).toLowerCase()}` : ''}</li>}
+      {cast.spares && <li data-tone="break">The cannon would miss the gate</li>}
       {target.held && <li data-tone="soft">{cast.from === 'back' && unitOf(state, state.acting!).charge < OPEN_COST ? 'Opening her Collar takes two Charge' : 'Her Core is never a target'}</li>}
       {dull && <li data-tone="dull">{cast.behind ? 'What she’s behind' : fixed ? 'Its plate' : 'Her shield'} halves it</li>}
       {could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <li key={id}><button type="button" className="rg-join" aria-pressed={!held.includes(id)} onClick={() => onHold(id)}>{nameOf(id)} {held.includes(id) ? 'holds' : `joins −${n}`}</button></li> })}

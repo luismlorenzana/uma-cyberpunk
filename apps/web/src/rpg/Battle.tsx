@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rpg, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { at, CHARGE_MAX, chargedStrikes, coverBetween, forecast, isCrewTurn, isGuest, MISSIONS, openings, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, toward, unitOf, weaponOf, worthOf, type Fight, type Forecast, type Kit, type Option, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
+import { aimedAt, at, canUse, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Fight, type Forecast, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'
@@ -10,6 +10,7 @@ import { SILENT, type Sounds } from './sound'
 import { stagingOf, type Line, type Say, type Staging } from './staging'
 import { Bench } from './ui/bench'
 import { Doll } from './ui/doll'
+import { Orders } from './ui/orders'
 import { Card, Face, Goal, Opening, Preview, Radio, Strip } from './ui/parts'
 import { CHARGED, FOUND, nameOf, partName } from './words'
 import './ui/rpg.css'
@@ -67,6 +68,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   const [stage, setStage] = useState<Stage>('opening')
   const [plan, setPlan] = useState<Plan | null>(null)
   const [target, setTarget] = useState<string | null>(null)
+  const [orders, setOrders] = useState<readonly Order[]>([])
   const [help, setHelp] = useState<Help | null>(null)
   const [line, setLine] = useState<Line | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -121,7 +123,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
 
   /** Everything's been shown: over to the player, or to how it ended. */
   function settle(f: Fight) {
-    setShown(f.state); setPlan(null); setTarget(null)
+    setShown(f.state); setPlan(null); setTarget(null); setOrders([])
     setStage(!f.state.over ? 'choose' : f.state.over.won ? 'won' : 'lost')
   }
 
@@ -131,6 +133,9 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   /** Where she could open a Collar from this turn. */
   const doors = useMemo(() => (choosing && acting ? openings(shown, acting) : []), [choosing, acting, shown])
   const ways = useMemo(() => (choosing && acting && target ? waysTo(shown, acting, target) : []), [choosing, acting, shown, target])
+  /** Where she could set something off this turn, and what's in reach from where she'd be standing. */
+  const near = useMemo(() => (choosing && acting ? throws(shown, acting) : []), [choosing, acting, shown])
+  const here = acting ? plan?.to ?? at(unitOf(shown, acting)) : null, handy = choosing && acting && here && !plan?.option && !plan?.open ? (shown.mission.switches ?? []).filter((k) => canUse(shown, acting, here, k.id)) : []
   const guest = !!acting && isGuest(shown, acting)
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
 
@@ -145,11 +150,15 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     if (!target) for (const p of paths) marks.push({ tile: p.to, kind: out.some((t) => same(t, p.to)) ? 'exit' : 'reach' })
     if (target) for (const o of ways) marks.push({ tile: o.to, kind: shielded(shown, unitOf(shown, target), o.from) || coverBetween(shown, o.to, at(unitOf(shown, target))) ? 'front' : o.from === 'back' ? 'back' : 'side' })
     if (!target || unitOf(shown, target).held) for (const p of doors) marks.push({ tile: p.to, kind: 'open' })
-    if (shown.counts[0]) for (const tile of shown.mission.counts.find((c) => c.id === shown.counts[0]!.id)!.tiles) marks.push({ tile, kind: 'danger' })
+    if (!target) for (const p of near) marks.push({ tile: p.to, kind: 'use' })
+    for (const c of shown.counts) for (const tile of aimedAt(shown, c.id)) marks.push({ tile, kind: 'danger' })
+    // Beside a switch, what it would hit is lit as well: a load's own tiles, or just whoever's standing in the water.
+    const wet = flooded(shown)
+    for (const k of handy) for (const tile of k.does === 'drop' ? k.tiles! : standing(shown).map(at).filter((t) => wet.some((x) => same(x, t)))) marks.push({ tile, kind: 'danger' })
     if (good && !(plan && same(plan.to, good))) marks.push({ tile: good, kind: 'hint' })
     if (plan) marks.push({ tile: plan.to, kind: 'here' })
     v.overlay(marks)
-  }, [choosing, acting, shown, paths, ways, doors, guest, plan, target, good])
+  }, [choosing, acting, shown, paths, ways, doors, near, guest, plan, target, good]) // eslint-disable-line react-hooks/exhaustive-deps -- `handy` follows `plan`
   // --- Where she'd be standing
   useEffect(() => {
     const v = view.current
@@ -203,7 +212,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   const spend = () => { sounds.play(plan?.charged ? 'tile.pick' : `charge.1`); setPlan((p) => p && { ...p, charged: !p.charged }) }
   const holdBack = (id: string) => { sounds.play('tile.pick'); setPlan((p) => p && { ...p, hold: p.hold.includes(id) ? p.hold.filter((x) => x !== id) : [...p.hold, id] }) }
 
-  async function go(turn: Turn) {
+  async function go(plain: Turn) {
+    const turn: Turn = orders.length ? { ...plain, orders } : plain
     const v = view.current, d = director.current
     if (!v || !d || stage !== 'choose') return
     sounds.play('turn.confirm')
@@ -250,6 +260,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     Object.assign(window, { __rpg: { run, get view() { return view.current }, get fight() { return latest.current }, tile: (x: number, z: number) => view.current!.tilePoint([x, z]), unit: (id: string) => view.current!.point(id, 'core') } })
   }, [debug])
 
+  /** As it stands once the Orders on the table are given. */
+  const calm = useMemo(() => (choosing && orders.length ? ordered(shown, orders) : shown), [choosing, orders, shown])
   const report = stage === 'won' || stage === 'asked' ? result(fight, who) : null
   const back = fight.state.mission.rewinds - fight.rewinds
   const hurt = shown.units.filter((u) => u.here && !u.kneels && (Object.keys(u.hp) as Part[]).some((p) => u.hp[p] < setupOf(shown.mission, u.id).hp[p]))
@@ -258,13 +270,15 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     {hurt.map((u) => <div key={u.id} className="rg-over" ref={(el) => { if (el) heads.current.set(u.id, el); else heads.current.delete(u.id) }}><Doll mission={shown.mission} id={u.id} hp={u.hp} small /></div>)}
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
-      <div className="rg-top"><Goal {...staging.goal(shown, cancelled)} close={!shown.over && !cancelled && staging.tension(shown) > 0.8} />{!shown.over && <Strip state={shown} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} count={staging.count ?? ''} />}<Radio line={line} /></div>
+      <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} /></div>
+      {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} />}
       {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} />}
       {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} can={chargedOf(shown, acting!, plan.option)} onAim={aimPart} onHold={holdBack} onCharge={spend} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}
       {choosing && acting && <div className="rg-actions">
         {(help || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
         <button type="button" className="rg-act" data-main={(plan && !target) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}<small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
+        {handy.map((k) => { const hit = harmed(shown, { unit: acting!, to: here!, use: k.id }), foes = hit.filter((x) => sideOf(shown, x.unit) === 'foe').length; return <button key={k.id} type="button" className="rg-act" data-use onClick={() => void go({ unit: acting!, to: here!, use: k.id })}>{k.does === 'live' ? 'Drop the cable' : 'Drop the load'}<small>hits {foes}{hit.length > foes ? `, and ${hit.length - foes} of yours` : ''}</small></button> })}
         {plan?.open && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>Open it</button>}
         {plan?.option && <button type="button" className="rg-act" data-main data-wins={cast?.wins || undefined} onClick={() => void go(turnOf(shown, plan))}>Strike</button>}
       </div>}
@@ -296,6 +310,7 @@ function Lost({ fight, staging, known, left, onBack, onAgain }: { fight: Fight; 
   useEffect(() => { const box = list.current, row = box?.children[best] as HTMLElement | undefined; if (box && row) box.scrollTop = row.offsetTop - box.offsetTop - row.offsetHeight }, [best])
   const did = (t: Turn, i: number) => {
     const s = states[i]!
+    if (t.use) return s.mission.switches!.find((k) => k.id === t.use)!.does === 'live' ? 'dropped the cable' : 'dropped the load'
     if (t.open) return `opened the ${nameOf(t.open).toLowerCase()}’s Collar`
     if (!t.strike) return isGuest(s, t.unit) ? 'walked' : 'held'
     const cast = forecast(s, t as Turn & { strike: NonNullable<Turn['strike']> }), part = cast.parts[0]

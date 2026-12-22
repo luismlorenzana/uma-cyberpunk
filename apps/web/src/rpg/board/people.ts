@@ -97,6 +97,9 @@ export class Rig implements Person {
   /** She carries what the mission gave her, until a Collar opens and she puts it down. */
   private armed = true
   private readonly lock: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
+  /** 0 to 1: how close her big attack is. It glows at the arm that'll fire it. */
+  heatTo = 0
+  private readonly ember: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
   constructor(private readonly mission: Mission, unit: Unit, ghost = false) {
     this.id = unit.id; this.face = unit.face; this.charge = unit.charge; this.kneels = unit.kneels
     this.clock = (unit.x * 370 + unit.z * 190) % 900
@@ -113,6 +116,10 @@ export class Rig implements Person {
     this.shadow = new Mesh(new PlaneGeometry(0.95, 0.6), new MeshBasicMaterial({ map: glow('#000000'), transparent: true, opacity: 0.6, depthWrite: false }))
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.012
     this.group.add(this.ring.mesh, this.shadow, this.body)
+    if (!ghost && mission.counts.some((c) => c.unit === unit.id)) {
+      this.ember = new Mesh(new PlaneGeometry(1.5, 1.5), new MeshBasicMaterial({ map: glow('#ffae3d'), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }))
+      this.group.add(this.ember)
+    }
     if (setupOf(mission, unit.id).collar) {
       // The Collar's one light, at her throat and at the back where it opens.
       this.lock = new Mesh(new PlaneGeometry(0.85, 0.85), new MeshBasicMaterial({ map: glow('#ff3b30'), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
@@ -165,6 +172,11 @@ export class Rig implements Person {
     this.body.scale.y = 1 / Math.max(0.55, Math.cos(Math.atan2(camera.position.y - this.group.position.y - 0.8, Math.hypot(dx, dz))))
     const beat = this.active && !this.kneels ? 1 + Math.sin(this.clock / 210) * 0.035 : 1
     this.ring.mesh.scale.setScalar(beat)
+    if (this.ember) {
+      const arm = this.mission.counts.find((c) => c.unit === this.id)!.part, hum = 0.7 + Math.sin(this.clock / (150 - this.heatTo * 90)) * 0.3
+      this.ember.position.copy(this.part(arm, camera)).add(new Vector3(0, 0, 0.14)); this.ember.position.y *= this.body.scale.y
+      this.ember.quaternion.copy(camera.quaternion); this.ember.material.opacity = this.broken.has(arm) ? 0 : this.heatTo * hum
+    }
     if (this.lock?.visible) {
       const back = this.face === 'N' ? 0.02 : 0.12
       this.lock.position.set(Math.sin(this.body.rotation.y) * back, 0.98 * this.body.scale.y, Math.cos(this.body.rotation.y) * back)
@@ -187,9 +199,47 @@ export class Rig implements Person {
     for (const s of this.skins.values()) { s.map.dispose(); s.normal.dispose() }
     this.body.geometry.dispose(); this.body.material.dispose(); this.depth.dispose()
     this.shadow.geometry.dispose(); this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.ring.dispose()
+    if (this.ember) { this.ember.geometry.dispose(); this.ember.material.map?.dispose(); this.ember.material.dispose() }
     if (this.lock) { this.lock.geometry.dispose(); this.lock.material.map?.dispose(); this.lock.material.dispose() }
   }
 }
+
+/** The hauler's gate: a slab of a ramp with people behind it. It cracks as it takes harm, and swings shut when they're away. */
+export class Gate implements Person {
+  readonly group = new Group()
+  private readonly slab = new Group()
+  private readonly mat = new MeshStandardMaterial({ color: '#b9c7d3', roughness: 0.5, metalness: 0.4, emissive: '#ff5a3d', emissiveIntensity: 0 })
+  private readonly bars = new MeshStandardMaterial({ color: '#c98f2b', roughness: 0.6, metalness: 0.3 })
+  private readonly cracks: Mesh[] = []
+  readonly broken = new Set<Part>()
+  readonly id: string
+  face: Dir
+  charge = 0
+  active = false
+  pose: Pose = 'stand'
+  pinned = false
+  private down = false
+  private flash = 0
+  constructor(unit: Unit) {
+    this.id = unit.id; this.face = unit.face
+    const box = (w: number, h: number, d: number, m: MeshStandardMaterial, x: number, y: number, z: number) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; this.slab.add(b); return b }
+    box(0.14, 0.62, 1.7, this.mat, 0, 0.31, 0); for (const z of [-0.6, 0, 0.6]) box(0.18, 0.66, 0.1, this.bars, 0.01, 0.33, z)
+    for (const [y, z, r] of [[0.4, -0.3, 0.6], [0.25, 0.35, -0.5], [0.45, 0.2, 1.1], [0.2, -0.55, -0.9]] as const) { const c = box(0.17, 0.4, 0.04, CRACK, 0.01, y, z); c.rotation.x = r; c.visible = false; this.cracks.push(c) }
+    this.group.add(this.slab)
+  }
+  get kneels() { return this.down }
+  set kneels(v: boolean) { this.down = v; this.slab.rotation.z = v ? -1.2 : 0 }
+  /** 0 to 1: how much of it is left. */
+  health(share: number) { this.cracks.forEach((c, i) => { c.visible = share < 1 - (i + 0.5) / this.cracks.length }) }
+  close(t: number) { this.slab.scale.y = 1 + t * 1.3 }
+  refresh() {}
+  step(_: Camera, dt: number) { this.flash = Math.max(0, this.flash - dt * 5); this.mat.emissiveIntensity = this.flash * 1.5 }
+  part() { return new Vector3(0.1, 0.4, 0) }
+  tint(amount: number) { this.flash = Math.max(this.flash, amount) }
+  fade(opacity: number) { this.group.visible = opacity > 0.02 }
+  dispose() { this.group.removeFromParent(); this.group.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose() }); this.mat.dispose(); this.bars.dispose() }
+}
+const CRACK = new MeshStandardMaterial({ color: '#1a1210', roughness: 1 })
 
 /** The cannon on legs. Looks along −x here, and the group turns it. Its gun arm carries the barrel, two tiles long. */
 export class Machine implements Person {

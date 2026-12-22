@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, fromSide, MISSIONS, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, step, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -101,6 +101,29 @@ const left = now.map((x) => (x === 'The car has her' ? 0 : x === 'Her next march
     expect(left.at(-1)).toBeLessThanOrEqual(1)
     expect(Math.max(...loud)).toBeGreaterThan(loud[0]! + 0.15)
     expect(loud[0]).toBeLessThan(0.45)
+  })
+})
+
+describe('The dry lock on screen', () => {
+  const S = STAGINGS['dry-lock']!
+  it('says what it needs to by the end, and the goal follows the cannon and then the clock', () => {
+    let f = prepare('dry-lock', 7)
+    const lines = new Set<string>(), goals = [S.goal(f.state, false).now]
+    while (!f.state.over) { const next = playTurn(f, wayOut(f.state).turn); for (const x of S.onPlayed(next.played)) lines.add(typeof x === 'string' ? x : x.line); f = next.fight; goals.push(S.goal(f.state, false).now) }
+    for (const line of lines) expect(S.lines[line], line).toBeDefined()
+    expect([...lines]).toEqual(expect.arrayContaining(['flood', 'stopped']))
+    expect(goals[0]).toBe('Gate 46 · cannon in 3 rounds')
+    expect(goals.some((g) => g.includes('away in'))).toBe(true)
+    expect(goals.at(-1)).toBe('They’re away')
+  }, 20_000)
+  it('an Order shows on the strip and the goal before anybody moves', () => {
+    const { state } = prepare('dry-lock', 7), later = ordered(state, [{ kind: 'hold-that-thought', count: 'cannon' }])
+    expect(S.goal(later, false).now).toBe('Gate 46 · cannon in 4 rounds')
+    expect(upcoming(ordered(state, [{ kind: 'go-now', unit: 'med' }]), 3).map((u) => u.id)).toEqual(['her', 'med', 'blade'])
+    expect(state.orders).toBe(2)
+  })
+  it('names everything on the strip that isn’t somebody’s turn', () => {
+    for (const [id, m] of Object.entries(MISSIONS)) for (const e of upcoming(prepare(id, 1).state, 60)) if (e.kind !== 'unit') expect(STAGINGS[m.id]!.cards?.[e.id], e.id).toBeTruthy()
   })
 })
 
