@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, being built.** The first two fights, The last lift and Shift change, play from start to finish
-> (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> **Status: 21 December 2026, being built.** Three fights play from start to finish: The last lift, Shift change and The dry
+> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -352,6 +352,56 @@ behind anyone in the way, theirs or yours. Her Core can't be your target, and no
 
 Those wins took 15 of your turns on average, and an 11-turn one has about 40 seconds of animation in it. The rest is
 you thinking, so 3 to 4 minutes is my estimate, not a measurement: nobody has timed a person yet.
+
+### The third: The dry lock
+
+A hauler against the quay with its gate down, and half a port trying to get aboard. All five of yours, and for the first time
+you're close enough to be heard.
+
+| | |
+|---|---|
+| **The board** | 11 × 7. A quay on two levels along the back and the left, and the empty bottom of the lock. The gate is on the left |
+| **You want** | The gate still standing after five rounds, when the hauler leaves |
+| **You lose** | If the gate comes down, or all five of yours do |
+| **The Lieutenant** | A cannon arm, aimed straight down the lock at the gate. It fires late in round three, and one hit is enough |
+| **What changes** | In round three the water gate opens. The lock floods, and three boarders land behind you, beside the gate |
+| **The ground** | A crane with a load over their lane, and a cable over the water. Each works once, for one Charge |
+
+**There are four ways to beat the cannon, and that's the lesson:**
+
+| | |
+|---|---|
+| **Break the arm** | From her cannon side. It takes 18 |
+| **Shove her** | While she's aiming she doesn't walk or turn. A maul or a scattergun moves her off the row, and the line goes with her |
+| **Say something** | "Hold that thought" buys a round. You've two Orders, and using both on it still isn't enough |
+| **Drive her off** | At half her Core she breaks off and leaves, and takes the shot with her |
+
+**What's new, exactly:**
+
+| Rule | |
+|---|---|
+| **Pushing** | A blast is one tile and a launch is two, straight away from whoever did it. Off a ledge is 6 to the Legs a level. Into somebody is 4 to both. A wall or a step up stops her |
+| **A shot down a line** | Hits everyone on it at once, theirs and yours |
+| **Orders** | Two, free, given with any of your turns. The strip shows what one would do, and you can take it back until she moves |
+| **The cable** | 6 to the Core of everyone in the water, then of anyone who steps in it for a round. That includes yours |
+| **The crane** | 14 to the Core of whoever's under it. Wherever nobody was, the load stays and closes the lane |
+
+**Tests play it, as they do the others:**
+
+| Someone who… | |
+|---|---|
+| Only waits, or only runs at the Lieutenant, or fights whoever's nearest | Loses |
+| Only gives Orders | Loses |
+| Taps at random | Won 2 of 80 |
+| Makes a good choice 17 turns in 20 | Won 38 of 80, before taking any turn back |
+| The same, and says "Hold that thought" in time | Won 45 of 80 |
+| Looks ahead | Wins, in 25 of your turns |
+
+That's harder than the three in four I want from a careful player on Standard (section 14). Rewinds and hints aren't in those
+numbers, so I'm leaving it until people have played it. About 25 turns should be 8 to 10 minutes. That's an estimate too.
+
+**What the five don't do yet:** Paper Static has no hacks, Sunday Rain can't mend, and nobody has her signature. This mission
+already teaches enough. They come with the Hangar.
 
 **Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
 keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
@@ -731,7 +781,7 @@ any build, so the live app can't reach it.
 |---|---|
 | **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
 | **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
-| **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
+| **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
@@ -790,6 +840,11 @@ finish by hand, twice, and enjoyed the second time.
 | **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |
 | **RG32** | One arm at a bench before a mission is the whole Hangar until the ship arrives |
 | **RG33** | No music or sound for now, behind one switch. Every moment has to read without it |
+| **RG34** | An Order goes with a turn, so it can be taken back until she moves, and the strip shows what it would do |
+| **RG35** | A shot down a line holds its aim: she doesn't walk or turn. A push takes the line with her, and it hits whoever's on it |
+| **RG36** | A push hurts the Legs: 6 a level, 4 for a bump. Once those are gone, it's the Core |
+| **RG37** | Each thing on the board can be set off once, from beside it, for one Charge. It doesn't care whose side you're on |
+| **RG38** | Hacks, mending and signatures wait for the Hangar, so the dry lock teaches the ground and the Captain |
 
 ### Four calls of taste
 
