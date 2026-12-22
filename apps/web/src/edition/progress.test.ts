@@ -48,6 +48,12 @@ it('keeps frame and authored progress apart and resumes from a pinned release', 
   expect(editionSaveKey(edition)).not.toBe(editionSaveKey({ ...edition, release: { ...edition.release, frame: false } }))
 })
 
+it('opens soul editions in a fresh device and cloud slot', () => {
+  const selected = { ...edition, release: { ...edition.release, release: 'soul-edition-r2-fixture', frame: false } }
+  expect(editionSaveKey(selected, true)).toBe('cyber.edition.canon.v1.1.souls-1.authored')
+  expect(editionSaveKey(selected, true)).not.toBe(editionSaveKey({ ...selected, release: { ...selected.release, release: 'fixture' } }, true))
+})
+
 it('hydrates the GH1 device save without replacing paused battles or recorded chapters', () => {
   const pending = { 'ne-battle': { release: 'older-fixture', chapter: 'ne-battle', index: 0,
     battle: { mission: 'mission', actions: [] }, flags: {}, victories: [] } }
