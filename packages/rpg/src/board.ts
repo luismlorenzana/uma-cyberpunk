@@ -54,7 +54,7 @@ export const behind = (u: { x: number; z: number; face: Dir }): Tile => [u.x - S
 export function wallsFor(s: State, id: string): Set<string> {
   const side = sideOf(s, id)
   const walls = new Set(s.mission.blocked.map(([x, z]) => keyOf(x, z)))
-  for (const c of s.cover) { const [x, z] = s.mission.cover.find((k) => k.id === c.id)!.at; walls.add(keyOf(x, z)) }
+  for (const c of s.cover) walls.add(keyOf(...c.at))
   for (const [x, z] of s.dropped) walls.add(keyOf(x, z))
   for (const u of present(s)) if (sideOf(s, u.id) !== side || setupOf(s.mission, u.id).fixed) walls.add(keyOf(u.x, u.z))
   return walls

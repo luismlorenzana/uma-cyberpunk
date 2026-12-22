@@ -32,6 +32,15 @@ export const BUMP = 4
 export const SHOCK = 6
 export const LIVE_FOR = 100
 export const LOAD = 14
+/** What each job costs, and how far it reaches. */
+export const JOB_COST = { wall: 1, shell: 1, jam: 1, mend: 1, raise: 2 } as const
+export const WALL_HP = 10
+export const SHELL = { power: 6, range: [3, 6], shots: 3 } as const
+/** A Deck jams, and throws a switch, from this far off. */
+export const DECK_REACH = 4
+export const MEND = 10
+/** Of her Core, when she's helped up. */
+export const RAISE_SHARE = 0.25
 /** How much later "Hold that thought" makes a big attack. */
 export const THOUGHT = 100
 /** Opening a Collar takes this much, so somebody has to have saved it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aimedAt, begin, flooded, foeTurn, forecast, play, prepare, reachable, replay, result, RpgError, step, take, unitOf, upcoming, type ArmId, type Mission, type Part, type State, type Tile, type Turn, type UnitSetup } from './index'
+import { aimedAt, begin, flooded, foeTurn, forecast, jobs, play, prepare, reachable, replay, result, rigged, RpgError, step, take, unfit, unitOf, upcoming, weigh, type ArmId, type BackId, type Job, type Mission, type Part, type Rig, type State, type Tile, type Took, type Turn, type UnitSetup } from './index'
 
 const HP: Record<Part, number> = { core: 30, left: 12, right: 12, legs: 14 }
 const rig = (id: string, side: 'crew' | 'foe', at: Tile, more: Partial<UnitSetup> = {}): UnitSetup => ({
@@ -272,6 +272,89 @@ describe('holding on (§6)', () => {
     const { state } = take(s, { unit: 'a', to: [3, 5], use: 'crane' })
     expect(unitOf(state, 'x').hp.core).toBe(16)
     expect(state.dropped).toEqual([[5, 4]])
+  })
+})
+
+describe('a rig (§8)', () => {
+  const base = rig('a', 'crew', [3, 5]), plain: Rig = { core: 'frame', left: null, right: 'rifle', legs: 'walkers', back: 'deck' }
+  it('is as heavy as its parts, and its weight decides how she moves', () => {
+    expect(weigh(plain)).toEqual({ weight: 10, class: 'medium', over: false })
+    const light = rigged(base, { ...plain, core: 'light' }), heavy = rigged(base, { ...plain, core: 'plated', left: 'shield' })
+    expect([light.move, light.every, light.climb, light.steady]).toEqual([5, 90, 2, undefined])
+    expect([heavy.move, heavy.every, heavy.steady, heavy.bulky]).toEqual([3, 112, true, true])
+    expect([light.hp.core, heavy.hp.core]).toEqual([24, 40])
+  })
+  it('can’t be more than she can carry, or go out with nothing to strike with', () => {
+    expect(unfit({ ...plain, core: 'plated', left: 'maul', back: 'launcher' })).toBe('That’s more than she can carry.')
+    expect(unfit({ ...plain, right: 'shield' })).toBe('She’d have nothing to strike with.')
+    expect(unfit(plain)).toBeNull()
+    expect(() => prepare('dry-lock', 1, { her: { core: 'plated', legs: 'anchors' } })).toThrow('more than she can carry')
+    expect(() => prepare('last-lift', 1, { her: { core: 'light' } })).toThrow('has no bench')
+  })
+  it('anchors can’t be shoved, and shoot a tile further', () => {
+    const s = start(board([rigged(base, { ...plain, legs: 'anchors' }), rig('x', 'foe', [3, 0], { reactions: [] })]))
+    expect(hits(s, shoot([3, 5]))).toHaveLength(1)
+    expect(() => take(start(board([rigged(base, plain), rig('x', 'foe', [3, 0], { reactions: [] })])), shoot([3, 5]))).toThrow('can’t reach')
+    const held = take(start(board([rig('m', 'foe', [3, 4], { first: 0, charged: true, arms: arms('maul'), reactions: [] }), { ...rigged(base, { ...plain, legs: 'anchors' }), first: 50, reactions: [] }])), { unit: 'm', to: [3, 4], strike: { target: 'a', arm: 'right', part: 'legs', charged: true } })
+    expect([unitOf(held.state, 'a').x, unitOf(held.state, 'a').z]).toEqual([3, 5])
+  })
+  it('hovers don’t feel live water, and a reactor starts with a Charge more', () => {
+    const wet = { changes: [{ id: 'w', at: 1, flood: [[3, 5], [3, 4]] as Tile[] }], switches: [{ id: 'cable', at: [6, 6] as Tile, cost: 0, does: 'live' as const }] }
+    const s = start(board([rig('b', 'crew', [6, 5], { charge: 1, first: 10 }), { ...rigged(base, { ...plain, legs: 'hovers' }), first: 50 }, { ...rigged({ ...base, id: 'c', at: [3, 4] }, plain), first: 60 }, rig('x', 'foe', [0, 0], { first: 90 })], wet))
+    const { state } = take(s, { unit: 'b', to: [6, 5], use: 'cable' })
+    expect([unitOf(state, 'a').hp.core, unitOf(state, 'c').hp.core]).toEqual([30, 24])
+    expect(rigged(base, { ...plain, core: 'reactor' }).charge).toBe(base.charge + 1)
+  })
+  it('a heavy rig’s first Cover is free, and only the first', () => {
+    const heavy = { ...rigged({ ...base, id: 'g', at: [4, 3] }, { ...plain, core: 'plated', left: 'shield' }), charge: 0, reactions: ['cover'] as const, first: 90 }
+    const s = start(board([rig('x', 'foe', [3, 0], { first: 0 }), rig('y', 'foe', [2, 0], { first: 1 }), rig('a', 'crew', [3, 3], { first: 80, reactions: [] }), heavy]))
+    const hit1 = play(s, { unit: 'x', to: [3, 0], strike: { target: 'a', arm: 'right', part: 'core' } })
+    expect(hit1.cues).toContainEqual({ kind: 'cover', unit: 'g', whom: 'a' })
+    expect(play(hit1.state, { unit: 'y', to: [2, 0], strike: { target: 'a', arm: 'right', part: 'core' } }).cues.some((c) => c.kind === 'cover')).toBe(false)
+  })
+})
+
+describe('jobs (§8: the unit on her back)', () => {
+  const crew = (back: BackId, more: Partial<UnitSetup> = {}) => ({ ...rigged(rig('a', 'crew', [3, 5]), { core: 'frame', left: null, right: 'rifle', legs: 'walkers', back }), charge: 1, ...more })
+  const foe = (at: Tile, more: Partial<UnitSetup> = {}) => rig('x', 'foe', at, { reactions: [], charge: 2, ...more })
+  const does = (s: State, job: Job): Took => take(s, { unit: 'a', to: [3, 5], job })
+  it('a bulwark puts up a wall that takes what it stops', () => {
+    const s = start(board([crew('bulwark'), foe([3, 1])])), up = does(s, { kind: 'wall', at: [3, 4] }).state
+    expect(up.cover).toEqual([{ id: 'wall-0', hp: 10, at: [3, 4] }])
+    const shot = take({ ...up, acting: 'x' }, { unit: 'x', to: [3, 1], strike: { target: 'a', arm: 'right', part: 'core' } })
+    expect(unitOf(shot.state, 'a').hp.core).toBe(25)
+    expect(() => does(up, { kind: 'wall', at: [3, 4] })).toThrow()
+  })
+  it('a launcher reaches over everything, hits everyone, and has three', () => {
+    let s = start(board([crew('launcher', { first: 0 }), rig('b', 'crew', [3, 1], { first: 80 }), foe([3, 2], { first: 900 })]))
+    const { state, cues } = does(s, { kind: 'shell', at: [3, 2] })
+    expect(cues.filter((c) => c.kind === 'hit').map((c) => c.kind === 'hit' && [c.target, c.part, c.amount])).toEqual([['b', 'legs', 6], ['b', 'core', 6], ['x', 'legs', 6], ['x', 'core', 6]])
+    expect(unitOf(state, 'a').shells).toBe(2)
+    s = structuredClone(s); unitOf(s, 'a').shells = 0
+    expect(() => does(s, { kind: 'shell', at: [3, 2] })).toThrow('She can’t do that')
+  })
+  it('a deck jams from four tiles off, and throws a switch from there too', () => {
+    const more = { switches: [{ id: 'crane', at: [6, 4] as Tile, cost: 1, does: 'drop' as const, tiles: [[0, 0]] as Tile[] }] }
+    const s = start(board([crew('deck'), foe([3, 1])], more))
+    expect(unitOf(does(s, { kind: 'jam', unit: 'x' }).state, 'x').charge).toBe(0)
+    expect(take(s, { unit: 'a', to: [3, 5], use: 'crane' }).state.used).toEqual(['crane'])
+    expect(() => take(start(board([crew('med'), foe([3, 1])], more)), { unit: 'a', to: [3, 5], use: 'crane' })).toThrow('can’t throw')
+  })
+  it('a medic mends a broken arm, and stands somebody up at a quarter', () => {
+    const s = start(board([crew('med', { charge: 1 }), rig('b', 'crew', [3, 4], { first: 80 }), foe([0, 0])]))
+    unitOf(s, 'b').hp.right = 0
+    const mended = does(s, { kind: 'mend', unit: 'b', part: 'right' }).state
+    expect(unitOf(mended, 'b').hp.right).toBe(10)
+    Object.assign(unitOf(s, 'b'), { kneels: true, hp: { ...HP, core: 0 } })
+    const { state } = does(s, { kind: 'raise', unit: 'b' })
+    expect([unitOf(state, 'b').kneels, unitOf(state, 'b').hp.core, unitOf(state, 'a').charge]).toEqual([false, 8, 0])
+    expect(state.happened).toEqual([{ kind: 'raised', by: 'a', whom: 'b' }])
+  })
+  it('lists only what she can do from there', () => {
+    const s = start(board([crew('med'), rig('b', 'crew', [3, 4], { first: 80 }), foe([3, 1])]))
+    expect(jobs(s, 'a')).toEqual([])
+    unitOf(s, 'b').hp.legs = 3
+    expect(jobs(s, 'a')).toEqual([{ kind: 'mend', unit: 'b', part: 'legs' }])
   })
 })
 

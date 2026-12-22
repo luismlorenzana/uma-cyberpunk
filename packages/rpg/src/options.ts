@@ -1,9 +1,9 @@
 import { at, distance, fromSide, setupOf, sideOf, standing, unitOf } from './board'
-import { armedWith, lunges, reachable, reaches, weaponOf, type Step } from './reach'
+import { armedWith, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
 import { aimable, hoseTarget, showing } from './strike'
-import { canOpen, canUse } from './turn'
+import { canJob, canOpen, canUse, jobsOf } from './turn'
 import { CHARGED_COST } from './tuning'
-import type { ArmSide, From, Part, State } from './types'
+import { PARTS, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
 
 /** One way for her to strike someone: where from, with which arm, and what she could aim at from there. */
 export interface Option extends Step { target: string; arm: ArmSide; from: From; parts: Part[]; charged?: true }
@@ -49,3 +49,13 @@ export const openings = (s: State, id: string): (Step & { whom: string })[] => s
 /** The switches she could throw this turn, and where from. */
 export const throws = (s: State, id: string): (Step & { what: string })[] => (s.mission.switches ?? [])
   .flatMap((w) => reachable(s, id).filter((p) => canUse(s, id, p.to, w.id)).map((p) => ({ ...p, what: w.id })))
+
+/** Every job she could do from there with the unit on her back. */
+export function jobs(s: State, id: string, where: Tile = at(unitOf(s, id))): Job[] {
+  const all = jobsOf(s, id).flatMap((kind): Job[] => {
+    if (kind === 'wall' || kind === 'shell') return tilesOf(s).map((t) => ({ kind, at: t }))
+    if (kind === 'mend') return s.units.flatMap((u) => PARTS.map((part): Job => ({ kind, unit: u.id, part })))
+    return s.units.map((u): Job => ({ kind, unit: u.id }))
+  })
+  return all.filter((job) => canJob(s, id, where, job))
+}
