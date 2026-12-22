@@ -60,14 +60,19 @@
 .rg-preview[data-wins] { border-color: var(--charge); box-shadow: 0 0 1.6em rgb(255 214 102 / .35) }
 .rg-preview header { font-weight: 700; font-size: .95em; margin-bottom: .35em }
 .rg-preview .rg-doll { margin: 0 auto }
+/* A wide phone is a short one: with an answer to show, everything else gives it a little room. */
+@media (min-aspect-ratio: 2/1) { .rg-preview[data-answered] { padding-bottom: .35em } .rg-preview[data-answered] header { margin-bottom: .1em } .rg-preview[data-answered] .rg-doll { width: 8.3em } .rg-preview[data-answered] .rg-answer { margin-top: .3em; padding-block: .15em .2em } .rg-preview[data-answered] ul { margin-top: .3em; gap: .1em; line-height: 1.15 } }
+/* The price of it. When it's there it's the first thing to read, so it's the biggest. */
+.rg-answer { margin: .5em -.7em 0; padding: .3em .7em .35em; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .5em; background: #8f2018; color: #fff; border-left: .3em solid #ff8a76 } .rg-answer span { font-weight: 700; font-size: 1.08em } .rg-answer b { grid-row: 1 / 3; grid-column: 2; font-size: 2em; line-height: 1 } .rg-answer small { font-size: .82em; color: #ffd9d2; line-height: 1.15 }
+.rg-answer[data-light] { background: #4d1d18; border-color: #c9685a } .rg-answer[data-light] b { font-size: 1.5em }
+.rg-answer[data-kneels] { background: #b3160c; animation: rg-close 1.1s infinite }
+.rg-card[data-hurt] { border-color: var(--foe) } .rg-card[data-hurt] .rg-doll { width: 4.4em }
 .rg-preview ul { list-style: none; margin: .45em 0 0; padding: 0; display: grid; gap: .18em; font-size: .87em }
 .rg-preview li[data-tone='break'] { color: var(--charge); font-weight: 700 }
-.rg-preview li[data-tone='dull'], .rg-preview li[data-tone='warn'] { color: #ff9c8a }
+.rg-preview li[data-tone='dull'] { color: #ff9c8a }
 .rg-preview li[data-tone='soft'] { color: var(--soft) }
-.rg-join { color: var(--crew) !important; font-weight: 700 !important; min-height: 2.3em; text-align: left; width: 100%; border: .1em solid var(--edge) !important; padding: 0 .55em !important }
-.rg-join[data-charge] { color: var(--charge) !important; border-color: rgb(255 214 102 / .45) !important; padding: .3em .55em !important }
-.rg-join[data-charge] span { display: flex; align-items: center; gap: .5em } .rg-join[data-charge] small { display: block; font-weight: 500; color: var(--soft); line-height: 1.2 }
-.rg-join[data-charge][aria-pressed='true'] { background: rgb(255 214 102 / .16) !important; border-color: var(--charge) !important }
+.rg-joins { display: flex; gap: .3em } .rg-joins .rg-join { display: flex; align-items: center; gap: .35em; padding: 0 .35em !important } .rg-joins .rg-face { width: 1.9em; height: 1.9em }
+.rg-join { flex: 1; line-height: 1.1; color: var(--crew) !important; font-weight: 700 !important; min-height: 2.3em; text-align: left; width: 100%; border: .1em solid var(--edge) !important; padding: 0 .55em !important }
 .rg-join[aria-pressed='false'] { color: var(--soft) !important; font-weight: 500 !important }
 
 .rg-opening { position: relative; width: 5.4em; margin: .2em auto .1em } .rg-opening .rg-face { width: 5.4em; height: 5.4em } .rg-opening i { position: absolute; left: 27%; right: 27%; bottom: -.05em; height: .3em; background: #ff3b30; box-shadow: 0 0 .8em #ff3b30; animation: rg-blink .7s infinite }
@@ -80,6 +85,8 @@
 .rg-act[data-main][data-wins] { background: var(--charge) !important }
 .rg-act[data-quiet] { min-width: 3.6em; padding: 0 .7em !important; font-weight: 500 !important; font-size: .86em !important }
 .rg-act[data-lit] { border-color: var(--charge) !important; color: var(--charge) !important; animation: rg-throb 1.2s infinite }
+.rg-act[data-charge] { color: var(--charge) !important; border-color: rgb(255 214 102 / .5) !important } .rg-act[data-charge] span { display: inline-flex; align-items: center; gap: .45em }
+.rg-act[data-charge][aria-pressed='true'] { background: #4a3a10 !important; border-color: var(--charge) !important } .rg-act[data-charge][aria-pressed='false'] .rg-pips i { background: none; box-shadow: inset 0 0 0 .12em var(--charge) }
 .rg-act:active { filter: brightness(1.25) }
 
 /* Along the top, past the turn strip: the one place that never has anyone standing in it. */

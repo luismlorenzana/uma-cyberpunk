@@ -11,7 +11,7 @@ import { stagingOf, type Line, type Say, type Staging } from './staging'
 import { Bench } from './ui/bench'
 import { Doll } from './ui/doll'
 import { Orders } from './ui/orders'
-import { Card, Face, Goal, Opening, Preview, Radio, Strip } from './ui/parts'
+import { Card, Face, Goal, Opening, Pips, Preview, Radio, Strip } from './ui/parts'
 import { CHARGED, FOUND, nameOf, partName } from './words'
 import './ui/rpg.css'
 
@@ -136,6 +136,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   /** Where she could set something off this turn, and what's in reach from where she'd be standing. */
   const near = useMemo(() => (choosing && acting ? throws(shown, acting) : []), [choosing, acting, shown])
   const here = acting ? plan?.to ?? at(unitOf(shown, acting)) : null, handy = choosing && acting && here && !plan?.option && !plan?.open ? (shown.mission.switches ?? []).filter((k) => canUse(shown, acting, here, k.id)) : []
+  /** The charged move she could put into this strike: a choice beside Strike, or how she got there. */
+  const chip = choosing && acting && plan?.option ? chargedOf(shown, acting, plan.option) : null
   const guest = !!acting && isGuest(shown, acting)
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
 
@@ -272,14 +274,15 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
       <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} /></div>
       {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} />}
-      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} />}
-      {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} can={chargedOf(shown, acting!, plan.option)} onAim={aimPart} onHold={holdBack} onCharge={spend} />}
+      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined} />}
+      {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}
       {choosing && acting && <div className="rg-actions">
         {(help || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
         <button type="button" className="rg-act" data-main={(plan && !target) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}<small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
         {handy.map((k) => { const hit = harmed(shown, { unit: acting!, to: here!, use: k.id }), foes = hit.filter((x) => sideOf(shown, x.unit) === 'foe').length; return <button key={k.id} type="button" className="rg-act" data-use onClick={() => void go({ unit: acting!, to: here!, use: k.id })}>{k.does === 'live' ? 'Drop the cable' : 'Drop the load'}<small>hits {foes}{hit.length > foes ? `, and ${hit.length - foes} of yours` : ''}</small></button> })}
         {plan?.open && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>Open it</button>}
+        {chip && <button type="button" className="rg-act" data-charge aria-pressed={!!cast?.charged} disabled={!chip.free} onClick={spend}><span>{CHARGED[chip.move].name}<Pips n={1} of={1} /></span><small>{CHARGED[chip.move].does}</small></button>}
         {plan?.option && <button type="button" className="rg-act" data-main data-wins={cast?.wins || undefined} onClick={() => void go(turnOf(shown, plan))}>Strike</button>}
       </div>}
       {toast && <div className="rg-toast" role="status">{toast}</div>}

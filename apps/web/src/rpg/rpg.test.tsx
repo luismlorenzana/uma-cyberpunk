@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, step, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, step, strikes, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +12,7 @@ import { fightSounds, SILENT, SOUND_ON } from './sound'
 import { STAGINGS } from './staging'
 import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
+import { Preview } from './ui/parts'
 import { fit, FOV, place, SAFE } from './view'
 
 const SRC = join(__dirname, '..')
@@ -155,6 +156,16 @@ describe('the screen', () => {
     const { state } = prepare('last-lift', 1), html = renderToStaticMarkup(<Doll mission={state.mission} id="soldier" hp={state.units.find((u) => u.id === 'soldier')!.hp} changes={forecast(state, FIRST).parts} aim={['right', 'legs']} />)
     expect(html).toContain('data-breaks="true"')
     expect(html.match(/data-dim="true"/g)).toHaveLength(2)
+  })
+  it('says what an answer costs before anything else, and draws it on her own rig', () => {
+    const { state } = prepare('shift-change', 1), turn: Turn & { strike: NonNullable<Turn['strike']> } = { unit: 'her', to: [0, 3], strike: { target: 'near', arm: 'right', part: 'core' } }, cast = forecast(state, turn)
+    expect(cast.answer!.parts).toHaveLength(4)
+    const option = strikes(state, 'her', 'near').find((o) => same(o.to, turn.to))!, none = () => {}
+    const html = renderToStaticMarkup(<Preview state={state} option={option} cast={cast} held={[]} onAim={none} onHold={none} />)
+    expect(html.indexOf('rg-answer')).toBeGreaterThan(0)
+    expect(html.indexOf('rg-answer')).toBeLessThan(html.indexOf('<ul>'))
+    expect(html).toContain(`<b>−${cast.answer!.parts.reduce((n, p) => n + p.was - p.now, 0)}</b>`)
+    expect(renderToStaticMarkup(<Doll mission={state.mission} id="her" hp={state.units[0]!.hp} changes={cast.answer!.parts} small />)).toContain('data-hit="true"')
   })
   it.each([[844, 390], [667, 375], [932, 430]])('fits the whole board clear of the strip and the buttons at %i×%i', (w, h) => {
     const camera = new PerspectiveCamera(FOV, w / h, 1, 400), points = [-3.5, 3.5].flatMap((x) => [-3, 3].flatMap((z) => [0, 1.6].map((y) => new Vector3(x, y, z))))

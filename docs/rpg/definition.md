@@ -845,6 +845,7 @@ finish by hand, twice, and enjoyed the second time.
 | **RG36** | A push hurts the Legs: 6 a level, 4 for a bump. Once those are gone, it's the Core |
 | **RG37** | Each thing on the board can be set off once, from beside it, for one Charge. It doesn't care whose side you're on |
 | **RG38** | Hacks, mending and signatures wait for the Hangar, so the dry lock teaches the ground and the Captain |
+| **RG39** | If she'll answer, that's the first thing the forecast says and the biggest, and the harm is drawn on your own rig. A charged move is a button beside Strike |
 
 ### Four calls of taste
 

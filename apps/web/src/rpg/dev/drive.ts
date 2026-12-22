@@ -51,7 +51,7 @@ export async function turn(t: Turn): Promise<string[]> {
   if (on) steps.push(on)
   if (on || moved) steps.push([t.to[0], t.to[1]])
   const said = steps.length ? await act(...steps) : []
-  const chip = document.querySelector('.rg-join[data-charge]')
+  const chip = document.querySelector('.rg-act[data-charge]')
   if (t.strike?.charged && chip?.getAttribute('aria-pressed') === 'false') { (chip as HTMLElement).click(); await nap(60) }
   const does = t.use && hook().fight.state.mission.switches!.find((k) => k.id === t.use)!.does
   const button = does ? (does === 'live' ? '!Drop the cable' : '!Drop the load') : t.open ? '!Open it' : t.strike ? '!Strike' : [...document.querySelectorAll('.rg-actions button')].some((k) => k.textContent!.startsWith('Hold')) ? '!Hold' : moved ? '!Walk' : '!Wait'

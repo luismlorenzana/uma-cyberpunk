@@ -1,9 +1,9 @@
-import { CHARGE_MAX, isGuest, OPEN_COST, setupOf, showing, sideOf, unitOf, upcoming, type Charged, type Forecast, type Option, type Part, type State } from '@cyber/rpg'
+import { CHARGE_MAX, isGuest, OPEN_COST, setupOf, showing, sideOf, unitOf, upcoming, type Forecast, type Option, type Part, type State } from '@cyber/rpg'
 import { useMemo } from 'react'
 import { faceUrl } from '../board/pixels'
 import { seatOf } from '../cast'
 import type { Line } from '../staging'
-import { CHARGED, fromName, nameOf, partName } from '../words'
+import { fromName, nameOf, partName } from '../words'
 import { Doll } from './doll'
 
 const faces = new Map<string, string>()
@@ -32,43 +32,39 @@ export function Pips({ n, coming = 0, spend = 0, of = CHARGE_MAX }: { n: number;
 }
 
 /** Whoever's turn it is. */
-export function Card({ state, id, holding }: { state: State; id: string; holding: boolean }) {
+export function Card({ state, id, holding, harm }: { state: State; id: string; holding: boolean; /** What an answer to her strike would do to her: drawn on her own rig. */ harm?: Forecast['answer'] | undefined }) {
   const u = unitOf(state, id), guest = isGuest(state, id)
-  return <div className="rg-card">
+  return <div className="rg-card" data-hurt={!!harm || undefined}>
     <Face id={id} />
     <div><b>{nameOf(id)}</b><span className="rg-charge">{guest ? 'Get her to the way out' : <>Charge <Pips n={u.charge} coming={holding ? 1 : 0} /></>}</span></div>
-    <Doll mission={state.mission} id={id} hp={u.hp} small />
+    <Doll mission={state.mission} id={id} hp={u.hp} small changes={harm?.parts ?? []} />
   </div>
 }
 
+/** An answer under this, that breaks nothing, is a price worth paying more often than not. */
+const LIGHT = 8
 /** What the strike will do. It isn't a guess: it's the turn itself, played ahead (RG3). */
-export function Preview({ state, option, cast, held, can, onAim, onHold, onCharge }: {
-  state: State; option: Option; cast: Forecast; held: readonly string[]
-  /** The charged move she could spend on this, and whether she has a choice: a lunge is how she got there. */
-  can: { move: Charged; free: boolean } | null
-  onAim: (part: Part) => void; onHold: (id: string) => void; onCharge: () => void
-}) {
+export function Preview({ state, option, cast, held, onAim, onHold }: { state: State; option: Option; cast: Forecast; held: readonly string[]; onAim: (part: Part) => void; onHold: (id: string) => void }) {
   const m = state.mission, target = unitOf(state, option.target), fixed = !!setupOf(m, option.target).fixed
   const main = cast.parts[0], dull = cast.parts.some((p) => p.dull)
   const could = [...new Set([...cast.joins, ...held])], sum = (all: readonly { was: number; now: number }[]) => all.reduce((n, p) => n + p.was - p.now, 0)
-  return <section className="rg-preview" data-dull={dull || undefined} data-wins={cast.wins || undefined} aria-label="What this strike does">
+  return <section className="rg-preview" data-answered={!!cast.answer || undefined} data-dull={dull || undefined} data-wins={cast.wins || undefined} aria-label="What this strike does">
     <header>{fromName(m, option.target, cast.from)}</header>
     <Doll mission={m} id={option.target} hp={target.hp} changes={cast.parts} aim={showing(target, option.from)} onAim={onAim} />
+    {cast.answer && <p className="rg-answer" data-kneels={cast.answer.kneels || undefined} data-light={(sum(cast.answer.parts) < LIGHT && !cast.answer.breaks.length) || undefined}><span>She answers</span><b>−{sum(cast.answer.parts)}</b>
+      <small>{cast.answer.kneels ? `${nameOf(state.acting!)} would kneel` : cast.answer.breaks.length ? `${nameOf(state.acting!)}’s ${cast.answer.breaks.map((p) => partName(m, state.acting!, p).toLowerCase()).join(' and ')} ${cast.answer.breaks.length > 1 || cast.answer.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `to ${nameOf(state.acting!)}`}</small></p>}
     <ul>
-      {can && <li><button type="button" className="rg-join" data-charge aria-pressed={!!cast.charged} disabled={!can.free} onClick={onCharge}><span>{CHARGED[can.move].name}<Pips n={1} of={1} /></span><small>{CHARGED[can.move].does}</small></button></li>}
       {cast.covers && <li data-tone="dull">{nameOf(cast.covers.unit)} steps in: −{sum(cast.covers.parts)}</li>}
       {main && <li data-tone={cast.breaks.length ? 'break' : dull ? 'dull' : undefined}>
-        {cast.kneels ? 'She kneels' : cast.breaks.length ? `${partName(m, option.target, cast.breaks[0]!)} ${cast.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `${partName(m, option.target, main.part)} ${main.was} → ${main.now}`}
+        {cast.kneels ? 'She kneels' : cast.breaks.length ? `${partName(m, option.target, cast.breaks[0]!)} ${cast.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `${partName(m, option.target, main.part)} ${main.was} → ${main.now}`}{dull ? `, halved by ${cast.behind ? `the ${cast.behind}` : fixed ? 'its plate' : 'her shield'}` : ''}
       </li>}
       {(option.from === 'left' || option.from === 'right') && target.hp[option.from] <= 0 && <li data-tone="soft">That side of her Core is open</li>}
       {cast.also && <li>{nameOf(cast.also.unit)} too: −{sum(cast.also.parts)}{cast.also.kneels ? ', and she kneels' : cast.also.breaks.length ? `, ${partName(m, cast.also.unit, cast.also.breaks[0]!).toLowerCase()} breaks` : ''}</li>}
       {cast.pushes && <li>{cast.pushes.tiles ? `Shoved ${cast.pushes.tiles === 1 ? 'a tile' : `${cast.pushes.tiles} tiles`}${cast.pushes.fell ? ', off the ledge' : ''}` : 'Nowhere to shove her'}{cast.pushes.into ? ` into the ${nameOf(cast.pushes.into).toLowerCase()}` : ''}</li>}
       {cast.spares && <li data-tone="break">The cannon would miss the gate</li>}
       {target.held && <li data-tone="soft">{cast.from === 'back' && unitOf(state, state.acting!).charge < OPEN_COST ? 'Opening her Collar takes two Charge' : 'Her Core is never a target'}</li>}
-      {dull && <li data-tone="dull">{cast.behind ? 'What she’s behind' : fixed ? 'Its plate' : 'Her shield'} halves it</li>}
-      {could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <li key={id}><button type="button" className="rg-join" aria-pressed={!held.includes(id)} onClick={() => onHold(id)}>{nameOf(id)} {held.includes(id) ? 'holds' : `joins −${n}`}</button></li> })}
-      {cast.answer ? <li data-tone="warn">She answers: you take {sum(cast.answer.parts)}</li>
-        : !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
+      {could.length > 0 && <li className="rg-joins">{could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <button key={id} type="button" className="rg-join" aria-pressed={!held.includes(id)} aria-label={`${nameOf(id)} ${held.includes(id) ? 'holds her Charge' : `joins, ${n} more`}`} onClick={() => onHold(id)}><Face id={id} /><span>{held.includes(id) ? 'holds' : `joins −${n}`}</span></button> })}</li>}
+      {!cast.answer && !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
       {cast.cancels && <li data-tone="break">The cannon stops</li>}
     </ul>
   </section>
