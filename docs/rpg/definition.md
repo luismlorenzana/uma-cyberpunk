@@ -1,0 +1,760 @@
+# Uma Cyberpunk's RPG · the definition
+
+> **Status: 21 December 2026, being built.** The program took my picks on the four taste calls, and each stays easy to
+> change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
+> [previews/definition.html](previews/definition.html).
+
+## The short answer
+
+**You're the Captain of the Homestretch. You send five Heroines in rigs down to a place that isn't free yet, and you win
+by taking the enemy's rigs apart, piece by piece, from the right side.**
+
+| | |
+|---|---|
+| **The one idea** | **Where you stand is what you hit.** Attack from her gun side and you hit her gun arm. Get behind her and you hit the Core. Front Mission's parts and Triangle Strategy's facing become one rule |
+| **The best moment** | Her cannon arm is glowing. It fires in two turns. You get someone round to that side, break the arm, and the shot never comes |
+| **The choice that never goes away** | Spend Charge now for a stronger move, or hold it to answer on their turn |
+| **The reason to be careful** | What you break, you can't take home |
+| **On the phone** | Five of yours against five to eight. Two or three taps a turn. Eight to twelve minutes |
+| **The first five minutes** | A six-turn fight you could lose, and one new thing each turn (section 5) |
+| **The ship** | A ship is a rig you stand inside: same parts, same breaks. What you break from the bridge isn't there when you land |
+
+## 1. Why today's battles don't feel good
+
+I played the first live mission's opening turns by hand at 844×390 and opened a finale board. Then I had the game's own AI
+play all 172 live ground boards four times each, on both sides, and ran the 14 ship sorties with every order and power split
+repeated from start to finish. The wins below are the AI's; a person would do at least as well.
+
+| What a player feels | What I found |
+|---|---|
+| **You can't lose** | The squad wins 99% of battles, and someone's rig breaks about once in four |
+| **You don't have to play** | All 52 "hold" missions are won, every time, by pressing Wait. The 45 rescues and 5 hack missions end in round one. That's 102 of 172 missions over before the fight starts |
+| **Everyone is the same woman** | All 200 Heroines have the same five stats, 3 in each. Only the five roles differ |
+| **A Queen is a guard** | Every named foe is built like her own guards: the same rigs, stats a little below yours, no move of her own |
+| **Hits are pinpricks** | An average hit does 5, against a rig with about 100 across its parts. A limb breaks once in 12 attacks, and which one is luck |
+| **The ground is flat** | No board goes above height 1, and 61 of 172 are completely flat. 149 have no barrel, pipe, door or terminal. The rules for all of them exist |
+| **Slow hands** | Five taps to attack, four just to move. The forecast is seven lines of percentages, and its button was cut off at the bottom of the screen |
+| **Nothing to look at** | A forest floor, glowing blank cards for foes, and an attack scene of two empty cards with names on them. No sound |
+| **The bridge is a form** | Six buttons, three drop-downs and Execute. 9 of the 14 sorties are won by giving one order over and over |
+
+**What's good is underneath.** The rules are seeded and replay exactly. The forecast uses the same functions as the
+result. Clocks, four-part rigs, Charge, Crossfire, Cover, spreading fire and an AI that scores its turns are all there and
+tested. The missions never ask you to use them. So this is a new game built from those bones, not a new set of bones.
+
+## 2. What we take from other games
+
+The owner's [reference study](../design/references.md) covers Front Mission and Triangle Strategy in depth. This is what I
+take from them now, and from six more.
+
+| Game | What it does | What we take | What we leave |
+|---|---|---|---|
+| **Front Mission** 1, 3, 4, 5 | Four-part machines you build. A lost arm loses its weapon, a lost body ends the fight, limbs mend free afterwards. Links: up to four pilots attack or defend together | Parts, weight, the hangar, salvage, links, jobs, the side-on attack | Random targeting, slow turns, setting links up in menus |
+| **Triangle Strategy** | Height, facing, attacks from behind that always crit, an ally on the far side joining in, turns by speed, ground that burns and conducts | The board as the puzzle, the turn strip, follow-ups from position, chains of terrain | Hour-long battles, a camera you have to keep turning |
+| **BATTLETECH** | Which side you're on decides which parts you can hit. A mech off balance is open to called shots | Side decides part. This is the heart of the design | Heat, ammo and tonnage sums |
+| **Into the Breach** | Every enemy attack is shown before it lands, and your own choices never roll dice | Big attacks announced on the board, and a forecast that is a promise | Announcing everything: here only the big ones |
+| **Fire Emblem Engage** | The right hit "breaks" a foe and stops her countering | Breaking a part spills her Charge, so she can't answer | The weapon triangle |
+| **FTL** | Two ships shoot at each other's systems with too little power for everything | The bridge: aim at systems, never enough power | Real time |
+| **Phantom Brigade** | Win without wrecking the machine and you salvage more of it | What you break, you can't take home | The simulation |
+| **Final Fantasy Tactics** (the 2025 version) | A turn strip that shows where an action will put you, undo a move, fast-forward | All three | Long spell timers |
+
+## 3. The campaign, as a loop
+
+```mermaid
+flowchart LR
+  brief[Briefing: 30 seconds] --> squad[Pick five]
+  squad --> hangar[Hangar, if you want]
+  hangar --> bridge[Bridge approach: 3 minutes, some missions]
+  bridge --> drop[Choose where to land]
+  drop --> fight[The mission: 8 to 12 minutes]
+  fight --> debrief[Debrief: salvage, pay, moments]
+  debrief --> ship[The ship: what the freed place gives]
+  ship --> brief
+```
+
+| Step | What you do | What it decides |
+|---|---|---|
+| **Briefing** | Read one screen: what we want, what's in the way, one warning, what it costs in Morale | Who to bring: "two levels up", "a door that needs hacking" |
+| **Squad** | Pick five. Story missions name one or two who must go. Nobody is ever too tired to go | Roles, partners, whose perks are lit |
+| **Hangar** | Swap parts, or press **Ready** and go. Five saved rigs each | How each of them plays |
+| **Bridge approach** | Some missions start in space | What's missing from the board below |
+| **Landing** | Drop five on the marked tiles; you see the whole board first | Who reaches which side |
+| **Mission** | The battle | |
+| **Debrief** | Pick two parts from what you left whole. See what they'll talk about later | Next rigs, next scenes |
+| **Ship** | A freed place sends something: a workshop, a gun, a relay | What you can order from the bridge |
+
+**Three kinds of mission:**
+
+| Kind | Length | What it is |
+|---|---|---|
+| **Short** | 2 to 5 minutes | One board, one clear job. The first fight is the shortest. Contracts are these too: optional, repeatable, a new twist each time |
+| **Standard** | 8 to 12 minutes | One board that changes halfway. A party's own fights in Act I |
+| **Operation** | 18 to 25 minutes, with a stop between parts | A bridge approach and one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens |
+
+- **Every action saves.** Close the app mid-turn and come back to the same turn.
+- **No fight costs a day** (UC32), and no rig waits days for repairs. Between missions every limb mends free. A broken Core
+  costs a little money, never more than the mission paid.
+- **Where damage matters is inside an Operation:** at the stop you choose one of three: mend two parts, stand someone up, or
+  start the next part with full Charge.
+
+### What the ship gains
+
+| From a freed place | The ship gets | You feel it as |
+|---|---|---|
+| **A yard** | Workshop | The next Mark of parts (section 8) |
+| **A clinic** | Med bay | The Order **Pull her out** |
+| **A gun platform** | Battery | The Order **Strike from orbit** |
+| **A relay** | Uplink | A third Order each mission |
+| **A flight field** | Flight deck | More landing tiles, and one swap with someone on the ship mid-mission |
+| **A power station** | Reactor | One more Power each round on the bridge |
+
+### When the ten go together
+
+Act III sends ten. Ten turns before anything changes is too slow on a phone, and today's ten-seat battles average
+35 player turns or more. So **the ten are two fives on two linked boards**: one five opens the way, the other goes in. What
+the first five manage changes the second board: the gate is open or it isn't, the lights are out or they aren't. You always
+play five.
+
+## 4. A battle, moment by moment
+
+### The turn
+
+One at a time, in the order on the strip across the top. A turn is **move, act, face**, in two or three taps:
+
+| You tap | What happens |
+|---|---|
+| **An enemy** | She walks to the best tile to hit from, as a ghost. The forecast opens on the enemy's body: which parts, how much, what breaks |
+| **Another tile** | The ghost moves there, and the forecast changes with the side she's on |
+| **Strike** | It happens exactly as shown. She ends facing whoever she hit; drag from her to turn her |
+
+Just moving is a tile and **End turn**. Any move can be undone until you strike.
+
+### No dice
+
+**What the forecast shows is what happens.** No misses, no lucky crits. Today a 75% shot that misses wastes a tenth of the
+mission, and a random limb can't be planned for. With five units and ten minutes, every turn has to count. Cover, height and
+facing change how much a hit does, never whether it lands. The burst still plays out shot by shot, on the parts you were
+told.
+
+The seed still decides which foes and salvage a contract brings, and settles the AI's ties.
+
+### Where you stand is what you hit
+
+| You're on her… | You can hit | Damage | Her shield | Her counter |
+|---|---|---|---|---|
+| **Front** | Any part the weapon reaches | Full | Halves it | Yes |
+| **Left or right** | That arm, and her Legs. Once that arm is broken: her Core | +25% | Only on the shield's own side | Yes |
+| **Back** | Core and Legs | +50% | No | No |
+
+So a fight has an order to it: come from the side to take the gun, then use the hole, or skip the arms and get behind her.
+
+### What a break does
+
+**Any broken part spills her Charge,** so she can't answer until she's earned it back. Then:
+
+| Part | What changes |
+|---|---|
+| **Weapon arm** | That weapon is gone. If it was winding up a big attack, the attack is cancelled. That side of her Core is open |
+| **Shield arm** | No Guard, no Cover. That side of her Core is open |
+| **Legs** | She moves one tile, can't climb, and her turns come a quarter later |
+| **Core** | **Rig Break.** She kneels |
+
+Both sides play by this. When it's your Heroine's rifle arm, she fights on with what's left, and the way back is a Medic.
+
+**On paper:** a rifle does 10, and a crew arm has 12. From the front that's two shots. From the side it's 12 and one shot
+breaks it. A guard's Core has 18: a blade from behind does 21.
+
+### Height, cover and pushing
+
+| Rule | |
+|---|---|
+| **Height** | Four levels. Each level above her is +25%, up to +50%; below her is −25%. Long weapons reach one tile further for each level |
+| **Cover** | Real things: a crate, a low wall, a parked loader. A shot that crosses one does half. It breaks after 10 damage. Two levels up, or the other side, and it doesn't help her |
+| **Pushing** | Mauls, shields and blasts push. Off a ledge is 6 to the Legs for each level. Into someone, 4 to both |
+| **Zones** | Walking next to a standing foe stops you, as today. Strikers can learn to ignore it |
+
+### Charge: spend it or hold it
+
+Three pips, one more each turn, shown on the ring at her feet, theirs too. **Hold:** a turn without a strike earns one extra.
+If she stayed where she was as well, her next turn comes a quarter sooner.
+
+| Spend it on your turn | Or hold it for theirs (one pip each) |
+|---|---|
+| Her weapon's charged move (1) | **Counter:** hit back when she's hit from the front or side |
+| Her role's action (1 or 2) | **Cover:** step in front of the crewmate beside her, with a shield arm |
+| Her signature (3) | **Crossfire:** join a crewmate's attack, on your turns too |
+
+An empty ring means nobody answers. You can see that on every foe before you choose one.
+
+### Crossfire
+
+When one of yours attacks, up to two others join if they hold a Charge and can reach that enemy from where they stand. Each
+hits **from her own side**, for half damage. So someone waiting behind a guard turns your frontal attack into a hit on the
+Core. That one rule replaces today's two kinds of link. The forecast shows each joiner as a chip; tap one to keep her Charge.
+**Partners** hit at full (section 10).
+
+### Tech
+
+A Netrunner's hacks work every time and cost Charge by rank. She needs no line of sight.
+
+| Hack | Cost | Does |
+|---|---|---|
+| **Jam** | 1 | Spills a foe's Charge |
+| **Lock** | 1 a guard, 2 a Lieutenant, 3 a Herald | One arm is off until her next turn. A Queen can't be locked |
+| **Take over** | 1 | A machine is yours for one turn; a turret for the mission |
+| **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks |
+
+### Ground that changes
+
+| Ground | Does | Comes from |
+|---|---|---|
+| **Oil** | Nothing, until it's lit | Barrels |
+| **Fire** | 6 to the Legs of whoever ends there; spreads over all the oil at once; burns three rounds | Flamers, blasts, live wires on oil |
+| **Water** | Puts fire out, carries current | Pipes, sprinklers, the sea |
+| **Live** | 6 to the Core of whoever enters or ends there; runs through all the water and grating it touches | Cut cables, terminals |
+| **Smoke** | Shots through it do half | Smoke, a drowned fire |
+| **Vacuum** | On ships: an open airlock drags everyone in its line two tiles toward it | Airlock terminals |
+
+The forecast paints the whole chain before you light it. Every board has at least one, and it's there to be used on
+purpose, by both sides.
+
+### Big attacks
+
+Only big attacks are announced. The tiles are marked, the part that will fire glows, and it sits on the turn strip as its
+own card. Three ways out: leave the tiles, break that part, or push her so it lands on her own side. Ordinary foes just act;
+tap one to see how far she reaches and whom she'd go for.
+
+## 5. The first five minutes
+
+A new game has to give you a fight you could have lost by minute five, against a foe you can see
+([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md)). A normal mission
+is far too long for that. So the first one is **six turns at most, a little over two minutes**, two of yours against two of
+theirs.
+
+| By | You've |
+|---|---|
+| **0:30** | Named the Captain and picked her |
+| **2:00** | Watched one full-screen scene with a choice in it: the end of her Errand, going wrong. She opens a channel, and yours is the only voice that answers |
+| **2:15** | Seen the board, the machine and what it's aiming at |
+| **4:30** | Won, or lost and taken a turn back |
+| **5:00** | Helped her keep a part, and she's asked who you are |
+
+### The last lift
+
+A freight lift is stuck halfway with people in it. A machine is turning its cannon on them. She has
+pulled two rigs out of the cargo, a rifle and a blade, and the port's crane hand takes the second one. You're a voice in her
+ear, a long way off.
+
+| | |
+|---|---|
+| **The board** | 7 × 6, a ledge along the back. It all fits on the screen |
+| **You want** | The cannon arm broken. The fight ends that second |
+| **You lose** | If the count runs out: it fires after the third round, your sixth turn |
+| **The machine** | Cannon arm 34, glowing. A plate covers its front, so hits from there do half. It never answers |
+| **The soldier** | Core 18, each arm 8, Legs 10, one Charge, a gun and a shield. She's standing in your way |
+
+**Each turn teaches one thing, and it's the thing you need that turn:**
+
+| Turn | You do | You see | What it teaches |
+|---|---|---|---|
+| **1 · rifle** | Tap the soldier | From her gun side: **gun arm 8 → 0**. It falls off, and the light at her feet goes out | **Side:** where you stand is what you hit. **Charge:** break something and she can't answer |
+| **Hers** | – | She comes at the rifle with nothing to shoot, and turns her back on the blade | |
+| **2 · blade** | Tap her again | From behind: **Core 18 → 0**. She kneels. From the front it would have been 7 | **Facing:** backs are worth finding |
+| **3 · rifle** | Move up, and hold | A second light, then a third, on the ring at her own feet | **Your** Charge adds up |
+| **4 · blade** | Get round to the cannon side | **Cannon arm 34 → 17** | It takes more than one of you |
+| **5 · rifle** | Climb the ledge | 15 isn't enough. The blade's ring lights: **she joins for 8, and it breaks** | A held Charge works on your turns too. Height helps |
+
+The hum stops, the cannon's card drops off the strip, and the lift starts to move. That's the best moment in the game, and
+you've had it by minute five.
+
+**It can be lost, and I checked.** I modelled this board under these rules:
+
+| Someone who… | |
+|---|---|
+| Only waits | Loses |
+| Runs at the cannon | Loses |
+| Shoots it from the front | Loses |
+| Ignores the soldier | Loses |
+| Taps at random | Wins fewer than 1 in 1,000 |
+| Makes a good choice 7 turns in 10 | Wins about 6 times in 10, first try |
+| Uses what it teaches | Wins on turn five of six |
+
+That's a paper model with a simple soldier, not a played game. It becomes the slice's first test, and the numbers move once
+people play it.
+
+### How it teaches
+
+1. **By showing.** The first tap on anyone draws the damage on her body. No pages, no pop-ups, nothing to dismiss.
+2. **Nothing is locked.** You can do the wrong thing from the first turn. The forecast already told you it was a poor one.
+3. **One short line on the radio** the first time something matters, eight words at most, and play never stops for it.
+4. **A hint only if you need it.** After a turn from a bad side, the better tile glows next time.
+5. **Losing teaches Rewind.** The count runs out, the picture freezes, and you're offered the turn that mattered. The lift
+   drops a floor and holds. Nobody's hurt.
+6. **Two new words:** Core, written on her body, and Charge, the lights at her feet. Everything else waits.
+
+It never plays twice, and Settings can bring it back. Start another Heroine's opening later and her fight has no lesson and a
+different set-up.
+
+**Any of the 200 can be first.** The rigs come out of the cargo, so her role doesn't matter yet; she gets her own when she's
+aboard. The board is dressed for her home system. Every foe is a drawn figure, simple shapes at worst, never an empty ring.
+
+### One new thing at a time
+
+| | Length | What's new |
+|---|---|---|
+| **The last lift** | About 2 minutes | Sides, facing, Charge |
+| **Debrief** | 20 seconds | Keep one part: the soldier's shield arm, because you left it whole |
+| **Shift change** | 4 minutes | **Spending** Charge on a charged move. Cover. Opening a Collar |
+| **The Hangar** | 1 minute | Put that shield arm on somebody. Until the ship arrives it's a bench in her port |
+| **The dry lock** | 10 minutes | All five. Height and pushing. Your first Order, by voice. A board that changes |
+| **A contract** | 5 minutes | Oil, water and live wires. What weight does |
+| **The picket** | 3 minutes | The bridge, once the ship is there |
+
+**Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
+keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
+she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays behind.
+
+## 6. Missions that ask for something
+
+| Objective | What you want | How you lose it | What changes halfway |
+|---|---|---|---|
+| **Break** | Bring down the named foe | All five down | At half Core she changes how she fights |
+| **Hold** | Keep something standing: a gate, a hauler, a clinic | It breaks | A second way in opens |
+| **Rescue** | Get to a Collared woman, open the Collar at her back, walk her out | She's hurt, or taken past the line | Her guards turn from you to her |
+| **Take** | Hold two of three posts at the end of a round | They hold all three for two rounds | The posts start doing things: lifts, guns, lights |
+| **Cut** | Break four things before the count runs out | The count | Each one broken changes the board |
+| **Cross** | Get everyone to the way out | Someone's left kneeling behind | The floor goes, row by row |
+
+**Six rules every mission passes before it ships,** checked by tests:
+
+1. A squad that only waits loses.
+2. A squad that only runs at the goal loses.
+3. At least a quarter of the board is off the ground floor, over two levels or more.
+4. There's one piece of ground worth using.
+5. Something changes by round three.
+6. There's a second thing worth wanting: a crate, a cable to save, a guard to leave whole. Missing it costs nothing but itself.
+
+**Boards:** about 30 made by hand, each used four to six ways (other side, other hour, other job, another trick), instead of
+172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall.
+
+## 7. Who you fight
+
+Each rank asks a different question.
+
+| Rank | How she fights | What you learn to do |
+|---|---|---|
+| **Mutes** (machines) | Each runs one order you can read off it: guard this, march there, shoot the nearest. Never hold Charge, never answer | Use them: walk them into things, take them over |
+| **The Chorus** (soldiers) | Together. While their **lead voice** stands, those near each other earn an extra Charge, so they answer more | Find the lead voice. Break any part of her and they all spill their Charge |
+| **Lieutenant** | One big attack with a countdown, in one arm. At half Core she breaks off and leaves | Break the arm in time. **She remembers which one:** in Act III she comes back with that part rebuilt heavier, and another one lighter |
+| **Herald** | Conducts: every other turn one of the Chorus moves again. At half Core she drops her armour and gets fast | Cut her off from them, then change your plan |
+| **Queen** | Her rig is part of the board, two or three tiles wide. Arms and Legs are places to climb and stand on; the Core is up there | Take the board from her a piece at a time. She comes apart into light |
+| **The Collared** | A person, made to fight. Her Core can't be your target | Take her weapons, get behind her, open the Collar |
+
+**Ten peoples, ten habits.** Each of the enemy's peoples brings one habit to every one of her units, so a system feels like
+itself: strikes from above · packs of three · floods the floor · burns it · leaves a decoy · picks one of you to duel ·
+charges in a line · hunts whoever's hurt · can't be seen until she hits · shrugs off her first break.
+
+**The AI** keeps today's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
+weighs things its own way, and none of them knows anything you don't.
+
+## 8. Building a rig
+
+Today's nine slots and "best for her role" button mean nobody needs to open the Hangar. The new rig has **six slots, and an
+arm is its weapon**: break the arm, lose the gun, no explanation needed.
+
+| Slot | Choices, to start | The trade |
+|---|---|---|
+| **Left arm, right arm** | Rifle, machine gun, scattergun, blade, maul, flamer, shield; a lance takes both | What you hit, how far, and what's lost with that side |
+| **Core** | Frame, light, plated, reactor | Health against weight. The reactor starts with a Charge and is the weakest |
+| **Legs** | Walkers, runners, anchors, hovers | Runners are fast and thin. Anchors can't be pushed and shoot a tile further. Hovers ignore the ground and can't use cover |
+| **Back unit** | Bulwark, Thruster, Launcher, Deck, Med | **This is her job** |
+| **Chip** | One learned skill from any job | |
+
+**Every arm hits differently:**
+
+| Arm | Range | What it hits | Power | Charged move |
+|---|---|---|---|---|
+| **Rifle** | 2–4 | One part you choose, of those she's showing | 10 | **Pin:** she can't move next turn |
+| **Machine gun** | 1–3 | Every part she's showing | 5 each | **Hose:** a second target beside her |
+| **Scattergun** | 1–2 | Two parts next to each other | 8 each | **Blast:** pushes her one tile |
+| **Blade** | 1 | One part you choose | 14 | **Lunge:** two tiles in a line first |
+| **Maul** | 1 | Legs or Core | 12 | **Launch:** pushes her two tiles |
+| **Flamer** | 1–2, a cone | Everyone's Legs, and it lights the ground | 6 | **Sweep:** twice as wide |
+| **Lance** (both arms) | 1–2, a line | One part each on two foes | 16 | **Run through:** ends behind them |
+| **Shield** | – | Halves hits from the front and its own side, and can Cover | – | **Bash:** pushes one tile |
+| **Launcher** (back) | 3–6, over walls | Core and Legs on five tiles | 6 each | Three shots a mission, one Charge each |
+
+**Weight is the real choice.** Every part has a weight, and she carries what her Power allows. What's left over decides how
+she moves:
+
+| Class | Of what she can carry | She gets | She pays |
+|---|---|---|---|
+| **Light** | Up to 60% | Turns come sooner, +1 Move, climbs two levels | Thin parts |
+| **Medium** | Up to 85% | – | – |
+| **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
+
+**Three swaps, three different Heroines:**
+
+| Same woman, one part | Before | After |
+|---|---|---|
+| Runners for anchors | A rifle that circles to the open side | A perch: she climbs once and covers half the board |
+| Shield arm for a second gun | Holds a doorway and saves someone | Two weapons, and nobody beside her is safe |
+| Thruster for a Deck | Jumps the wall and lands behind them | Opens the wall's door and turns its gun round |
+
+**Salvage: what you break, you can't take home.** After a mission you keep two parts from the foes you brought down, out of
+the parts still whole. A Lieutenant's arm is one of a kind. So "break the cannon now" and "get behind her and keep the
+cannon" are both right, on different days.
+
+**Two things to count:** credits and parts. Parts come in four **Marks**, one an act, each about a fifth stronger; foes
+follow the same table, so numbers stay small enough to add up in your head.
+
+## 9. Two hundred Heroines, none of them the same
+
+No hand-made kits. Each one is five short facts in data, and the rules do the rest:
+
+| Fact | From | Choices |
+|---|---|---|
+| **Her role** | The party register (40 of each today). She can learn others | 5 |
+| **Her stats** | Speed, Stamina, Power, Guts, Wit. The same total for all; one high, one low | Many |
+| **Her habit** | One passive, about how she likes to fight | 20 |
+| **Her signature** | A **shape** and a **twist**, with her name for it, her colour and her art | 10 × 10 |
+| **Her people** | Her party, her sister party, her ties | Hers |
+
+| The five stats | The one thing each does |
+|---|---|
+| **Speed** | How soon her turn comes round |
+| **Stamina** | How much every part can take |
+| **Power** | How much she can carry |
+| **Guts** | What she takes when she Covers; high enough, she survives one Core break with 1 left |
+| **Wit** | How far her hacks reach; high enough, she starts with two Charge |
+
+**Signatures** cost three Charge, so about two a mission. "Line, then delay" is a shot through a row of foes that pushes
+their turns back. "Swap, then shelter" trades places with someone in trouble and leaves a wall behind.
+
+| Shapes | Twists |
+|---|---|
+| Line · cone · ring around her · leap · throw · swap places · pull · push · mark · field | Harder on arms · harder on Legs · ignores shield and cover · spills Charge · burns · soaks · she acts sooner · they act later · leaves cover · mends a crewmate |
+
+**Habits,** four of each kind:
+
+| Moving | Hitting | Holding | Timing | Ground |
+|---|---|---|---|---|
+| +1 Move on her first turn | More from above | One free Cover | A Wait brings her back even sooner | Fire doesn't touch her |
+| +1 Move starting beside a crewmate | More on a foe who hasn't moved | Counters from behind too | Acts sooner after a break | Shoots through smoke |
+| Climbs one level more | More for each crewmate beside the target | Starts with one more Charge | Acts first in round one | Live floors charge her |
+| +2 Move under half Core | More on an unhurt part | Keeps her Charge when a part breaks | Acts next when her partner kneels | Doors and lifts cost nothing |
+
+**The rules that keep them apart,** checked over all 200: no two share both a signature and a habit, and the five in a party
+have five different shapes. The question I'd test it with: *would you bring her instead of someone else with her role, and
+can you say why in one sentence?*
+
+## 10. Levels, jobs and partners
+
+| Grows | Whose | How | What it gives |
+|---|---|---|---|
+| **Crew level**, 1–20 | Everyone's at once | Story missions | Mostly room: one more to carry, a new Order, a landing tile. Rarely health |
+| **Job rank**, 1–5 | Hers, in each job | Going on missions in it; those on the ship earn half | One skill a rank |
+| **Partner rank**, 0–3 | A pair's | Going on missions together | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
+
+**One crew level, because there are 200 of them.** A favourite you meet in Act III fights beside the first five that same
+day, and her job ranks start at a floor that rises with the acts. Nobody grinds and nobody's left behind.
+
+**Jobs are the Back unit.** Any Heroine can wear any of them. Her story role is where she's quickest to learn.
+
+| Rank | Vanguard · Bulwark | Striker · Thruster | Gunner · Launcher | Netrunner · Deck | Medic · Med |
+|---|---|---|---|---|---|
+| **1** | **Wall:** put up cover beside her | **Jump:** over anything, three levels | **Watch:** the first to enter her cone is hit | **Jam** and terminals | **Mend:** a part back to half |
+| **2** | Covers from two tiles away | Ignores zones | One tile further if she didn't move | **Lock** | **Raise:** stand someone up |
+| **3** | Bash costs nothing | Harder for each level she drops | Her rifle goes through to the next | **Take over** | Moves two after a Mend |
+| **4** | Can't be flanked if she didn't move | Moves two after a break | More from height | Two tiles further | Gives a Charge |
+| **5** | **Not today:** takes a crewmate's Rig Break on herself | **Drop in:** lands behind anyone she can see | **Call it:** any part, from any side | **Blackout:** no foe answers for a round | **Field bay:** mends whoever ends beside her |
+
+Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it (UC55).
+
+## 11. What a bond does here
+
+The Life track owns the tier, the bar and whether a perk is lit: Friend above 0, Trusted above 25, Dating above 50, True Love
+above 75, the same in all three games. This is what each does in a battle, once a mission unless it says otherwise:
+
+| Tier | Perk | In the battle |
+|---|---|---|
+| **Friend** | **Got you** | She Covers the crewmate beside her, no Charge and no shield needed |
+| **Trusted** | **Your turn** | At the end of her turn she picks who goes next, wherever that woman was on the strip |
+| **Dating** | **In step** | While it's lit: she starts with one more Charge, and each part takes 2 more |
+| **True Love** | **Resonance** | You call her name. She acts now with full Charge, and everyone in reach joins her, partners or not |
+
+**Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
+the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
+mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it (UC34).
+
+**What we hand back** is the contract's `BattleReport`. A moment says what kind it was, who did it (`by`) and for `whom` or
+against which `foe`; never a line. Life turns them into scenes:
+
+| `kind` | When |
+|---|---|
+| `covered` | She took a hit that would have broken someone |
+| `carried` · `raised` | She walked someone out, or stood them up |
+| `last-standing` | The other four were kneeling and she finished it |
+| `disarmed` | She broke a big attack with a turn to spare |
+| `knelt` | Her rig broke, and who was closest |
+| `resonance` | You called her name |
+| `first-pair` | Their first pair move |
+
+## 12. Your part: the Captain's Orders
+
+You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** three with the Uplink, given on
+any of your turns, free. Until the ship reaches her at the end of Act I, you have the two that need only a voice:
+
+| Order | From | Does |
+|---|---|---|
+| **Go now** | Your voice, from the start | Someone's next turn comes at once |
+| **Hold that thought** | Your voice, from the start | A big attack's countdown is one turn longer |
+| **Strike from orbit** | Battery | Marks nine tiles; lands next round, on anyone |
+| **Drop a wall** | Flight deck | Three tiles of cover |
+| **Pull her out** | Med bay | Someone kneeling stands at a quarter, beside your landing |
+| **Call her name** | Her True Love | Resonance |
+
+## 13. The bridge
+
+**The enemy ship is a rig, side on, with parts you already understand.** Rounds, not clocks: they show what they'll do, you
+give orders, it all plays out in one five-second shot. Four or five rounds, about three minutes.
+
+| | |
+|---|---|
+| **Your ship** | Three sides with their own shields, a hull, and four stations: Helm, Guns, Shields, Engineering. A Heroine at each, and her stats and habit count |
+| **Power** | Five a round. Orders cost one to three. It's never enough |
+| **Their ship** | Bow guns, stern guns, hangar, relay, engines, and the keel. Each breaks |
+| **Their plan** | Each gun shows which of your sides it will hit, and how hard |
+
+| Station | Orders |
+|---|---|
+| **Helm** | **Turn** another side to them · **Close in** or **pull away** |
+| **Guns** | **Fire** at one part · **Flak** against fighters |
+| **Shields** | **Raise** one side · **Brace** all three |
+| **Engineering** | **Mend** a station · **Reroute:** two more Power next round |
+
+**Distance** is far, near or alongside. Guns hit harder the closer you are, theirs too. Alongside, you land.
+
+**What you break up there is gone down here,** and the briefing says so:
+
+| Broken from the bridge | On the board below |
+|---|---|
+| **Hangar** | The second wave never comes |
+| **Bow guns** | No bombardment on your landing |
+| **Stern guns** | The way out isn't under fire |
+| **Relay** | Turrets and doors start dead |
+| **Engines** | The Lieutenant can't leave: she stays to the end, and her arm is there to salvage |
+| **Your hull below half** | One Order fewer |
+| **You reached them in three rounds** | You choose the landing side, and move first |
+
+You can't take everything in five rounds, so the approach is where you choose what kind of ground fight you'd like. Losing
+one never kills anyone: you turn back, or land the hard way.
+
+## 14. Losing, difficulty and never dying
+
+- **Nobody dies** (UC11). At Core 0 she kneels. A Medic or an Order can stand her up; after two rounds the ship lifts her out,
+  and she's at dinner.
+- **Rewind.** The game replays exactly, so you can go back to the start of any of your turns. This is the net under "no
+  dice": a mistake is a thing you learn from, not twenty minutes gone.
+- **A lost mission** offers: rewind, start again, or back to the ship. You keep what you earned and any parts you'd already
+  salvaged in that Operation.
+- **Foes:** the Collared go free. The Choir's own come apart into light.
+
+| | Story | Standard | Hard |
+|---|---|---|---|
+| **Rewinds** | As many as you like | 3 a mission | 1 |
+| **Foes** | They don't gang up on the hurt | They do what they'd do | They hold Charge for you, and finish the hurt |
+| **Big attacks** | One turn longer to answer | As written | As written, and Lieutenants have two |
+| **On the board** | Fewer guards | As written | One more group |
+
+Never more health on the enemy. Change it at any briefing.
+
+**What Standard should feel like,** measured with the simulator and then by hand: a careful player wins first time about three
+times in four, someone kneels in about one mission in two, and a squad that only waits always loses.
+
+## 15. On the phone
+
+### What you can read without touching anything
+
+| Question | Where the answer is |
+|---|---|
+| Who's next? | The strip at the top: eight faces, big attacks between them |
+| Who can answer? | Charge pips on the ring at her feet |
+| Which way is she facing? | The notch in the ring, and her body |
+| What's broken? | It's missing from her figure, and dark on the small four-part figure above her |
+| How high is that? | Lit edges, and the level written on the tile while you're choosing |
+| Where is it dangerous? | Hatched tiles for a big attack, with its countdown |
+
+**One picture of a rig, everywhere:** four blocks for Core, arms and Legs. It's over her head, on her card, in the forecast,
+in the Hangar and on the bridge. The forecast draws the damage on it; no lists of percentages.
+
+### The screen
+
+| | 844×390 | 667×375 |
+|---|---|---|
+| **Tile under the thumb** | About 56 × 40 points | About 50 × 36, with a tap going to the nearest sensible tile |
+| **Top** | The turn strip, eight | Six |
+| **Bottom left** | Her card: rig, Charge, Morale | The same, smaller |
+| **Bottom right** | Four round buttons at most: Strike, the other arm, her job, End turn | The same |
+| **Everything else** | Behind a long press | The same |
+
+### The camera
+
+Low perspective, about 40 degrees, on the shared HD-2D stage. **It doesn't spin.** Boards are built for one view, whatever
+stands in front fades, a pinch gives two sizes, and a two-finger pull tips it into a flat plan with the heights written on.
+Turning a full circle is what Triangle Strategy does, and it's lovely, but on a phone it's a third hand, and every board
+would need four good sides instead of one.
+
+### The hit
+
+The attack happens **on the board**, not on a separate screen: the camera drops down beside them, everything behind goes
+soft, and it lasts about a second.
+
+| Moment | What you get |
+|---|---|
+| **A hit** | A freeze of a twentieth of a second, the part flashes, the number jumps off that part |
+| **A break** | A longer freeze, sparks, the arm falls and stays on the tile, a clang, her pips go out one by one |
+| **A Crossfire** | The camera swings through each joiner; each has a line |
+| **A big attack cancelled** | The glow dies, her card falls off the strip |
+| **A Rig Break** | Silence for a beat, then she kneels |
+| **A signature or Resonance** | The only full-screen moments: her picture, her colour, her name for it |
+
+Speeds: full, quick (the default after the first time), off. Enemy turns play faster, and one tap skips to yours.
+
+### The moments that need a sound
+
+The engine plays them and Stand-in Art makes them. Where Farm and Quest have the same moment, the name is the same. A break
+is always the loudest thing in the mix, and a Rig Break is the only silence. Held Charge is three notes in F minor, and the
+fight music is in F minor too, so holding sounds right. Everything must still make sense with the sound off. An iPhone web
+app can't vibrate, so the freeze and the sound carry the weight.
+
+| Moment | Names | What it's like |
+|---|---|---|
+| **Music** | `music.fight` in three layers: calm, someone's in trouble, a big attack is counting · `music.won` · `music.lost` · `music.bridge` · `music.deck` | Engines and a low synth; layers join and leave on the beat |
+| **Your turn** | `turn.yours` · `tile.pick` · `turn.confirm` · `rewind` | Two soft notes; a click; a latch; tape running back |
+| **Moving** | `step.light` · `step.heavy` · `climb` · `land` | Servos, and weight you can hear |
+| **Charge** | `charge.1` `charge.2` `charge.3` (one sound, three pitches) · `charge.spill` | A rising note for each one held; all of them falling at once |
+| **Attacks** | `shot.rifle` · `shot.burst` · `shot.scatter` · `swing.blade` · `swing.maul` · `flame` · `launch` | One each, so you know the weapon with your eyes shut |
+| **Hits** | `hit.arm` · `hit.legs` · `hit.core` · `hit.dull` (shield, plate or cover) | Thin metal, hinge, deep bell, a thud that says "wrong side" |
+| **Breaks** | `break.arm` · `break.legs` · `kneel` · `stand` | A crack, then the part landing; silence, then one knee; power coming back |
+| **Answers** | `join` · `cover` · `counter` | Quick, bright, over the top of the attack |
+| **Big attacks** | `foe.windup` (climbs each turn) · `foe.blow` · `foe.cancel` | A hum you want to stop; the blow; the hum cut dead |
+| **Ground** | `fire.catch` · `water.burst` · `live.arc` · `push` · `fall` · `airlock` | |
+| **Tech** | `jam` · `lock` · `takeover` · `door` · `collar.open` | |
+| **People** | `radio.open` · `order` · `signature` · `resonance` | A channel clicking open before every line |
+| **The bridge** | `ship.fire` · `ship.shield` · `ship.break` · `ship.alongside` | The same family, bigger and further away |
+| **After** | `salvage` · `part.fit` | |
+
+**If only ten can be first:** `music.fight`, `radio.open`, `charge.1`–`charge.3`, `shot.rifle`, `swing.blade`, `hit.arm`,
+`hit.dull`, `break.arm`, `foe.windup`, `foe.cancel`. Six more finish the first mission: `hit.core`, `kneel`, `charge.spill`,
+`foe.blow`, `rewind`, `music.won`.
+
+## 16. What I keep, change and drop
+
+| | Keep | Change | Drop |
+|---|---|---|---|
+| **Engine** | The seed, replays and frozen inputs. Clocks. Maps and heights. Line of fire. Spreading terrain. The AI's scorer. Forecast and result from the same functions | Attacks (side decides part), Charge (always something to spend it on), Crossfire (one rule), objectives, the turn's taps | Hit chance, crits, chance skills, Aim at −25% |
+| **Rig** | Four parts, Capacity against load, Rig Break, Hold on | Nine slots to six; an arm is its weapon; weight sets speed | Coats and resistances: weaknesses are the Farm's and Quest's (UC23) |
+| **Extras** | Cover, bond perks, Orders, pair moves, salvage | Orders become your main voice in a fight | Items, meals, cohesion, strain, bench calls, laser ranks, fire modes, the link toggle |
+| **Ship** | Four stations, power, protecting something, cutters | Rounds with shown plans and parts to break | Allocating by drop-down, drills, fuel and provisions as a gate |
+| **Canon's words** | Rig, Core, Charge, Crossfire, Cover, Tech, Collar, Rig Break, Resonance, Morale, the five Back units | – | – |
+
+**Four lines in the canon change with this,** accepted by the program on 21 December: Tech is no longer a roll; Act III's ten
+fight as two fives; Trusted hands on a turn; and the first Heroine's Errand ends in a short fight, with you as a voice on her
+channel (section 5). Everything else fits as written.
+
+**The package:** of the engine's 4,100 lines, about 1,400 carry over nearly whole (seed, map, movement, sight, timeline,
+terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are new.
+
+## 17. The slice
+
+At `/next/rpg`: loaded only when opened, not linked from the live game, its own save, simple shapes until the stand-in art
+lands.
+
+| Piece | What it is |
+|---|---|
+| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
+| **The first fight: The last lift** (six turns) | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
+| **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
+| **Shift change** (short) | A Collared dockhand and four guards on a night platform. Get behind her, open it, walk her out |
+| **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
+| **The Hangar** | All five, a dozen parts, three rigs worth arguing about |
+
+**Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
+lazy squad and the rushing squad both lose, on every board; a turn is three taps or
+fewer; it holds 30 frames a second at both sizes; the live game's first load hasn't moved; and I've played it start to
+finish by hand, twice, and enjoyed the second time.
+
+### What I need from other tracks
+
+| Track | What |
+|---|---|
+| **Life** | Settled: `BondView` with her ties, and one rule for when a perk is lit |
+| **Engine** | `@luismlorenzana/uma-engine`: I export one `Extension`, and the shell opens it at `/next/rpg` on its journal save. Until the shell is in this game, the slice keeps its own save |
+| **Stand-in art** | A figure in four facings: standing, aiming, hit, kneeling. First: a rifle rig, a blade rig, a soldier with a gun and a shield, and a machine with a cannon arm. Then a Lieutenant. If arms can be separate pieces, a broken one can come off |
+| **Engine** | Sounds by name, loaded before the fight opens; music in layers. A new game that reaches the first fight in two minutes |
+| **Stand-in art** | Then the sounds, in the order section 15 gives |
+| **Stand-in story** | The end of her Errand, up to the open channel, and about six short radio lines inside the fight. The last one asks who you are. Then one line each for a break, a kneel, a Cover and a win |
+
+## 18. The calls
+
+| Id | Call |
+|---|---|
+| **RG1** | A new package from the old bones; the live engine and editions don't change |
+| **RG2** | Where you stand decides which part you hit |
+| **RG3** | No dice: the forecast is what happens |
+| **RG4** | Any break spills her Charge; breaking a glowing part cancels its attack |
+| **RG5** | Always five on the board. The ten are two fives on two linked boards |
+| **RG6** | Charge is spent or held, and everyone's is visible |
+| **RG7** | Crossfire: up to two joiners, each from her own side, half damage, partners full |
+| **RG8** | Only big attacks are announced |
+| **RG9** | Six mission rules, tested with a squad that waits and a squad that rushes |
+| **RG10** | About 30 hand-made boards used many ways |
+| **RG11** | Each enemy rank asks its own question; each people has one habit; Lieutenants come back changed by the part you broke |
+| **RG12** | Six slots; an arm is its weapon; the Back unit is the job |
+| **RG13** | Weight decides how soon she acts |
+| **RG14** | What you break, you can't take home |
+| **RG15** | A Heroine is five facts in data; a check keeps all 200 apart |
+| **RG16** | One crew level; job ranks and partner ranks are hers |
+| **RG17** | Four perks: Got you, Your turn, In step, Resonance. Morale is paid at the debrief |
+| **RG18** | The Captain gives two Orders a mission |
+| **RG19** | The bridge uses the rig's language, and what breaks there is missing on the ground |
+| **RG20** | No fatigue, no repair days, no items; damage carries only inside an Operation |
+| **RG21** | Rewinds, three difficulties, never more enemy health |
+| **RG22** | One fixed view with a flat plan; the attack plays on the board |
+| **RG23** | Two or three taps a turn; four buttons at most |
+| **RG24** | Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence |
+| **RG25** | The first fight ends her Errand: six turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
+| **RG26** | It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind |
+| **RG27** | One new thing a mission after that |
+
+### Four calls of taste
+
+The program took my picks so the slice could start. Each one lives in a single place, so changing it later is small.
+
+| | Being built | The other way | What tips it |
+|---|---|---|---|
+| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? |
+| **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? |
+| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? |
+| **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? |
+
+## Sources
+
+**Front Mission:** [parts](https://jiangsheng.readthedocs.io/en/latest/games/frontmission/mechanics/parts.html) ·
+[3: tips](https://fantasyanime.com/squaresoft/fm_tips.htm) · [4: review](https://rpgamer.com/review/front-mission-4-review/)
+· [4: links](https://en.wikipedia.org/wiki/Front_Mission_4) ·
+[5](https://en.wikipedia.org/wiki/Front_Mission_5:_Scars_of_the_War) ·
+[1st Remake](https://www.nintendolife.com/reviews/switch-eshop/front-mission-1st-remake)
+**Triangle Strategy:** [battle guide](https://nintendolife.com/guides/triangle-strategy-tips-and-battle-tactics-walkthrough-tactical-points-phases-kudos-quietuses-guide)
+· [follow-ups](https://www.touchtapplay.com/how-to-use-follow-up-attacks-in-triangle-strategy/) ·
+[Nintendo's tips](https://www.nintendo.com/en-ca/whatsnew/tips-for-getting-started-with-triangle-strategy/)
+**Others:** [BATTLETECH](https://www.pcgamer.com/battletech-guide/) ·
+[Into the Breach](https://gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-) ·
+[Fire Emblem Engage](https://www.sportskeeda.com/esports/break-mechanic-fire-emblem-engage-how-work-use) ·
+[FTL](https://www.gamespot.com/reviews/ftl-faster-than-light-review/1900-6396645/) ·
+[Phantom Brigade](https://www.gamenguides.com/phantom-brigade-how-to-salvage) ·
+[Final Fantasy Tactics](https://gameinformer.com/review/final-fantasy-tactics-the-ivalice-chronicles/a-historic-undertaking)
+**Ours:** the canon's combat, flavor, voices, two halves, player, antagonists and structure pages, and
+[battle.md](../game/battle.md), [terrain.md](../game/terrain.md), [enemy-ai.md](../game/enemy-ai.md),
+[hangar.md](../game/hangar.md), [ship-command.md](../game/ship-command.md)
