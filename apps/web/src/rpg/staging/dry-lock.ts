@@ -1,6 +1,6 @@
 // The dry lock (docs/rpg/definition.md §5 and §17): all five, holding a hauler's gate while it fills. What it teaches: a
 // shove can beat a cannon, the ground is yours to use, and the Captain has something to say.
-import { aimedAt, at, same, setupOf, SIGN_COST, unitOf, type State } from '@cyber/rpg'
+import { aimedAt, at, same, setupOf, SIGN_COST, signHelps, signs, unitOf, type State } from '@cyber/rpg'
 import { buildLock } from '../board/lock'
 import type { Say, Staging } from './index'
 
@@ -10,6 +10,8 @@ const gate = (s: State) => unitOf(s, 'gate').hp.core, share = (s: State) => gate
 const rounds = (s: State, time: number) => Math.max(1, Math.ceil((time - s.time) / 100))
 /** Shells on their way, close enough to matter to whoever's next. */
 const falling = (s: State) => s.mission.changes!.some((k) => k.shells && !s.changed.includes(k.id) && k.at - s.time <= 75)
+/** Whether her signature would do anything from where she's standing. */
+const useful = (s: State, id: string) => { const here = at(unitOf(s, id)); return signs(s, id, here).some((a) => signHelps(s, id, here, a)) }
 /** The cannon, while it's still running and still pointing at the gate. */
 const cannon = (s: State) => s.counts.find((c) => aimedAt(s, c.id).some((t) => same(t, at(unitOf(s, 'gate')))))
 
@@ -57,7 +59,7 @@ export const DRY_LOCK: Staging = {
     }
     if (c && after.orders > 0 && c.at - after.time <= 60) out.unshift('order')
     if (share(after) < 0.45) out.push('low')
-    if (after.acting && CREW.has(after.acting) && unitOf(after, after.acting).charge >= SIGN_COST) out.push({ line: 'sign', who: after.acting })
+    if (after.acting && CREW.has(after.acting) && unitOf(after, after.acting).charge >= SIGN_COST && useful(after, after.acting)) out.push({ line: 'sign', who: after.acting })
     if (falling(after)) out.unshift('shells')
     if (after.changed.includes('water') && !after.used.includes('cable')) out.push('cable')
     if (c) out.push('aimed')

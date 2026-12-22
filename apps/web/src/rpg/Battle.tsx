@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rpg, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signs, take, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
+import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signHelps, signs, take, CHARGE_MAX, SIGN_COST, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'
@@ -14,7 +14,7 @@ import { Doll } from './ui/doll'
 import { Orders } from './ui/orders'
 import { Card, Face, Goal, JobPanel, Opening, Pips, Preview, Radio, Strip } from './ui/parts'
 import { CutIn, SignPanel } from './ui/sign'
-import { ASK, CHARGED, FOUND, JOB, nameOf, partName, signName } from './words'
+import { ASK, CHARGED, FOUND, JOB, nameOf, NOBODY, partName, signName } from './words'
 import './ui/rpg.css'
 
 export interface Saved { kit: Kit; turns: readonly Turn[]; rewinds: number }
@@ -150,10 +150,13 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   const here = acting ? plan?.to ?? at(unitOf(shown, acting)) : null, handy = choosing && acting && here && !plan?.open && !job && paths.some((p) => same(p.to, here)) ? (shown.mission.switches ?? []).filter((k) => canUse(shown, acting, here, k.id)) : []
   /** The charged move she could put into this strike: a choice beside Strike, or how she got there. */
   const chip = choosing && acting && plan?.option ? chargedOf(shown, acting, plan.option) : null
-  /** Everything her job could do from where she'd be. */
-  const tasks = useMemo(() => (choosing && acting ? jobs(shown, acting, plan?.to ?? at(unitOf(shown, acting))) : []), [choosing, acting, shown, plan?.to])
+  /** Where she'd be: where she's been told to walk, or where she is. A tile only a lunge reaches isn't somewhere to work from. */
+  const stood = acting ? (plan && paths.some((p) => same(p.to, plan.to)) ? plan.to : at(unitOf(shown, acting))) : null, spot = stood?.join()
+  const tasks = useMemo(() => (choosing && acting && stood ? jobs(shown, acting, stood) : []), [choosing, acting, shown, spot]) // eslint-disable-line react-hooks/exhaustive-deps -- `spot` is `stood`, by value
   /** Every way she could point her signature from there. Three Charge, so mostly none. */
-  const aims = useMemo(() => (choosing && acting ? signs(shown, acting, plan?.to ?? at(unitOf(shown, acting))) : []), [choosing, acting, shown, plan?.to])
+  const aims = useMemo(() => (choosing && acting && stood ? signs(shown, acting, stood).filter((a) => signHelps(shown, acting, stood, a)) : []), [choosing, acting, shown, spot]) // eslint-disable-line react-hooks/exhaustive-deps -- `spot` is `stood`, by value
+  /** Her signature, once she's full. The band's there either way, and dim while there's nothing for it to do. */
+  const full = choosing && acting && unitOf(shown, acting).charge >= SIGN_COST ? setupOf(shown.mission, acting).signature : undefined
   const guest = !!acting && isGuest(shown, acting)
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
 
@@ -254,7 +257,8 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   function toggleJob(kind: Job['kind'] | 'sign') {
     sounds.play('tile.pick')
     // Where she's walking to stays; what she was aiming at doesn't.
-    setPlan((p) => p && { to: p.to, option: null, hold: [] }); setTarget(null)
+    // Unless only a lunge would have got her there.
+    setPlan((p) => (p && paths.some((k) => same(k.to, p.to)) ? { to: p.to, option: null, hold: [] } : null)); setTarget(null)
     setJob((j) => (j === kind ? null : kind))
   }
   /** Of the ways to strike from one tile, the arm that does the most. */
@@ -351,8 +355,8 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
       <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} /></div>
       {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} />}
-      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}{aims.length > 0 && <button type="button" className="rg-sign" aria-pressed={job === 'sign'} onClick={() => toggleJob('sign')}><b>{signName(acting)}</b><Pips n={3} /></button>}</Card>}
-      {choosing && acting && plan?.sign && <SignPanel state={shown} id={acting} cues={take(shown, turnOf(shown, plan)).cues} />}
+      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}{full && <button type="button" className="rg-sign" data-idle={!aims.length || undefined} aria-pressed={job === 'sign'} onClick={() => (aims.length || job === 'sign' ? toggleJob('sign') : setToast(NOBODY[full.shape]))}><b>{signName(acting)}{!aims.length && <small>{NOBODY[full.shape]}</small>}</b><Pips n={3} /></button>}</Card>}
+      {choosing && acting && plan?.sign && <SignPanel state={shown} id={acting} from={plan.to} cues={take(shown, turnOf(shown, plan)).cues} />}
       {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} other={other && (() => { sounds.play('tile.pick'); setPlan({ to: other.to, option: other, hold: [], ...bestPart(other) }) })} />}
       {choosing && plan?.job && <JobPanel state={shown} job={plan.job} hits={harmed(shown, turnOf(shown, plan))} onPart={(part) => { sounds.play('tile.pick'); setPlan((p) => (p?.job?.kind === 'mend' ? { ...p, job: { ...p.job, part } } : p)) }} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}

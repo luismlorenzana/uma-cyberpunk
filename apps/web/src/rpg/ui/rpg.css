@@ -160,8 +160,9 @@
 .rg-hangar footer { display: flex; justify-content: flex-end; align-items: flex-end; gap: .6em }
 
 /* Her signature: only there when she's full, and hard to miss when it is. */
-.rg-sign { position: absolute; left: -.2em; right: 0; bottom: 100%; min-height: 2.9em; padding: 0 .8em !important; display: flex !important; align-items: center; justify-content: space-between; gap: .8em; background: linear-gradient(90deg, #5a4210, #2c220c) !important; border-left: .2em solid var(--charge) !important; color: #fff3cf !important } .rg-sign b { font-size: 1.05em; letter-spacing: .01em }
-.rg-sign:not([aria-pressed='true']) { animation: rg-ready 1.6s ease-in-out infinite } .rg-sign[aria-pressed='true'] { background: var(--charge) !important; color: #241a02 !important }
+.rg-sign { position: absolute; left: -.2em; right: 0; bottom: 100%; min-height: 2.9em; padding: 0 .8em !important; display: flex !important; align-items: center; justify-content: space-between; gap: .8em; background: linear-gradient(90deg, #5a4210, #2c220c) !important; border-left: .2em solid var(--charge) !important; color: #fff3cf !important } .rg-sign b { font-size: 1.05em; letter-spacing: .01em; text-align: left }
+.rg-sign:not([aria-pressed='true']):not([data-idle]) { animation: rg-ready 1.6s ease-in-out infinite } .rg-sign[aria-pressed='true'] { background: var(--charge) !important; color: #241a02 !important }
+.rg-sign[data-idle] { background: rgb(8 16 28 / .86) !important; border-color: #5d5232 !important; color: var(--soft) !important } .rg-sign[data-idle] small { display: block; font-size: .74em; font-weight: 500 } .rg-sign[data-idle] .rg-pips { opacity: .45 }
 @keyframes rg-ready { 50% { box-shadow: 0 0 1.2em rgb(255 214 102 / .55) } }
 .rg-cut { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; animation: rg-cut 1.25s cubic-bezier(.2,.9,.2,1) forwards }
 .rg-cut i { position: absolute; inset: 18% -5%; background: linear-gradient(90deg, transparent, var(--hers) 18%, var(--hers) 70%, #05080e); transform: skewY(-4deg); box-shadow: 0 0 3em rgb(0 0 0 / .7), inset 0 .18em 0 var(--glow), inset 0 -.18em 0 var(--glow) }

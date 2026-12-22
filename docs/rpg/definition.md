@@ -567,7 +567,8 @@ with the first Heroine who needs one.
 - A twist with nobody to land on lands on whoever's beside her, or beside whoever she did it with. So a Swap that spills
   Charge empties the foes at both ends, and no pair is a dud.
 - **Its button is a band over her card,** with her name for it, and it's only there when she's full. Tapping it lights who it
-  can reach. The panel says what will happen to whom, from the turn itself, like every forecast.
+  can reach. The panel says what will happen to whom, from the turn itself, like every forecast. If nothing she could point it
+  at would do anything, the band is dim and says why, and an aim that would waste it can't be picked.
 - **Then its moment:** one second of her across the whole screen, in her colour. Nothing else in a fight does that.
 
 **Are they worth three Charge?** For somebody who thinks ahead, yes: over 48 fights at the dry lock, that player won 92% with
@@ -942,7 +943,7 @@ finish by hand, twice, and enjoyed the second time.
 | **RG44** | Five shapes and five twists to start. The rest come with the first Heroine who needs one |
 | **RG45** | A signature takes all three Charge and the whole turn, after moving |
 | **RG46** | No pair is a dud: a twist with nobody to land on lands on whoever's beside them |
-| **RG47** | Its button is only there when she's full, over her card, with her own name for it |
+| **RG47** | Its button is only there when she's full, over her card, with her own name for it. It's dim while there's nothing for it to do from where she'd stand |
 | **RG48** | On the bridge you touch what the order's about. Power is the only limit: five a round |
 | **RG49** | A picket can't be taken whole: any three of five parts, four for an expert |
 | **RG50** | Alongside is a landing, near is a jump, far is turning back |

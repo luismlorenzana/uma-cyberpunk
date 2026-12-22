@@ -1,7 +1,7 @@
 // Signatures (docs/rpg/definition.md §9): five moves by hand, and every pair of a shape and a twist by machine, because 200
 // Heroines will be dealt from them.
 import { describe, expect, it } from 'vitest'
-import { begin, canSign, forecast, play, prepare, signs, take, turnsOf, unitOf, type Aim, type Mission, type Part, type Shape, type Signature, type State, type Tile, type Twist, type UnitSetup } from './index'
+import { begin, canSign, forecast, play, prepare, signHelps, signs, take, turnsOf, unitOf, type Aim, type Mission, type Part, type Shape, type Signature, type State, type Tile, type Twist, type UnitSetup } from './index'
 
 const HP: Record<Part, number> = { core: 30, left: 12, right: 12, legs: 14 }
 const rig = (id: string, side: 'crew' | 'foe', at: Tile, more: Partial<UnitSetup> = {}): UnitSetup => ({ id, side, at, face: side === 'crew' ? 'N' : 'S', hp: HP, arms: { left: null, right: 'rifle' }, charge: 1, move: 4, climb: 1, every: 100, first: side === 'crew' ? 0 : 50, reactions: [], ...more })
@@ -42,6 +42,19 @@ describe('the five', () => {
     const { state } = does(s, { kind: 'field', at: [3, 5] })
     expect(unitOf(state, 'b').hp).toEqual({ core: 20, left: 10, right: 12, legs: 14 })
     for (const id of ['c', 'x']) expect(unitOf(state, id).hp.core).toBe(10)
+  })
+  it('knows when it’d be three Charge for nothing', () => {
+    const helps = (s: State, aim: Aim) => signHelps(s, 'a', [unitOf(s, 'a').x, unitOf(s, 'a').z], aim)
+    const mending = board([her('field', 'mend'), rig('b', 'crew', [3, 5], { first: 80 }), rig('x', 'foe', [0, 0])])
+    expect(helps(mending, { kind: 'field', at: [3, 5] })).toBe(false)
+    unitOf(mending, 'b').hp.legs = 3
+    expect(helps(mending, { kind: 'field', at: [3, 5] })).toBe(true)
+    // Nowhere for a wall to go, because there's somebody standing there: that's a rescue. With nobody near, it's only a walk.
+    const pressed = board([her('swap', 'shelter', [1, 6]), rig('b', 'crew', [3, 3], { first: 80 }), rig('x', 'foe', [3, 2])], { blocked: [[1, 5]] })
+    expect(does(pressed, { kind: 'swap', unit: 'b' }).cues.some((c) => c.kind === 'walled')).toBe(false)
+    expect(helps(pressed, { kind: 'swap', unit: 'b' })).toBe(true)
+    const quiet = board([her('swap', 'spill', [3, 6]), rig('b', 'crew', [3, 5], { first: 80 }), rig('x', 'foe', [3, 0])])
+    expect(helps(quiet, { kind: 'swap', unit: 'b' })).toBe(false)
   })
   it('costs three, so it can’t be the first thing she does, and it’s her turn', () => {
     const s = board([her('mark', 'spill', [3, 6], { charge: 1 }), rig('x', 'foe', [3, 3])])

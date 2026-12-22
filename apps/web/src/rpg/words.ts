@@ -40,6 +40,8 @@ export const CLASS: Readonly<Record<WeightClass, { name: string; does: string }>
 export const SHAPE: Readonly<Record<Shape, string>> = { line: 'Down one row, six tiles', leap: 'Over anything, onto a foe', swap: 'Changes places with a crewmate', mark: 'Hits on her do half as much again', field: 'Everyone in nine tiles' }
 export const TWIST: Readonly<Record<Twist, string>> = { later: 'They act later', arms: 'Harder on arms', shelter: 'It leaves a wall', spill: 'Their Charge is gone', mend: 'It mends a little of everything' }
 export const ASK: Readonly<Record<Shape, string>> = { line: 'Tap a row to fire down', leap: 'Tap who she lands on', swap: 'Tap who’s in trouble', mark: 'Tap a foe', field: 'Tap the middle of it' }
+/** Why there's no using it from there. */
+export const NOBODY: Readonly<Record<Shape, string>> = { line: 'Nobody in a row from here', leap: 'Nobody she can land beside', swap: 'Nobody needs her there', mark: 'Nobody close enough', field: 'Nobody here needs it' }
 export const signName = (id: string) => seatOf(id).sign ?? 'Signature'
 /** What the unit on her back does in a fight: the button, and what it asks for. */
 export const JOB: Readonly<Record<Job['kind'], { name: string; ask: string; go: string }>> = {

@@ -18,7 +18,7 @@ import { SignPanel } from './ui/sign'
 import { fit, FOV, place, SAFE } from './view'
 import { Mine } from './Bridge'
 import { CREWED, PARTS, PICKET_STAGE } from './staging/picket'
-import { ASK, PART, SHAPE, signName, TWIST } from './words'
+import { ASK, NOBODY, PART, SHAPE, signName, TWIST } from './words'
 
 const SRC = join(__dirname, '..')
 const strike = (unit: string, to: readonly [number, number], target: string, part: 'core' | 'right'): Turn & { strike: NonNullable<Turn['strike']> } => ({ unit, to, strike: { target, arm: 'right', part } })
@@ -196,7 +196,7 @@ describe('A signature on screen', () => {
   const FIVE = ['her', 'blade', 'gun', 'net', 'med']
   /** Her turn, with three Charge, and what the panel would say. */
   const ready = (id: string): State => { const { state } = prepare('dry-lock', 7), s = structuredClone(state); s.acting = id; unitOf(s, id).charge = 3; return s }
-  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return renderToStaticMarkup(<SignPanel state={s} id={id} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
+  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return renderToStaticMarkup(<SignPanel state={s} id={id} from={[u.x, u.z]} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
   it('has her own name for it, and words for each half', () => {
     expect(new Set(FIVE.map(signName)).size).toBe(5)
     expect(FIVE.map(signName)).not.toContain('Signature')
@@ -207,7 +207,14 @@ describe('A signature on screen', () => {
     const hit = take(s, { unit: 'blade', to: [u.x, u.z], sign: aim }).cues.find((c) => c.kind === 'hit')!
     expect(said(s, 'blade', aim)).toMatch(new RegExp(`Lieutenant, .*−${hit.kind === 'hit' ? hit.amount : 0}`))
   })
-  it('says so when it would do nothing', () => { expect(said(ready('med'), 'med', { kind: 'field', at: [1, 0] })).toContain('Nobody there') })
+  it('says whose place she takes, and who’d be next to a foe for it', () => {
+    const s = ready('gun'), foe = unitOf(s, 'front-1'), net = unitOf(s, 'net')
+    ;[foe.x, foe.z] = [net.x + 1, net.z]
+    expect(said(s, 'gun', { kind: 'swap', unit: 'net' })).toContain('She takes Paper Static’s place, beside the soldier')
+    ;[foe.x, foe.z] = [unitOf(s, 'gun').x, unitOf(s, 'gun').z + 1]
+    expect(said(s, 'gun', { kind: 'swap', unit: 'net' })).toContain('Paper Static would be beside the soldier')
+  })
+  it('has a reason for each when there’s nothing for it to do', () => { expect(Object.keys(NOBODY).sort()).toEqual(Object.keys(SHAPE).sort()) })
   it('gets a line when she’s ready', () => { expect(STAGINGS['dry-lock']!.lines.sign).toBeDefined() })
 })
 
