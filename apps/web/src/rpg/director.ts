@@ -1,10 +1,10 @@
 // Plays what the rules say happened, cue by cue, on the board and in the ears. It never decides anything: skip it, and the
 // fight is the same (docs/rpg/definition.md §15, The hit).
-import { distance, setupOf, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
+import { distance, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'
-import { CHARGED, FOUND, partName } from './words'
+import { CHARGED, FOUND, JOB, partName } from './words'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
 export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
@@ -48,7 +48,20 @@ export class Director {
         await leave()
         await view.changes(c.change)
       } else if (c.kind === 'use') await view.uses(c.what)
-      else if (c.kind === 'leave') {
+      else if (c.kind === 'job') {
+        view.flareUp(c.unit, '#ffd666'); call(c.unit, JOB[c.job.kind].name)
+        await clock.wait(260)
+        if (c.job.kind === 'wall') await view.walls(after)
+        else if (c.job.kind === 'shell') await view.shell(c.unit, c.job.at, shellTiles(after, c.job.at))
+        else if (c.job.kind === 'jam') { view.impact(c.job.unit, 'core', '#c79bff', 1.6); call(c.job.unit, 'Jammed') }
+      } else if (c.kind === 'mend') {
+        if (c.now > 0) view.person(c.unit).broken.delete(c.part)
+        view.flareUp(c.unit, '#8dffb8'); call(c.unit, `${partName(m, c.unit, c.part)} +${c.now - c.was}`)
+        await clock.wait(420)
+      } else if (c.kind === 'rise') {
+        view.flareUp(c.unit, '#8dffb8'); view.person(c.unit).kneels = false; call(c.unit, 'Up she gets')
+        await clock.wait(520)
+      } else if (c.kind === 'leave') {
         call(c.unit, 'Breaks off')
         await clock.wait(200)
         await view.leaves(c.unit)

@@ -20,6 +20,12 @@ export type Charged = 'lunge' | 'pin' | 'hose' | 'blast' | 'launch'
 export interface Weapon { power: number; range: readonly [min: number, max: number]; pattern: Pattern; charged?: Charged; /** The only parts it can hit. */ only?: readonly Part[] }
 export interface Arm { weapon?: Weapon; /** Halves hits from the front and from its own side. */ shield?: true }
 
+export type CoreId = 'light' | 'frame' | 'plated' | 'reactor'
+export type LegsId = 'walkers' | 'runners' | 'anchors' | 'hovers'
+/** The unit on her back is her job (RG12). */
+export type BackId = 'bulwark' | 'thruster' | 'launcher' | 'deck' | 'med'
+export interface Rig { core: CoreId; left: ArmId | null; right: ArmId | null; legs: LegsId; back: BackId }
+
 /** What a held Charge may do for her on someone else's turn. A mission can leave one out until it's been taught (RG27). */
 export type Reaction = 'counter' | 'join' | 'cover'
 
@@ -43,6 +49,16 @@ export interface UnitSetup {
   /** She isn't here until then. The turn strip shows her coming. */
   arrives?: true
   reactions: readonly Reaction[]
+  /** What she's built from, when she came out of the Hangar (`rig.ts`). The rest of this block follows from it. */
+  rig?: Rig
+  back?: BackId
+  /** Nobody shoves her. */
+  steady?: true
+  /** How much further her long guns reach. */
+  reach?: number
+  hovers?: true
+  /** Heavy: the first Cover between her turns is free. */
+  bulky?: true
   /** What a foe stays near. */
   guards?: string
   /** Walks at the back of whoever she guards, where a Collar opens. */
@@ -92,8 +108,8 @@ export type Goal =
 /** The second thing worth wanting (RG9): whoever ends a move there picks it up. */
 export interface Prize { id: string; at: Tile }
 
-/** Arms put on at the bench before a mission, by unit. */
-export type Kit = Readonly<Record<string, Partial<Readonly<Record<ArmSide, ArmId>>>>>
+/** What went on at the bench or in the Hangar before a mission, by unit. */
+export type Kit = Readonly<Record<string, Partial<Readonly<Rig>>>>
 
 export interface Mission {
   id: string
@@ -112,6 +128,8 @@ export interface Mission {
   prizes?: readonly Prize[]
   /** One arm to put on somebody before it starts, and who could wear it. */
   bench?: { arm: ArmId; side: ArmSide; seats: readonly string[] }
+  /** Everyone's whole rig can be changed first. */
+  hangar?: true
   /** What it takes out of each Heroine's bar. The first fight takes nothing. */
   bar?: number
   rewinds: number
@@ -136,6 +154,10 @@ export interface Unit {
   held: boolean
   /** She can't move on her next turn. */
   pinned: boolean
+  /** She's Covered somebody since her last turn. */
+  covered: boolean
+  /** What's left in her launcher. */
+  shells: number
 }
 
 export type Ending = { won: true } | { won: false; why: 'count' | 'all-down' | 'taken' | 'hurt' | 'fell' }
@@ -151,7 +173,7 @@ export interface State {
   units: Unit[]
   /** Counts still running. */
   counts: { id: string; at: number }[]
-  cover: { id: string; hp: number }[]
+  cover: { id: string; hp: number; at: Tile }[]
   /** Whose turn it is, or null once it's over. */
   acting: string | null
   over: Ending | null
@@ -179,11 +201,15 @@ export interface Strike {
   /** Spends one Charge on the weapon's charged move. */
   charged?: true
 }
+/** What the unit on her back does, for a Charge or two. `wall`: cover on a tile beside her. `shell`: Core and Legs on five
+ * tiles, whoever's there. `jam`: spills a foe's Charge. `mend`: a part of somebody beside her, or her own. `raise`: a
+ * crewmate who knelt stands up. */
+export type Job = { kind: 'wall'; at: Tile } | { kind: 'shell'; at: Tile } | { kind: 'jam'; unit: string } | { kind: 'mend'; unit: string; part: Part } | { kind: 'raise'; unit: string }
 /** One turn: where she ends, what she strikes from there, and which way she faces if she strikes nothing. */
-export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** What the Captain says first. */ orders?: readonly Order[]; face?: Dir }
+export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; job?: Job; /** What the Captain says first. */ orders?: readonly Order[]; face?: Dir }
 
 /** The last three are nobody's strike: a push, the ground, and a big attack landing. */
-export type HitBy = 'strike' | 'join' | 'counter' | 'push' | 'ground' | 'blow'
+export type HitBy = 'strike' | 'join' | 'counter' | 'shell' | 'push' | 'ground' | 'blow'
 export type Cue =
   | { kind: 'turn'; unit: string }
   | { kind: 'arrive'; unit: string; at: Tile }
@@ -192,6 +218,9 @@ export type Cue =
   | { kind: 'push'; unit: string; by: string; path: readonly Tile[]; /** Levels she fell. */ fell: number; into: string | null }
   | { kind: 'change'; change: string }
   | { kind: 'use'; unit: string; what: string }
+  | { kind: 'job'; unit: string; job: Job }
+  | { kind: 'mend'; unit: string; part: Part; was: number; now: number }
+  | { kind: 'rise'; unit: string }
   | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'spent' | 'spilled' }
   | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number }
   | { kind: 'face'; unit: string; face: Dir }

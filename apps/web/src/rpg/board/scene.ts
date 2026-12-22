@@ -245,7 +245,8 @@ export class BoardView {
       if (p instanceof Machine) { p.barrel.visible = true; if (!p.broken.has('right')) { p.barrel.position.set(-0.08, 1.02, -0.34); p.barrel.rotation.set(0, 0, 0) } }
       p.refresh()
     }
-    for (const c of this.mission.cover) this.place.crates.get(c.id)!.visible = state.cover.some((k) => k.id === c.id)
+    for (const c of state.cover) if (!this.place.crates.has(c.id)) this.place.wall(c.id, c.at)
+    for (const [id, g] of this.place.crates) g.visible = state.cover.some((k) => k.id === id)
     this.place.sync(state)
     for (const { id, at } of this.place.elsewhere?.(state) ?? []) { const p = this.person(id); if (at) p.group.position.copy(at); else p.fade(0) }
   }
@@ -382,6 +383,18 @@ export class BoardView {
     await this.clock.tween(420, (t) => { m.scale.set(1 - t, 1 - t, 1); m.material.opacity = 1 - t }, out)
     m.removeFromParent(); m.geometry.dispose(); m.material.dispose()
     if (p instanceof Rig) p.heatTo = 0
+  }
+  /** A wall comes up out of the floor. */
+  async walls(state: State) {
+    for (const c of state.cover) if (!this.place.crates.has(c.id)) { const g = this.place.wall(c.id, c.at), y = g.position.y; await this.clock.tween(260, (t) => { g.position.y = y - 0.8 * (1 - t) }, out); this.shake(0.3) }
+  }
+  /** A shell goes up from her back and comes down over there. */
+  async shell(id: string, at: Tile, tiles: readonly Tile[]) {
+    const a = this.person(id).group.position.clone().add(new Vector3(0, 1.3, 0)), b = spot(this.mission, at), m = this.card(this.flare, '#ffcf7a', 0.7, a)
+    await this.clock.tween(620, (t) => { m.position.lerpVectors(a, b, t); m.position.y += Math.sin(t * Math.PI) * 3.2; m.quaternion.copy(this.stage.camera.quaternion) }, linear)
+    this.gone(m); this.shake(0.9); this.clock.freeze(60)
+    for (const t of tiles) { const f = this.card(this.flare, '#ffb14d', 1.7, spot(this.mission, t).add(new Vector3(0, 0.35, 0))); void this.clock.tween(320, (k) => { f.material.opacity = 1 - k; f.scale.setScalar(0.6 + k) }).then(() => this.gone(f)); for (let i = 0; i < 5; i += 1) this.bit(spot(this.mission, t), '#ffb14d', 0.8, new Vector3(Math.cos(i * 2.4) * 1.5, 1.8, Math.sin(i * 2.4) * 1.5), 0.5, 8) }
+    await this.clock.wait(140)
   }
   /** Shoved: she slides with her heels down, drops if there's a drop, and stops dead if somebody's there. */
   async shove(id: string, path: readonly Tile[], into: string | null) {

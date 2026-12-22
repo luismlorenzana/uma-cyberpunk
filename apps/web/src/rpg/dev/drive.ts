@@ -1,6 +1,7 @@
 // Plays the fight through its own screen, tap by tap, for whoever's testing with `?debug`. A step is a unit to tap, a tile,
 // or a button by the start of its name: `__act('near', [2, 1], '!Strike')`. It says what the page said back.
 import type { Fight, Turn } from '@cyber/rpg'
+import { JOB } from '../words'
 
 interface Hook { run(ms: number): Promise<void>; fight: Fight; tile(x: number, z: number): { x: number; y: number }; unit(id: string): { x: number; y: number } }
 const hook = () => (window as unknown as { __rpg: Hook }).__rpg
@@ -50,7 +51,15 @@ export async function turn(t: Turn): Promise<string[]> {
   const u = hook().fight.state.units.find((x) => x.id === t.unit)!, on = t.strike?.target ?? t.open, moved = u.x !== t.to[0] || u.z !== t.to[1], steps: (string | [number, number])[] = []
   if (on) steps.push(on)
   if (on || moved) steps.push([t.to[0], t.to[1]])
-  const said = steps.length ? await act(...steps) : []
+  let said = steps.length ? await act(...steps) : []
+  // Somebody was standing in front of the tile: the same tap again gets past her.
+  if (!on && moved && document.querySelector('.rg-preview')) said = await act([t.to[0], t.to[1]])
+  if (t.job) {
+    // Her job is on her card: pick it, tap who or where, and say so.
+    const s = hook().fight.state, { job } = t, on = 'at' in job ? job.at : (() => { const x = s.units.find((k) => k.id === job.unit)!; return [x.x, x.z] as const })()
+    ;([...document.querySelectorAll('.rg-job')].find((k) => k.textContent!.startsWith(JOB[job.kind].name)) as HTMLElement | undefined)?.click(); await nap(80)
+    return [...said.slice(0, -2), ...(await act([on[0], on[1]], `!${JOB[job.kind].go}`))]
+  }
   const chip = document.querySelector('.rg-act[data-charge]')
   if (t.strike?.charged && chip?.getAttribute('aria-pressed') === 'false') { (chip as HTMLElement).click(); await nap(60) }
   const does = t.use && hook().fight.state.mission.switches!.find((k) => k.id === t.use)!.does

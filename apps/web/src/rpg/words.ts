@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. What's said on the channel is in ./staging.
-import { setupOf, type ArmId, type Charged, type From, type Mission, type Part } from '@cyber/rpg'
+import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type WeightClass } from '@cyber/rpg'
 import { seatOf } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm' }
@@ -23,6 +23,23 @@ export const CHARGED: Readonly<Record<Charged, { name: string; does: string }>> 
   hose: { name: 'Hose', does: 'Whoever’s beside her too' },
   blast: { name: 'Blast', does: 'Shoves her back a tile' },
   launch: { name: 'Launch', does: 'Shoves her back two tiles' },
+}
+/** The parts of a rig, for the Hangar: what each is called, and the one thing to know about it. */
+export const SLOT = { right: 'Right arm', left: 'Left arm', core: 'Core', legs: 'Legs', back: 'Back' } as const
+export const PART: Readonly<Record<string, { name: string; does: string }>> = {
+  rifle: { name: 'Rifle', does: 'Picks one part, 2 to 4 tiles off' }, 'machine-gun': { name: 'Machine gun', does: 'Hits every part she’s shown, up to 3' }, scattergun: { name: 'Scattergun', does: 'Two parts side by side, up to 2' },
+  blade: { name: 'Blade', does: 'Picks one part, up close, and hits hardest' }, maul: { name: 'Maul', does: 'Legs or Core, and it can launch her' }, shield: { name: 'Shield', does: 'Halves the front and that side. Can Cover' },
+  light: { name: 'Light', does: 'Easy to carry, easy to break' }, frame: { name: 'Frame', does: 'Nothing to remember about it' }, plated: { name: 'Plated', does: 'Takes the most, weighs the most' }, reactor: { name: 'Reactor', does: 'Starts with a Charge more. The weakest' },
+  walkers: { name: 'Walkers', does: 'Steady' }, runners: { name: 'Runners', does: 'A tile further, and thin' }, anchors: { name: 'Anchors', does: 'Can’t be shoved. Long guns reach a tile more' }, hovers: { name: 'Hovers', does: 'Live water can’t touch her. No hiding behind crates' },
+  bulwark: { name: 'Bulwark', does: 'Puts up a wall beside her' }, thruster: { name: 'Thruster', does: 'Climbs three levels in a step' }, launcher: { name: 'Launcher', does: 'Three shells, over anything, 3 to 6 off' }, deck: { name: 'Deck', does: 'Jams a foe, and throws switches from 4 tiles off' }, med: { name: 'Med', does: 'Mends a part, or stands somebody up' },
+}
+export const CLASS: Readonly<Record<WeightClass, { name: string; does: string }>> = {
+  light: { name: 'Light', does: 'Acts sooner, goes a tile further, climbs two levels' }, medium: { name: 'Medium', does: 'As she is' }, heavy: { name: 'Heavy', does: 'Can’t be shoved, first Cover’s free. Slower, a tile less' },
+}
+/** What the unit on her back does in a fight: the button, and what it asks for. */
+export const JOB: Readonly<Record<Job['kind'], { name: string; ask: string; go: string }>> = {
+  wall: { name: 'Wall', ask: 'Tap a tile beside her', go: 'Put it there' }, shell: { name: 'Shell', ask: 'Tap where it lands', go: 'Fire' }, jam: { name: 'Jam', ask: 'Tap a foe with Charge', go: 'Jam her' },
+  mend: { name: 'Mend', ask: 'Tap who needs it', go: 'Mend it' }, raise: { name: 'Help up', ask: 'Tap who’s down', go: 'Help her up' },
 }
 export const FOUND: Readonly<Record<string, string>> = {
   'arm/shield': 'Shield arm', 'arm/machine-gun': 'Gun arm', 'arm/rifle': 'Rifle arm', 'arm/blade': 'Blade arm', 'arm/cannon': 'Cannon arm', 'arm/plate': 'Plate', 'legs/runners': 'Runners, for her Legs',

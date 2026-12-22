@@ -77,7 +77,7 @@ export function buildLock(m: Mission): Place {
   const slack = (fallen: boolean) => { wire.position.set(post.x + 0.1, fallen ? DEEP + 0.03 : post.y + 2.5, post.z + (fallen ? 2.6 : 2.35)); wire.rotation.x = fallen ? 0.02 : -0.1 }
 
   return {
-    root, crates,
+    root, crates, wall: b.wall,
     light: { sky: ['#050b14', '#0d2433', '#1f4a5a', '#7a6a4f'], fog: { colour: '#10242f', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#b5f0ff' } },
     stands: (u: Unit) => (same([u.x, u.z], gateTile) ? new Gate(u) : null),
     live(t) {
