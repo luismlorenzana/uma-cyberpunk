@@ -1,5 +1,5 @@
 import { ARMS, LAME_MOVE, LONG_FROM, LUNGE } from './tuning'
-import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
+import { at, braced, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, State, Tile, Weapon } from './types'
 
 export interface Step { to: Tile; path: readonly Tile[] }
@@ -8,7 +8,7 @@ export interface Step { to: Tile; path: readonly Tile[] }
 export function reachable(s: State, id: string): Step[] {
   const u = unitOf(s, id), setup = setupOf(s.mission, id)
   const start: Step = { to: at(u), path: [at(u)] }
-  if (setup.fixed || u.pinned) return [start]
+  if (setup.fixed || u.pinned || braced(s, id)) return [start]
   if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
   const move = lame ? LAME_MOVE : setup.move, climb = lame ? 0 : setup.climb

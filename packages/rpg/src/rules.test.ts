@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, foeTurn, forecast, play, prepare, reachable, replay, result, RpgError, step, take, unitOf, upcoming, type ArmId, type Mission, type Part, type State, type Tile, type Turn, type UnitSetup } from './index'
+import { aimedAt, begin, flooded, foeTurn, forecast, play, prepare, reachable, replay, result, RpgError, step, take, unitOf, upcoming, type ArmId, type Mission, type Part, type State, type Tile, type Turn, type UnitSetup } from './index'
 
 const HP: Record<Part, number> = { core: 30, left: 12, right: 12, legs: 14 }
 const rig = (id: string, side: 'crew' | 'foe', at: Tile, more: Partial<UnitSetup> = {}): UnitSetup => ({
@@ -197,6 +197,96 @@ describe('a Collar (§7)', () => {
     const got = play(s, { unit: 'a', to: [1, 0] })
     expect(got.state.found).toEqual(['legs/runners'])
     expect(got.cues).toContainEqual({ kind: 'prize', unit: 'a', prize: 'legs/runners' })
+  })
+})
+
+describe('pushing (§4)', () => {
+  const maul = { charged: true, arms: arms('maul') } as const, still = { reactions: [], face: 'W' } as const
+  const launch: Turn = { unit: 'a', to: [1, 3], strike: { target: 'x', arm: 'right', part: 'legs', charged: true } }
+  const shove = (units: UnitSetup[], more: Partial<Mission> = {}) => take(start(board([rig('a', 'crew', [1, 3], maul), ...units], more)), launch)
+  it('a maul launches her two tiles, straight away from it', () => {
+    const { state, cues } = shove([rig('x', 'foe', [2, 3], still)])
+    expect(cues).toContainEqual({ kind: 'push', unit: 'x', by: 'a', path: [[2, 3], [3, 3], [4, 3]], fell: 0, into: null })
+    expect([unitOf(state, 'x').x, unitOf(state, 'x').hp.legs]).toEqual([4, 2])
+  })
+  it('hits only Legs or Core', () => { expect(() => take(start(board([rig('a', 'crew', [1, 3], maul), rig('x', 'foe', [2, 3], { ...still, face: 'W' })])), { ...launch, strike: { target: 'x', arm: 'right', part: 'left' } })).toThrow('That part can’t be hit') })
+  it('off a ledge is six to the Legs a level, and a step up stops her', () => {
+    const ledge = Array.from({ length: 7 }, () => '1110000'), step = Array.from({ length: 7 }, () => '0001111')
+    const tough = { ...still, hp: { ...HP, legs: 40 } }
+    expect(unitOf(shove([rig('x', 'foe', [2, 3], tough)], { heights: ledge }).state, 'x').hp.legs).toBe(40 - 12 - 6)
+    expect(unitOf(shove([rig('x', 'foe', [2, 3], tough)], { heights: step }).state, 'x').x).toBe(2)
+  })
+  it('into somebody is four to both, and nobody shoves a machine', () => {
+    const tough = { ...still, hp: { ...HP, legs: 40 } }, { state } = shove([rig('x', 'foe', [2, 3], tough), rig('y', 'foe', [3, 3], still)])
+    expect([unitOf(state, 'x').hp.legs, unitOf(state, 'y').hp.legs, unitOf(state, 'x').x]).toEqual([40 - 12 - 4, 10, 2])
+    expect(shove([rig('x', 'foe', [2, 3], { ...tough, fixed: true })]).cues.some((c) => c.kind === 'push')).toBe(false)
+  })
+  it('a scattergun hits two parts next to each other', () => {
+    const s = start(board([rig('a', 'crew', [3, 5], { arms: arms('scattergun') }), rig('x', 'foe', [3, 3], { reactions: [] })]))
+    expect(hits(s, shoot([3, 5], 'right'))).toEqual([['strike', 'x', 'right', 8], ['strike', 'x', 'core', 8]])
+  })
+})
+
+describe('holding on (§6)', () => {
+  const gate = rig('g', 'crew', [0, 3], { fixed: true, hp: { core: 20, left: 0, right: 0, legs: 0 }, arms: arms(null), reactions: [] })
+  const gun = rig('x', 'foe', [5, 3], { face: 'W', arms: arms('cannon'), reactions: [] })
+  const hold = (units: UnitSetup[], more: Partial<Mission> = {}) => start(board([gate, ...units], { goal: { kind: 'hold', unit: 'g', until: 250 }, counts: [{ id: 'shot', unit: 'x', part: 'right', at: 120, tiles: [], line: 6, power: 20 }], orders: 1, ...more }))
+  const wait = (s: State): State => play(s, { unit: s.acting!, to: [unitOf(s, s.acting!).x, unitOf(s, s.acting!).z] }).state
+  const until = (s: State, time: number) => { while (!s.over && s.time < time) s = wait(s); return s }
+  it('is won when the time’s up and lost when it falls', () => {
+    expect(until(hold([rig('a', 'crew', [3, 6]), gun], { counts: [] }), 900).over).toEqual({ won: true })
+    expect(until(hold([rig('a', 'crew', [3, 6]), gun]), 900).over).toEqual({ won: false, why: 'fell' })
+  })
+  it('a line goes where she looks. She doesn’t walk or turn while she’s aiming, and a push takes it with her', () => {
+    const s = hold([rig('a', 'crew', [5, 6], { charged: true, arms: arms('maul') }), gun])
+    expect(aimedAt(s, 'shot')).toEqual([[4, 3], [3, 3], [2, 3], [1, 3], [0, 3]])
+    expect(reachable(s, 'x')).toHaveLength(1)
+    const shoved = play(s, { unit: 'a', to: [5, 4], strike: { target: 'x', arm: 'right', part: 'legs', charged: true } }).state
+    expect(aimedAt(shoved, 'shot')).toEqual([[4, 1], [3, 1], [2, 1], [1, 1], [0, 1]])
+    expect(unitOf(wait(shoved), 'x').face).toBe('W')
+    expect(until(shoved, 900).over).toEqual({ won: true })
+  })
+  it('the forecast says when a shove spoils the shot, and when breaking the arm ends it', () => {
+    const at4 = (part: Part, hp = HP) => forecast(hold([rig('a', 'crew', [5, 6], { charged: true, arms: arms('maul') }), { ...gun, hp }]), { unit: 'a', to: [5, 4], strike: { target: 'x', arm: 'right', part, charged: true } })
+    expect(at4('legs')).toMatchObject({ spares: 'shot', cancels: null, pushes: { tiles: 2, fell: 0, into: null } })
+    const s = hold([rig('a', 'crew', [5, 1], { arms: arms('blade') }), { ...gun, hp: { ...HP, right: 5 } }])
+    expect(forecast(s, { unit: 'a', to: [5, 2], strike: { target: 'x', arm: 'right', part: 'right' } })).toMatchObject({ spares: null, cancels: 'shot' })
+  })
+  it('hits whoever’s in the way, whichever side she’s on', () => {
+    const s = until(hold([rig('a', 'crew', [3, 3], { reactions: [] }), rig('y', 'foe', [2, 3], { reactions: [], first: 990 }), gun], { goal: { kind: 'hold', unit: 'g', until: 900 } }), 120)
+    expect([unitOf(s, 'a').hp.core, unitOf(s, 'y').hp.core]).toEqual([10, 10])
+  })
+  it('floods once, and the cable makes the water live for a round', () => {
+    const water: Tile[] = [[3, 3], [4, 3], [5, 3]]
+    let s = hold([rig('a', 'crew', [3, 5], { charge: 2 }), gun], { counts: [], changes: [{ id: 'w', at: 40, flood: water }], switches: [{ id: 'cable', at: [3, 6], cost: 1, does: 'live' }], blocked: [[3, 6]] })
+    expect(() => take(s, { unit: 'a', to: [3, 5], use: 'cable' })).toThrow('She can’t throw that')
+    s = wait(wait(s))
+    expect([flooded(s).length, s.acting]).toEqual([3, 'a'])
+    const { state, cues } = take(s, { unit: 'a', to: [3, 5], use: 'cable' })
+    expect(cues).toContainEqual({ kind: 'use', unit: 'a', what: 'cable' })
+    expect(unitOf(state, 'x').hp.core).toBe(24)
+    expect(() => take({ ...state, acting: 'a' }, { unit: 'a', to: [3, 5], use: 'cable' })).toThrow('She can’t throw that')
+  })
+  it('a crane’s load lands on whoever’s under it, and stays wherever nobody is', () => {
+    const s = hold([rig('a', 'crew', [3, 5]), gun], { counts: [], switches: [{ id: 'crane', at: [3, 6], cost: 1, does: 'drop', tiles: [[5, 3], [5, 4]] }], blocked: [[3, 6]] })
+    const { state } = take(s, { unit: 'a', to: [3, 5], use: 'crane' })
+    expect(unitOf(state, 'x').hp.core).toBe(16)
+    expect(state.dropped).toEqual([[5, 4]])
+  })
+})
+
+describe('the Captain’s Orders (§12)', () => {
+  const s = () => start(board([rig('a', 'crew', [3, 6]), rig('b', 'crew', [1, 6], { first: 80 }), rig('x', 'foe', [3, 0], { first: 20, arms: arms('cannon') })], { orders: 1, counts: [{ id: 'none', unit: 'x', part: 'right', at: 90, tiles: [] }] }))
+  const stay = { unit: 'a', to: [3, 6] as Tile }
+  it('“Go now” brings a crewmate’s turn to the front', () => {
+    expect(play(s(), stay).state.acting).toBe('x')
+    expect(play(s(), { ...stay, orders: [{ kind: 'go-now', unit: 'b' }] }).state.acting).toBe('b')
+  })
+  it('“Hold that thought” gives a big attack another round', () => { expect(take(s(), { ...stay, orders: [{ kind: 'hold-that-thought', count: 'none' }] }).state.counts).toEqual([{ id: 'none', at: 190 }]) })
+  it('there are only so many, and they’re for your own', () => {
+    const twice = [{ kind: 'go-now', unit: 'b' }, { kind: 'hold-that-thought', count: 'none' }] as const
+    expect(() => take(s(), { ...stay, orders: twice })).toThrow('no Orders left')
+    expect(() => take(s(), { ...stay, orders: [{ kind: 'go-now', unit: 'x' }] })).toThrow('She can’t go now.')
   })
 })
 

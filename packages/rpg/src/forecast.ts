@@ -1,6 +1,6 @@
 // What a turn will do, read off the turn itself (RG3). Nothing here works a number out: it plays the turn on a copy and
 // says what happened.
-import { fromSide, unitOf } from './board'
+import { aimedAt, at, fromSide, same, unitOf } from './board'
 import { take } from './turn'
 import type { Charged, From, HitBy, Part, State, Tile, Turn } from './types'
 
@@ -23,11 +23,27 @@ export interface Forecast {
   /** The charged move this spends, and whoever a hose catches beside her. */
   charged: Charged | null
   also: { unit: string; parts: PartChange[]; breaks: Part[]; kneels: boolean } | null
+  /** Where a shove leaves her, and what stopped her. */
+  pushes: { tiles: number; fell: number; into: string | null } | null
+  /** A big attack that was going to hit what you're keeping, and now wouldn't. */
+  spares: string | null
   /** A big attack that never comes. */
   cancels: string | null
   /** What her strike has to go through: a crate, a drum. */
   behind: string | null
   wins: boolean
+}
+
+/** Whether that big attack would land on what the mission's about keeping. */
+function aims(s: State, count: string): boolean {
+  const { goal } = s.mission
+  return goal.kind === 'hold' && aimedAt(s, count).some((t) => same(t, at(unitOf(s, goal.unit))))
+}
+/** Everyone a turn would hurt, and by how much: for the turns that aren't a strike at somebody. */
+export function harmed(s: State, turn: Turn): { unit: string; amount: number; kneels: boolean }[] {
+  const { state, cues } = take(s, turn), sum = new Map<string, number>()
+  for (const c of cues) if (c.kind === 'hit') sum.set(c.target, (sum.get(c.target) ?? 0) + c.amount)
+  return [...sum].map(([unit, amount]) => ({ unit, amount, kneels: unitOf(state, unit).kneels }))
 }
 
 export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['strike']> }): Forecast {
@@ -41,6 +57,7 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
   const answered = cues.some((c) => c.kind === 'attack' && c.by === 'counter')
   const cancel = cues.find((c) => c.kind === 'cancel'), cover = cues.find((c) => c.kind === 'cover'), charged = cues.find((c) => c.kind === 'charged')
   const other = cues.find((c) => c.kind === 'attack' && c.by === 'strike' && c.target !== target && !cover)
+  const push = cues.find((c) => c.kind === 'push')
   const told = (id: string) => ({ unit: id, parts: changes(id), breaks: broken(id), kneels: unitOf(state, id).kneels })
   return {
     target, where: turn.to, from: fromSide(unitOf(s, target), turn.to),
@@ -51,6 +68,8 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
     covers: cover?.kind === 'cover' ? told(cover.unit) : null,
     charged: charged?.kind === 'charged' ? charged.move : null,
     also: other?.kind === 'attack' ? told(other.target) : null,
+    pushes: push?.kind === 'push' ? { tiles: push.path.length - 1, fell: push.fell, into: push.into } : null,
+    spares: s.counts.find((c) => aims(s, c.id) && state.counts.some((k) => k.id === c.id) && !aims(state, c.id))?.id ?? null,
     cancels: cancel?.kind === 'cancel' ? cancel.count : null,
     behind: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' ? [c.cover] : []))[0] ?? null,
     wins: !!state.over?.won,

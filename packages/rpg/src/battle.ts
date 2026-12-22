@@ -2,12 +2,13 @@
 // rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
 import { isGuest, sideOf } from './board'
 import { foeTurn } from './brain'
+import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT } from './missions/last-lift'
 import { SHIFT_CHANGE } from './missions/shift-change'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn } from './types'
 
-export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE }
+export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK }
 
 export interface Fight {
   mission: string
