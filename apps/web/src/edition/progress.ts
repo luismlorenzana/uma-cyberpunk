@@ -92,7 +92,8 @@ export const freshEdition = (): EditionProgress => ({
 })
 export function editionSaveKey({ catalog, release }: LoadedEdition, canonical = false) {
   const profile = release.continuity?.profile ?? catalog
-  return [canonical ? 'cyber.edition.canon.v1' : 'cyber.edition.v1', profile.partyRevision, profile.canonRevision, release.frame ? 'frame' : 'authored'].join('.')
+  const canonRevision = release.release.startsWith('soul-edition-') ? `souls-${profile.canonRevision}` : profile.canonRevision
+  return [canonical ? 'cyber.edition.canon.v1' : 'cyber.edition.v1', profile.partyRevision, canonRevision, release.frame ? 'frame' : 'authored'].join('.')
 }
 
 export function parseEditionProgress(raw: unknown): EditionProgress | null {
