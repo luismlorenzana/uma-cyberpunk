@@ -11,6 +11,7 @@ COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/domain/package.json packages/domain/package.json
 COPY packages/battle/package.json packages/battle/package.json
+COPY packages/rpg/package.json packages/rpg/package.json
 
 RUN --mount=type=secret,id=npm_token NODE_AUTH_TOKEN="$(cat /run/secrets/npm_token)" \
     pnpm install --filter @cyber/api... --frozen-lockfile
