@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, MISSIONS, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, fromSide, MISSIONS, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './board/clock'
+import { nearFar } from './board/pixels'
 import { SEATS } from './cast'
 import { helpFor, turnThatMattered, wasPoor } from './lesson'
+import { fightSounds, SILENT, SOUND_ON } from './sound'
 import { STAGINGS } from './staging'
 import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
@@ -99,6 +101,29 @@ const left = now.map((x) => (x === 'The car has her' ? 0 : x === 'Her next march
     expect(left.at(-1)).toBeLessThanOrEqual(1)
     expect(Math.max(...loud)).toBeGreaterThan(loud[0]! + 0.15)
     expect(loud[0]).toBeLessThan(0.45)
+  })
+})
+
+describe('without a sound (the owner’s call)', () => {
+  it('opens no audio at all while the switch is off', () => {
+    expect(SOUND_ON).toBe(false)
+    expect(fightSounds()).toBe(SILENT)
+    for (const file of ['Slice.tsx', 'StoryBattle.tsx', 'Battle.tsx']) expect(readFileSync(join(SRC, 'rpg', file), 'utf8'), file).not.toContain('standInSounds')
+  })
+  it('turns the goal urgent as the count runs down', () => {
+    const { goal, tension } = STAGINGS['last-lift']!
+    let f = prepare('last-lift', 1)
+    const close: boolean[] = []
+    while (!f.state.over) { close.push(tension(f.state) > 0.8); const u = f.state.units.find((x) => x.id === f.state.acting)!; f = step(f, { unit: u.id, to: [u.x, u.z] }) }
+    expect([close[0], close.at(-1)]).toEqual([false, true])
+    expect(goal(f.state, false).now).toBe('It’s firing')
+  })
+})
+
+describe('left and right are hers', () => {
+  it('puts the near arm on the side the rules say', () => {
+    // The camera is to the south, so whoever stands south of her is on her near arm's side.
+    for (const face of ['E', 'W'] as const) expect(nearFar(face)[0], face).toBe(fromSide({ x: 3, z: 3, face }, [3, 5]))
   })
 })
 

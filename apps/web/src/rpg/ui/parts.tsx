@@ -24,7 +24,8 @@ export function Strip({ state, length, cancelled, count }: { state: State; lengt
   </ol>
 }
 
-export function Goal({ want, now }: { want: string; now: string }) { return <div className="rg-goal"><b>{want}</b><span>{now}</span></div> }
+/** `close` when it's nearly too late: the frame throbs, so it can be seen without being heard. */
+export function Goal({ want, now, close }: { want: string; now: string; close: boolean }) { return <div className="rg-goal" data-close={close || undefined}><b>{want}</b><span>{now}</span></div> }
 
 export function Pips({ n, coming = 0, spend = 0, of = CHARGE_MAX }: { n: number; coming?: number; spend?: number; of?: number }) {
   return <span className="rg-pips" role="img" aria-label={`${n} Charge`}>{Array.from({ length: of }, (_, i) => <i key={i} data-on={i < n || undefined} data-coming={(i >= n && i < n + coming) || undefined} data-spend={(i < n && i >= n - spend) || undefined} />)}</span>

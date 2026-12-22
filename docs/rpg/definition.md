@@ -666,6 +666,18 @@ Speeds: full, quick (the default after the first time), off. Enemy turns play fa
 
 ### The moments that need a sound
 
+**Sound is off for now,** on the owner's word: no music, no effects, and no button for either. One switch turns it all back
+on, `SOUND_ON` in `apps/web/src/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
+
+**So everything a sound would say is on the screen as well:**
+
+| Moment | What you see |
+|---|---|
+| **The count is close** | The goal turns red and throbs, the cannon glows harder, and its card on the strip pulses |
+| **A break** | "Gun arm breaks" over her head, a bigger number, sparks, and the arm comes off |
+| **Held Charge** | "+1 Charge" over her head, and another light at her feet |
+| **Somebody comes in** | "Joins in", "Answers" or "Cover" over whoever it is |
+
 The engine plays them and Stand-in Art makes them. Where Farm and Quest have the same moment, the name is the same. A break
 is always the loudest thing in the mix, and a Rig Break is the only silence. Held Charge is three notes in F minor, and the
 fight music is in F minor too, so holding sounds right. Everything must still make sense with the sound off. An iPhone web
@@ -777,6 +789,7 @@ finish by hand, twice, and enjoyed the second time.
 | **RG30** | Cover ends the exchange. Whoever has the shield arm takes it on her front, at half, and nobody joins or answers |
 | **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |
 | **RG32** | One arm at a bench before a mission is the whole Hangar until the ship arrives |
+| **RG33** | No music or sound for now, behind one switch. Every moment has to read without it |
 
 ### Four calls of taste
 

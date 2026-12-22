@@ -1,4 +1,4 @@
-// The slice on its own: a title whose first tap wakes the sound, the fights in order, and what each hands back. A fight in
+// The slice on its own: a title, the fights in order, and what each hands back. A fight in
 // progress is kept on this device in its own database, apart from every save the live game has; the shell's journal takes
 // over later.
 import type { Kit, Report, Turn } from '@cyber/rpg'
@@ -7,7 +7,7 @@ import { TurnedStage } from '@luismlorenzana/uma-stage'
 import Dexie, { type Table } from 'dexie'
 import { useEffect, useMemo, useState } from 'react'
 import { Battle } from './Battle'
-import { standInSounds } from './sound'
+import { fightSounds } from './sound'
 import { STAGINGS, stagingOf } from './staging'
 import { FOUND } from './words'
 import './ui/rpg.css'
@@ -23,7 +23,7 @@ const db = new SliceDb(), ORDER = Object.keys(STAGINGS)
 
 function Inside() {
   const ask = useMemo(() => new URLSearchParams(location.search), [])
-  const sounds = useMemo(() => standInSounds(), [])
+  const sounds = useMemo(() => fightSounds(), [])
   useEffect(() => () => sounds.close(), [sounds])
   const [rows, setRows] = useState<{ fights: Row[]; won: Won[] } | null>(null)
   const [fight, setFight] = useState<{ id: string; saved?: Row } | null>(null)

@@ -15,6 +15,9 @@ export interface Sounds {
   hum(level: number): void
   close(): void
 }
+/** The one switch. The owner wants no music or sound for now, and will come back to it. Everything a sound says is on screen
+ * as well: a word over somebody's head, the lights at her feet, the goal's own colour. */
+export const SOUND_ON: boolean = false
 export const SILENT: Sounds = { play: () => {}, music: () => {}, hum: () => {}, close: () => {} }
 
 /** F minor pentatonic, so a held Charge always agrees with the music. */
@@ -139,3 +142,5 @@ export function standInSounds(volume = { music: 0.5, effects: 0.85 }): Sounds {
     close() { window.clearInterval(timer); layer = 0; drone = null; void ctx?.close(); ctx = null },
   }
 }
+/** What a fight plays through: nothing at all while the switch is off, so no audio is ever opened. */
+export const fightSounds = (): Sounds => (SOUND_ON ? standInSounds() : SILENT)

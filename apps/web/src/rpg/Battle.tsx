@@ -94,7 +94,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     const v = new BoardView(canvas.current!, latest.current.state.mission, latest.current.state, tier, staging.build)
     view.current = v
     director.current = new Director(v, sounds, {
-      pop: (p) => { count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
+      // Words stay clear of the strip across the top, and inside the frame.
+      pop: (raw) => { const { clientWidth: wide, clientHeight: high } = canvas.current!, p = raw.tone === 'call' ? { ...raw, x: Math.max(wide * 0.1, Math.min(wide * 0.9, raw.x)), y: Math.max(high * 0.27, raw.y) } : raw; count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
       cancelled: () => setCancelled(true),
       clear: () => setPops([]),
     }, staging)
@@ -257,7 +258,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     {hurt.map((u) => <div key={u.id} className="rg-over" ref={(el) => { if (el) heads.current.set(u.id, el); else heads.current.delete(u.id) }}><Doll mission={shown.mission} id={u.id} hp={u.hp} small /></div>)}
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
-      <div className="rg-top"><Goal {...staging.goal(shown, cancelled)} />{!shown.over && <Strip state={shown} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} count={staging.count ?? ''} />}<Radio line={line} /></div>
+      <div className="rg-top"><Goal {...staging.goal(shown, cancelled)} close={!shown.over && !cancelled && staging.tension(shown) > 0.8} />{!shown.over && <Strip state={shown} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} count={staging.count ?? ''} />}<Radio line={line} /></div>
       {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} />}
       {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} can={chargedOf(shown, acting!, plan.option)} onAim={aimPart} onHold={holdBack} onCharge={spend} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}

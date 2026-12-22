@@ -4,7 +4,7 @@ import { distance, setupOf, sideOf, toward, unitOf, at, type Cue, type Part, typ
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'
-import { CHARGED, FOUND } from './words'
+import { CHARGED, FOUND, partName } from './words'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
 export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
@@ -46,7 +46,7 @@ export class Director {
         if (c.why === 'spilled') { sounds.play('charge.spill'); view.burst(c.unit, 'legs', '#ffd666', 14, 2.2); await clock.wait(180) }
         else if (c.why !== 'spent') {
           sounds.play(`charge.${Math.max(1, Math.min(3, c.now))}` as SoundName)
-          if (c.why === 'hold') { view.flareUp(c.unit, '#ffd666'); await clock.wait(260) }
+          if (c.why === 'hold') { view.flareUp(c.unit, '#ffd666'); call(c.unit, '+1 Charge'); await clock.wait(260) }
         }
       } else if (c.kind === 'move') {
         let n = 0
@@ -86,8 +86,8 @@ export class Director {
         const mine = cues.slice(i + 1, hits < 0 ? undefined : i + 1 + hits).filter((k): k is Extract<Cue, { kind: 'hit' }> => k.kind === 'hit' && k.unit === c.unit)
         const near = distance(at(unitOf(after, c.unit)), at(unitOf(after, c.target))) === 1 && (w === 'blade' || w === 'loader')
         if (c.by === 'strike') await engage(c.unit, c.target)
-        if (c.by === 'join') { sounds.play('join'); view.flareUp(c.unit, '#8df3ff'); view.person(c.unit).face = facing(after, c.unit, c.target); await clock.wait(170) }
-        if (c.by === 'counter') { sounds.play('counter'); view.flareUp(c.unit, '#ff8a6a'); await clock.wait(200) }
+        if (c.by === 'join') { sounds.play('join'); view.flareUp(c.unit, '#8df3ff'); call(c.unit, 'Joins in'); view.person(c.unit).face = facing(after, c.unit, c.target); await clock.wait(170) }
+        if (c.by === 'counter') { sounds.play('counter'); view.flareUp(c.unit, '#ff8a6a'); call(c.unit, 'Answers'); await clock.wait(200) }
         view.pose(c.unit, 'aim')
         await clock.wait(c.by === 'strike' ? 170 : 90)
         if (near) { sounds.play('swing.blade'); await view.lunge(c.unit, c.target); view.slash(c.target, mine[0]?.part ?? 'core', '#dff6ff') }
@@ -111,6 +111,8 @@ export class Director {
         view.burst(c.target, c.part, '#ffb14d', 26, 4.2)
         view.impact(c.target, c.part, '#ffd9a0', 1.7)
         p.broken.add(c.part)
+        // Said as well as shown. A broken Core kneels, and that says itself.
+        if (c.part !== 'core') call(c.target, `${partName(m, c.target, c.part)} ${c.part === 'legs' ? 'break' : 'breaks'}`)
         await clock.wait(c.part === 'core' ? 80 : 340)
       } else if (c.kind === 'kneel') {
         // The only silence in the mix.

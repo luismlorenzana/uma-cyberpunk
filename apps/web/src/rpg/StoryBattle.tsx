@@ -2,10 +2,10 @@
 import type { Report } from '@cyber/rpg'
 import { useEffect, useMemo } from 'react'
 import { Battle } from './Battle'
-import { standInSounds } from './sound'
+import { fightSounds } from './sound'
 
 export default function StoryBattle({ encounter, heroine, onDone }: { encounter: string; heroine?: string; onDone: (report: Report) => void }) {
-  const sounds = useMemo(() => standInSounds(), []), who = useMemo((): Record<string, string> => (heroine ? { her: heroine } : {}), [heroine])
+  const sounds = useMemo(() => fightSounds(), []), who = useMemo((): Record<string, string> => (heroine ? { her: heroine } : {}), [heroine])
   useEffect(() => () => sounds.close(), [sounds])
   return <Battle encounter={encounter} who={who} sounds={sounds} onDone={onDone} />
 }
