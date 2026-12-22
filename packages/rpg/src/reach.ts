@@ -1,5 +1,5 @@
 import { ARMS, LAME_MOVE, LONG_FROM } from './tuning'
-import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, setupOf, sideOf, standing, STEP, unitOf, wallsFor, widthOf } from './board'
+import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, present, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, State, Tile, Weapon } from './types'
 
 export interface Step { to: Tile; path: readonly Tile[] }
@@ -12,10 +12,10 @@ export function reachable(s: State, id: string): Step[] {
   const lame = u.hp.legs <= 0
   const move = lame ? LAME_MOVE : setup.move, climb = lame ? 0 : setup.climb
   const walls = wallsFor(s, id)
-  const others = standing(s).filter((o) => o.id !== id)
+  const others = present(s).filter((o) => o.id !== id)
   const taken = new Set(others.map((o) => keyOf(o.x, o.z)))
   // Walking next to a standing foe stops her there. A machine stops nobody.
-  const zones = others.filter((o) => sideOf(s, o.id) !== setup.side && !setupOf(s.mission, o.id).fixed)
+  const zones = others.filter((o) => !o.kneels && sideOf(s, o.id) !== setup.side && !setupOf(s.mission, o.id).fixed)
   const seen = new Map<string, Step>([[keyOf(u.x, u.z), start]])
   let edge: Step[] = [start]
   for (let i = 0; i < move; i += 1) {

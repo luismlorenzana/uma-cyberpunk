@@ -24,6 +24,8 @@ export function unitOf(s: State, id: string): Unit {
   return u
 }
 export const standing = (s: State) => s.units.filter((u) => !u.kneels)
+/** Everyone still on a tile: a Heroine kneels where she is, and the Choir's own come apart into light (UC11). */
+export const present = (s: State) => s.units.filter((u) => !u.kneels || sideOf(s, u.id) === 'crew')
 export const sideOf = (s: State, id: string) => setupOf(s.mission, id).side
 
 /** Tiles nobody can walk through: what the board blocks, what still gives cover, and everyone on the other side. */
@@ -31,7 +33,7 @@ export function wallsFor(s: State, id: string): Set<string> {
   const side = sideOf(s, id)
   const walls = new Set(s.mission.blocked.map(([x, z]) => keyOf(x, z)))
   for (const c of s.cover) { const [x, z] = s.mission.cover.find((k) => k.id === c.id)!.at; walls.add(keyOf(x, z)) }
-  for (const u of standing(s)) if (sideOf(s, u.id) !== side || setupOf(s.mission, u.id).fixed) walls.add(keyOf(u.x, u.z))
+  for (const u of present(s)) if (sideOf(s, u.id) !== side || setupOf(s.mission, u.id).fixed) walls.add(keyOf(u.x, u.z))
   return walls
 }
 

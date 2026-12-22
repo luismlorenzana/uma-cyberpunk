@@ -4,7 +4,7 @@ import { sideOf } from './board'
 import { foeTurn } from './brain'
 import { LAST_LIFT } from './missions/last-lift'
 import { begin, play, type Took } from './turn'
-import { RpgError, type Cue, type Mission, type State, type Turn } from './types'
+import { RpgError, type Mission, type State, type Turn } from './types'
 
 export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT }
 
@@ -21,26 +21,35 @@ export type Move = Turn | { rewind: number }
 
 export const isCrewTurn = (s: State) => !!s.acting && sideOf(s, s.acting) === 'crew'
 
+/** One turn as it was played, for a screen to show. */
+export interface Played extends Took { before: State; turn: Turn }
+
 /** Plays foes until it's the player's turn or it's over. */
-function foes(from: Took): Took {
-  let { state } = from
-  const cues: Cue[] = [...from.cues]
+function foes(state: State): Played[] {
+  const out: Played[] = []
   while (state.acting && !isCrewTurn(state)) {
-    const next = play(state, foeTurn(state))
+    const turn = foeTurn(state), next = play(state, turn)
+    out.push({ ...next, before: state, turn })
     state = next.state
-    cues.push(...next.cues)
   }
-  return { state, cues }
+  return out
+}
+/** The player's turn and every foe's after it, one by one. `step` without the pictures. */
+export function playTurn(fight: Fight, turn: Turn): { fight: Fight; played: Played[] } {
+  const mine: Played = { ...play(fight.state, turn), before: fight.state, turn }
+  const played = [mine, ...foes(mine.state)]
+  return { fight: { ...fight, turns: [...fight.turns, turn], state: played.at(-1)!.state }, played }
 }
 
 export function prepare(mission: string, seed: number): Fight {
   const m = MISSIONS[mission]
   if (!m) throw new RpgError(`There’s no mission called ${mission}.`)
-  return { mission, seed, turns: [], rewinds: 0, state: foes(begin(m, seed)).state }
+  const { state } = begin(m, seed)
+  return { mission, seed, turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }
 
 export function step(fight: Fight, move: Move): Fight {
-  if (!('rewind' in move)) return { ...fight, turns: [...fight.turns, move], state: foes(play(fight.state, move)).state }
+  if (!('rewind' in move)) return playTurn(fight, move).fight
   if (fight.state.over?.won) throw new RpgError('It’s already won.')
   if (fight.rewinds >= fight.state.mission.rewinds) throw new RpgError('No more turns to take back.')
   if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= fight.turns.length) throw new RpgError('There’s no such turn.')

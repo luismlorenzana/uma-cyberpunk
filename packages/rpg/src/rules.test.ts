@@ -97,6 +97,13 @@ describe('moving', () => {
     expect(to).not.toContain('2,2')
     expect(to).not.toContain('1,5')
   })
+  it('nobody stands on a kneeling Heroine, and a foe who kneels is gone', () => {
+    const s = start(board([rig('a', 'crew', [3, 6]), rig('b', 'crew', [2, 5], { first: 60 }), rig('x', 'foe', [4, 5]), rig('y', 'foe', [0, 0])]))
+    for (const id of ['b', 'x']) unitOf(s, id).kneels = true
+    const to = reachable(s, 'a').map((p) => p.to.join())
+    expect(to).not.toContain('2,5')
+    expect(to).toContain('4,5')
+  })
   it('broken Legs leave one level step, and a later turn', () => {
     const s = start(board([rig('a', 'crew', [3, 6], { hp: { ...HP, legs: 0 } }), rig('x', 'foe', [0, 0])]))
     expect(reachable(s, 'a')).toHaveLength(4)

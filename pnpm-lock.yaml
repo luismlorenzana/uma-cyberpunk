@@ -81,6 +81,9 @@ importers:
       '@cyber/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@cyber/rpg':
+        specifier: workspace:*
+        version: link:../../packages/rpg
       '@luismlorenzana/uma-art':
         specifier: 2.29.0
         version: 2.29.0
