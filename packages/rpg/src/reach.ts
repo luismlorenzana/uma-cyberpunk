@@ -38,13 +38,12 @@ export function reachable(s: State, id: string): Step[] {
   return [...seen.values()].filter((p) => !taken.has(keyOf(...p.to)))
 }
 
-/** Where a Collar takes her: on along her route, until somebody's standing in it. */
+/** Where a Collar takes her: on along her route, until somebody's standing in it, theirs or yours. */
 export function marched(s: State, id: string): Step[] {
   const u = unitOf(s, id), { march, route } = setupOf(s.mission, id).collar!
   const from = route.findIndex((t) => same(t, at(u))), out: Step[] = [{ to: at(u), path: [at(u)] }]
-  const taken = new Set(present(s).map((o) => keyOf(o.x, o.z)))
   for (const to of route.slice(from + 1, from + 1 + (u.hp.legs > 0 ? march : LAME_MOVE))) {
-    if (taken.has(keyOf(...to))) break
+    if (present(s).some((o) => same(at(o), to))) break
     out.push({ to, path: [...out.at(-1)!.path, to] })
   }
   return out

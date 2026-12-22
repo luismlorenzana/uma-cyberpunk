@@ -146,6 +146,10 @@ describe('a Collar (§7)', () => {
     s = play(rescue([rig('a', 'crew', [4, 0]), held(), foe]), { unit: 'a', to: [4, 3] }).state
     expect(foeTurn(s)).toEqual({ unit: 'c', to: [3, 3], strike: { target: 'a', arm: 'right' } })
   })
+  it('stops her behind one of her own guards too', () => {
+    const s = play(rescue([rig('a', 'crew', [0, 0]), held(), rig('x', 'foe', [4, 3], { first: 500 })]), { unit: 'a', to: [0, 0] }).state
+    expect(foeTurn(s)).toMatchObject({ to: [3, 3] })
+  })
   it('loses her at the end of the route', () => {
     let s = rescue([rig('a', 'crew', [0, 0]), held(), foe])
     while (!s.over) s = play(s, s.acting === 'a' ? { unit: 'a', to: [0, 0] } : foeTurn(s)).state
@@ -176,6 +180,17 @@ describe('a Collar (§7)', () => {
     const weak = structuredClone(s)
     unitOf(weak, 'c').hp.core = 5; weak.acting = 'x'
     expect(play(weak, { unit: 'x', to: [6, 3], strike: { target: 'c', arm: 'right', part: 'core' } }).state.over).toEqual({ won: false, why: 'hurt' })
+  })
+  it('somebody still on her way can’t be struck or stood in for, and counts as somebody who’d stop her', () => {
+    const late = rig('y', 'foe', [4, 1], { first: 60, arrives: true }), base = board([rig('a', 'crew', [0, 3], { charge: 1 }), held(), foe, late], { goal: { kind: 'rescue', unit: 'c', exit: [[0, 0]] } })
+    let s = start(base)
+    expect(() => take(s, { unit: 'a', to: [0, 1], strike: { target: 'y', arm: 'right' } })).toThrow('nobody to strike')
+    unitOf(s, 'x').kneels = true
+    s = play(s, open).state
+    expect(s.over).toBeNull()
+    const next = play(s, { unit: 'c', to: [2, 3] })
+    expect(next.cues).toContainEqual({ kind: 'arrive', unit: 'y', at: [4, 1] })
+    expect(unitOf(next.state, 'y').here).toBe(true)
   })
   it('picks up whatever she stops on', () => {
     const s = start(board([rig('a', 'crew', [0, 0]), rig('x', 'foe', [6, 6])], { prizes: [{ id: 'legs/runners', at: [1, 0] }] }))

@@ -79,7 +79,7 @@ function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pi
   const a = unitOf(s, unit), t = unitOf(s, target), w = weaponOf(s, unit, arm)!
   const blow = blowFrom(s, w, at(a), t, by, facing), seen = showing(t, blow.from)
   if (!seen.length) return false
-  cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from })
+  cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover })
   const parts = w.pattern === 'all' ? seen : [pick && seen.includes(pick) ? pick : closest(t, seen)]
   let broke = false
   for (const [n, part] of parts.entries()) {
@@ -100,7 +100,7 @@ function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pi
 
 export function checkStrike(s: State, unit: string, where: Tile, strike: Strike): void {
   const t = s.units.find((u) => u.id === strike.target), w = weaponOf(s, unit, strike.arm)
-  if (!t || t.kneels || sideOf(s, t.id) === sideOf(s, unit)) throw new RpgError('There’s nobody to strike there.')
+  if (!t || !t.here || t.kneels || sideOf(s, t.id) === sideOf(s, unit)) throw new RpgError('There’s nobody to strike there.')
   if (!w) throw new RpgError('That arm has nothing to strike with.')
   if (!reaches(s, w, where, at(t))) throw new RpgError('She can’t reach from there.')
   if (!showing(t, fromSide(t, where)).length) throw new RpgError('There’s nothing there she’d want to hit.')

@@ -2,7 +2,7 @@
 // says what happened.
 import { fromSide, unitOf } from './board'
 import { take } from './turn'
-import type { From, HitBy, Part, State, Tile, Turn } from './types'
+import type { Charged, From, HitBy, Part, State, Tile, Turn } from './types'
 
 export interface PartChange { part: Part; was: number; now: number; dull: boolean }
 export interface Forecast {
@@ -18,8 +18,15 @@ export interface Forecast {
   joins: string[]
   /** What it costs her if the target answers. */
   answer: { parts: PartChange[]; breaks: Part[]; kneels: boolean } | null
+  /** Who steps in front, and takes it for her. Then nothing of the target's changes. */
+  covers: { unit: string; parts: PartChange[]; breaks: Part[]; kneels: boolean } | null
+  /** The charged move this spends, and whoever a hose catches beside her. */
+  charged: Charged | null
+  also: { unit: string; parts: PartChange[]; breaks: Part[]; kneels: boolean } | null
   /** A big attack that never comes. */
   cancels: string | null
+  /** What her strike has to go through: a crate, a drum. */
+  behind: string | null
   wins: boolean
 }
 
@@ -32,14 +39,20 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
   }
   const broken = (id: string) => cues.flatMap((c) => (c.kind === 'break' && c.target === id ? [c.part] : []))
   const answered = cues.some((c) => c.kind === 'attack' && c.by === 'counter')
-  const cancel = cues.find((c) => c.kind === 'cancel')
+  const cancel = cues.find((c) => c.kind === 'cancel'), cover = cues.find((c) => c.kind === 'cover'), charged = cues.find((c) => c.kind === 'charged')
+  const other = cues.find((c) => c.kind === 'attack' && c.by === 'strike' && c.target !== target && !cover)
+  const told = (id: string) => ({ unit: id, parts: changes(id), breaks: broken(id), kneels: unitOf(state, id).kneels })
   return {
     target, where: turn.to, from: fromSide(unitOf(s, target), turn.to),
     parts: changes(target), breaks: broken(target), kneels: unitOf(state, target).kneels,
-    by: cues.flatMap((c) => (c.kind === 'hit' && c.by !== 'counter' ? [{ unit: c.unit, by: c.by, part: c.part, amount: c.amount }] : [])),
+    by: cues.flatMap((c) => (c.kind === 'hit' && c.by !== 'counter' && c.target === target ? [{ unit: c.unit, by: c.by, part: c.part, amount: c.amount }] : [])),
     joins: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'join' ? [c.unit] : [])),
     answer: answered ? { parts: changes(turn.unit), breaks: broken(turn.unit), kneels: unitOf(state, turn.unit).kneels } : null,
+    covers: cover?.kind === 'cover' ? told(cover.unit) : null,
+    charged: charged?.kind === 'charged' ? charged.move : null,
+    also: other?.kind === 'attack' ? told(other.target) : null,
     cancels: cancel?.kind === 'cancel' ? cancel.count : null,
+    behind: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' ? [c.cover] : []))[0] ?? null,
     wins: !!state.over?.won,
   }
 }

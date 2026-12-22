@@ -1,5 +1,5 @@
-import { at, fromSide, heightAt, inside, isGuest, keyOf, same, setupOf, sideOf, standing, toward, unitOf, distance } from './board'
-import { lunges, reachable, weaponOf } from './reach'
+import { at, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
+import { lunges, reachable, tilesOf, weaponOf } from './reach'
 import { checkStrike, exchange } from './strike'
 import { CHARGE_MAX, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, LAME_LATER, LUNGE, OPEN_COST } from './tuning'
 import { RpgError, type Cue, type Dir, type Mission, type State, type Tile, type Turn, type Unit } from './types'
@@ -9,12 +9,12 @@ export interface Took { state: State; cues: Cue[] }
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [],
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, held: !!u.collar, pinned: false })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, held: !!u.collar, pinned: false })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp })),
   }
   const taken = new Set<string>()
-  for (const u of s.units) {
+  for (const u of standing(s)) {
     const k = keyOf(u.x, u.z)
     if (!inside(mission, at(u)) || taken.has(k)) throw new RpgError(`${mission.id}: ${u.id} can’t stand on ${k}`)
     taken.add(k)
@@ -27,14 +27,14 @@ export function begin(mission: Mission, seed: number): Took {
 /** Everyone who takes turns, soonest first. A tie goes to the crew, then to the mission's order. */
 function order(s: State): Unit[] {
   const rank = (u: Unit) => s.mission.units.findIndex((x) => x.id === u.id) + (sideOf(s, u.id) === 'crew' ? 0 : 1000)
-  return standing(s).filter((u) => !setupOf(s.mission, u.id).fixed).sort((a, b) => a.next - b.next || rank(a) - rank(b))
+  return s.units.filter((u) => !u.kneels && !setupOf(s.mission, u.id).fixed).sort((a, b) => a.next - b.next || rank(a) - rank(b))
 }
 
 /** On to whoever is next, or to a count if that lands first. */
 function advance(s: State, cues: Cue[]) {
   if (!s.over && !standing(s).some((u) => sideOf(s, u.id) === 'crew' && !isGuest(s, u.id))) s.over = { won: false, why: 'all-down' }
-  // Nobody left to stop her: she's as good as home, so nobody has to walk it.
-  if (!s.over && s.mission.goal.kind === 'rescue' && !unitOf(s, s.mission.goal.unit).held && !standing(s).some((u) => sideOf(s, u.id) === 'foe')) s.over = { won: true }
+  // Nobody left to stop her, and nobody coming: she's as good as home, so nobody has to walk it.
+  if (!s.over && s.mission.goal.kind === 'rescue' && !unitOf(s, s.mission.goal.unit).held && !s.units.some((u) => !u.kneels && sideOf(s, u.id) === 'foe')) s.over = { won: true }
   while (!s.over) {
     const who = order(s)[0]!, count = [...s.counts].sort((a, b) => a.at - b.at)[0]
     if (count && count.at <= who.next) {
@@ -47,12 +47,23 @@ function advance(s: State, cues: Cue[]) {
     s.time = who.next
     s.acting = who.id
     cues.push({ kind: 'turn', unit: who.id })
+    if (!who.here) {
+      ;[who.x, who.z] = roomBy(s, who)
+      who.here = true
+      cues.push({ kind: 'arrive', unit: who.id, at: at(who) })
+    }
     // A freed woman isn't fighting, and a held one isn't choosing: neither earns Charge.
     if (!setupOf(s.mission, who.id).collar) earn(who, 1, 'turn', cues)
     return
   }
   s.acting = null
   cues.push({ kind: 'over', ending: s.over })
+}
+
+/** Where somebody arriving can stand: her own tile, or the nearest one free on the same level. */
+function roomBy(s: State, u: Unit): Tile {
+  const walls = wallsFor(s, u.id), taken = new Set(present(s).map((o) => keyOf(o.x, o.z))), level = heightAt(s.mission, at(u))
+  return tilesOf(s).filter((t) => !walls.has(keyOf(...t)) && !taken.has(keyOf(...t)) && heightAt(s.mission, t) === level).sort((a, b) => distance(a, at(u)) - distance(b, at(u)))[0]!
 }
 
 function earn(u: Unit, n: number, why: 'turn' | 'hold', cues: Cue[]) {

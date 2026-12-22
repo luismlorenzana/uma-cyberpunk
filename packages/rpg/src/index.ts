@@ -2,7 +2,7 @@
 export * from './types'
 export * from './tuning'
 export { at, depthOf, distance, fromSide, heightAt, isGuest, keyOf, same, setupOf, sideOf, standing, toward, unitOf, widthOf } from './board'
-export { lunges, marched, reachable, reaches, weaponOf, type Step } from './reach'
+export { coverBetween, lunges, marched, reachable, reaches, weaponOf, type Step } from './reach'
 export { coverFor, hoseTarget, joiners, shielded, showing } from './strike'
 export { begin, canOpen, play, take, upcoming, type Took, type Upcoming } from './turn'
 export { forecast, type Forecast, type PartChange } from './forecast'

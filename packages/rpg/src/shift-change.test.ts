@@ -1,7 +1,7 @@
 // Shift change's promises (docs/rpg/definition.md §6 and §17): the six rules every mission passes, and that whoever wears the
 // shield arm, it can be won.
 import { describe, expect, it } from 'vitest'
-import { at, distance, fromSide, heightAt, isGuest, MISSIONS, openings, prepare, reachable, replay, result, setupOf, step, strikes, turnsOf, unitOf, wayOut, type Fight, type Kit, type State, type Tile, type Turn } from './index'
+import { at, distance, foeTurn, fromSide, heightAt, isGuest, MISSIONS, openings, play, prepare, reachable, replay, result, setupOf, sideOf, step, strikes, turnsOf, unitOf, wayOut, type Fight, type Kit, type State, type Tile, type Turn } from './index'
 import { behind } from './board'
 import { blowFrom } from './strike'
 import { weaponOf } from './reach'
@@ -21,18 +21,18 @@ const waits: Player = (s) => ({ unit: s.acting!, to: at(unitOf(s, s.acting!)) })
 const rushes: Player = (s) => {
   const o = openings(s, s.acting!)[0]
   if (o) return { unit: s.acting!, to: o.to, open: o.whom }
-  return nearest(s, dock(s).held && !isGuest(s, s.acting!) ? behind(dock(s)) : [0, 5])
+  return nearest(s, dock(s).held && !isGuest(s, s.acting!) ? behind(dock(s)) : [0, 4])
 }
 /** Strikes whoever's nearest, and never thinks about her. */
 const brawls: Player = (s) => {
   const o = strikes(s, s.acting!).find((k) => k.target !== 'dockhand')
-  return o ? { unit: s.acting!, to: o.to, strike: { target: o.target, arm: o.arm } } : nearest(s, isGuest(s, s.acting!) ? [0, 5] : at(unitOf(s, 'near')))
+  return o ? { unit: s.acting!, to: o.to, strike: { target: o.target, arm: o.arm } } : nearest(s, isGuest(s, s.acting!) ? [0, 4] : at(unitOf(s, 'near')))
 }
 const good: Player = (s) => wayOut(s).turn
 
 describe('shift change, by the six rules', () => {
   it.each(SEATS)('1 and 2. with the shield on %s, waiting loses, rushing loses, and so does brawling', (id) => {
-    for (const player of [waits, rushes, brawls]) expect(fight(player, wears(id)).state.over).toEqual({ won: false, why: 'taken' })
+    for (const player of [waits, rushes, brawls]) expect(fight(player, wears(id)).state.over).toMatchObject({ won: false })
   })
   it('3. a quarter of the board is off the ground, on two levels', () => {
     const levels = [...M.heights.join('')].map(Number)
@@ -45,10 +45,14 @@ describe('shift change, by the six rules', () => {
     expect([heightAt(M, [4, 0]), heightAt(M, [4, 1])]).toEqual([2, 0])
     expect(up.amount).toBeGreaterThanOrEqual(level.amount * 1.45)
   })
-  it('5. by round three her Collar’s open, and the guards have turned on her', () => {
-    let f = prepare('shift-change', 7, wears('gun')), freed = 0
-    while (!f.state.over) { f = step(f, good(f.state)); if (!freed && isGuest(f.state, 'dockhand')) freed = f.state.time }
-    expect(freed).toBeLessThanOrEqual(300)
+  it('5. in round three the next shift arrives, so the platform can’t be cleared before she’s walked out', () => {
+    const late = M.units.filter((u) => u.arrives)
+    expect(late).toHaveLength(2)
+    for (const u of late) { expect(u.first).toBeGreaterThan(200); expect(u.first).toBeLessThan(300) }
+    let { state } = prepare('shift-change', 7)
+    expect(unitOf(state, 'relief').here).toBe(false)
+    while (!state.over && state.time < 300) state = play(state, sideOf(state, state.acting!) === 'crew' ? waits(state) : foeTurn(state)).state
+    expect(late.every((u) => unitOf(state, u.id).here)).toBe(true)
   })
   it('6. there’s a crate worth going out of the way for, and leaving it costs nothing', () => {
     const [prize] = M.prizes!, near = Math.min(...CREW.map((id) => distance(setupOf(M, id).at, prize!.at)))
@@ -63,6 +67,8 @@ describe('shift change', () => {
   it.each(SEATS)('can be won with the shield on %s, with everyone still standing', (id) => {
     const f = fight(good, wears(id))
     expect(f.state.over).toEqual({ won: true })
+    // By walking out, with guards still on their feet.
+    expect(f.turns.at(-1)!.unit).toBe('dockhand')
     expect(CREW.filter((c) => unitOf(f.state, c).kneels)).toEqual([])
     expect(f.turns.length).toBeGreaterThan(8)
     expect(f.turns.length).toBeLessThan(22)

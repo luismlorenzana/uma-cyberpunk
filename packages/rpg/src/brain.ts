@@ -35,7 +35,7 @@ export function foeTurn(s: State): Turn {
   const freed = s.units.find((u) => isGuest(s, u.id))
   const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
   const post = ward && (close ? behind(ward) : at(ward))
-  const stay = (to: Tile) => (post ? -(close ? 6 : 0.4) * distance(to, post) : 0)
+  const stay = (to: Tile) => (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
   let best: { turn: Turn; worth: number } | null = null
   const weigh = (turn: Turn, worth: number) => { if (!best || worth > best.worth + 1e-9) best = { turn, worth } }
   for (const o of strikes(s, id)) {
@@ -85,7 +85,7 @@ function hope(s: State): number {
   if (!her.held) {
     const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
     const near = foes.reduce((n, f) => n + Math.max(0, 5 - distance(at(f), at(her))), 0)
-    return 60 - 3 * Math.min(...goal.exit.map((t) => distance(t, at(her)))) - near + her.hp.core * 0.6
+    return 70 - 5 * Math.min(...goal.exit.map((t) => distance(t, at(her)))) - near + her.hp.core * 0.6
   }
   const { route, march } = setupOf(s.mission, her.id).collar!, here = route.findIndex((t) => same(t, at(her)))
   const on = her.pinned ? here : Math.min(route.length - 1, here + (her.hp.legs > 0 ? march : 1))
@@ -139,9 +139,11 @@ export function outlook(from: State): { won: boolean; turns: number; down: numbe
  * most of them standing, then soonest. Looks to the end, so ask for
  * it when a hint is due and not on every tap. */
 export function wayOut(s: State): { turn: Turn; won: boolean } {
-  const likely = turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 7)
+  const likely = turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 20)
   let best: { turn: Turn; won: boolean; turns: number; down: number } | null = null
-  for (const { turn } of likely) {
+  for (const [i, { turn }] of likely.entries()) {
+    // The likeliest few, and the rest only while none of them wins: saying it's lost when it isn't is the worse mistake.
+    if (i >= 7 && best) break
     const ends = outlook(play(s, turn).state)
     if (ends.won && (!best || ends.down < best.down || (ends.down === best.down && ends.turns < best.turns))) best = { turn, ...ends }
   }

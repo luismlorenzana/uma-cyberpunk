@@ -23,9 +23,9 @@ export function unitOf(s: State, id: string): Unit {
   if (!u) throw new RpgError(`No unit ${id}`)
   return u
 }
-export const standing = (s: State) => s.units.filter((u) => !u.kneels)
+export const standing = (s: State) => s.units.filter((u) => u.here && !u.kneels)
 /** Everyone still on a tile: a Heroine kneels where she is, and the Choir's own come apart into light (UC11). */
-export const present = (s: State) => s.units.filter((u) => !u.kneels || sideOf(s, u.id) === 'crew')
+export const present = (s: State) => s.units.filter((u) => u.here && (!u.kneels || sideOf(s, u.id) === 'crew'))
 /** Whose side she's on now. A Collared woman is theirs until it opens, and yours after. */
 export function sideOf(s: State, id: string): Side {
   const setup = setupOf(s.mission, id)

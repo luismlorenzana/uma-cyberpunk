@@ -40,6 +40,8 @@ export interface UnitSetup {
   every: number
   /** When her first turn comes. */
   first: number
+  /** She isn't here until then. The turn strip shows her coming. */
+  arrives?: true
   reactions: readonly Reaction[]
   /** What a foe stays near. */
   guards?: string
@@ -100,6 +102,8 @@ export interface Unit {
   next: number
   /** Her Core gave out. She's out of the fight, never hurt (UC11). */
   kneels: boolean
+  /** On the board. False for somebody still on her way. */
+  here: boolean
   /** A Collar still has her. */
   held: boolean
   /** She can't move on her next turn. */
@@ -144,10 +148,11 @@ export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this 
 export type HitBy = 'strike' | 'join' | 'counter'
 export type Cue =
   | { kind: 'turn'; unit: string }
+  | { kind: 'arrive'; unit: string; at: Tile }
   | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'spent' | 'spilled' }
   | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number }
   | { kind: 'face'; unit: string; face: Dir }
-  | { kind: 'attack'; by: HitBy; unit: string; target: string; arm: ArmSide; from: From }
+  | { kind: 'attack'; by: HitBy; unit: string; target: string; arm: ArmSide; from: From; /** Whatever stands in the way of it. */ cover: string | null }
   | { kind: 'hit'; by: HitBy; unit: string; target: string; part: Part; amount: number; was: number; now: number; /** Halved by a shield, a plate or cover. */ dull: boolean }
   | { kind: 'charged'; unit: string; move: Charged }
   | { kind: 'cover'; unit: string; whom: string }
