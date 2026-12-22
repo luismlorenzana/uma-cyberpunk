@@ -1,6 +1,6 @@
 // The dry lock (docs/rpg/definition.md §5 and §17): all five, holding a hauler's gate while it fills. What it teaches: a
 // shove can beat a cannon, the ground is yours to use, and the Captain has something to say.
-import { aimedAt, at, same, setupOf, unitOf, type State } from '@cyber/rpg'
+import { aimedAt, at, same, setupOf, SIGN_COST, unitOf, type State } from '@cyber/rpg'
 import { buildLock } from '../board/lock'
 import type { Say, Staging } from './index'
 
@@ -27,6 +27,7 @@ export const DRY_LOCK: Staging = {
     pin: { who: 'her', says: 'One Charge, and she stays put.' },
     lunge: { who: 'blade', says: 'One Charge, and I’m past them.' },
     hose: { who: 'gun', says: 'One Charge gets me both of them.' },
+    sign: { who: 'her', says: 'Three Charge. There’s something I’ve been saving.' },
     flood: { who: 'blade', says: 'Water’s coming in. They’re behind us!' },
     cable: { who: 'net', says: 'Wet floor. That cable would do it.' },
     stopped: { who: 'her', says: 'She’s not firing that today.' },
@@ -52,6 +53,7 @@ export const DRY_LOCK: Staging = {
     }
     if (c && after.orders > 0 && c.at - after.time <= 60) out.unshift('order')
     if (share(after) < 0.45) out.push('low')
+    if (after.acting && CREW.has(after.acting) && unitOf(after, after.acting).charge >= SIGN_COST) out.push({ line: 'sign', who: after.acting })
     if (after.changed.length && !after.used.includes('cable')) out.push('cable')
     if (c) out.push('aimed')
     return out

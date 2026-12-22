@@ -234,7 +234,7 @@ export class BoardView {
     for (const u of state.units) {
       const p = this.person(u.id)
       p.group.position.copy(spot(this.mission, at(u)))
-      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'; p.pinned = u.pinned
+      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'; p.pinned = u.pinned; p.marked = u.marked > state.time
       if (p instanceof Gate) p.health(u.hp.core / setupOf(this.mission, u.id).hp.core)
       if (p instanceof Rig) p.belongs(sideOf(state, u.id), u.held)
       p.broken.clear()
@@ -380,10 +380,27 @@ export class BoardView {
     m.position.copy(mid); m.lookAt(to); this.place.root.add(m)
     p.tint(1); this.shake(1); this.clock.freeze(90)
     for (const t of tiles) for (let i = 0; i < 4; i += 1) this.bit(spot(this.mission, t).add(new Vector3(0, 0.3, 0)), '#ffb14d', 0.8, new Vector3(Math.cos(i * 2.4) * 1.6, 1.4 + i * 0.4, Math.sin(i * 2.4) * 1.6), 0.6, 8)
-    await this.clock.tween(420, (t) => { m.scale.set(1 - t, 1 - t, 1); m.material.opacity = 1 - t }, out)
+    await this.clock.tween(420, (t) => { m.scale.set(1 - t, 1 - t, 1); m.material.opacity = 1 - t; p.tint(1 - t) }, out)
+    p.tint(0)
     m.removeFromParent(); m.geometry.dispose(); m.material.dispose()
     if (p instanceof Rig) p.heatTo = 0
   }
+  /** Off the ground, over everything, and down where she says. */
+  async leapTo(id: string, tile: Tile) {
+    const p = this.person(id), a = p.group.position.clone(), b = spot(this.mission, tile)
+    p.pose = 'step-a'; this.streak(id)
+    await this.clock.tween(460, (t) => { p.group.position.lerpVectors(a, b, t); p.group.position.y += Math.sin(t * Math.PI) * 2.6 }, linear)
+    p.group.position.copy(b); p.pose = 'aim'; this.shake(0.8); this.clock.freeze(50)
+  }
+  /** Two of them change places in a blink. */
+  async trade(a: string, b: string) {
+    const p = this.person(a).group.position, q = this.person(b).group.position, from = p.clone(), to = q.clone()
+    this.streak(a); this.streak(b)
+    await this.clock.tween(260, (t) => { p.lerpVectors(from, to, t); q.lerpVectors(to, from, t) }, smooth)
+    p.copy(to); q.copy(from); this.streak(a); this.streak(b)
+  }
+  /** Light over some tiles: a field, or a row about to be hit. */
+  wash(tiles: readonly Tile[], colour: string) { for (const t of tiles) { const f = this.card(this.flare, colour, 1.5, spot(this.mission, t).add(new Vector3(0, 0.3, 0))); void this.clock.tween(700, (k) => { f.material.opacity = 0.8 * (1 - k); f.scale.setScalar(0.7 + k * 0.6) }).then(() => this.gone(f)) } }
   /** A wall comes up out of the floor. */
   async walls(state: State) {
     for (const c of state.cover) if (!this.place.crates.has(c.id)) { const g = this.place.wall(c.id, c.at), y = g.position.y; await this.clock.tween(260, (t) => { g.position.y = y - 0.8 * (1 - t) }, out); this.shake(0.3) }

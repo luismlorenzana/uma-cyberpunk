@@ -31,8 +31,8 @@ class Ring {
     this.mesh.rotation.x = -Math.PI / 2
     this.mesh.position.y = 0.022
   }
-  draw(face: Dir, charge: number, active: boolean, pinned = false) {
-    const key = `${face}${charge}${active}${pinned}${this.colour}`
+  draw(face: Dir, charge: number, active: boolean, pinned = false, marked = false) {
+    const key = `${face}${charge}${active}${pinned}${marked}${this.colour}`
     if (key === this.drawn) return
     this.drawn = key
     const g = this.canvas.getContext('2d')!
@@ -50,6 +50,8 @@ class Ring {
       g.fillStyle = on ? '#ffd666' : '#33404f'; g.beginPath(); g.arc(x, y, on ? 4 : 2.6, 0, 7); g.fill()
       if (on) { g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 1.6, 0, 7); g.fill() }
     }
+    // Marked: a sight drawn round her.
+    if (marked) { g.strokeStyle = '#c79bff'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 29, 0, 7); g.stroke(); for (let i = 0; i < 4; i += 1) { g.save(); g.translate(32, 32); g.rotate((i * Math.PI) / 2); g.fillStyle = '#e6d2ff'; g.fillRect(24, -1.5, 8, 3); g.restore() } }
     // Pinned: four clamps across the ring, until her next turn's gone by.
     if (pinned) for (let i = 0; i < 4; i += 1) { g.save(); g.translate(32, 32); g.rotate(Math.PI / 4 + (i * Math.PI) / 2); g.fillStyle = '#0b1018'; g.fillRect(14, -5, 16, 10); g.fillStyle = '#ff9b3d'; g.fillRect(15.5, -3.5, 13, 7); g.fillStyle = '#fff0c2'; g.fillRect(15.5, -3.5, 13, 2); g.restore() }
     this.map.needsUpdate = true
@@ -67,6 +69,7 @@ export interface Person {
   readonly broken: Set<Part>
   kneels: boolean
   pinned: boolean
+  marked: boolean
   refresh(): void
   step(camera: Camera, dt: number): void
   /** Where a part is, from the group's middle, for numbers and sparks. */
@@ -93,6 +96,7 @@ export class Rig implements Person {
   pose: Pose = 'stand'
   kneels = false
   pinned = false
+  marked = false
   private collar = false
   /** She carries what the mission gave her, until a Collar opens and she puts it down. */
   private armed = true
@@ -161,7 +165,7 @@ export class Rig implements Person {
       m.map = m.emissiveMap = s.map; m.normalMap = s.normal; m.needsUpdate = true
       this.depth.map = s.map; this.depth.needsUpdate = true
     }
-    this.ring.draw(this.face, this.charge, this.active, this.pinned)
+    this.ring.draw(this.face, this.charge, this.active, this.pinned, this.marked)
     this.ring.mesh.visible = !this.kneels
   }
   step(camera: Camera, dt: number) {
@@ -218,6 +222,7 @@ export class Gate implements Person {
   active = false
   pose: Pose = 'stand'
   pinned = false
+  marked = false
   private down = false
   private flash = 0
   constructor(unit: Unit) {
@@ -259,6 +264,7 @@ export class Machine implements Person {
   pose: Pose = 'stand'
   kneels = false
   pinned = false
+  marked = false
   /** 0 to 1: how close the big attack is. */
   heatTo = 0.25
   private t = 0

@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rpg, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { aimedAt, at, canUse, jobs, jobsOf, shellTiles, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
+import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signs, take, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'
@@ -13,7 +13,8 @@ import { Hangar } from './ui/hangar'
 import { Doll } from './ui/doll'
 import { Orders } from './ui/orders'
 import { Card, Face, Goal, JobPanel, Opening, Pips, Preview, Radio, Strip } from './ui/parts'
-import { CHARGED, FOUND, JOB, nameOf, partName } from './words'
+import { CutIn, SignPanel } from './ui/sign'
+import { ASK, CHARGED, FOUND, JOB, nameOf, partName, signName } from './words'
 import './ui/rpg.css'
 
 export interface Saved { kit: Kit; turns: readonly Turn[]; rewinds: number }
@@ -36,10 +37,10 @@ export interface BattleProps {
   onDone: (report: Report) => void
   debug?: boolean
 }
-interface Plan { to: Tile; option: Option | null; part?: Part; hold: readonly string[]; /** Spends a Charge on her weapon's charged move. */ charged?: boolean; /** Opens this woman's Collar. */ open?: string; /** What the unit on her back does. */ job?: Job }
+interface Plan { to: Tile; option: Option | null; part?: Part; hold: readonly string[]; /** Spends a Charge on her weapon's charged move. */ charged?: boolean; /** Opens this woman's Collar. */ open?: string; /** What the unit on her back does. */ job?: Job; /** Where her signature's pointed. */ sign?: Aim }
 type Stage = 'opening' | 'choose' | 'playing' | 'lost' | 'won' | 'asked'
 
-const turnOf = (s: State, p: Plan): Turn => ({ unit: s.acting!, to: p.to, ...(p.option && { strike: { target: p.option.target, arm: p.option.arm, ...(p.part && { part: p.part }), ...(p.hold.length && { hold: p.hold }), ...((p.charged || p.option.charged) && { charged: true as const }) } }), ...(p.open && { open: p.open }), ...(p.job && { job: p.job }) })
+const turnOf = (s: State, p: Plan): Turn => ({ unit: s.acting!, to: p.to, ...(p.option && { strike: { target: p.option.target, arm: p.option.arm, ...(p.part && { part: p.part }), ...(p.hold.length && { hold: p.hold }), ...((p.charged || p.option.charged) && { charged: true as const }) } }), ...(p.open && { open: p.open }), ...(p.job && { job: p.job }), ...(p.sign && { sign: p.sign }) })
 const castOf = (s: State, p: Plan | null): Forecast | null => (p?.option ? forecast(s, turnOf(s, p) as Turn & { strike: NonNullable<Turn['strike']> }) : null)
 
 /** Every way she could strike that one: from wherever she can walk, and by a lunge from where she can't. */
@@ -75,7 +76,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   const [target, setTarget] = useState<string | null>(null)
   const [orders, setOrders] = useState<readonly Order[]>([])
   /** Picking a target for the unit on her back. */
-  const [job, setJob] = useState<Job['kind'] | null>(null)
+  const [job, setJob] = useState<Job['kind'] | 'sign' | null>(null)
+  const [cut, setCut] = useState<string | null>(null)
   const [help, setHelp] = useState<Help | null>(null)
   const [line, setLine] = useState<Line | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -107,6 +109,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
       pop: (raw) => { const { clientWidth: wide, clientHeight: high } = canvas.current!, p = raw.tone === 'call' ? { ...raw, x: Math.max(wide * 0.1, Math.min(wide * 0.9, raw.x)), y: Math.max(high * 0.27, raw.y) } : raw; count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
       cancelled: () => setCancelled(true),
       clear: () => setPops([]),
+      cut: (id) => { setCut(id); window.setTimeout(() => setCut(null), 1250) },
     }, staging)
     v.onFrame = () => { for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` } }
     const size = () => { const box = canvas.current!; setEm(Math.max(11.5, Math.min(22, Math.min(box.clientHeight / 27.5, box.clientWidth / 58)))); v.resize() }
@@ -147,6 +150,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
   const chip = choosing && acting && plan?.option ? chargedOf(shown, acting, plan.option) : null
   /** Everything her job could do from where she'd be. */
   const tasks = useMemo(() => (choosing && acting ? jobs(shown, acting, plan?.to ?? at(unitOf(shown, acting))) : []), [choosing, acting, shown, plan?.to])
+  /** Every way she could point her signature from there. Three Charge, so mostly none. */
+  const aims = useMemo(() => (choosing && acting ? signs(shown, acting, plan?.to ?? at(unitOf(shown, acting))) : []), [choosing, acting, shown, plan?.to])
   const guest = !!acting && isGuest(shown, acting)
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
 
@@ -158,6 +163,15 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     if (!v) return
     if (!choosing || !acting) { v.overlay([]); return }
     const { goal } = shown.mission, out = guest && goal.kind === 'rescue' ? goal.exit : [], marks: Marked[] = []
+    if (job === 'sign') {
+      const from = plan?.to ?? at(unitOf(shown, acting)), where = (a: Aim): Tile[] => (a.kind === 'line' ? lineTiles(shown, from, a.dir) : a.kind === 'field' ? [a.at] : [at(unitOf(shown, a.unit))]), on = plan?.sign
+      const lit = new Map(aims.flatMap(where).map((t) => [t.join(), t] as const))
+      for (const tile of lit.values()) marks.push({ tile, kind: aims[0]?.kind === 'field' ? 'reach' : 'use' })
+      if (on?.kind === 'leap') for (const a of aims) if (a.kind === 'leap' && a.unit === on.unit) marks.push({ tile: a.at, kind: 'side' })
+      if (on) for (const tile of on.kind === 'field' ? fieldTiles(shown, on.at) : on.kind === 'leap' ? [on.at] : where(on)) marks.push({ tile, kind: 'here' })
+      v.overlay(marks)
+      return
+    }
     const onJob = job ? tasks.filter((t) => t.kind === job) : null
     if (onJob) {
       const lit = new Map(onJob.map((t) => { const tile = 'at' in t ? t.at : at(unitOf(shown, t.unit)); return [tile.join(), tile] as const }))
@@ -179,7 +193,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     if (good && !(plan && same(plan.to, good))) marks.push({ tile: good, kind: 'hint' })
     if (plan) marks.push({ tile: plan.to, kind: 'here' })
     v.overlay(marks)
-  }, [choosing, acting, shown, paths, ways, doors, near, guest, plan, target, good, job, tasks]) // eslint-disable-line react-hooks/exhaustive-deps -- `handy` follows `plan`
+  }, [choosing, acting, shown, paths, ways, doors, near, guest, plan, target, good, job, tasks, aims]) // eslint-disable-line react-hooks/exhaustive-deps -- `handy` follows `plan`
   // --- Where she'd be standing
   useEffect(() => {
     const v = view.current
@@ -202,6 +216,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     const foes = standing(shown).filter((u) => sideOf(shown, u.id) === 'foe').map((u) => u.id)
     const hit = v.pick(x, y, foes)
     // Once she has a target, a lit tile beats the body in front of it: the best one is often behind the thing you're hitting.
+    if (job === 'sign') { pickSign(v.pick(x, y, shown.units.filter((u) => u.here && !u.kneels).map((u) => u.id))); return }
     if (job) { pickJob(v.pick(x, y, shown.units.filter((u) => u.here).map((u) => u.id))); return }
     const lit = !!hit.tile && (ways.some((o) => same(o.to, hit.tile!)) || (!!target && !!unitOf(shown, target).held && doors.some((o) => same(o.to, hit.tile!))))
     // She's in front of a tile you could walk to. The first tap means her; the same tap again means what's behind her.
@@ -216,11 +231,21 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     const found = mine.filter((t) => ('at' in t ? !!hit.tile && same(t.at, hit.tile) : t.unit === who))
     // Of the parts that need mending, the one that's lost the most, and an arm with something in it before an empty one.
     const hp = (t: Job) => (t.kind !== 'mend' ? 0 : unitOf(shown, t.unit).hp[t.part] / setupOf(shown.mission, t.unit).hp[t.part] - ((t.part === 'left' || t.part === 'right') && setupOf(shown.mission, t.unit).arms[t.part] ? 0.15 : 0)), best = found.sort((a, b) => hp(a) - hp(b))[0]
-    if (!best) { setToast(JOB[job!].ask); return }
+    if (!best) { setToast(JOB[job as Job['kind']].ask); return }
     sounds.play('tile.pick')
     setPlan((p) => ({ to: p?.to ?? at(unitOf(shown, acting!)), option: null, hold: [], job: best }))
   }
-  function toggleJob(kind: Job['kind']) {
+  /** The same, for her signature. A leap asks twice at most: who, and then where she comes down. */
+  function pickSign(hit: { unit?: string; tile?: Tile }) {
+    const from = plan?.to ?? at(unitOf(shown, acting!)), tile = hit.tile, on = plan?.sign, stood = (id: string) => at(unitOf(shown, id))
+    const worth = (a: Aim) => worthOf(shown, { unit: acting!, to: from, sign: a }), best = (all: readonly Aim[]) => (all.length ? all.reduce((a, b) => (worth(b) > worth(a) ? b : a)) : undefined)
+    const down = on?.kind === 'leap' && tile ? best(aims.filter((a) => a.kind === 'leap' && a.unit === on.unit && same(a.at, tile))) : undefined
+    const next = down ?? best(aims.filter((a) => (a.kind === 'line' ? lineTiles(shown, from, a.dir).some((t) => (tile && same(t, tile)) || (hit.unit && same(t, stood(hit.unit)))) : a.kind === 'field' ? !!tile && same(a.at, tile) : a.unit === hit.unit || (!!tile && same(tile, stood(a.unit))))))
+    if (!next) { setToast(ASK[setupOf(shown.mission, acting!).signature!.shape]); return }
+    sounds.play('tile.pick')
+    setPlan({ to: from, option: null, hold: [], sign: next })
+  }
+  function toggleJob(kind: Job['kind'] | 'sign') {
     sounds.play('tile.pick')
     // Where she's walking to stays; what she was aiming at doesn't.
     setPlan((p) => p && { to: p.to, option: null, hold: [] }); setTarget(null)
@@ -320,15 +345,17 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
       <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} /></div>
       {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} />}
-      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}</Card>}
+      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}{aims.length > 0 && <button type="button" className="rg-sign" aria-pressed={job === 'sign'} onClick={() => toggleJob('sign')}><b>{signName(acting)}</b><Pips n={3} /></button>}</Card>}
+      {choosing && acting && plan?.sign && <SignPanel state={shown} id={acting} cues={take(shown, turnOf(shown, plan)).cues} />}
       {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} other={other && (() => { sounds.play('tile.pick'); setPlan({ to: other.to, option: other, hold: [], ...bestPart(other) }) })} />}
       {choosing && plan?.job && <JobPanel state={shown} job={plan.job} hits={harmed(shown, turnOf(shown, plan))} onPart={(part) => { sounds.play('tile.pick'); setPlan((p) => (p?.job?.kind === 'mend' ? { ...p, job: { ...p.job, part } } : p)) }} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}
       {choosing && acting && <div className="rg-actions">
         {/* Four buttons at most: with a switch, a charged move and a strike on offer, going back can wait. */}
         {!(chip && handy.length) && (help || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
-        <button type="button" className="rg-act" data-main={(plan && !target && !plan.job) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}<small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
+        <button type="button" className="rg-act" data-main={(plan && !target && !plan.job && !plan.sign) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}<small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
         {handy.map((k) => { const hit = harmed(shown, { unit: acting!, to: here!, use: k.id }), foes = hit.filter((x) => sideOf(shown, x.unit) === 'foe').length; return <button key={k.id} type="button" className="rg-act" data-use onClick={() => void go({ unit: acting!, to: here!, use: k.id })}>{k.does === 'live' ? 'Drop the cable' : 'Drop the load'}<small>hits {foes}{hit.length > foes ? `, and ${hit.length - foes} of yours` : ''}</small></button> })}
+        {plan?.sign && acting && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>{signName(acting)}</button>}
         {job && plan?.job && <button type="button" className="rg-act" data-main onClick={() => void go(turnOf(shown, plan))}>{JOB[plan.job.kind].go}</button>}
         {plan?.open && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>Open it</button>}
         {chip && <button type="button" className="rg-act" data-charge aria-pressed={!!cast?.charged} disabled={!chip.free} onClick={spend}><span>{CHARGED[chip.move].name}<Pips n={1} of={1} /></span><small>{CHARGED[chip.move].does}</small></button>}
@@ -336,6 +363,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
       </div>}
       {toast && <div className="rg-toast" role="status">{toast}</div>}
     </div>}
+    {cut && <CutIn key={cut} id={cut} />}
     {stage === 'lost' && <Lost fight={fight} staging={staging} known={known.current} left={back} onBack={takeBack} onAgain={again} />}
     {stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); setStage('asked') }} />}
     {stage === 'asked' && report && <div className="rg-sheet"><div>
@@ -362,6 +390,7 @@ function Lost({ fight, staging, known, left, onBack, onAgain }: { fight: Fight; 
   useEffect(() => { const box = list.current, row = box?.children[best] as HTMLElement | undefined; if (box && row) box.scrollTop = row.offsetTop - box.offsetTop - row.offsetHeight }, [best])
   const did = (t: Turn, i: number) => {
     const s = states[i]!
+    if (t.sign) return `used ${signName(t.unit)}`
     if (t.job) return `used ${JOB[t.job.kind].name}${'unit' in t.job && t.job.unit !== t.unit ? ` on ${sideOf(s, t.job.unit) === 'crew' ? nameOf(t.job.unit) : `the ${nameOf(t.job.unit).toLowerCase()}`}` : ''}`
     if (t.use) return s.mission.switches!.find((k) => k.id === t.use)!.does === 'live' ? 'dropped the cable' : 'dropped the load'
     if (t.open) return `opened the ${nameOf(t.open).toLowerCase()}’s Collar`

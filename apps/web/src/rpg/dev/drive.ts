@@ -1,7 +1,7 @@
 // Plays the fight through its own screen, tap by tap, for whoever's testing with `?debug`. A step is a unit to tap, a tile,
 // or a button by the start of its name: `__act('near', [2, 1], '!Strike')`. It says what the page said back.
 import type { Fight, Turn } from '@cyber/rpg'
-import { JOB } from '../words'
+import { JOB, signName } from '../words'
 
 interface Hook { run(ms: number): Promise<void>; fight: Fight; tile(x: number, z: number): { x: number; y: number }; unit(id: string): { x: number; y: number } }
 const hook = () => (window as unknown as { __rpg: Hook }).__rpg
@@ -54,6 +54,12 @@ export async function turn(t: Turn): Promise<string[]> {
   let said = steps.length ? await act(...steps) : []
   // Somebody was standing in front of the tile: the same tap again gets past her.
   if (!on && moved && document.querySelector('.rg-preview')) said = await act([t.to[0], t.to[1]])
+  if (t.sign) {
+    const s = hook().fight.state, a = t.sign, of = (id: string) => { const x = s.units.find((k) => k.id === id)!; return [x.x, x.z] as [number, number] }, go: Record<string, [number, number]> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] }
+    ;(document.querySelector('.rg-sign') as HTMLElement | null)?.click(); await nap(80)
+    const taps: [number, number][] = a.kind === 'line' ? [[t.to[0] + go[a.dir]![0], t.to[1] + go[a.dir]![1]]] : a.kind === 'field' ? [[a.at[0], a.at[1]]] : a.kind === 'leap' ? [of(a.unit), [a.at[0], a.at[1]]] : [of(a.unit)]
+    return [...said.slice(0, -2), ...(await act(...taps, `!${signName(t.unit)}`))]
+  }
   if (t.job) {
     // Her job is on her card: pick it, tap who or where, and say so.
     const s = hook().fight.state, { job } = t, on = 'at' in job ? job.at : (() => { const x = s.units.find((k) => k.id === job.unit)!; return [x.x, x.z] as const })()
