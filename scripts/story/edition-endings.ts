@@ -24,8 +24,10 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
   const completedSeats = new Set<string>()
   const usedFlags = new Set(Object.values(book.chapters).flatMap(chapter => editionChapterScenes(chapter)
     .flatMap(scene => [...walkSteps(scene.steps, '')].flatMap(({ step }) => step.kind === 'flag' ? [step.flag] : []))))
-  const plans = p.list(receipt.endings, 'endings', (value, at): EditionChapterPlan => {
+  const reviewed = p.list(receipt.endings, 'endings', (value, at): EditionChapterPlan | undefined => {
     const row = p.object(value, at, ['seat', 'chapter', 'sha256', 'title', 'standing', 'after', 'milestone', 'milestoneFlag', 'scene', 'resolved', 'deferred'])
+    // Older receipts may include retired entries alongside endings that can still ship.
+    if (row.standing === 'trusted') return undefined
     const id = p.slug(row.chapter, at + '.chapter')
     const seat = seats.get(p.slug(row.seat, at + '.seat'))
     const after = p.slug(row.after, at + '.after')
@@ -41,7 +43,7 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
     const prerequisite = catalog.chapters.find(plan => plan.id === after)
     if (!seat || completedSeats.has(seat.id) || !id.startsWith('ne-') || book.chapters[id] || resolveFlag === deferFlag || usedFlags.has(resolveFlag) || usedFlags.has(deferFlag) ||
         catalog.chapters.some(plan => plan.id === id) || prerequisite?.act !== 'IV' || prerequisite.prism || prerequisite.ending ||
-        !book.chapters[after] || standing !== 'trusted' && standing !== 'true-love' || standing === 'true-love' && seat.romance === 'friend-only' ||
+        !book.chapters[after] || standing !== 'true-love' || seat.romance === 'friend-only' ||
         !catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === standing && activity.chapter === milestone && activity.accept === milestoneFlag)) {
       return p.fail(at, 'invalid seat, relationship milestone, chapter, Act IV prerequisite or completion flag')
     }
@@ -88,7 +90,9 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
     return { id, kind: 'personal-ending', act: 'IV', stage: 'ne4', world: chapter.world, number: chapter.number, danger: chapter.danger,
       leads: chapter.leads, needs: chapter.needs, cast: [seat.id], member: seat.id, flags: [resolveFlag], battles: 0, ending: { standing, title, defer: deferFlag } }
   }, seats.size)
-  if (!plans.length) return p.fail('endings', 'expected a reviewed group')
+  if (!reviewed.length) return p.fail('endings', 'expected a reviewed group')
+  const plans = reviewed.filter(plan => plan !== undefined)
+  if (!plans.length) return []
   pins['relationships/personal-endings.json'] = editionDigest(bytes)
   return plans
 }

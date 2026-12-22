@@ -27,7 +27,7 @@ export default function EditionRelationshipBook({ loaded, progress, seat, aboard
     return title ? [{ id, title, declined: entry.declined, deferred: !!plan?.ending, outcome: entry.outcome }] : []
   }).reverse()
   const datePlans = [...plans.values()].filter(plan => plan.date?.seat === seat)
-  const ending = [...plans.values()].find(plan => plan.member === seat && plan.ending)
+  const ending = [...plans.values()].find(plan => plan.member === seat && plan.ending?.standing === 'true-love')
   const endingBlock = ending && editionChapterBlock(loaded, progress, ending)
   const social = loaded.catalog.social
   const readiness = editionGroundReadiness(progress, [seat], !!social)[seat]

@@ -796,6 +796,10 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   const writeReceipt = value => f.write('kit/personal-endings.json', JSON.stringify(value))
   const writeChapter = text => f.write('relationships/endings/' + id + '.json', text)
   assert.deepEqual(read(), [])
+  await writeReceipt({ ...receipt, endings: [{ ...row, standing: 'trusted' }] })
+  const retiredFiles = {}
+  assert.deepEqual(read(retiredFiles), [])
+  assert.deepEqual(retiredFiles, {})
   await writeReceipt(receipt)
   await writeChapter(rawBytes)
   const files = {}, pins = { 'relationships/uc43-handback.json': parent }

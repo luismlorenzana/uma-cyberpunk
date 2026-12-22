@@ -150,6 +150,7 @@ export function editionChapterAvailable(loaded: LoadedEdition, progress: Edition
 
 export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProgress, plan: EditionChapterPlan) {
   if (progress.runs[plan.id]) return ''
+  if (plan.ending && plan.ending.standing !== 'true-love') return 'This personal ending is unavailable.'
   const catalog = loaded.catalog
   const pair = plan.kind === 'aboard' ? catalog.pairs.find(row => row.aboard === plan.id) : undefined
   if (progress.completed.includes(plan.id) && (!pair || editionBoardingStatus(pair, progress.completed, progress.flags) !== 'partial')) return 'Complete'
@@ -173,9 +174,7 @@ export function editionChapterBlock(loaded: LoadedEdition, progress: EditionProg
     const seat = plan.member
     const contact = editionVisitContacts(progress, catalog)(seat)
     if (contact) return contact
-    if (!progress.relationships?.[seat]?.[plan.ending.standing]) {
-      return plan.ending.standing === 'true-love' ? 'Reach True Love with this crew member.' : 'Reach Deep Trust with this crew member.'
-    }
+    if (!progress.relationships?.[seat]?.['true-love']) return 'Reach True Love with this crew member.'
     if (progress.relationshipRun || Object.values(progress.runs).some(run => run.dateWatch !== undefined || run.battle || run.bridge)) {
       return 'Resume the activity in progress.'
     }
