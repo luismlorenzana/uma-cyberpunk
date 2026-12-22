@@ -277,7 +277,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   return <section className="edition-resident" aria-label={bookView ? 'Relationship profile' : quarterView ? 'Resident profile' : 'Crew profile'}>
     <CyberBaseBust file={standard?.outfits.spring} className="size-16 rounded-md"
       fallback={<EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />} />
-    <h2>{seat.name}</h2>
+    <h2 data-canon-id={seat.canonId}>{seat.name}</h2>{seat.keywords && <p>{seat.keywords.join(' · ')}</p>}
     <p>{editionPartyTitle(party)} · {scenePlaceName(party.system)}{seat.id === party.leader ? ' · Leader star' : ''}</p>
     <dl>
       {!bookView && <><div><dt>Combat class</dt><dd><label className="sr-only" htmlFor="edition-resident-class">Combat class for {seat.name}</label>

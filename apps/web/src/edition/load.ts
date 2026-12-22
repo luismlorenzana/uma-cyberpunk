@@ -3,6 +3,7 @@ import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { loadCyberBasePresentation, type CyberBasePresentation } from '../content/base-art'
 import { CONTENT } from '../content/client'
 import { loadArchiveMedia, loadDerivedMedia } from '../content/archive-media'
+import { CANON_ROSTER_PACK, readEditionRoster } from './canon-roster'
 
 export interface LoadedEdition extends CyberBasePresentation { release: EditionRelease; catalog: EditionCatalog; story: StoryPack; manifestSha256?: string }
 
@@ -63,11 +64,23 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
     localStorage.setItem(pointerKey, manifest)
     localStorage.setItem('cyber.edition.pointer.' + uid + '.' + release.release, manifest)
   } catch { /* A full cache still permits play in this session. */ }
-  const [presentation, media, derived] = await Promise.all([
+  const [presentation, media, derived, feed] = await Promise.all([
     !pinned && !release.frame ? loadCyberBasePresentation() : undefined,
     release.frame ? undefined : loadArchiveMedia(CONTENT, editionArchive(release.release), manifestSha256, release),
     release.frame ? undefined : loadDerivedMedia(CONTENT),
+    release.frame ? undefined : CONTENT.pack('edition/' + CANON_ROSTER_PACK).then(decode).catch(() => undefined),
   ])
   const current = media ? applyEditionArchiveMedia(catalog, media) : catalog
-  return { release, catalog: derived ? projectEditionDerivedMedia(current, derived) : current, story: pack, manifestSha256, ...presentation }
+  const projected = derived ? projectEditionDerivedMedia(current, derived) : current
+  const roster = readEditionRoster(feed, 'uma-cyberpunk', manifestSha256)
+  const bindings = roster?.edition.parties
+  const parties = Array.isArray(bindings) ? projected.parties.map(party => {
+    const binding = bindings.find(row => row && row.number === party.number)
+    const slots = roster?.locate(binding?.slots, party.seats.length)
+    if (!slots || slots.some(soul => !soul)) return party
+    return { ...party, seats: party.seats.map((seat, index) => ({ ...seat,
+      canonId: slots[index]!.id, name: slots[index]!.displayName, keywords: slots[index]!.keywords,
+    })) }
+  }) : projected.parties
+  return { release, catalog: { ...projected, parties }, story: pack, manifestSha256, ...presentation }
 }
