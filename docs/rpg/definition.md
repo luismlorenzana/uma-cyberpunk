@@ -505,9 +505,10 @@ the arms you leave whole turn up on the shelf.
 | **Deck** | Spills a foe's Charge from four tiles off, and throws switches from there | 1 |
 | **Med** | Mends 10 on a part of whoever's beside her, even a broken one; or stands somebody up at a quarter | 1, or 2 |
 
-**No rig is the answer.** I had the game's own player fight the dry lock 80 times in each of 21 set-ups, making a good choice
-three turns in four. They won between 53% and 75% of the time, and 66% as they come. All light Cores won 73%, but left more
-of them kneeling. All plated Cores won least. Eighty fights is a small sample, so only the ends of that range mean much.
+**No rig is the answer.** I had the game's own player fight the dry lock 200 times in each of 21 set-ups, making a good
+choice three turns in four. They won between 61% and 79% of the time, and 68% as they come. All light Cores won most, but
+left 1.7 of the five kneeling instead of 1; a shield on Paper Static did as well without that. Two hundred fights can still
+be off by six points or so.
 
 **Three swaps, three different Heroines:**
 
@@ -550,6 +551,29 @@ their turns back. "Swap, then shelter" trades places with someone in trouble and
 | Shapes | Twists |
 |---|---|
 | Line · cone · ring around her · leap · throw · swap places · pull · push · mark · field | Harder on arms · harder on Legs · ignores shield and cover · spills Charge · burns · soaks · she acts sooner · they act later · leaves cover · mends a crewmate |
+
+**Playable now:** five of each, so 25 signatures, and a test plays every one. The other five shapes and five twists arrive
+with the first Heroine who needs one.
+
+| Shape | What it does | | Twist | What it adds |
+|---|---|---|---|---|
+| **Line** | 18 to everyone in a row of six tiles | | **They act later** | Half a round later |
+| **Leap** | Lands beside a foe up to five tiles off, over anything, for 20 | | **Harder on arms** | Half as much again if it hits an arm. The other shapes: 9 to each arm |
+| **Swap** | Changes places with a crewmate up to five tiles off | | **Shelter** | Leaves a wall between them and the nearest foe |
+| **Mark** | One foe takes half as much again from everyone, for a round | | **Spills Charge** | Empties theirs, so they can't answer |
+| **Field** | Everyone in nine tiles, centred up to three away | | **Mends** | 10 on every damaged part |
+
+- It takes the whole turn, but she can move first. All three pips go, so she can't answer until she's charged again.
+- A twist with nobody to land on lands on whoever's beside her, or beside whoever she did it with. So a Swap that spills
+  Charge empties the foes at both ends, and no pair is a dud.
+- **Its button is a band over her card,** with her name for it, and it's only there when she's full. Tapping it lights who it
+  can reach. The panel says what will happen to whom, from the turn itself, like every forecast.
+- **Then its moment:** one second of her across the whole screen, in her colour. Nothing else in a fight does that.
+
+**Are they worth three Charge?** For somebody who thinks ahead, yes: over 48 fights at the dry lock, that player won 92% with
+them and 77% without, with half as many of the crew kneeling. For a player who only looks at this turn it's 69% either way,
+because three small moves are worth about as much. That's the trade I want. Those players hardly ever choose Last call or Got
+your number, and never try Behind me, so what those three are worth is for a person to say.
 
 **Habits,** four of each kind:
 
@@ -802,13 +826,14 @@ any build, so the live app can't reach it.
 
 | Piece | What it is |
 |---|---|
-| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
+| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends*. Their own names for them: Behind me, Falling star, Last call, Got your number, Breathing room |
 | **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
 | **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
+| **Signatures** · **playable** | The dry lock's five each have theirs, at three Charge, with its moment |
 
 **Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
 lazy squad and the rushing squad both lose, on every board; a turn is three taps or
@@ -873,6 +898,10 @@ finish by hand, twice, and enjoyed the second time.
 | **RG41** | She carries 15. Up to 9 is light, up to 12 is medium, more is heavy |
 | **RG42** | There's only so many of each part. Taking one that's on somebody else is a swap, and nobody's left unable to fight |
 | **RG43** | A job costs Charge and takes the turn. It's a button on her own card, so Strike stays where it is |
+| **RG44** | Five shapes and five twists to start. The rest come with the first Heroine who needs one |
+| **RG45** | A signature takes all three Charge and the whole turn, after moving |
+| **RG46** | No pair is a dud: a twist with nobody to land on lands on whoever's beside them |
+| **RG47** | Its button is only there when she's full, over her card, with her own name for it |
 
 ### Four calls of taste
 

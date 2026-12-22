@@ -65,7 +65,7 @@ export function sign(s: State, u: Unit, aim: Aim, cues: Cue[]): void {
 
   // The twist, on whichever of them it's for. Nobody there: whoever's beside her, or beside whoever she did it with.
   const up = (x: Unit) => x.here && !x.kneels, beside = (x: Unit) => [u, ...touched].some((o) => distance(at(x), at(o)) <= 1)
-  const pick = (side: Unit[]) => { const hit = side.filter((x) => touched.includes(x)); return (hit.length ? hit : touched.some((x) => side.includes(x)) ? [] : side.filter(beside)).filter(up) }
+  const pick = (side: Unit[]) => { const hit = side.filter((x) => touched.includes(x)); return hit.length ? hit : side.filter(beside) }
   const foes = () => pick(foesOf(s, u.id)), mates = () => pick(matesOf(s, u.id))
   if (twist === 'later') for (const f of foes()) { f.next += SIGN_DELAY; cues.push({ kind: 'later', unit: f.id }) }
   if (twist === 'spill') for (const f of foes()) if (f.charge > 0) { f.charge = 0; cues.push({ kind: 'charge', unit: f.id, now: 0, why: 'spilled' }) }

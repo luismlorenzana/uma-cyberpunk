@@ -12,7 +12,7 @@ const does = (s: State, aim: Aim) => { const u = unitOf(s, 'a'); return take(s, 
 describe('the five', () => {
   it('Last call: a shot through a row, and they all act later', () => {
     const s = board([her('line', 'later'), rig('x', 'foe', [3, 4]), rig('y', 'foe', [3, 2], { first: 60 }), rig('z', 'foe', [4, 3], { first: 70 })]), { state } = does(s, { kind: 'line', dir: 'N' })
-    expect([unitOf(state, 'x').hp.core, unitOf(state, 'y').hp.core, unitOf(state, 'z').hp.core]).toEqual([17, 17, 30])
+    expect([unitOf(state, 'x').hp.core, unitOf(state, 'y').hp.core, unitOf(state, 'z').hp.core]).toEqual([12, 12, 30])
     expect([unitOf(state, 'x').next, unitOf(state, 'y').next, unitOf(state, 'z').next]).toEqual([100, 110, 70])
     expect(unitOf(state, 'a').charge).toBe(0)
     expect(canSign(s, 'a', [3, 6], { kind: 'line', dir: 'W' })).toBe(false)
@@ -40,7 +40,7 @@ describe('the five', () => {
     const s = board([her('field', 'mend'), rig('b', 'crew', [3, 5], { first: 80 }), rig('c', 'crew', [6, 0], { first: 81 }), rig('x', 'foe', [2, 5])])
     for (const id of ['b', 'c', 'x']) Object.assign(unitOf(s, id), { hp: { core: 10, left: 0, right: 5, legs: 14 } })
     const { state } = does(s, { kind: 'field', at: [3, 5] })
-    expect(unitOf(state, 'b').hp).toEqual({ core: 16, left: 6, right: 11, legs: 14 })
+    expect(unitOf(state, 'b').hp).toEqual({ core: 20, left: 10, right: 12, legs: 14 })
     for (const id of ['c', 'x']) expect(unitOf(state, id).hp.core).toBe(10)
   })
   it('costs three, so it can’t be the first thing she does, and it’s her turn', () => {
