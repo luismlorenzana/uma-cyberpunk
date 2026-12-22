@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
@@ -33,6 +33,8 @@ function chunkModules(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  const privateRelease = mode === 'development' && existsSync(resolve(process.cwd(),
+    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-cyberpunk/edition/selected.json'))
   const combatReview = mode === 'development' ? process.env.CYBER_COMBAT_SPRITE_REVIEW : undefined
   // A production build without the Firebase web config would run signed out and every API call would get a 401
   // (uma-rpg D42). Fail the build instead: apps/web/.env.production is committed.
@@ -42,7 +44,12 @@ export default defineConfig(({ mode }) => {
     if (missing.length > 0) throw new Error(`Production build is missing ${missing.join(', ')} (apps/web/.env.production)`)
   }
   return {
-    define: { __APP_BUILD_ID__: JSON.stringify(buildId), 'import.meta.env.CYBER_COMBAT_SPRITE_REVIEW': JSON.stringify(!!combatReview) },
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(buildId),
+      'import.meta.env.CYBER_COMBAT_SPRITE_REVIEW': JSON.stringify(!!combatReview),
+      ...(privateRelease && process.env.VITE_CYBER_INSTALLED_EDITION === undefined ?
+        { 'import.meta.env.VITE_CYBER_INSTALLED_EDITION': '"1"' } : {}),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -105,8 +112,8 @@ export default defineConfig(({ mode }) => {
       dedupe: ['react', 'react-dom', 'react-router', 'motion'],
     },
     build: { target: 'es2022', manifest: true },
-    server: { port: 5214, strictPort: true, host: combatReview ? '127.0.0.1' : true, proxy: { '/api': 'http://localhost:8121' } },
-    preview: { port: 5214, proxy: { '/api': 'http://localhost:8121' } },
+    server: { port: 5214, strictPort: true, host: combatReview || privateRelease ? '127.0.0.1' : true, proxy: { '/api': 'http://127.0.0.1:8121' } },
+    preview: { port: 5214, proxy: { '/api': 'http://127.0.0.1:8121' } },
     // uma-kit goes through Vite in tests, so it shares this app's react-router instance (and its context).
     test: { environment: 'node', server: { deps: { inline: ['@luismlorenzana/uma-kit'] } } },
   }
