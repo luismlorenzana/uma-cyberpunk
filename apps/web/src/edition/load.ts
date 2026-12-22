@@ -1,4 +1,4 @@
-import { applyEditionArchiveMedia, projectEditionDerivedMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
+import { CANON_EDITION_GROUPS, applyEditionArchiveMedia, projectEditionDerivedMedia, editionArchive, editionArchiveRequest, editionPresentationFiles, editionRosterShape, EDITION_POINTER, parseEditionRelease, parsePack, type EditionCatalog, type EditionRelease, type StoryPack } from '@cyber/domain'
 import { contentProblem } from '@luismlorenzana/uma-kit/content'
 import { loadCyberBasePresentation, type CyberBasePresentation } from '../content/base-art'
 import { CONTENT } from '../content/client'
@@ -48,6 +48,13 @@ export async function loadEdition(pinned?: string, uid?: string): Promise<Loaded
   if (catalog?.schemaVersion !== 1 || !shape || catalog.pairs.length !== shape.pairs ||
       catalog.chapters.filter(plan => plan.kind !== 'duet' && plan.kind !== 'date' && plan.kind !== 'personal-ending' && !plan.prism).length !== shape.chapters || catalog.enemies.length !== shape.enemies) {
     throw new Error('Edition catalog is incomplete')
+  }
+  const seats = catalog.parties.flatMap(party => party.seats)
+  const native = seats.filter(seat => seat.id.startsWith('soul-'))
+  if (native.length && (native.length !== seats.length || new Set(native.map(seat => seat.id)).size !== seats.length ||
+      native.some(seat => !/^soul-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(seat.id) ||
+        !(CANON_EDITION_GROUPS as readonly string[]).includes(seat.board)))) {
+    throw new Error('The edition mixes canon and legacy roster identities')
   }
   const picturePins = new Map((release.art ?? []).map(file => [file.path, file]))
   const files = Object.values(catalog.looks ?? {}).flatMap(seat => Object.values(seat))

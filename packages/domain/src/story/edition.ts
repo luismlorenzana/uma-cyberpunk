@@ -80,7 +80,8 @@ export const EDITION_LABELS = {
 } as const
 
 export type EditionKind = keyof typeof EDITION_LABELS
-export type EditionBoard = typeof EDITION_BOARDS[number]
+export const CANON_EDITION_GROUPS = ['group-1', 'group-2', 'group-3', 'group-4', 'group-5'] as const
+export type EditionBoard = typeof EDITION_BOARDS[number] | typeof CANON_EDITION_GROUPS[number]
 
 export type EditionRomance = 'yes' | 'friend-only' | 'adult-canon'
 
