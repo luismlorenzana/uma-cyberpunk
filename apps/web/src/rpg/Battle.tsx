@@ -5,7 +5,7 @@ import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'
 import { Director, type Pop } from './director'
-import { hintTile, onLook, onPlayed, turnThatMattered, wasPoor } from './lesson'
+import { helpFor, onLook, onPlayed, turnThatMattered, wasPoor, type Help } from './lesson'
 import { SILENT, type Sounds } from './sound'
 import { Doll } from './ui/doll'
 import { Card, Face, Goal, Preview, Radio, Strip } from './ui/parts'
@@ -42,7 +42,7 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
   const [stage, setStage] = useState<Stage>('opening')
   const [plan, setPlan] = useState<Plan | null>(null)
   const [target, setTarget] = useState<string | null>(null)
-  const [hint, setHint] = useState(false)
+  const [help, setHelp] = useState<Help | null>(null)
   const [line, setLine] = useState<Line | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [pops, setPops] = useState<Pop[]>([])
@@ -69,6 +69,7 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
     director.current = new Director(v, sounds, {
       pop: (p) => { count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
       cancelled: () => setCancelled(true),
+      clear: () => setPops([]),
     })
     v.onFrame = () => { for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` } }
     const size = () => { const box = canvas.current!; setEm(Math.max(11.5, Math.min(22, Math.min(box.clientHeight / 27.5, box.clientWidth / 58)))); v.resize() }
@@ -101,6 +102,8 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
   const paths = useMemo(() => (choosing && acting ? reachable(shown, acting) : []), [choosing, acting, shown])
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
 
+  const good = choosing ? help?.tile ?? null : null
+
   // --- What's lit on the ground
   useEffect(() => {
     const v = view.current
@@ -113,11 +116,10 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
       else if (o) marks.push({ tile: p.to, kind: shielded(shown, unitOf(shown, target), o.from) ? 'front' : o.from === 'back' ? 'back' : 'side' })
     }
     if (shown.counts[0]) for (const tile of shown.mission.counts.find((c) => c.id === shown.counts[0]!.id)!.tiles) marks.push({ tile, kind: 'danger' })
-    const good = hint ? hintTile(shown) : null
     if (good && !(plan && same(plan.to, good))) marks.push({ tile: good, kind: 'hint' })
     if (plan) marks.push({ tile: plan.to, kind: 'here' })
     v.overlay(marks)
-  }, [choosing, acting, shown, paths, plan, target, hint])
+  }, [choosing, acting, shown, paths, plan, target, good])
   // --- Where she'd be standing
   useEffect(() => {
     const v = view.current
@@ -127,8 +129,8 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
     v.sync(shown)
     v.showGhost(shown, acting, to, look, !!plan?.option)
     // A machine you're about to hit goes thin, so the tiles behind it can be seen and tapped.
-    v.clear(shown.units.filter((k) => setupOf(shown.mission, k.id).fixed).map((k) => k.id), !!target && !!setupOf(shown.mission, target).fixed)
-  }, [choosing, acting, shown, plan, target])
+    v.clear(shown.units.filter((k) => setupOf(shown.mission, k.id).fixed).map((k) => k.id), !!good || (!!target && !!setupOf(shown.mission, target).fixed))
+  }, [choosing, acting, shown, plan, target, good])
   useEffect(() => { if (plan?.option && cast) say(onLook(plan.option.target, cast)) }, [plan, cast, say])
 
   // --- Taps
@@ -181,11 +183,13 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
       setShown(p.state)
     }
     if (view.current !== v) return
-    setHint(poor)
+    // Looking to the end of the fight takes a moment, so it's done here, while nothing's moving.
+    const aid = next.state.over ? null : helpFor(next.state, poor)
+    setHelp(aid)
     settle(next)
     if (next.state.over) setLine(null)
     if (next.state.over) sounds.play(next.state.over.won ? 'music.won' : 'music.lost')
-    else say(onPlayed(played))
+    else say([...(aid?.late ? ['late' as const] : []), ...onPlayed(played)])
   }
   function takeBack(n: number) {
     const v = view.current
@@ -195,12 +199,12 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
     latest.current = next
     setFight(next); onTurn?.({ turns: next.turns, rewinds: next.rewinds })
     v.sync(next.state); director.current!.heat(next.state)
-    setHint(true); settle(next)
+    setHelp(helpFor(next.state, true)); settle(next)
   }
   function again() {
     const next = prepare(encounter, seed)
     latest.current = next
-    setFight(next); onTurn?.({ turns: [], rewinds: 0 }); view.current!.sync(next.state); director.current!.heat(next.state); setHint(false); settle(next)
+    setFight(next); onTurn?.({ turns: [], rewinds: 0 }); view.current!.sync(next.state); director.current!.heat(next.state); setHelp(null); settle(next)
   }
 
   useEffect(() => {
@@ -223,7 +227,7 @@ export function Battle({ encounter, seed = 1, saved, who, sounds = SILENT, tier 
       {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} />}
       <Radio line={line} />
       {choosing && acting && <div className="rg-actions">
-        {(hint || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
+        {(help || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
         <button type="button" className="rg-act" data-main={(plan && !plan.option) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>Hold<small>{unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
         {plan?.option && <button type="button" className="rg-act" data-main data-wins={cast?.wins || undefined} onClick={() => void go(turnOf(shown, plan))}>Strike</button>}
       </div>}

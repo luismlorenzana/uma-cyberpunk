@@ -4,7 +4,7 @@ import { at, distance, fromSide, setupOf, sideOf, standing, unitOf } from './boa
 import { reachable, reaches, weaponOf } from './reach'
 import { strikes } from './options'
 import { showing, shielded } from './strike'
-import { take } from './turn'
+import { play, take } from './turn'
 import type { Cue, Part, State, Tile, Turn } from './types'
 
 const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
@@ -75,4 +75,26 @@ export function turnsOf(s: State): Turn[] {
 /** The best turn there is, going only by what this turn does. */
 export function advice(s: State): { turn: Turn; worth: number } {
   return turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
+}
+
+/** Whether it can still be won from here, going by `advice` to the end, and in how many of the crew's turns. */
+export function outlook(from: State): { won: boolean; turns: number } {
+  let s = from, turns = 0
+  while (!s.over && turns < 40) {
+    const crew = sideOf(s, s.acting!) === 'crew'
+    if (crew) turns += 1
+    s = play(s, crew ? advice(s).turn : foeTurn(s)).state
+  }
+  return { won: !!s.over?.won, turns }
+}
+/** The turn to point at when someone's stuck: of the likeliest few, the one that wins soonest. Looks to the end, so ask for
+ * it when a hint is due and not on every tap. */
+export function wayOut(s: State): { turn: Turn; won: boolean } {
+  const likely = turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 7)
+  let best: { turn: Turn; won: boolean; turns: number } | null = null
+  for (const { turn } of likely) {
+    const ends = outlook(play(s, turn).state)
+    if (ends.won && (!best || ends.turns < best.turns)) best = { turn, ...ends }
+  }
+  return best ?? { turn: likely[0]!.turn, won: false }
 }

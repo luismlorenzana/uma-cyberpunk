@@ -1,6 +1,6 @@
 // The first fight's promises (docs/rpg/definition.md §5): the lesson works in five turns, and playing it badly loses.
 import { describe, expect, it } from 'vitest'
-import { advice, distance, at, forecast, fromSide, isCrewTurn, prepare, setupOf, step, strikes, turnsOf, unitOf, type Fight, type State, type Turn } from './index'
+import { advice, distance, at, forecast, fromSide, isCrewTurn, prepare, setupOf, step, strikes, turnsOf, unitOf, wayOut, type Fight, type State, type Turn } from './index'
 import { roll } from './rng'
 
 const SEED = 7
@@ -73,6 +73,14 @@ describe('the last lift', () => {
     expect(f.turns.length).toBeLessThanOrEqual(5)
   })
 
+  it('can be saved after a poor first turn, and the way out is quick to find', () => {
+    let f = step(prepare('last-lift', SEED), { unit: 'her', to: [2, 5], strike: { target: 'machine', arm: 'right', part: 'left' } })
+    const started = process.hrtime.bigint()
+    expect(wayOut(f.state).won).toBe(true)
+    expect(Number(process.hrtime.bigint() - started) / 1e6).toBeLessThan(400)
+    while (!f.state.over) f = step(f, wayOut(f.state).turn)
+    expect(f.state.over).toEqual({ won: true })
+  })
   it('gives six turns to anyone who keeps moving', () => {
     let f = prepare('last-lift', SEED)
     while (!f.state.over) f = step(f, turnsOf(f.state).find((t) => !t.strike && distance(t.to, at(unitOf(f.state, t.unit))) === 1)!)

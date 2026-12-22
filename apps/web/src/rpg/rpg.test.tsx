@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { advice, forecast, playTurn, prepare, step, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './board/clock'
-import { hintTile, onLook, onPlayed, turnThatMattered, wasPoor } from './lesson'
+import { helpFor, onLook, onPlayed, turnThatMattered, wasPoor } from './lesson'
 import { Doll } from './ui/doll'
 import { fit, FOV, place, SAFE } from './view'
 import { LINES, turnsLeft } from './words'
@@ -33,15 +33,25 @@ describe('teaching (§5)', () => {
     const { state } = prepare('last-lift', 1)
     expect(wasPoor(state, FIRST)).toBe(false)
     expect(wasPoor(state, { unit: 'her', to: [2, 5] })).toBe(true)
-    expect(hintTile(state)).toEqual(advice(state).turn.to)
+    expect(helpFor(state, false)).toBeNull()
+    expect(helpFor(state, true)).toEqual({ tile: wayOut(state).turn.to, late: false })
   })
-  it('offers the turn that cost the most when it’s lost', () => {
+  it('says so when it’s too late', () => {
+    let f = prepare('last-lift', 1)
+    while (helpFor(f.state, false)?.late !== true) { const u = f.state.units.find((x) => x.id === f.state.acting)!; f = step(f, { unit: u.id, to: [u.x, u.z] }) }
+    expect(f.state.over).toBeNull()
+    expect(helpFor(f.state, false)).toEqual({ tile: null, late: true })
+  })
+  it('offers the last turn it could still be won from', () => {
     let f: Fight = step(prepare('last-lift', 1), FIRST)
     f = step(f, strike('hand', [4, 3], 'soldier', 'core'))
     const slip = f.turns.length
     while (!f.state.over) f = step(f, { unit: f.state.acting!, to: [f.state.units.find((u) => u.id === f.state.acting)!.x, f.state.units.find((u) => u.id === f.state.acting)!.z] })
     expect(f.state.over).toMatchObject({ won: false })
-    expect(turnThatMattered(f)).toBeGreaterThanOrEqual(slip)
+    const from = turnThatMattered(f)
+    expect(from).toBeGreaterThanOrEqual(slip)
+    expect(wayOut(step(f, { rewind: from }).state).won).toBe(true)
+    if (from + 1 < f.turns.length) expect(wayOut(replay(f.mission, f.seed, f.turns.slice(0, from + 1)).state).won).toBe(false)
   })
   it('counts the player’s turns down, not the clock’s', () => {
     let f = prepare('last-lift', 1)

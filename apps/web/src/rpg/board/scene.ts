@@ -195,6 +195,8 @@ export class BoardView {
         t.renderOrder = 1
         this.port.root.add(t); this.tiles.set(k, t)
       }
+      // A hint is drawn over whatever stands in front of it: the tile that wins is often behind the machine.
+      t.material.depthTest = kind !== 'hint'; t.renderOrder = kind === 'hint' ? 4 : 1
       t.material.map = this.marks.get(kind)!; t.material.opacity = 1; t.material.needsUpdate = true
       t.userData['kind'] = kind; t.visible = true
     }

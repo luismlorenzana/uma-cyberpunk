@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, being built.** The program took my picks on the four taste calls, and each stays easy to
-> change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> **Status: 21 December 2026, being built.** The first fight, The last lift, plays from start to finish (section 17 says how
+> to open it). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -250,7 +250,7 @@ ear, a long way off.
 | **The board** | 7 × 6, a ledge along the back. It all fits on the screen |
 | **You want** | The cannon arm broken. The fight ends that second |
 | **You lose** | If the count runs out: it fires after the third round, your sixth turn |
-| **The machine** | Cannon arm 34, glowing. A plate covers its front, so hits from there do half. It never answers |
+| **The machine** | Cannon arm 35, glowing. A plate covers its front, so hits from there do half. It never answers |
 | **The soldier** | Core 18, each arm 8, Legs 10, one Charge, a gun and a shield. She's standing in your way |
 
 **Each turn teaches one thing, and it's the thing you need that turn:**
@@ -261,13 +261,13 @@ ear, a long way off.
 | **Hers** | – | She comes at the rifle with nothing to shoot, and turns her back on the blade | |
 | **2 · blade** | Tap her again | From behind: **Core 18 → 0**. She kneels. From the front it would have been 7 | **Facing:** backs are worth finding |
 | **3 · rifle** | Move up, and hold | A second light, then a third, on the ring at her own feet | **Your** Charge adds up |
-| **4 · blade** | Get round to the cannon side | **Cannon arm 34 → 17** | It takes more than one of you |
-| **5 · rifle** | Climb the ledge | 15 isn't enough. The blade's ring lights: **she joins for 8, and it breaks** | A held Charge works on your turns too. Height helps |
+| **4 · blade** | Get round to the cannon side | **Cannon arm 35 → 18** | It takes more than one of you |
+| **5 · rifle** | Climb the ledge | 15 isn't enough. The blade's ring lights: **she joins, and it breaks** | A held Charge works on your turns too. Height helps |
 
 The hum stops, the cannon's card drops off the strip, and the lift starts to move. That's the best moment in the game, and
 you've had it by minute five.
 
-**It can be lost, and I checked.** I modelled this board under these rules:
+**It can be lost, and I checked.** Tests play this board on the real rules every time the code changes:
 
 | Someone who… | |
 |---|---|
@@ -275,21 +275,22 @@ you've had it by minute five.
 | Runs at the cannon | Loses |
 | Shoots it from the front | Loses |
 | Ignores the soldier | Loses |
-| Taps at random | Wins fewer than 1 in 1,000 |
-| Makes a good choice 7 turns in 10 | Wins about 6 times in 10, first try |
+| Taps at random | Almost never wins |
+| Makes a good choice 7 turns in 10 | Wins about half the time, first try |
 | Uses what it teaches | Wins on turn five of six |
 
-That's a paper model with a simple soldier, not a played game. It becomes the slice's first test, and the numbers move once
-people play it.
+Those are the game's own players, not people. The numbers move once people play it. The whole winning run has 19 seconds of
+animation in it; the rest of the time is yours.
 
 ### How it teaches
 
 1. **By showing.** The first tap on anyone draws the damage on her body. No pages, no pop-ups, nothing to dismiss.
 2. **Nothing is locked.** You can do the wrong thing from the first turn. The forecast already told you it was a poor one.
 3. **One short line on the radio** the first time something matters, eight words at most, and play never stops for it.
-4. **A hint only if you need it.** After a turn from a bad side, the better tile glows next time.
+4. **A hint only if you need it.** After a poor turn, or once the obvious way has stopped winning, the tile that wins glows.
 5. **Losing teaches Rewind.** The count runs out, the picture freezes, and you're offered the turn that mattered. The lift
-   drops a floor and holds. Nobody's hurt.
+   drops a floor and holds. Nobody's hurt. The game looks ahead every turn, so the one it offers can still be won, and if
+   you slip too far she tells you before the cannon does.
 6. **Two new words:** Core, written on her body, and Charge, the lights at her feet. Everything else waits.
 
 It never plays twice, and Settings can bring it back. Start another Heroine's opening later and her fight has no lesson and a
@@ -668,13 +669,14 @@ terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are n
 
 ## 17. The slice
 
-At `/next/rpg`: loaded only when opened, not linked from the live game, its own save, simple shapes until the stand-in art
-lands.
+At `/next/rpg` once the shell is in this game: loaded only when opened, not linked from the live game, its own save.
+**Until then** it has its own door in development: run `cyber-web` and open `http://localhost:5214/src/rpg/dev/`. It isn't in
+any build, so the live app can't reach it.
 
 | Piece | What it is |
 |---|---|
 | **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
-| **The first fight: The last lift** (six turns) | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
+| **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
 | **Shift change** (short) | A Collared dockhand and four guards on a night platform. Get behind her, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
@@ -732,12 +734,12 @@ finish by hand, twice, and enjoyed the second time.
 
 The program took my picks so the slice could start. Each one lives in a single place, so changing it later is small.
 
-| | Being built | The other way | What tips it |
-|---|---|---|---|
-| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? |
-| **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? |
-| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? |
-| **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? |
+| | Being built | The other way | What tips it | Where to change it |
+|---|---|---|---|---|
+| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rpg/src/luck.ts`, one function |
+| **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? | The mission's list of seats |
+| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `apps/web/src/rpg/view.ts` |
+| **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? | One table, with the Hangar |
 
 ## Sources
 

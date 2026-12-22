@@ -66,6 +66,7 @@
 .rg-act[data-main] { background: var(--crew) !important; color: #04191c !important; border-color: transparent !important; min-width: 7.4em; font-size: 1.12em !important }
 .rg-act[data-main][data-wins] { background: var(--charge) !important }
 .rg-act[data-quiet] { min-width: 3.6em; padding: 0 .7em !important; font-weight: 500 !important; font-size: .86em !important }
+.rg-act[data-lit] { border-color: var(--charge) !important; color: var(--charge) !important; animation: rg-throb 1.2s infinite }
 .rg-act:active { filter: brightness(1.25) }
 
 /* Under the goal, at the far left: the one place that never has anyone standing in it. */

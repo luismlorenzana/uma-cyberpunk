@@ -5,7 +5,7 @@ import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' }
-export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void }
+export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
 
 const HIT_SOUND: Record<Part, SoundName> = { core: 'hit.core', left: 'hit.arm', right: 'hit.arm', legs: 'hit.legs' }
 
@@ -22,7 +22,7 @@ export class Director {
     for (let i = 0; i < cues.length; i += 1) {
       const c = cues[i]!
       if (c.kind === 'turn') {
-        if (close) { close = false; await view.cameraHome() }
+        if (close) { close = false; this.page.clear(); await view.cameraHome() }
         for (const u of before.units) view.person(u.id).active = u.id === c.unit
         pace(c.unit)
         this.heat(after)
@@ -88,18 +88,20 @@ export class Director {
         await view.armFalls(m.counts.find((k) => k.id === c.count)!.unit)
         await clock.wait(250)
       } else if (c.kind === 'blow') {
-        if (close) { close = false; await view.cameraHome() }
+        if (close) { close = false; this.page.clear(); await view.cameraHome() }
         sounds.hum(1); sounds.music(0)
         await view.liftDrops(() => { sounds.hum(0); sounds.play('foe.blow') })
         await clock.wait(700)
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
+        this.page.clear()
         await view.cameraHome(700)
         close = false
         if (c.ending.won) await view.liftGoes()
       }
     }
     this.clearSight(before, [], false)
+    this.page.clear()
     if (close) await view.cameraHome()
     clock.speed = 1
     view.sync(after)

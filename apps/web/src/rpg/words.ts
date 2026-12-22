@@ -35,7 +35,7 @@ export const nameOf = (id: string) => seatOf(id).name
 // --- The radio. One short line the first time something matters, eight words at most (§5). Stand-in lines until the
 // stand-in story's own land; the crane hand is from the port and isn't on any roster.
 export interface Line { who: string; says: string }
-export type Moment = 'start' | 'first-look' | 'turned' | 'held' | 'both' | 'joins' | 'wrong-side' | 'answered' | 'won'
+export type Moment = 'start' | 'first-look' | 'turned' | 'held' | 'both' | 'joins' | 'wrong-side' | 'answered' | 'late' | 'won'
 export const LINES: Readonly<Record<Moment, Line>> = {
   start: { who: 'her', says: 'Captain? It’s aiming at the lift.' },
   'first-look': { who: 'hand', says: 'Shield’s on her left. Not on her right.' },
@@ -45,5 +45,6 @@ export const LINES: Readonly<Record<Moment, Line>> = {
   joins: { who: 'hand', says: 'Right behind you.' },
   'wrong-side': { who: 'her', says: 'All shield from here. Try round the side.' },
   answered: { who: 'her', says: 'She had one saved for that.' },
+  late: { who: 'her', says: 'We won’t make it. Take that back?' },
   won: { who: 'her', says: 'So. Who are you?' },
 }
