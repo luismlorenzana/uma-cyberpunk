@@ -3,9 +3,10 @@
 // stands behind a wall.
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Vector3, type Material, type Texture } from 'three'
 import { batchStatic, type SceneLight } from '@luismlorenzana/uma-stage/look'
-import { depthOf, heightAt, widthOf, type Ending, type Mission, type State, type Tile } from '@cyber/rpg'
+import { depthOf, heightAt, widthOf, type Ending, type Mission, type State, type Tile, type Unit } from '@cyber/rpg'
 import type { Sounds } from '../sound'
 import { deck, glow, hazard, painted, skyline, stream, wall, warehouse } from './paint'
+import type { Person } from './people'
 import type { BoardView } from './scene'
 
 export const LEVEL = 0.6
@@ -22,6 +23,11 @@ export interface Place {
   sync(state: State): void
   /** Anyone who isn't on her tile any more: gone, or standing somewhere the board doesn't have. */
   elsewhere?(state: State): { id: string; at: Vector3 | null }[]
+  /** Who a unit that never walks is: a machine, a gate. */
+  stands?(u: Unit): Person | null
+  /** The ground changing, and something on it being set off. */
+  changes?(view: BoardView, change: string): Promise<void>
+  uses?(view: BoardView, what: string): Promise<void>
   /** A count that landed. */
   blow?(view: BoardView, sounds: Sounds): Promise<void>
   /** How it ended, shown before anybody says so. */

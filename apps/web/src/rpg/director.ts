@@ -37,6 +37,21 @@ export class Director {
         this.heat(after)
         if (sideOf(before, c.unit) === 'crew') sounds.play('turn.yours')
         else await clock.wait(180)
+      } else if (c.kind === 'order') {
+        const on = c.order.kind === 'go-now' ? c.order.unit : m.counts.find((k) => c.order.kind === 'hold-that-thought' && k.id === c.order.count)!.unit
+        view.flareUp(on, c.order.kind === 'go-now' ? '#8dffb8' : '#ffd666'); call(on, c.order.kind === 'go-now' ? 'Go now' : 'Not yet')
+        await clock.wait(520)
+      } else if (c.kind === 'push') {
+        if (c.path.length > 1 || c.into) await view.shove(c.unit, c.path, c.into)
+        if (c.fell) call(c.unit, 'Falls')
+      } else if (c.kind === 'change') {
+        await leave()
+        await view.changes(c.change)
+      } else if (c.kind === 'use') await view.uses(c.what)
+      else if (c.kind === 'leave') {
+        call(c.unit, 'Breaks off')
+        await clock.wait(200)
+        await view.leaves(c.unit)
       } else if (c.kind === 'arrive') {
         await view.arrive(c.unit, c.at, () => sounds.play('step.heavy'))
         await clock.wait(160)
@@ -131,7 +146,8 @@ export class Director {
         await clock.wait(250)
       } else if (c.kind === 'blow') {
         await leave()
-        await view.blow(sounds)
+        const shot = m.counts.find((k) => k.id === c.count)!
+        if (shot.line) { sounds.play('foe.blow'); await view.beam(shot.unit, c.tiles) } else await view.blow(sounds)
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
         this.page.clear()

@@ -1,6 +1,6 @@
 // Plays the fight through its own screen, tap by tap, for whoever's testing with `?debug`. A step is a unit to tap, a tile,
 // or a button by the start of its name: `__act('near', [2, 1], '!Strike')`. It says what the page said back.
-import type { Fight } from '@cyber/rpg'
+import type { Fight, Turn } from '@cyber/rpg'
 
 interface Hook { run(ms: number): Promise<void>; fight: Fight; tile(x: number, z: number): { x: number; y: number }; unit(id: string): { x: number; y: number } }
 const hook = () => (window as unknown as { __rpg: Hook }).__rpg
@@ -16,7 +16,8 @@ export async function act(...steps: (string | [number, number])[]): Promise<stri
   const out: string[] = []
   for (const x of steps) {
     if (typeof x === 'string' && x.startsWith('!')) {
-      const b = [...document.querySelectorAll('button')].find((k) => k.textContent!.startsWith(x.slice(1)))
+      // The action bar first: an open list of Orders has a "Hold" of its own.
+      const b = [...document.querySelectorAll('.rg-actions button'), ...document.querySelectorAll('button')].find((k) => k.textContent!.startsWith(x.slice(1))) as HTMLElement | undefined
       if (!b) { out.push(`no button ${x}`); break }
       b.click(); await nap(60)
       let ms = 0
@@ -30,4 +31,29 @@ export async function act(...steps: (string | [number, number])[]): Promise<stri
     out.push(text('.rg-preview') ?? text('.rg-toast') ?? 'a tile')
   }
   return [...out, `${text('.rg-radio') || 'quiet'} | ${text('.rg-goal') ?? ''}`, look()]
+}
+const press = (starts: string) => { const b = [...document.querySelectorAll('button')].find((k) => k.textContent!.startsWith(starts)); b?.click(); return !!b }
+/** A fight from its first turn, by its title, whatever was saved: past the bench and the opening look. */
+export async function start(title: string): Promise<string> {
+  const now = document.querySelector('.rg-title h1')?.textContent
+  if (now === title) { if (!press('From the start')) press('Begin') }
+  else {
+    press(title); await nap(300)
+    // One already under way opens where it was left, so go back out and start it over from its own title.
+    if (hook()?.fight?.turns.length) return `${title} was under way: reload, then start it again`
+  }
+  await nap(400); press('Go'); await nap(700); await hook().run(3400); await nap(100)
+  return look()
+}
+/** One turn as the rules have it, played by taps and buttons. */
+export async function turn(t: Turn): Promise<string[]> {
+  const u = hook().fight.state.units.find((x) => x.id === t.unit)!, on = t.strike?.target ?? t.open, moved = u.x !== t.to[0] || u.z !== t.to[1], steps: (string | [number, number])[] = []
+  if (on) steps.push(on)
+  if (on || moved) steps.push([t.to[0], t.to[1]])
+  const said = steps.length ? await act(...steps) : []
+  const chip = document.querySelector('.rg-act[data-charge]')
+  if (t.strike?.charged && chip?.getAttribute('aria-pressed') === 'false') { (chip as HTMLElement).click(); await nap(60) }
+  const does = t.use && hook().fight.state.mission.switches!.find((k) => k.id === t.use)!.does
+  const button = does ? (does === 'live' ? '!Drop the cable' : '!Drop the load') : t.open ? '!Open it' : t.strike ? '!Strike' : [...document.querySelectorAll('.rg-actions button')].some((k) => k.textContent!.startsWith('Hold')) ? '!Hold' : moved ? '!Walk' : '!Wait'
+  return [...said.slice(0, -2), ...(await act(button))]
 }
