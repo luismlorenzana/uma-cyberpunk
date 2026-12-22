@@ -1,0 +1,191 @@
+// The bridge (docs/rpg/definition.md §13): their ship is a rig, side on. Each round it shows what it'll do, you give orders
+// with never enough Power, and it all plays out at once. No dice: what the page shows is this, played on a copy.
+import { FLANKS, SHIP_COST as COST, SHIP } from './tuning'
+import { RpgError } from './types'
+
+/** Yours. Each keeps its own shield, and a station behind it. */
+export type Flank = 'port' | 'bow' | 'starboard'
+export type Station = 'helm' | 'guns' | 'shields' | 'engineering'
+/** Theirs. A picket's keel isn't one: she doesn't stay for that. */
+export type ShipPart = 'guns' | 'tail' | 'hangar' | 'relay' | 'engines'
+export const SHIP_PARTS: readonly ShipPart[] = ['guns', 'relay', 'hangar', 'tail', 'engines']
+/** What's behind each side. Engineering's in the middle, and nothing gets that far. */
+export const BEHIND: Readonly<Record<Flank, Station>> = { port: 'guns', bow: 'helm', starboard: 'shields' }
+
+export type Command =
+  /** Another side to them. */
+  | { do: 'turn'; to: Flank }
+  /** One step nearer. */
+  | { do: 'close' }
+  | { do: 'fire'; at: ShipPart }
+  /** Clears every fighter there is. */
+  | { do: 'flak' }
+  | { do: 'raise'; side: Flank }
+  /** A station back on, in time to use it. */
+  | { do: 'mend'; station: Station }
+  /** More Power next round. */
+  | { do: 'reroute' }
+export const STATION_OF: Readonly<Record<Command['do'], Station>> = { turn: 'helm', close: 'helm', fire: 'guns', flak: 'guns', raise: 'shields', mend: 'engineering', reroute: 'engineering' }
+
+export interface Picket {
+  id: string
+  rounds: number
+  hp: Readonly<Record<ShipPart, number>>
+  /** The rounds she sends fighters out, and the rounds she runs. */
+  launches: readonly number[]
+  runs: readonly number[]
+  rewinds: number
+}
+export interface Ship {
+  picket: Picket
+  /** From 1. */
+  round: number
+  /** 0 far, 1 near, 2 alongside. */
+  reach: number
+  /** Which of your sides they're looking at. */
+  showing: Flank
+  shield: Record<Flank, number>
+  hull: number
+  power: number
+  /** Stations knocked out. */
+  out: Station[]
+  /** What's left of each part of theirs. */
+  hp: Record<ShipPart, number>
+  /** Flights of fighters on you. */
+  fighters: number
+  over: Landing | null
+}
+/** How it ended. `hard`: near was as close as you got, so you jump for it and they see you coming. `hull`: yours had enough.
+ * `away`: they slipped off. */
+export type Landing = { landed: true; hard?: true } | { landed: false; why: 'hull' | 'away' }
+
+export type Threat =
+  | { kind: 'gun'; part: 'guns' | 'tail'; side: Flank; power: number }
+  | { kind: 'launch' }
+  | { kind: 'strafe'; power: number }
+  | { kind: 'run' }
+export type ShipCue =
+  | { kind: 'command'; command: Command }
+  | { kind: 'reach'; now: number; /** They ran. */ ran?: true }
+  | { kind: 'shot'; at: ShipPart; amount: number; was: number; now: number }
+  | { kind: 'broke'; part: ShipPart }
+  | { kind: 'flak'; flights: number }
+  | { kind: 'launch' }
+  | { kind: 'taken'; from: 'guns' | 'tail' | 'fighters'; side: Flank | null; /** What the shield stopped, and what it didn't. */ soaked: number; through: number }
+  | { kind: 'out'; station: Station }
+  | { kind: 'over'; landing: Landing }
+
+export const costOf = (c: Command) => COST[c.do]
+export const spent = (all: readonly Command[]) => all.reduce((n, c) => n + costOf(c), 0)
+
+export function launch(picket: Picket): Ship {
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: SHIP.power, out: [], hp: { ...picket.hp }, fighters: 0, over: null }
+}
+const next = (f: Flank): Flank => FLANKS[(FLANKS.indexOf(f) + 1) % FLANKS.length]!
+
+/** What they'll do this round as things stand, in the order they'll do it. Break the part, and it doesn't. */
+export function threats(s: Ship): Threat[] {
+  if (s.over) return []
+  const gun = (part: 'guns' | 'tail', side: Flank): Threat[] => (s.hp[part] > 0 ? [{ kind: 'gun', part, side, power: Math.floor((SHIP.theirs[part] + (s.hp.relay > 0 ? SHIP.aimed : 0)) * SHIP.nearer[s.reach]!) }] : [])
+  return [
+    ...gun('guns', s.showing), ...gun('tail', next(s.showing)),
+    ...(s.fighters ? [{ kind: 'strafe' as const, power: s.fighters * SHIP.strafe }] : []),
+    ...(s.hp.hangar > 0 && s.picket.launches.includes(s.round) ? [{ kind: 'launch' as const }] : []),
+    ...(s.hp.engines > 0 && s.picket.runs.includes(s.round) && s.reach > 0 ? [{ kind: 'run' as const }] : []),
+  ]
+}
+
+/** Why they can't all be given, or null. Engineering goes first, so a station mended can be used at once. */
+export function refused(s: Ship, all: readonly Command[]): string | null {
+  if (s.over) return 'It’s over.'
+  if (spent(all) > s.power) return 'There isn’t the Power for that.'
+  const mended = all.flatMap((c) => (c.do === 'mend' ? [c.station] : [])), n = (k: Command['do']) => all.filter((c) => c.do === k).length
+  for (const c of all) {
+    const at = STATION_OF[c.do]
+    if (s.out.includes(at) && !mended.includes(at)) return 'That station’s out.'
+    if (c.do === 'mend' && !s.out.includes(c.station)) return 'There’s nothing to mend there.'
+    if (c.do === 'turn' && c.to === s.showing) return 'They’re already looking at that side.'
+    if (c.do === 'fire' && s.hp[c.at] <= 0) return 'That’s already broken.'
+    if (c.do === 'flak' && !s.fighters) return 'There’s nothing out there to shoot down.'
+    if (c.do === 'close' && s.reach >= 2) return 'You’re there.'
+  }
+  if (n('turn') > 1 || n('close') > 1 || n('flak') > 1 || n('reroute') > 1 || new Set(mended).size < mended.length) return 'Once a round.'
+  return n('fire') > SHIP.shots ? 'Two shots a round is all she’s got.' : null
+}
+
+const ORDER: readonly Command['do'][] = ['mend', 'reroute', 'turn', 'close', 'raise', 'flak', 'fire']
+/** One round, whole: yours in the stations' order, and then theirs. */
+export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues: ShipCue[] } {
+  const why = refused(before, all)
+  if (why) throw new RpgError(why)
+  const s: Ship = { ...before, shield: { ...before.shield }, hp: { ...before.hp }, out: [...before.out] }, cues: ShipCue[] = []
+  let more = 0
+  for (const c of [...all].sort((a, b) => ORDER.indexOf(a.do) - ORDER.indexOf(b.do))) {
+    cues.push({ kind: 'command', command: c })
+    if (c.do === 'mend') s.out = s.out.filter((x) => x !== c.station)
+    if (c.do === 'reroute') more = SHIP.rerouted
+    if (c.do === 'turn') s.showing = c.to
+    if (c.do === 'close') { s.reach += 1; cues.push({ kind: 'reach', now: s.reach }) }
+    if (c.do === 'raise') s.shield[c.side] = Math.min(SHIP.shieldMost, s.shield[c.side] + SHIP.raise)
+    if (c.do === 'flak') { cues.push({ kind: 'flak', flights: s.fighters }); s.fighters = 0 }
+    // The second shot at something the first one broke goes wide.
+    if (c.do === 'fire' && s.hp[c.at] > 0) {
+      const was = s.hp[c.at], now = Math.max(0, was - SHIP.ours[s.reach]!)
+      s.hp[c.at] = now
+      cues.push({ kind: 'shot', at: c.at, amount: SHIP.ours[s.reach]!, was, now })
+      if (!now) cues.push({ kind: 'broke', part: c.at })
+    }
+  }
+  for (const t of threats(s)) {
+    if (s.over) break
+    if (t.kind === 'launch') { s.fighters += 1; cues.push({ kind: 'launch' }); continue }
+    if (t.kind === 'run') { s.reach -= 1; cues.push({ kind: 'reach', now: s.reach, ran: true }); continue }
+    const side = t.kind === 'gun' ? t.side : null, soaked = side ? Math.min(s.shield[side], t.power) : 0, through = t.power - soaked
+    if (side) s.shield[side] -= soaked
+    s.hull = Math.max(0, s.hull - through)
+    cues.push({ kind: 'taken', from: t.kind === 'gun' ? t.part : 'fighters', side, soaked, through })
+    // It got through the shield, so it got to whoever's behind it.
+    if (side && through && !s.out.includes(BEHIND[side])) { s.out.push(BEHIND[side]); cues.push({ kind: 'out', station: BEHIND[side] }) }
+    if (!s.hull) s.over = { landed: false, why: 'hull' }
+  }
+  if (!s.over && s.reach >= 2) s.over = { landed: true }
+  if (!s.over && s.round >= s.picket.rounds) s.over = s.reach ? { landed: true, hard: true } : { landed: false, why: 'away' }
+  if (s.over) cues.push({ kind: 'over', landing: s.over })
+  else { s.round += 1; s.power = SHIP.power + more }
+  return { ship: s, cues }
+}
+
+/** What there is to know about a round before it's given: where everything would stand after it. */
+export function lookAhead(s: Ship, all: readonly Command[]): { ship: Ship; cues: ShipCue[] } | null { return refused(s, all) ? null : sail(s, all) }
+
+/** The fight so far is its rounds, one after another, and nothing else. */
+export interface Sortie { picket: Picket; rounds: (readonly Command[])[]; rewinds: number; ship: Ship }
+export const embark = (picket: Picket): Sortie => ({ picket, rounds: [], rewinds: 0, ship: launch(picket) })
+export function order(f: Sortie, move: readonly Command[] | { rewind: number }): Sortie {
+  if (!('rewind' in move)) return { ...f, rounds: [...f.rounds, move], ship: sail(f.ship, move).ship }
+  if (f.ship.over?.landed) throw new RpgError('You’re already down.')
+  if (f.rewinds >= f.picket.rewinds) throw new RpgError('No more rounds to take back.')
+  if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= f.rounds.length) throw new RpgError('There’s no such round.')
+  return { ...resume(f.picket, f.rounds.slice(0, move.rewind)), rewinds: f.rewinds + 1 }
+}
+export const resume = (picket: Picket, rounds: readonly (readonly Command[])[]): Sortie => rounds.reduce<Sortie>(order, embark(picket))
+
+/** Everything that can be ordered with this much Power, for looking through them all. */
+export function ordersOf(s: Ship): Command[][] {
+  const each: Command[] = [
+    ...s.out.map((station): Command => ({ do: 'mend', station })), { do: 'reroute' },
+    ...FLANKS.map((to): Command => ({ do: 'turn', to })), { do: 'close' },
+    ...FLANKS.map((side): Command => ({ do: 'raise', side })), { do: 'flak' },
+    ...SHIP_PARTS.flatMap((at): Command[] => [{ do: 'fire', at }, { do: 'fire', at }]),
+  ]
+  const out: Command[][] = [], seen = new Set<string>()
+  const add = (from: number, have: Command[], left: number) => {
+    const k = JSON.stringify(have)
+    if (seen.has(k)) return
+    seen.add(k)
+    if (!refused(s, have)) out.push(have)
+    for (let i = from; i < each.length; i += 1) if (costOf(each[i]!) <= left) add(i + 1, [...have, each[i]!], left - costOf(each[i]!))
+  }
+  add(0, [], s.power)
+  return out
+}

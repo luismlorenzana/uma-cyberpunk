@@ -47,6 +47,16 @@ export const DRY_LOCK: Mission = {
   changes: [{ id: 'water', at: 240, flood: BASIN }],
   switches: [{ id: 'cable', at: [7, 1], cost: 1, does: 'live' }, { id: 'crane', at: [4, 1], cost: 1, does: 'drop', tiles: [[6, 3], [6, 4]] }],
   orders: 2,
+  above: {
+    guns: [{ id: 'landing', at: 70, shells: { tiles: [[1, 2], [2, 1], [1, 3], [2, 3], [3, 3], [2, 4], [1, 4], [3, 2]], power: 12 } }, { id: 'landing-2', at: 170, shells: { tiles: [[1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4]], power: 12 } }],
+    tail: [{ id: 'way-out', at: 330, shells: { tiles: [[0, 3], [1, 3]], power: 7 } }, { id: 'way-out-2', at: 430, shells: { tiles: [[0, 3], [1, 3]], power: 7 } }],
+    relay: [
+      { side: 'foe', id: 'turret-1', at: [6, 0], face: 'W', hp: { core: 8, left: 0, right: 6, legs: 8 }, arms: { left: null, right: 'rifle' }, charge: 0, move: 0, climb: 0, every: 100, first: 55, reactions: [], steady: true },
+      { side: 'foe', id: 'turret-2', at: [9, 1], face: 'W', hp: { core: 8, left: 0, right: 6, legs: 8 }, arms: { left: null, right: 'rifle' }, charge: 0, move: 0, climb: 0, every: 100, first: 90, reactions: [], steady: true },
+    ],
+    hangar: ['late-1', 'late-2'],
+    ledge: { her: [3, 0], net: [3, 1], blade: [5, 1] },
+  },
   hangar: true,
   bar: 15,
   rewinds: 3,

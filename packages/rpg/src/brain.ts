@@ -116,9 +116,10 @@ function hope(s: State): number {
   return best + 2.5 * Math.ceil((route.length - 1 - here) / march) + (her.pinned ? 2.5 : 0)
 }
 
-/** What the big attacks would do to yours if they landed on where everyone stands. */
+/** What the big attacks would do to yours if they landed on where everyone stands, and what's coming down on them. */
 function threat(s: State): number {
-  return s.counts.reduce((sum, c) => {
+  const falling = (s.mission.changes ?? []).filter((c) => c.shells && !s.changed.includes(c.id)).reduce((n, { shells }) => n + standing(s).filter((u) => sideOf(s, u.id) === 'crew' && !setupOf(s.mission, u.id).fixed && shells!.tiles.some((t) => same(t, at(u)))).length * shells!.power * 0.7, 0)
+  return falling + s.counts.reduce((sum, c) => {
     const { power = 0 } = s.mission.counts.find((k) => k.id === c.id)!
     if (!power) return sum
     const tiles = aimedAt(s, c.id)

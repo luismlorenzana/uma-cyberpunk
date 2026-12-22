@@ -90,7 +90,12 @@ function advance(s: State, cues: Cue[]) {
     if (next && next.at <= who.next) {
       s.time = next.at
       if (next.kind === 'end') s.over = { won: true }
-      else if (next.kind === 'change') { s.changed.push(next.id); cues.push({ kind: 'change', change: next.id }) }
+      else if (next.kind === 'change') {
+        s.changed.push(next.id); cues.push({ kind: 'change', change: next.id })
+        const { shells } = s.mission.changes!.find((c) => c.id === next.id)!
+        if (shells) for (const u of standing(s).filter((o) => shells.tiles.some((t) => same(t, at(o))))) if (!s.over) dealt(s, 'blow', u.id, u, 'core', shells.power, false, cues)
+        if (!s.over && !standing(s).some((u) => sideOf(s, u.id) === 'crew' && !isGuest(s, u.id) && !setupOf(s.mission, u.id).fixed)) s.over = { won: false, why: 'all-down' }
+      }
       else land(s, next.id, cues)
       continue
     }

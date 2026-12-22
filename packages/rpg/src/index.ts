@@ -11,3 +11,6 @@ export { chargedStrikes, jobs, nearestStrike, openings, strikes, throws, type Op
 export { advice, foeTurn, outlook, turnsOf, wayOut, worthOf } from './brain'
 export { isCrewTurn, MISSIONS, playTurn, prepare, replay, result, salvage, step, type Fight, type Move, type Played, type Report } from './battle'
 export { ARM_WEIGHT, BACKS, CARRY, CLASSES, CORES, LEGS, rigged, unfit, weigh, type WeightClass } from './rig'
+export { BEHIND, costOf, embark, launch, lookAhead, order, ordersOf, refused, resume, sail, SHIP_PARTS, spent, STATION_OF, threats, type Command, type Flank, type Landing, type Picket, type Ship, type ShipCue, type ShipPart, type Sortie, type Station, type Threat } from './bridge'
+export { PICKET } from './missions/picket'
+export { approachOf, below, type Approach, type Site } from './approach'
