@@ -1,4 +1,4 @@
-import type { Dir, From, Mission, State, Tile, Unit, UnitSetup } from './types'
+import type { Dir, From, Mission, Side, State, Tile, Unit, UnitSetup } from './types'
 import { RpgError } from './types'
 
 export const DIRS: readonly Dir[] = ['N', 'E', 'S', 'W']
@@ -26,7 +26,16 @@ export function unitOf(s: State, id: string): Unit {
 export const standing = (s: State) => s.units.filter((u) => !u.kneels)
 /** Everyone still on a tile: a Heroine kneels where she is, and the Choir's own come apart into light (UC11). */
 export const present = (s: State) => s.units.filter((u) => !u.kneels || sideOf(s, u.id) === 'crew')
-export const sideOf = (s: State, id: string) => setupOf(s.mission, id).side
+/** Whose side she's on now. A Collared woman is theirs until it opens, and yours after. */
+export function sideOf(s: State, id: string): Side {
+  const setup = setupOf(s.mission, id)
+  return setup.collar && !unitOf(s, id).held ? 'crew' : setup.side
+}
+/** Freed, and being walked out: she moves, and does nothing else. */
+export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar && !unitOf(s, id).held
+
+/** The tile right behind her. */
+export const behind = (u: { x: number; z: number; face: Dir }): Tile => [u.x - STEP[u.face][0], u.z - STEP[u.face][1]]
 
 /** Tiles nobody can walk through: what the board blocks, what still gives cover, and everyone on the other side. */
 export function wallsFor(s: State, id: string): Set<string> {

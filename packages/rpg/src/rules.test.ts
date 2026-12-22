@@ -89,6 +89,102 @@ describe('Charge (RG4, RG6, RG7)', () => {
   })
 })
 
+describe('charged moves (§4)', () => {
+  const knows = { charged: true } as const
+  it('a lunge goes two tiles further in a line, past whoever would have stopped her', () => {
+    const s = start(board([rig('a', 'crew', [0, 3], { ...knows, move: 2, arms: arms('blade') }), rig('w', 'foe', [2, 2], { reactions: [] }), rig('x', 'foe', [5, 3], { face: 'W', reactions: [] })]))
+    const lunge: Turn = { unit: 'a', to: [4, 3], strike: { target: 'x', arm: 'right', part: 'core', charged: true } }
+    expect(reachable(s, 'a').map((p) => p.to.join())).not.toContain('4,3')
+    expect(hits(s, lunge)).toEqual([['strike', 'x', 'core', 14]])
+    expect(unitOf(take(s, lunge).state, 'a').charge).toBe(0)
+    expect(() => take(s, { ...lunge, strike: { target: 'x', arm: 'right', part: 'core' } })).toThrow('She can’t get there.')
+  })
+  it('a pin keeps her where she is for one turn', () => {
+    const s = start(board([rig('a', 'crew', [3, 6], knows), rig('x', 'foe', [3, 3], { reactions: [] })]))
+    const after = play(s, { ...shoot([3, 6]), strike: { target: 'x', arm: 'right', part: 'core', charged: true } }).state
+    expect([after.acting, reachable(after, 'x').length]).toEqual(['x', 1])
+    expect(unitOf(play(after, { unit: 'x', to: [3, 3] }).state, 'x').pinned).toBe(false)
+  })
+  it('a hose hits whoever stands beside her too', () => {
+    const s = start(board([rig('a', 'crew', [3, 5], { ...knows, arms: arms('machine-gun') }), rig('x', 'foe', [3, 3], { reactions: [] }), rig('y', 'foe', [4, 3], { reactions: [] })]))
+    const hose = (charged?: true): Turn => ({ unit: 'a', to: [3, 5], strike: { target: 'x', arm: 'right', ...(charged && { charged }) } })
+    expect(new Set(hits(s, hose()).map((h) => h[1]))).toEqual(new Set(['x']))
+    expect(new Set(hits(s, hose(true)).map((h) => h[1]))).toEqual(new Set(['x', 'y']))
+  })
+  it('needs a Charge, and to have been taught', () => {
+    const turn: Turn = { ...shoot([3, 6]), strike: { target: 'x', arm: 'right', charged: true } }, foe = rig('x', 'foe', [3, 3])
+    expect(() => take(start(board([rig('a', 'crew', [3, 6]), foe])), turn)).toThrow('She hasn’t the Charge for that.')
+    const spent = start(board([rig('a', 'crew', [3, 6], knows), foe]))
+    unitOf(spent, 'a').charge = 0
+    expect(() => take(spent, turn)).toThrow('She hasn’t the Charge for that.')
+  })
+})
+
+describe('Cover (RG6)', () => {
+  const guard = (more: Partial<UnitSetup> = {}) => rig('g', 'crew', [4, 3], { arms: arms('rifle', 'shield'), reactions: ['cover'], charge: 1, first: 60, ...more })
+  const foe = rig('x', 'foe', [3, 0], { arms: arms('rifle'), first: 0 }), hers = rig('a', 'crew', [3, 3], { first: 50, reactions: [] })
+  const struck = (g: UnitSetup) => take(start(board([foe, hers, g])), { unit: 'x', to: [3, 0], strike: { target: 'a', arm: 'right', part: 'core' } })
+  it('steps in front of the crewmate beside her and takes it on the shield', () => {
+    const { state, cues } = struck(guard())
+    expect(cues).toContainEqual({ kind: 'cover', unit: 'g', whom: 'a' })
+    expect([unitOf(state, 'a').hp.core, unitOf(state, 'g').hp.core, unitOf(state, 'g').charge]).toEqual([30, 25, 0])
+    expect(state.happened).toEqual([{ kind: 'covered', by: 'g', whom: 'a' }])
+  })
+  it('not without a Charge, a shield, or being beside her', () => {
+    for (const g of [guard({ charge: 0 }), guard({ arms: arms('rifle') }), guard({ at: [5, 3] })]) expect(unitOf(struck(g).state, 'a').hp.core).toBe(20)
+  })
+})
+
+describe('a Collar (§7)', () => {
+  const held = (more: Partial<UnitSetup> = {}) => rig('c', 'foe', [2, 3], { face: 'E', arms: arms('loader'), first: 50, reactions: [], collar: { march: 2, route: [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]] }, ...more })
+  const foe = rig('x', 'foe', [6, 6], { first: 500, reactions: [] })
+  const rescue = (units: UnitSetup[]) => start(board(units, { goal: { kind: 'rescue', unit: 'c', exit: [[0, 3]] } }))
+  const open: Turn = { unit: 'a', to: [1, 3], open: 'c' }
+  it('marches her two tiles a turn, and she strikes whoever stands in the way', () => {
+    let s = play(rescue([rig('a', 'crew', [0, 0]), held(), foe]), { unit: 'a', to: [0, 0] }).state
+    expect(foeTurn(s)).toEqual({ unit: 'c', to: [4, 3], face: 'E' })
+    s = play(rescue([rig('a', 'crew', [4, 0]), held(), foe]), { unit: 'a', to: [4, 3] }).state
+    expect(foeTurn(s)).toEqual({ unit: 'c', to: [3, 3], strike: { target: 'a', arm: 'right' } })
+  })
+  it('loses her at the end of the route', () => {
+    let s = rescue([rig('a', 'crew', [0, 0]), held(), foe])
+    while (!s.over) s = play(s, s.acting === 'a' ? { unit: 'a', to: [0, 0] } : foeTurn(s)).state
+    expect(s.over).toEqual({ won: false, why: 'taken' })
+  })
+  it('never lets her Core be struck, and nobody joins in on her', () => {
+    const s = rescue([rig('a', 'crew', [2, 5]), rig('b', 'crew', [2, 1], { charge: 1, first: 60 }), held(), foe])
+    expect(() => take(s, { unit: 'a', to: [2, 5], strike: { target: 'c', arm: 'right', part: 'core' } })).toThrow(RpgError)
+    expect(hits(s, { unit: 'a', to: [2, 5], strike: { target: 'c', arm: 'right', part: 'right' } })).toEqual([['strike', 'c', 'right', 12]])
+  })
+  it('opens from behind her for two Charge, and from nowhere else', () => {
+    expect(() => take(rescue([rig('a', 'crew', [0, 3]), held(), foe]), open)).toThrow('from behind her')
+    expect(() => take(rescue([rig('a', 'crew', [2, 5], { charge: 1 }), held(), foe]), { unit: 'a', to: [2, 4], open: 'c' })).toThrow('from behind her')
+    const { state } = play(rescue([rig('a', 'crew', [0, 3], { charge: 1 }), held(), foe]), open)
+    expect([unitOf(state, 'c').held, unitOf(state, 'a').charge, state.acting]).toEqual([false, 0, 'c'])
+  })
+  it('freed, she carries nothing, and she wins it by walking out', () => {
+    let s = play(rescue([rig('a', 'crew', [0, 3], { charge: 1 }), held(), foe]), open).state
+    expect(() => take(s, { unit: 'c', to: [2, 3], strike: { target: 'x', arm: 'right' } })).toThrow('nothing to strike with')
+    s = play(s, { unit: 'c', to: [0, 3] }).state
+    expect(s.over).toEqual({ won: true })
+  })
+  it('is over the moment nobody’s left to stop her, and lost if she’s hurt', () => {
+    const s = play(rescue([rig('a', 'crew', [0, 3], { charge: 1 }), held(), foe]), open).state
+    const clear = structuredClone(s)
+    unitOf(clear, 'x').kneels = true
+    expect(play(clear, { unit: 'c', to: [2, 3] }).state.over).toEqual({ won: true })
+    const weak = structuredClone(s)
+    unitOf(weak, 'c').hp.core = 5; weak.acting = 'x'
+    expect(play(weak, { unit: 'x', to: [6, 3], strike: { target: 'c', arm: 'right', part: 'core' } }).state.over).toEqual({ won: false, why: 'hurt' })
+  })
+  it('picks up whatever she stops on', () => {
+    const s = start(board([rig('a', 'crew', [0, 0]), rig('x', 'foe', [6, 6])], { prizes: [{ id: 'legs/runners', at: [1, 0] }] }))
+    const got = play(s, { unit: 'a', to: [1, 0] })
+    expect(got.state.found).toEqual(['legs/runners'])
+    expect(got.cues).toContainEqual({ kind: 'prize', unit: 'a', prize: 'legs/runners' })
+  })
+})
+
 describe('moving', () => {
   it('stops beside a foe on her feet, and won’t climb two levels', () => {
     const s = start(board([rig('a', 'crew', [3, 5]), rig('x', 'foe', [3, 3])], { heights: ['0000000', '0000000', '0000000', '0000000', '0000000', '0200000', '0000000'] }))

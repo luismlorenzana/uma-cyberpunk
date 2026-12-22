@@ -1,5 +1,5 @@
-import { ARMS, LAME_MOVE, LONG_FROM } from './tuning'
-import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, present, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
+import { ARMS, LAME_MOVE, LONG_FROM, LUNGE } from './tuning'
+import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, State, Tile, Weapon } from './types'
 
 export interface Step { to: Tile; path: readonly Tile[] }
@@ -8,14 +8,15 @@ export interface Step { to: Tile; path: readonly Tile[] }
 export function reachable(s: State, id: string): Step[] {
   const u = unitOf(s, id), setup = setupOf(s.mission, id)
   const start: Step = { to: at(u), path: [at(u)] }
-  if (setup.fixed) return [start]
+  if (setup.fixed || u.pinned) return [start]
+  if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
   const move = lame ? LAME_MOVE : setup.move, climb = lame ? 0 : setup.climb
   const walls = wallsFor(s, id)
   const others = present(s).filter((o) => o.id !== id)
   const taken = new Set(others.map((o) => keyOf(o.x, o.z)))
   // Walking next to a standing foe stops her there. A machine stops nobody.
-  const zones = others.filter((o) => !o.kneels && sideOf(s, o.id) !== setup.side && !setupOf(s.mission, o.id).fixed)
+  const zones = others.filter((o) => !o.kneels && sideOf(s, o.id) !== sideOf(s, id) && !setupOf(s.mission, o.id).fixed)
   const seen = new Map<string, Step>([[keyOf(u.x, u.z), start]])
   let edge: Step[] = [start]
   for (let i = 0; i < move; i += 1) {
@@ -37,9 +38,41 @@ export function reachable(s: State, id: string): Step[] {
   return [...seen.values()].filter((p) => !taken.has(keyOf(...p.to)))
 }
 
+/** Where a Collar takes her: on along her route, until somebody's standing in it. */
+export function marched(s: State, id: string): Step[] {
+  const u = unitOf(s, id), { march, route } = setupOf(s.mission, id).collar!
+  const from = route.findIndex((t) => same(t, at(u))), out: Step[] = [{ to: at(u), path: [at(u)] }]
+  const taken = new Set(present(s).map((o) => keyOf(o.x, o.z)))
+  for (const to of route.slice(from + 1, from + 1 + (u.hp.legs > 0 ? march : LAME_MOVE))) {
+    if (taken.has(keyOf(...to))) break
+    out.push({ to, path: [...out.at(-1)!.path, to] })
+  }
+  return out
+}
+
+/** Where a lunge could take her that her feet can't: up to two tiles straight on from anywhere she can walk, past zones. */
+export function lunges(s: State, id: string): Step[] {
+  const u = unitOf(s, id), setup = setupOf(s.mission, id)
+  if (setup.fixed || u.pinned || u.hp.legs <= 0) return []
+  const steps = reachable(s, id), walls = wallsFor(s, id)
+  const taken = new Set(present(s).filter((o) => o.id !== id).map((o) => keyOf(o.x, o.z)))
+  const walked = new Set(steps.map((p) => keyOf(...p.to))), out = new Map<string, Step>()
+  for (const from of steps) for (const d of DIRS) {
+    let here = from.to, path = from.path
+    for (let n = 0; n < LUNGE; n += 1) {
+      const to: Tile = [here[0] + STEP[d][0], here[1] + STEP[d][1]], k = keyOf(...to)
+      if (!inside(s.mission, to) || walls.has(k) || taken.has(k) || Math.abs(heightAt(s.mission, to) - heightAt(s.mission, here)) > setup.climb) break
+      here = to; path = [...path, to]
+      if (!walked.has(k) && (!out.has(k) || out.get(k)!.path.length > path.length)) out.set(k, { to, path })
+    }
+  }
+  return [...out.values()]
+}
+
 export function weaponOf(s: State, id: string, arm: ArmSide): Weapon | null {
   const u = unitOf(s, id), held = setupOf(s.mission, id).arms[arm]
-  return held && u.hp[arm] > 0 ? ARMS[held].weapon ?? null : null
+  // A freed woman has put down whatever they made her carry.
+  return held && u.hp[arm] > 0 && (u.held || !setupOf(s.mission, id).collar) ? ARMS[held].weapon ?? null : null
 }
 export const armedWith = (s: State, id: string): ArmSide[] => (['right', 'left'] as const).filter((a) => weaponOf(s, id, a))
 
