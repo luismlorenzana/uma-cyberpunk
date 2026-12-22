@@ -31,6 +31,15 @@ it('reunites sisters only after both missions and commits both flags once', () =
   expect(advanceEditionChapter(boarded, all, chapter, plan)).toBe(boarded)
 })
 
+it('keeps a retired personal ending unavailable for new play', () => {
+  const retired: EditionChapterPlan = { ...plan, id: 'ne-retired-ending', kind: 'personal-ending',
+    act: 'IV', stage: 'ne4', member: 'seat-one', ending: { standing: 'trusted', title: 'The dock', defer: 'ending-deferred' } }
+  const loaded = { ...edition, story: { ...edition.story, chapters: { ...edition.story.chapters, [retired.id]: { ...chapter, id: retired.id } } } }
+  const progress = { ...freshEdition(), completed: retired.needs }
+  expect(editionChapterBlock(loaded, progress, retired)).toBe('This personal ending is unavailable.')
+  expect(beginEditionChapter(loaded, progress, retired)).toBeUndefined()
+})
+
 it('keeps frame and authored progress apart and resumes from a pinned release', () => {
   const ready = { ...freshEdition(), completed: plan.needs }
   const run = beginEditionChapter(edition, ready, plan)!
