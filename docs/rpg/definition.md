@@ -392,16 +392,13 @@ you're close enough to be heard.
 |---|---|
 | Only waits, or only runs at the Lieutenant, or fights whoever's nearest | Loses |
 | Only gives Orders | Loses |
-| Taps at random | Won 2 of 80 |
-| Makes a good choice 17 turns in 20 | Won 38 of 80, before taking any turn back |
-| The same, and says "Hold that thought" in time | Won 45 of 80 |
-| Looks ahead | Wins, in 25 of your turns |
+| Taps at random | Won 1 of 160 |
+| Makes a good choice 17 turns in 20 | Won 58 of 80, before taking any turn back |
+| The same, and says "Hold that thought" in time | Won 60 of 80 |
+| Looks ahead | Wins, in 24 of your turns |
 
-That's harder than the three in four I want from a careful player on Standard (section 14). Rewinds and hints aren't in those
-numbers, so I'm leaving it until people have played it. About 25 turns should be 8 to 10 minutes. That's an estimate too.
-
-**What the five don't do yet:** Paper Static has no hacks, Sunday Rain can't mend, and nobody has her signature. This mission
-already teaches enough. They come with the Hangar.
+That's with everybody in the rig she comes in, and it's the three in four I want from a careful player on Standard (section
+14). Rewinds and hints aren't in those numbers. About 25 turns should be 8 to 10 minutes. That's an estimate.
 
 **Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
 keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
@@ -485,6 +482,32 @@ she moves:
 | **Light** | Up to 60% | Turns come sooner, +1 Move, climbs two levels | Thin parts |
 | **Medium** | Up to 85% | – | – |
 | **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
+
+**What's in the slice now.** Five slots: the Chip waits for job ranks. She carries 15, and each part's weight is on its card.
+
+| Slot | Parts, with their weight |
+|---|---|
+| **Arms** | Blade 2 · rifle, machine gun, scattergun, shield 3 · maul 4 |
+| **Core** | Light 2 (24) · frame 3 (30) · reactor 4 (22, and a Charge) · plated 5 (40). In brackets, what it takes |
+| **Legs** | Walkers 2 · runners 2 · hovers 3 · anchors 4 |
+| **Back** | Thruster, Deck, Med 2 · Bulwark 3 · Launcher 4 |
+
+There's only so many of each. Give somebody a part that's on somebody else and they swap. The runners from Shift change and
+the arms you leave whole turn up on the shelf.
+
+**What the unit on her back does in a fight:**
+
+| Back unit | Job | Charge |
+|---|---|---|
+| **Bulwark** | Puts a wall on a tile beside her. It halves what crosses it, for 10 | 1 |
+| **Thruster** | Climbs or drops three levels in a step | – |
+| **Launcher** | Three shells a mission: Core and Legs, on five tiles, over anything, yours too | 1 |
+| **Deck** | Spills a foe's Charge from four tiles off, and throws switches from there | 1 |
+| **Med** | Mends 10 on a part of whoever's beside her, even a broken one; or stands somebody up at a quarter | 1, or 2 |
+
+**No rig is the answer.** I had the game's own player fight the dry lock 80 times in each of 21 set-ups, making a good choice
+three turns in four. They won between 53% and 75% of the time, and 66% as they come. All light Cores won 73%, but left more
+of them kneeling. All plated Cores won least. Eighty fights is a small sample, so only the ends of that range mean much.
 
 **Three swaps, three different Heroines:**
 
@@ -785,7 +808,7 @@ any build, so the live app can't reach it.
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
-| **The Hangar** | All five, a dozen parts, three rigs worth arguing about |
+| **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
 
 **Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
 lazy squad and the rushing squad both lose, on every board; a turn is three taps or
@@ -844,8 +867,12 @@ finish by hand, twice, and enjoyed the second time.
 | **RG35** | A shot down a line holds its aim: she doesn't walk or turn. A push takes the line with her, and it hits whoever's on it |
 | **RG36** | A push hurts the Legs: 6 a level, 4 for a bump. Once those are gone, it's the Core |
 | **RG37** | Each thing on the board can be set off once, from beside it, for one Charge. It doesn't care whose side you're on |
-| **RG38** | Hacks, mending and signatures wait for the Hangar, so the dry lock teaches the ground and the Captain |
+| **RG38** | Signatures come after the Hangar, in a step of their own |
 | **RG39** | If she'll answer, that's the first thing the forecast says and the biggest, and the harm is drawn on your own rig. A charged move is a button beside Strike |
+| **RG40** | Five slots to start: the Chip waits for job ranks |
+| **RG41** | She carries 15. Up to 9 is light, up to 12 is medium, more is heavy |
+| **RG42** | There's only so many of each part. Taking one that's on somebody else is a swap, and nobody's left unable to fight |
+| **RG43** | A job costs Charge and takes the turn. It's a button on her own card, so Strike stays where it is |
 
 ### Four calls of taste
 
