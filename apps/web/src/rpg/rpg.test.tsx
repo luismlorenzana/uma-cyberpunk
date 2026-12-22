@@ -1,14 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, MISSIONS, playTurn, prepare, replay, step, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './board/clock'
-import { helpFor, onLook, onPlayed, turnThatMattered, wasPoor } from './lesson'
+import { SEATS } from './cast'
+import { helpFor, turnThatMattered, wasPoor } from './lesson'
+import { STAGINGS } from './staging'
+import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
 import { fit, FOV, place, SAFE } from './view'
-import { LINES, turnsLeft } from './words'
 
 const SRC = join(__dirname, '..')
 const strike = (unit: string, to: readonly [number, number], target: string, part: 'core' | 'right'): Turn & { strike: NonNullable<Turn['strike']> } => ({ unit, to, strike: { target, arm: 'right', part } })
@@ -22,10 +24,11 @@ describe('the RPG beside the live game', () => {
 })
 
 describe('teaching (§5)', () => {
-  it('keeps every line on the radio to eight words', () => { for (const [k, l] of Object.entries(LINES)) expect(l.says.split(/\s+/).length, k).toBeLessThanOrEqual(8) })
+  it('keeps every line on the radio to eight words', () => { for (const s of Object.values(STAGINGS)) for (const [k, l] of Object.entries(s.lines)) expect(l.says.split(/\s+/).length, k).toBeLessThanOrEqual(8) })
   it('says what matters when it matters', () => {
     const f = prepare('last-lift', 1)
-    expect(onLook('soldier', forecast(f.state, FIRST))).toEqual(['first-look'])
+    const { onLook, onPlayed } = STAGINGS['last-lift']!
+    expect(onLook(f.state, FIRST, forecast(f.state, FIRST))).toEqual(['first-look'])
     const one = playTurn(f, FIRST)
     expect(onPlayed(one.played)).toContain('turned')
   })
@@ -58,6 +61,44 @@ describe('teaching (§5)', () => {
     const seen = [turnsLeft(f.state, 'cannon')]
     for (const t of [FIRST, strike('hand', [4, 3], 'soldier', 'core')]) { f = step(f, t); seen.push(turnsLeft(f.state, 'cannon')) }
     expect(seen).toEqual([6, 5, 4])
+  })
+})
+
+describe('Shift change on screen', () => {
+  const KIT = { gun: { left: 'shield' } } as const, S = STAGINGS['shift-change']!
+  const said = (all: readonly (string | { line: string })[]) => all.map((x) => (typeof x === 'string' ? x : x.line))
+  /** Good play to the end, with what was said along the way. */
+  const played = () => {
+    let f = prepare('shift-change', 7, KIT)
+    const lines: string[] = [], goals = [S.goal(f.state, false).want]
+    while (!f.state.over) { const next = playTurn(f, wayOut(f.state).turn); lines.push(...said(S.onPlayed(next.played))); f = next.fight; goals.push(S.goal(f.state, false).want) }
+    return { f, lines, goals }
+  }
+  it('has a seat, a staging and a line for everyone it names', () => {
+    for (const [id, m] of Object.entries(MISSIONS)) {
+      for (const u of m.units) expect(SEATS[u.id], u.id).toBeDefined()
+      const { lines, last } = STAGINGS[id]!
+      for (const l of Object.values(lines)) expect(m.units.some((u) => u.id === l.who), l.says).toBe(true)
+      expect(lines[last.line]).toBeDefined()
+    }
+  })
+  it('says each new thing when it comes, and changes the goal once she’s free', () => {
+    const { f, lines, goals } = played()
+    expect(f.state.over).toEqual({ won: true })
+    for (const line of lines) expect(S.lines[line], line).toBeDefined()
+    expect(lines).toEqual(expect.arrayContaining(['behind', 'opened']))
+    expect([goals[0], goals.at(-1)]).toEqual(['Open her Collar', 'Walk her out'])
+  })
+  it('counts her marches down, and gets louder as they go', () => {
+    let f = prepare('shift-change', 7, KIT)
+    const now = [S.goal(f.state, false).now], loud = [S.tension(f.state)]
+    while (!f.state.over) { const u = f.state.units.find((x) => x.id === f.state.acting)!; f = step(f, { unit: u.id, to: [u.x, u.z] }); now.push(S.goal(f.state, false).now); loud.push(S.tension(f.state)) }
+const left = now.map((x) => (x === 'The car has her' ? 0 : x === 'Her next march ends in the car' ? 1 : Number(/\d/.exec(x)![0])))
+    expect(left).toEqual([...left].sort((a, b) => b - a))
+    expect(left[0]).toBe(4)
+    expect(left.at(-1)).toBeLessThanOrEqual(1)
+    expect(Math.max(...loud)).toBeGreaterThan(loud[0]! + 0.15)
+    expect(loud[0]).toBeLessThan(0.45)
   })
 })
 

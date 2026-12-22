@@ -2,15 +2,17 @@
 // machine, which is big enough to be built rather than drawn.
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NearestFilter, PlaneGeometry, PointLight, RGBADepthPacking, SRGBColorSpace, Vector3, type Camera } from 'three'
 import { rimmed, silhouetteNormals } from './relief'
-import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Unit } from '@cyber/rpg'
+import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Side, type Unit } from '@cyber/rpg'
 import { seatOf } from '../cast'
 import { glow } from './paint'
-import { merge } from './port'
+import { merge } from './builder'
+import type { Clock } from './clock'
 import { CELL, figureCanvas, type Pose } from './pixels'
 
 /** A figure's height on the board, for 64 pixels of cell. A tile is 1. */
 const TALL = 1.62
 export const SIDE_COLOUR = { crew: '#59d9f0', foe: '#ff6a55' } as const
+const BARE = { left: null, right: null } as const
 const TURN: Record<Dir, number> = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }
 
 interface Skin { map: CanvasTexture; normal: CanvasTexture }
@@ -21,7 +23,7 @@ class Ring {
   private readonly canvas = document.createElement('canvas')
   private readonly map: CanvasTexture
   private drawn = ''
-  constructor(private readonly colour: string) {
+  constructor(public colour: string) {
     this.canvas.width = this.canvas.height = 64
     this.map = new CanvasTexture(this.canvas)
     this.map.colorSpace = SRGBColorSpace; this.map.magFilter = NearestFilter
@@ -29,8 +31,8 @@ class Ring {
     this.mesh.rotation.x = -Math.PI / 2
     this.mesh.position.y = 0.022
   }
-  draw(face: Dir, charge: number, active: boolean) {
-    const key = `${face}${charge}${active}`
+  draw(face: Dir, charge: number, active: boolean, pinned = false) {
+    const key = `${face}${charge}${active}${pinned}${this.colour}`
     if (key === this.drawn) return
     this.drawn = key
     const g = this.canvas.getContext('2d')!
@@ -48,6 +50,8 @@ class Ring {
       g.fillStyle = on ? '#ffd666' : '#33404f'; g.beginPath(); g.arc(x, y, on ? 4 : 2.6, 0, 7); g.fill()
       if (on) { g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 1.6, 0, 7); g.fill() }
     }
+    // Pinned: four clamps across the ring, until her next turn's gone by.
+    if (pinned) for (let i = 0; i < 4; i += 1) { g.save(); g.translate(32, 32); g.rotate(Math.PI / 4 + (i * Math.PI) / 2); g.fillStyle = '#0b1018'; g.fillRect(14, -5, 16, 10); g.fillStyle = '#ff9b3d'; g.fillRect(15.5, -3.5, 13, 7); g.fillStyle = '#fff0c2'; g.fillRect(15.5, -3.5, 13, 2); g.restore() }
     this.map.needsUpdate = true
   }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose() }
@@ -62,6 +66,7 @@ export interface Person {
   pose: Pose
   readonly broken: Set<Part>
   kneels: boolean
+  pinned: boolean
   refresh(): void
   step(camera: Camera, dt: number): void
   /** Where a part is, from the group's middle, for numbers and sparks. */
@@ -87,6 +92,11 @@ export class Rig implements Person {
   active = false
   pose: Pose = 'stand'
   kneels = false
+  pinned = false
+  private collar = false
+  /** She carries what the mission gave her, until a Collar opens and she puts it down. */
+  private armed = true
+  private readonly lock: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
   constructor(private readonly mission: Mission, unit: Unit, ghost = false) {
     this.id = unit.id; this.face = unit.face; this.charge = unit.charge; this.kneels = unit.kneels
     this.clock = (unit.x * 370 + unit.z * 190) % 900
@@ -103,13 +113,32 @@ export class Rig implements Person {
     this.shadow = new Mesh(new PlaneGeometry(0.95, 0.6), new MeshBasicMaterial({ map: glow('#000000'), transparent: true, opacity: 0.6, depthWrite: false }))
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.012
     this.group.add(this.ring.mesh, this.shadow, this.body)
+    if (setupOf(mission, unit.id).collar) {
+      // The Collar's one light, at her throat and at the back where it opens.
+      this.lock = new Mesh(new PlaneGeometry(0.85, 0.85), new MeshBasicMaterial({ map: glow('#ff3b30'), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+      this.group.add(this.lock)
+      this.belongs('foe', unit.held)
+    }
     this.refresh()
   }
+  belongs(side: Side, held: boolean) {
+    this.ring.colour = SIDE_COLOUR[side]
+    this.collar = held; this.armed = held || !setupOf(this.mission, this.id).collar
+    if (this.lock) this.lock.visible = held
+  }
+  /** It strains, it goes white, and then it isn't there. */
+  async unlock(clock: Clock) {
+    if (!this.lock) return
+    const m = this.lock
+    await clock.tween(520, (t) => { m.scale.setScalar(1 + t * 0.9 + Math.sin(t * 60) * 0.12); m.material.color.setRGB(1, 1 + t * 2, 1 + t * 2) }, (t) => t * t)
+    m.visible = false; m.scale.setScalar(1); m.material.color.set('#ffffff')
+  }
+  private key(pose: Pose) { return `${this.face}|${pose}|${this.collar}${this.armed}|${[...this.broken].sort().join()}` }
   private skin(pose: Pose): Skin {
-    const key = `${this.face}|${pose}|${[...this.broken].sort().join()}`
+    const key = this.key(pose)
     let s = this.skins.get(key)
     if (!s) {
-      const canvas = figureCanvas({ cloth: seatOf(this.id).cloth, arms: setupOf(this.mission, this.id).arms, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
+      const canvas = figureCanvas({ cloth: seatOf(this.id).cloth, arms: this.armed ? setupOf(this.mission, this.id).arms : BARE, collar: this.collar, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
       const tex = (c: HTMLCanvasElement, colour: boolean) => { const t = new CanvasTexture(c); t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; if (colour) t.colorSpace = SRGBColorSpace; return t }
       s = { map: tex(canvas, true), normal: tex(silhouetteNormals(canvas, 3), false) }
       this.skins.set(key, s)
@@ -118,14 +147,14 @@ export class Rig implements Person {
   }
   refresh() {
     const pose = this.kneels ? 'kneel' : this.pose === 'stand' && this.clock % 1500 > 900 ? 'breathe' : this.pose
-    const key = `${this.face}|${pose}|${[...this.broken].sort().join()}`
+    const key = this.key(pose)
     if (key !== this.shown) {
       this.shown = key
       const s = this.skin(pose), m = this.body.material
       m.map = m.emissiveMap = s.map; m.normalMap = s.normal; m.needsUpdate = true
       this.depth.map = s.map; this.depth.needsUpdate = true
     }
-    this.ring.draw(this.face, this.charge, this.active)
+    this.ring.draw(this.face, this.charge, this.active, this.pinned)
     this.ring.mesh.visible = !this.kneels
   }
   step(camera: Camera, dt: number) {
@@ -136,6 +165,12 @@ export class Rig implements Person {
     this.body.scale.y = 1 / Math.max(0.55, Math.cos(Math.atan2(camera.position.y - this.group.position.y - 0.8, Math.hypot(dx, dz))))
     const beat = this.active && !this.kneels ? 1 + Math.sin(this.clock / 210) * 0.035 : 1
     this.ring.mesh.scale.setScalar(beat)
+    if (this.lock?.visible) {
+      const back = this.face === 'N' ? 0.02 : 0.12
+      this.lock.position.set(Math.sin(this.body.rotation.y) * back, 0.98 * this.body.scale.y, Math.cos(this.body.rotation.y) * back)
+      this.lock.quaternion.copy(camera.quaternion)
+      this.lock.material.opacity = 0.62 + Math.sin(this.clock / 190) * 0.3
+    }
     this.refresh()
   }
   part(part: Part, camera: Camera) {
@@ -152,6 +187,7 @@ export class Rig implements Person {
     for (const s of this.skins.values()) { s.map.dispose(); s.normal.dispose() }
     this.body.geometry.dispose(); this.body.material.dispose(); this.depth.dispose()
     this.shadow.geometry.dispose(); this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.ring.dispose()
+    if (this.lock) { this.lock.geometry.dispose(); this.lock.material.map?.dispose(); this.lock.material.dispose() }
   }
 }
 
@@ -172,6 +208,7 @@ export class Machine implements Person {
   active = false
   pose: Pose = 'stand'
   kneels = false
+  pinned = false
   /** 0 to 1: how close the big attack is. */
   heatTo = 0.25
   private t = 0

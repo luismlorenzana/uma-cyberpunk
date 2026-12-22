@@ -3,31 +3,43 @@
 import { distance, setupOf, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
+import type { Staging } from './staging'
+import { CHARGED, FOUND } from './words'
 
-export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' }
+export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
 export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
 
 const HIT_SOUND: Record<Part, SoundName> = { core: 'hit.core', left: 'hit.arm', right: 'hit.arm', legs: 'hit.legs' }
 
 export class Director {
   /** Foes play faster than you do; a tap on the board hurries whatever's playing. */
-  constructor(private readonly view: BoardView, private readonly sounds: Sounds, private readonly page: Stagecraft) {}
+  constructor(private readonly view: BoardView, private readonly sounds: Sounds, private readonly page: Stagecraft, private readonly staging: Staging) {}
 
   hurry() { this.view.clock.speed = 6 }
 
   async perform(before: State, cues: readonly Cue[], after: State): Promise<void> {
     const { view, sounds } = this, { clock } = view, m = before.mission
-    let close = false
-    const pace = (id: string) => { if (clock.speed < 6) clock.speed = sideOf(before, id) === 'crew' ? 1 : 1.35 }
+    let close = false, goBack: (() => Promise<void>) | null = null
+    // The more of them there are, the quicker each one goes.
+    const quick = Math.min(1.8, 1.2 + before.units.filter((u) => !u.kneels && sideOf(before, u.id) === 'foe').length * 0.12)
+    const pace = (id: string) => { if (clock.speed < 6) clock.speed = sideOf(before, id) === 'crew' ? 1 : quick }
+    const engage = async (a: string, b: string) => { if (close) return; close = true; await view.cameraStrike(a, b); this.clearSight(before, [a, b], true) }
+    const leave = async (ms?: number) => { if (goBack) { await goBack(); goBack = null } if (close) { close = false; this.page.clear(); await view.cameraHome(ms) } }
+    /** A word over somebody's head. */
+    const call = (id: string, text: string) => { const p = view.point(id); this.page.pop({ x: p.x, y: p.y, text, tone: 'call' }) }
+    const nextAttack = (from: number) => cues.slice(from).find((k): k is Extract<Cue, { kind: 'attack' }> => k.kind === 'attack')
     for (let i = 0; i < cues.length; i += 1) {
       const c = cues[i]!
       if (c.kind === 'turn') {
-        if (close) { close = false; this.page.clear(); await view.cameraHome() }
+        await leave()
         for (const u of before.units) view.person(u.id).active = u.id === c.unit
         pace(c.unit)
         this.heat(after)
         if (sideOf(before, c.unit) === 'crew') sounds.play('turn.yours')
         else await clock.wait(180)
+      } else if (c.kind === 'arrive') {
+        await view.arrive(c.unit, c.at, () => sounds.play('step.heavy'))
+        await clock.wait(160)
       } else if (c.kind === 'charge') {
         const p = view.person(c.unit)
         p.charge = c.now
@@ -38,14 +50,42 @@ export class Director {
         }
       } else if (c.kind === 'move') {
         let n = 0
-        await view.walk(c.unit, c.path, () => { n += 1; sounds.play(sideOf(before, c.unit) === 'crew' ? 'step.light' : 'step.heavy') })
+        await view.walk(c.unit, c.path, () => { n += 1; sounds.play(sideOf(before, c.unit) === 'crew' ? 'step.light' : 'step.heavy') }, c.lunge)
+        if (c.lunge) sounds.play('climb')
         await clock.wait(60)
       } else if (c.kind === 'face') view.person(c.unit).face = c.face
-      else if (c.kind === 'attack') {
+      else if (c.kind === 'charged') {
+        const on = nextAttack(i)
+        if (on) await engage(c.unit, on.target)
+        view.flareUp(c.unit, '#ffd666'); call(c.unit, CHARGED[c.move].name)
+        await clock.wait(260)
+      } else if (c.kind === 'cover') {
+        const on = nextAttack(i)!
+        await engage(on.unit, c.whom)
+        sounds.play('cover'); view.flareUp(c.unit, '#8df3ff'); call(c.unit, 'Cover')
+        goBack = await view.stepIn(c.unit, c.whom, on.unit)
+        view.person(c.unit).face = unitOf(after, c.unit).face
+        await clock.wait(140)
+      } else if (c.kind === 'pinned') {
+        view.person(c.unit).pinned = true
+        sounds.play('lock'); call(c.unit, 'Pinned')
+        await clock.wait(360)
+      } else if (c.kind === 'open') {
+        close = true
+        sounds.music(0)
+        await view.cameraOn(c.whom)
+        sounds.play('collar.open')
+        await view.opens(c.whom, after)
+        await clock.wait(900)
+      } else if (c.kind === 'prize') {
+        sounds.play('salvage'); view.flareUp(c.unit, '#ffd666'); view.found(after)
+        call(c.unit, (FOUND[c.prize] ?? 'Got it').split(',')[0]!)
+        await clock.wait(420)
+      } else if (c.kind === 'attack') {
         const w = setupOf(m, c.unit).arms[c.arm], hits = cues.slice(i + 1).findIndex((k) => k.kind === 'attack')
         const mine = cues.slice(i + 1, hits < 0 ? undefined : i + 1 + hits).filter((k): k is Extract<Cue, { kind: 'hit' }> => k.kind === 'hit' && k.unit === c.unit)
-        const near = distance(at(unitOf(after, c.unit)), at(unitOf(after, c.target))) === 1 && w === 'blade'
-        if (c.by === 'strike') { close = true; await view.cameraStrike(c.unit, c.target); this.clearSight(before, [c.unit, c.target], true) }
+        const near = distance(at(unitOf(after, c.unit)), at(unitOf(after, c.target))) === 1 && (w === 'blade' || w === 'loader')
+        if (c.by === 'strike') await engage(c.unit, c.target)
         if (c.by === 'join') { sounds.play('join'); view.flareUp(c.unit, '#8df3ff'); view.person(c.unit).face = facing(after, c.unit, c.target); await clock.wait(170) }
         if (c.by === 'counter') { sounds.play('counter'); view.flareUp(c.unit, '#ff8a6a'); await clock.wait(200) }
         view.pose(c.unit, 'aim')
@@ -79,7 +119,7 @@ export class Director {
         view.person(c.unit).kneels = true
         sounds.play('kneel')
         await clock.wait(620)
-        if (sideOf(before, c.unit) === 'foe') await view.light(c.unit, unitOf(after, c.unit).hp.left > 0)
+        if (sideOf(before, c.unit) === 'foe') await view.light(c.unit, setupOf(m, c.unit).arms.left === 'shield' && unitOf(after, c.unit).hp.left > 0)
         this.heat(after)
       } else if (c.kind === 'cancel') {
         sounds.hum(0); view.heat(0)
@@ -88,32 +128,28 @@ export class Director {
         await view.armFalls(m.counts.find((k) => k.id === c.count)!.unit)
         await clock.wait(250)
       } else if (c.kind === 'blow') {
-        if (close) { close = false; this.page.clear(); await view.cameraHome() }
-        sounds.hum(1); sounds.music(0)
-        await view.liftDrops(() => { sounds.hum(0); sounds.play('foe.blow') })
-        await clock.wait(700)
+        await leave()
+        await view.blow(sounds)
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
         this.page.clear()
-        await view.cameraHome(700)
-        close = false
-        if (c.ending.won) await view.liftGoes()
+        await leave(700)
+        await view.ends(c.ending, sounds)
       }
     }
     this.clearSight(before, [], false)
+    await leave()
     this.page.clear()
-    if (close) await view.cameraHome()
     clock.speed = 1
     view.sync(after)
     this.heat(after)
   }
 
-  /** How loud the cannon is getting, and the music with it. */
+  /** How close it is to going wrong: the music follows it, and the hum if this place has one. */
   heat(s: State) {
-    const count = s.counts[0]
-    if (!count || s.over) { this.view.heat(0); this.sounds.hum(0); return }
-    const total = s.mission.counts.find((c) => c.id === count.id)!.at, level = 0.25 + 0.75 * Math.min(1, s.time / (total * 0.85))
-    this.view.heat(level); this.sounds.hum(level)
+    const level = s.over ? 0 : this.staging.tension(s)
+    this.view.heat(level); this.sounds.hum(this.staging.hums ? level : 0)
+    if (!level) return
     this.sounds.music(level > 0.8 ? 3 : level > 0.45 ? 2 : 1)
   }
   /** A machine between the camera and the two of them goes thin. */

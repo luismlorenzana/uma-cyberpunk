@@ -1,6 +1,6 @@
 // Renders every stand-in sound offline and says how loud and how long it is. `?hear` runs it.
 import { standInSounds, type SoundName } from '../sound'
-const NAMES: SoundName[] = ['turn.yours', 'tile.pick', 'turn.confirm', 'rewind', 'step.light', 'step.heavy', 'climb', 'charge.1', 'charge.2', 'charge.3', 'charge.spill', 'shot.rifle', 'shot.burst', 'swing.blade', 'hit.arm', 'hit.legs', 'hit.core', 'hit.dull', 'break.arm', 'break.legs', 'kneel', 'join', 'counter', 'foe.windup', 'foe.blow', 'foe.cancel', 'radio.open', 'salvage', 'music.won', 'music.lost']
+const NAMES: SoundName[] = ['turn.yours', 'tile.pick', 'turn.confirm', 'rewind', 'step.light', 'step.heavy', 'climb', 'charge.1', 'charge.2', 'charge.3', 'charge.spill', 'shot.rifle', 'shot.burst', 'swing.blade', 'hit.arm', 'hit.legs', 'hit.core', 'hit.dull', 'break.arm', 'break.legs', 'kneel', 'join', 'cover', 'counter', 'lock', 'door', 'collar.open', 'part.fit', 'foe.windup', 'foe.blow', 'foe.cancel', 'radio.open', 'salvage', 'music.won', 'music.lost']
 export async function hear() {
   const Real = window.AudioContext, out: Record<string, string> = {}
   for (const name of NAMES) {
