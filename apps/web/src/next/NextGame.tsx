@@ -2,6 +2,8 @@
 // linked from the live game, and keeps its own save family, so nothing here reads or writes a live save.
 import '@luismlorenzana/uma-engine/engine.css'
 import '@luismlorenzana/uma-engine/themes/cyberpunk.css'
+import '@luismlorenzana/uma-life/life.css'
+import '@luismlorenzana/uma-life/cyberpunk.css'
 import { NextApp } from '@luismlorenzana/uma-engine/react'
 import { samplePack } from '@luismlorenzana/uma-engine/sample'
 import { idToken, useAuth } from '@luismlorenzana/uma-kit/auth'

@@ -1,0 +1,151 @@
+// How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
+// neither knows a number the player can't see.
+import { at, behind, distance, fromSide, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { OPEN_COST } from './tuning'
+import { marched, reachable, reaches, weaponOf } from './reach'
+import { chargedStrikes, openings, strikes, type Option } from './options'
+import { showing, shielded } from './strike'
+import { play, take } from './turn'
+import type { Cue, Part, State, Tile, Turn } from './types'
+
+const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
+
+/** What a turn's cues are worth to `side`: harm done, parts broken, less the harm that comes back. */
+function harm(s: State, cues: readonly Cue[], side: string): number {
+  let worth = 0
+  for (const c of cues) {
+    if (c.kind !== 'hit' && c.kind !== 'break') continue
+    // Harm to somebody in a Collar gains nobody anything but her weapon, and she'll need her Legs.
+    if (unitOf(s, c.target).held) {
+      if (c.kind === 'break') worth += c.part === 'legs' ? -8 : weaponOf(s, c.target, c.part as 'left' | 'right') ? 5 : -2
+      continue
+    }
+    const theirs = sideOf(s, c.target) !== side
+    const n = c.kind === 'hit' ? c.amount : BREAK_WORTH[c.part] + ((c.part === 'left' || c.part === 'right') && weaponOf(s, c.target, c.part) ? 6 : 0)
+    worth += theirs ? n : -0.7 * n
+  }
+  return worth
+}
+
+/** A foe's turn. The same state always gives the same one. */
+export function foeTurn(s: State): Turn {
+  const id = s.acting!, side = sideOf(s, id), { guards, escort } = setupOf(s.mission, id)
+  if (unitOf(s, id).held) return marchedTurn(s, id)
+  // Once she's free, she's who they want.
+  const freed = s.units.find((u) => isGuest(s, u.id))
+  const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
+  const post = ward && (close ? behind(ward) : at(ward))
+  const stay = (to: Tile) => (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
+  let best: { turn: Turn; worth: number } | null = null
+  const weigh = (turn: Turn, worth: number) => { if (!best || worth > best.worth + 1e-9) best = { turn, worth } }
+  for (const o of strikes(s, id)) {
+    const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'one' ? o.parts : [undefined]
+    for (const part of picks) {
+      const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
+      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : 1) + stay(o.to) - 0.01 * o.path.length)
+    }
+  }
+  if (best) return (best as { turn: Turn }).turn
+  // Nothing to strike with, or nobody in reach: get in someone's way.
+  const crew = freed ? [freed] : standing(s).filter((u) => sideOf(s, u.id) !== side)
+  for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length)
+  return best!.turn
+}
+
+/** A Collar's turn: on along the route, and whoever's in the way gets struck. She never chooses, so she can be read. */
+function marchedTurn(s: State, id: string): Turn {
+  const u = unitOf(s, id), { route } = setupOf(s.mission, id).collar!, to = u.pinned ? at(u) : marched(s, id).at(-1)!.to
+  const next = route[route.findIndex((t) => same(t, to)) + 1]
+  const face = next ? toward(to, next) : u.face
+  const inTheWay = next && standing(s).find((o) => same(at(o), next) && sideOf(s, o.id) === 'crew')
+  const arm = (['right', 'left'] as const).find((a) => weaponOf(s, id, a))
+  return { unit: id, to, ...(inTheWay && arm ? { strike: { target: inTheWay.id, arm } } : { face }) }
+}
+
+const goalCount = (s: State) => { const { goal } = s.mission; return goal.kind === 'cancel' ? s.mission.counts.find((c) => c.id === goal.count) : undefined }
+/** Where she'd stand to hit what the mission is about, past any shield. */
+function goodGround(s: State, id: string): Tile[] {
+  const goal = goalCount(s)
+  if (!goal) return []
+  const t = unitOf(s, goal.unit), out: Tile[] = []
+  const arms = (['right', 'left'] as const).flatMap((a) => weaponOf(s, id, a) ?? [])
+  s.mission.heights.forEach((row, z) => [...row].forEach((_, x) => {
+    const from = fromSide(t, [x, z])
+    if (!shielded(s, t, from) && showing(t, from).includes(goal.part) && arms.some((w) => reaches(s, w, [x, z], at(t)))) out.push([x, z])
+  }))
+  return out
+}
+
+/** How near a rescue is, in the same coin as harm. Held: how close somebody with the Charge is to her back, and how long
+ * they have. Free: how far she still has to walk, and who's near enough to stop her. */
+function hope(s: State): number {
+  const { goal } = s.mission
+  if (goal.kind !== 'rescue') return 0
+  const her = unitOf(s, goal.unit)
+  if (!her.held) {
+    const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
+    const near = foes.reduce((n, f) => n + Math.max(0, 5 - distance(at(f), at(her))), 0)
+    return 70 - 5 * Math.min(...goal.exit.map((t) => distance(t, at(her)))) - near + her.hp.core * 0.6
+  }
+  const { route, march } = setupOf(s.mission, her.id).collar!, here = route.findIndex((t) => same(t, at(her)))
+  const on = her.pinned ? here : Math.min(route.length - 1, here + (her.hp.legs > 0 ? march : 1))
+  let best = -20
+  for (const u of standing(s)) {
+    if (sideOf(s, u.id) !== 'crew') continue
+    const i = u.next <= her.next ? here : on, [x, z] = route[i]!, ahead = route[i + 1] ?? route[i]!
+    const [dx, dz] = STEP[toward([x, z], ahead)], back: Tile = [x - dx, z - dz]
+    const stood = standing(s).find((o) => o.id !== u.id && same(at(o), back))
+    best = Math.max(best, -1.5 * distance(at(u), back) - 5 * Math.max(0, OPEN_COST - u.charge - 1) - (stood && sideOf(s, stood.id) === 'foe' ? 2 + 0.5 * stood.hp.core : 0))
+  }
+  return best + 2.5 * Math.ceil((route.length - 1 - here) / march) + (her.pinned ? 2.5 : 0)
+}
+
+/** What a turn is worth to the crew: for hints, and for playing the crew in tests. Not shown to the player as a number. */
+export function worthOf(s: State, turn: Turn): number {
+  const { state, cues } = take(s, turn)
+  if (state.over) return state.over.won ? 1000 : -1000
+  if (s.mission.goal.kind === 'rescue') return harm(s, cues, 'crew') + hope(state) - hope(s)
+  const goal = goalCount(s)
+  const onGoal = goal ? unitOf(s, goal.unit).hp[goal.part] - unitOf(state, goal.unit).hp[goal.part] : 0
+  const ground = goodGround(s, turn.unit)
+  const near = ground.length ? Math.min(...ground.map((g) => distance(g, turn.to))) : 0
+  return harm(s, cues, 'crew') + onGoal * 0.5 - near * 0.5
+}
+
+/** Every turn she could take, for looking through them all. */
+export function turnsOf(s: State): Turn[] {
+  const id = s.acting!
+  const holds = reachable(s, id).map((p): Turn => ({ unit: id, to: p.to }))
+  const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'one' ? o.parts : [undefined])
+    .map((part): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }) } }))
+  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...holds]
+}
+/** The best turn there is, going only by what this turn does. */
+export function advice(s: State): { turn: Turn; worth: number } {
+  return turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
+}
+
+/** Whether it can still be won from here, going by `advice` to the end, and in how many of the crew's turns. */
+export function outlook(from: State): { won: boolean; turns: number; down: number } {
+  let s = from, turns = 0
+  while (!s.over && turns < 40) {
+    const crew = sideOf(s, s.acting!) === 'crew'
+    if (crew) turns += 1
+    s = play(s, crew ? advice(s).turn : foeTurn(s)).state
+  }
+  return { won: !!s.over?.won, turns, down: s.units.filter((u) => u.kneels && sideOf(s, u.id) === 'crew').length }
+}
+/** The turn to point at when someone's stuck: of the likeliest few, the one that wins with the
+ * most of them standing, then soonest. Looks to the end, so ask for
+ * it when a hint is due and not on every tap. */
+export function wayOut(s: State): { turn: Turn; won: boolean } {
+  const likely = turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 20)
+  let best: { turn: Turn; won: boolean; turns: number; down: number } | null = null
+  for (const [i, { turn }] of likely.entries()) {
+    // The likeliest few, and the rest only while none of them wins: saying it's lost when it isn't is the worse mistake.
+    if (i >= 7 && best) break
+    const ends = outlook(play(s, turn).state)
+    if (ends.won && (!best || ends.down < best.down || (ends.down === best.down && ends.turns < best.turns))) best = { turn, ...ends }
+  }
+  return best ?? { turn: likely[0]!.turn, won: false }
+}

@@ -109,6 +109,6 @@ export default defineConfig(({ mode }) => {
     server: { port: 5214, strictPort: true, host: combatReview ? '127.0.0.1' : true, proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8121' } },
     preview: { port: 5214, proxy: { '/api': 'http://localhost:8121' } },
     // uma-kit goes through Vite in tests, so it shares this app's react-router instance (and its context).
-    test: { environment: 'node', server: { deps: { inline: ['@luismlorenzana/uma-kit', '@luismlorenzana/uma-engine'] } } },
+    test: { environment: 'node', server: { deps: { inline: ['@luismlorenzana/uma-kit', '@luismlorenzana/uma-engine', '@luismlorenzana/uma-life'] } } },
   }
 })

@@ -5,6 +5,7 @@ import { NextModule } from '@luismlorenzana/uma-server/next'
 import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { HealthController } from './health.controller'
+import { nextContent } from './next-content'
 import { SaveModule } from './save/save.module'
 import { storyPackModule } from './story/story-pack'
 
@@ -24,11 +25,10 @@ import { storyPackModule } from './story/story-pack'
       bucket: process.env.MASTER_BUCKET,
       dir: resolve(process.cwd(), process.env.MASTER_DIR ?? '../../../uma-platform/content/release'),
     }),
-    // The new edition's own saves and content at /api/next/… (uma-platform P263), apart from every live route: its packs are
-    // under `next/` in the game's private bucket, or in the ignored `content/next/` folder locally.
+    // The new edition's own saves and content at /api/next/… (uma-platform P263), apart from every live route.
     NextModule.forRoot({
       game: 'cyberpunk',
-      content: { bucket: process.env.CAMPAIGN_PACK_BUCKET, dir: resolve(process.cwd(), process.env.NEXT_DIR ?? '../../content/next') },
+      content: { source: nextContent() },
       saves: process.env.PERSISTENCE === 'firestore' ? { database: process.env.FIRESTORE_DATABASE }
         : { file: resolve(process.cwd(), `${process.env.LOCAL_SAVE_FILE ?? '.data/save.json'}.next`) },
     }),

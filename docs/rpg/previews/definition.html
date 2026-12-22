@@ -1,0 +1,577 @@
+<!doctype html>
+<!-- hand-made -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="What Uma Cyberpunk's tactics game should be: the ground, the hangar, the crew and the bridge.">
+<title>Uma Cyberpunk's RPG · the definition</title>
+<!-- The visual page for docs/rpg/definition.md (21 December 2026). Self-contained: inline CSS, SVG and JavaScript, light and
+     dark. No Heroine names, story lines, art or captures: every figure is drawn in code and every name is invented. -->
+<style>
+:root{
+  --page:#e9edf1;--panel:#fff;--sunk:#dde4ea;--ink:#121b26;--soft:#4a5a6c;--faint:#6d7c8d;--line:#c5d0da;
+  --crew:#0081ab;--crew-wash:#d9eff6;--foe:#c2412d;--foe-wash:#fae3de;--charge:#9a6700;--charge-wash:#faeccb;--good:#2c7548;
+  --display:"DIN Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#0b1119;--panel:#141c28;--sunk:#0f1620;--ink:#e8eef5;--soft:#a9b7c6;--faint:#8494a5;--line:#2a3646;
+  --crew:#2a9db4;--crew-wash:#10303a;--foe:#e0604c;--foe-wash:#3a1b17;--charge:#e2ad3f;--charge-wash:#33270d;--good:#58b97f;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(100% - 2rem,1120px);margin-inline:auto}
+h1,h2{font-family:var(--display);line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.7rem,7vw,5rem)}
+h2{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:.35em}
+h3{font-size:1.06rem;margin:0 0 .25rem}
+p{margin:.5em 0;max-width:68ch}
+a{color:var(--crew)}
+section{margin-top:clamp(3rem,7vw,5.2rem);scroll-margin-top:1rem}
+.lede{color:var(--soft);font-size:1.08rem}
+.soft{color:var(--soft)}
+.hero{background:#0a1018;color:#e8eef5;padding:clamp(1.8rem,5vw,3.4rem) 0 0}
+.hero p{color:#b4c2d1;font-size:1.15rem;max-width:60ch}
+.hero a{color:#7fd3e6}
+.hero .stage{margin-top:1.4rem}
+.stage{background:#0a1018;border-radius:14px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto}
+nav.jump{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;padding:.9rem 0;border-bottom:1px solid var(--line);font-size:.94rem}
+nav.jump a{padding:.4rem 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem;min-width:0}
+.grid{display:grid;gap:.9rem;margin-top:1.1rem}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.big{font:700 2.5rem/1 var(--display);display:block;margin-bottom:.25rem}
+.meter{display:flex;gap:2px;height:22px;margin:.9rem 0 .6rem}
+.meter i{display:block;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;font-size:.95rem}
+.legend b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:.75rem;height:.75rem;border-radius:3px;margin-right:.4rem;vertical-align:-.05rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem .7rem;border-bottom:1px solid var(--line)}
+thead th{color:var(--soft);font-weight:600;font-size:.88rem}
+tbody th{font-weight:650}
+.scroll{overflow-x:auto;margin-top:1rem;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.scroll tr:last-child>*{border-bottom:0}
+button{font:inherit;color:inherit}
+.seg{display:flex;flex-wrap:wrap;gap:.35rem}
+.seg button,.btn{min-height:44px;padding:.4rem .85rem;border:1px solid var(--line);border-radius:9px;background:var(--sunk);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--crew-wash);border-color:var(--crew);font-weight:650}
+.btn.go{background:var(--crew);border-color:var(--crew);color:#fff;font-weight:650}
+@media (prefers-color-scheme:dark){.btn.go{color:#04141a}}
+.btn:disabled{opacity:.45;cursor:default}
+:is(button,a,summary):focus-visible{outline:3px solid var(--crew);outline-offset:2px}
+.field{margin:.8rem 0}.field>span{display:block;font-size:.88rem;font-weight:600;color:var(--soft);margin-bottom:.3rem}
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.2rem;margin-top:1.1rem;align-items:start}
+.try>.card:last-child{position:sticky;top:1rem}
+.say{background:var(--sunk);border-radius:9px;padding:.8rem 1rem;margin-top:.8rem;min-height:6.4rem}
+.say p{margin:.2rem 0}
+.steps{list-style:none;padding:0;margin:1.1rem 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem;counter-reset:s}
+.steps li{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--crew);border-radius:0 0 10px 10px;padding:.8rem .85rem;font-size:.93rem}
+.steps b{display:block;margin-bottom:.15rem}
+.steps .soft{display:block}
+.order{display:flex;gap:4px;flex-wrap:wrap;margin:.6rem 0}
+.order span{min-width:44px;height:38px;border-radius:7px;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center;font-size:.82rem;color:var(--soft);padding:0 .4rem}
+.order span.me{background:var(--crew);border-color:var(--crew);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){.order span.me{color:#04141a}}
+.rank{display:grid;grid-template-columns:10.5rem 1fr 1fr;gap:.2rem 1.2rem;padding:.85rem 0;border-top:1px solid var(--line)}
+.rank b{color:var(--foe)}
+.facts{display:grid;grid-template-columns:7.5rem 1fr;gap:.45rem 1rem;margin:.6rem 0 0}
+.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin-top:1.1rem}
+.pick .card{border-top:4px solid var(--charge)}
+.pick dl{display:grid;grid-template-columns:7.2rem 1fr;gap:.3rem .8rem;margin:.6rem 0 0}.pick dt{color:var(--soft)}.pick dd{margin:0}
+.calls{columns:2;column-gap:2rem;padding:0;margin:1rem 0 0;list-style:none}
+.calls li{break-inside:avoid;padding:.42rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.calls b{display:inline-block;min-width:3.4rem;color:var(--crew);font-variant-numeric:tabular-nums}
+.gone{color:var(--faint);text-decoration:line-through}
+footer{margin-top:4rem;border-top:1px solid var(--line);padding:1.2rem 0 2.5rem;color:var(--soft);font-size:.92rem}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (max-width:900px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}.try{grid-template-columns:1fr}.try>.card:last-child{position:static}}
+@media (max-width:640px){.g2,.pick,.steps{grid-template-columns:1fr}.rank{grid-template-columns:1fr}.calls{columns:1}.stage.wide{overflow-x:auto}.stage.wide svg{min-width:620px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <h1>Take her apart from the right side</h1>
+  <p>Uma Cyberpunk's RPG, defined. You're the Captain. You send five Heroines in rigs to a place that isn't free yet, and win by breaking the enemy's rigs piece by piece. <a href="../definition.md">The full text</a> has every rule and number.</p>
+  <div class="stage wide" id="heroStage"></div>
+  <div class="wrap" style="width:100%;padding:.7rem 0 1.1rem"><div class="seg" id="heroSteps" style="color:#e8eef5"></div><p id="heroSay" style="min-height:3.2em;font-size:1rem"></p></div>
+</div></header>
+
+<main class="wrap">
+<nav class="jump" aria-label="On this page"><a href="#today">Today's battles</a><a href="#side">Where you stand</a><a href="#first">The first fight</a><a href="#second">The second</a><a href="#loop">The loop</a><a href="#hangar">The hangar</a><a href="#foes">Who you fight</a><a href="#crew">200 Heroines</a><a href="#bridge">The bridge</a><a href="#bond">Bonds</a><a href="#rules">Losing and the phone</a><a href="#taste">Four calls of taste</a><a href="#calls">Every call</a></nav>
+
+<section id="today">
+  <h2>Why today's battles don't feel good</h2>
+  <p class="lede">I played the first mission's opening turns by hand. Then the game's own AI played all 172 live ground boards four times each, on both sides.</p>
+  <div class="card" style="margin-top:1.1rem">
+    <h3>102 of 172 missions are over before the fight starts</h3>
+    <div class="meter" role="img" aria-label="102 missions end early, 70 are real fights"><i style="flex:102;background:var(--foe)"></i><i style="flex:70;background:var(--crew)"></i></div>
+    <div class="legend"><span><i class="sw" style="background:var(--foe)"></i><b>102</b> end early: 52 are won by pressing Wait, 50 in round one</span><span><i class="sw" style="background:var(--crew)"></i><b>70</b> are fought to a finish</span></div>
+  </div>
+  <div class="grid g4">
+    <div class="card"><span class="big">99%</span>of battles won, with someone's rig breaking about once in four</div>
+    <div class="card"><span class="big">1 in 12</span>attacks breaks a limb, and which limb is luck</div>
+    <div class="card"><span class="big">200 alike</span>Every Heroine has the same five stats. A Queen is built like her own guards</div>
+    <div class="card"><span class="big">9 of 14</span>ship sorties are won by giving one order over and over</div>
+  </div>
+  <p><b>What's good is underneath.</b> <span class="soft">Four-part rigs, turn clocks, Charge, spreading fire and exact replays are all built and tested. The missions never ask you to use them. This is a new game from those bones.</span></p>
+</section>
+
+<section id="side">
+  <h2>Where you stand is what you hit</h2>
+  <p class="lede">The heart of the design. Try to bring this Lieutenant down in as few strikes as you can. Nothing is random: what you see is what happens.</p>
+  <div class="try">
+    <div class="card">
+      <div class="field"><span>You're on her…</span><div class="seg" id="dSide"></div></div>
+      <div class="field"><span>With a…</span><div class="seg" id="dWeapon"></div></div>
+      <div class="field"><span>You're standing…</span><div class="seg" id="dHeight"></div></div>
+      <div class="field"><span>A crewmate with a blade</span><div class="seg" id="dMate"></div></div>
+    </div>
+    <div class="card">
+      <svg id="doll" viewBox="0 0 440 300" role="img" aria-label="The Lieutenant's rig in four parts" style="width:100%;height:auto"></svg>
+      <div class="seg" style="align-items:center"><button class="btn go" id="dStrike">Strike</button><button class="btn" id="dReset">Start over</button><span class="soft" id="dCount"></span></div>
+      <div class="say" id="dSay" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Break her…</th><th>And</th></tr></thead>
+    <tbody>
+    <tr><th>Any part</th><td>Her Charge spills, so she can't answer until she's earned it back</td></tr>
+    <tr><th>Weapon arm</th><td>The weapon is gone, and a big attack it was winding up is cancelled. That side of her Core is open</td></tr>
+    <tr><th>Shield arm</th><td>No Guard, no Cover. That side of her Core is open</td></tr>
+    <tr><th>Legs</th><td>One tile a turn, no climbing, and her turns come later</td></tr>
+    <tr><th>Core</th><td>Rig Break. She kneels. Yours are lifted out and are at dinner; the Collared go free; the Choir's own come apart into light</td></tr>
+    </tbody></table></div>
+  <div class="grid g3">
+    <div class="card"><h3>Spend Charge or hold it</h3><p class="soft">Three pips, one a turn, shown at everyone's feet. Spend them on stronger moves, or hold one to counter, Cover a crewmate or join an attack.</p></div>
+    <div class="card"><h3>Crossfire comes from where they stand</h3><p class="soft">Up to two others join your attack if they can reach her. Each hits from her own side. Someone waiting behind a guard turns your frontal attack into a hit on the Core.</p></div>
+    <div class="card"><h3>The ground is a weapon</h3><p class="soft">Push her off a ledge. Light the oil. Flood the floor and drop the cable. Open the airlock. The forecast paints the whole chain first.</p></div>
+  </div>
+</section>
+
+<section id="first">
+  <h2>The first fight is six turns, and you can lose it</h2>
+  <p class="lede">A new game has to give you a real fight by minute five. This is the end of her Errand: she calls for help, and yours is the only voice that answers. Here's the whole mission, turn by turn. Each turn teaches the one thing you need for it.</p>
+  <div class="stage wide" id="liftStage" style="margin-top:1.1rem"></div>
+  <div class="seg" id="liftSteps" style="margin-top:.8rem"></div>
+  <p id="liftSay" aria-live="polite" style="min-height:4.8em"></p>
+  <div class="grid g2">
+    <div class="card"><h3>I checked that it can be lost</h3>
+      <dl class="facts" style="grid-template-columns:1fr auto"><dt>Only waits</dt><dd>Loses</dd><dt>Runs at the cannon</dt><dd>Loses</dd><dt>Shoots it from the front</dt><dd>Loses</dd><dt>Ignores the soldier</dt><dd>Loses</dd><dt>A good choice 7 turns in 10</dt><dd>Wins about half the time</dd><dt>Uses what it teaches</dt><dd>Wins on turn five</dd></dl>
+      <p class="soft">Tests play this board on the real rules every time the code changes.</p></div>
+    <div class="card"><h3>How it teaches</h3>
+      <p class="soft">The first tap draws the damage on her body. Nothing is locked and nothing pops up. Each idea gets one short radio line, once. After a poor turn, the tile that wins glows. If the count runs out, you're offered the last turn it could still be won from: that's how you learn Rewind. Nobody's hurt.</p>
+      <p class="soft">Two new words, both on the board: <b>Core</b> and <b>Charge</b>.</p></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Then, one new thing at a time</th><th>Length</th><th>What's new</th></tr></thead><tbody>
+    <tr><th>The bench</th><td>20 seconds</td><td>Put the shield arm you kept on one of three</td></tr>
+    <tr><th>Shift change</th><td>3 to 4 minutes</td><td>Spending Charge, Cover, opening a Collar</td></tr>
+    <tr><th>The Hangar</th><td>1 minute</td><td>The whole rig: six slots and what they weigh</td></tr>
+    <tr><th>The dry lock</th><td>10 minutes</td><td>All five, height and pushing, your first Order</td></tr>
+    <tr><th>A contract</th><td>5 minutes</td><td>Oil, water, live wires, and what weight does</td></tr>
+    <tr><th>The picket</th><td>3 minutes</td><td>The bridge</td></tr></tbody></table></div>
+</section>
+
+<section id="second">
+  <h2>The second is a rescue</h2>
+  <p class="lede">Shift change: a dockhand in a Collar is being marched to a cage car. Get behind her, open it, and walk her to your skiff. This is one way it can go, from above. Step through it.</p>
+  <div class="stage wide" id="shiftStage" style="margin-top:1.1rem"></div>
+  <div class="seg" id="shiftSteps" style="margin-top:.8rem"></div>
+  <p id="shiftSay" aria-live="polite" style="min-height:4.8em"></p>
+  <div class="grid g3">
+    <div class="card"><h3>Save it or spend it</h3><p class="soft">Opening a Collar takes two Charge, and they start with none. One Charge also buys a stronger move: <b>Pin</b> holds a foe still, <b>Lunge</b> goes two tiles further, <b>Hose</b> hits a second one.</p></div>
+    <div class="card"><h3>Cover</h3><p class="soft">Whoever wears the shield arm steps in front of the crewmate beside her and takes half. You pick who wears it at a bench before you go in. Any of the three can win with it.</p></div>
+    <div class="card"><h3>You can't stay</h3><p class="soft">In round three the next shift arrives. Waiting loses, rushing loses, and so does fighting whoever's nearest. A good choice four turns in five won 59 of 78 tries, and in 49 of those she walked to the skiff.</p></div>
+  </div>
+</section>
+
+<section id="loop">
+  <h2>A campaign is a loop</h2>
+  <ol class="steps">
+    <li><b>Briefing</b><span class="soft">30 seconds: what we want, what's in the way, one warning</span></li>
+    <li><b>Pick five</b><span class="soft">Roles, partners, perks. Nobody is ever too tired</span></li>
+    <li><b>Hangar</b><span class="soft">Change a part, or press Ready</span></li>
+    <li><b>Bridge</b><span class="soft">Some missions: 3 minutes to decide what's missing below</span></li>
+    <li><b>Mission</b><span class="soft">8 to 12 minutes, saved after every action</span></li>
+    <li><b>Debrief</b><span class="soft">Keep two parts you left whole. The place you freed sends something for the ship</span></li>
+  </ol>
+  <div class="grid g3">
+    <div class="card"><h3>Short · 2 to 5 minutes</h3><p class="soft">One board, one job. Optional contracts with a new twist each time.</p></div>
+    <div class="card"><h3>Standard · 8 to 12 minutes</h3><p class="soft">One board that changes halfway. A party's own fights.</p></div>
+    <div class="card"><h3>Operation · 18 to 25 minutes</h3><p class="soft">The bridge, then one or two boards, with a stop between. Damage carries over. Capitals, Heralds, Queens.</p></div>
+  </div>
+  <h3 style="margin-top:1.6rem">Every mission passes six tests before it ships</h3>
+  <div class="grid g3" style="margin-top:.6rem">
+    <div class="card">A squad that only <b>waits</b> loses</div><div class="card">A squad that only <b>rushes</b> loses</div><div class="card">A quarter of the board is <b>off the ground floor</b></div>
+    <div class="card">One piece of <b>ground worth using</b></div><div class="card">Something <b>changes by round three</b></div><div class="card">A <b>second thing</b> worth wanting</div>
+  </div>
+</section>
+
+<section id="hangar">
+  <h2>One part changes how she plays</h2>
+  <p class="lede">Six slots, and an arm is its weapon. Weight is the real choice: a light rig acts sooner, a heavy one can't be moved. Swap something.</p>
+  <div class="try">
+    <div class="card" id="rigPick"></div>
+    <div class="card">
+      <h3 id="rigTitle"></h3>
+      <svg id="rigBar" viewBox="0 0 440 46" style="width:100%;height:auto" role="img" aria-label="Weight against what she can carry"></svg>
+      <div class="soft" style="font-size:.92rem">The next turns, hers in blue:</div>
+      <div class="order" id="rigOrder"></div>
+      <div class="say" id="rigSay" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>What you break, you can't take home</h3><p class="soft">After a mission you keep two parts from the foes you brought down, out of the parts still whole. A Lieutenant's cannon arm is one of a kind. Break it now, or get behind her and keep it?</p></div>
+    <div class="card"><h3>Her job is on her back</h3><p class="soft">Bulwark: Vanguard. Thruster: Striker. Launcher: Gunner. Deck: Netrunner. Med: Medic. Any Heroine can wear any of them, and skills learned in one can be carried into another.</p></div>
+  </div>
+</section>
+
+<section id="foes">
+  <h2>Each rank asks a different question</h2>
+  <div class="card" style="margin-top:1.1rem;padding-top:.3rem">
+    <div class="rank" style="border:0"><b>Mutes</b><span>Machines. Each runs one order you can read off it. They never answer.</span><span class="soft">Walk them into things, or take them over</span></div>
+    <div class="rank"><b>The Chorus</b><span>Soldiers who fight together. While their lead voice stands, they earn extra Charge.</span><span class="soft">Find the lead voice and break any part of her: they all spill</span></div>
+    <div class="rank"><b>Lieutenant</b><span>One big attack, counting down in one arm. At half Core she leaves.</span><span class="soft">Break the arm in time. She comes back in Act III rebuilt around the part you broke</span></div>
+    <div class="rank"><b>Herald</b><span>Conducts: gives the Chorus extra moves. At half Core she drops her armour and gets fast.</span><span class="soft">Cut her off from them, then change your plan</span></div>
+    <div class="rank"><b>Queen</b><span>Her rig is part of the board, two or three tiles wide.</span><span class="soft">Climb it. The Core is up there</span></div>
+    <div class="rank"><b>The Collared</b><span>A person, made to fight.</span><span class="soft">Take her weapons, get behind her, open the Collar</span></div>
+  </div>
+</section>
+
+<section id="crew">
+  <h2>200 Heroines, none of them the same</h2>
+  <p class="lede">No hand-made kits. Five short facts in data, and the rules do the rest. No two share both a habit and a signature, and the five in a party never share a shape.</p>
+  <div class="try">
+    <div class="card"><button class="btn go" id="again">Deal another Heroine</button><dl class="facts" id="her" aria-live="polite"></dl></div>
+    <div class="card"><h3>How she'd play</h3><div id="herSay" class="soft"></div>
+      <h3 style="margin-top:1.2rem">The test</h3><p class="soft">Would you bring her instead of someone else with her role, and can you say why in one sentence?</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>One crew level</h3><p class="soft">Everyone's at once. A favourite you meet in Act III fights beside the first five that same day.</p></div>
+    <div class="card"><h3>Her job ranks, 1 to 5</h3><p class="soft">Hers alone, from going on missions in that job. One skill a rank.</p></div>
+    <div class="card"><h3>Partner ranks, 0 to 3</h3><p class="soft">From fighting together: full Crossfire, a free Cover, then a pair move of their own.</p></div>
+  </div>
+</section>
+
+<section id="bridge">
+  <h2>What you break up there is gone down here</h2>
+  <p class="lede">The enemy ship is a rig, side on. You have four or five rounds and never enough Power, so the approach is where you choose your ground fight. Tap up to three parts.</p>
+  <div class="stage wide" id="ship" style="margin-top:1.1rem"></div>
+  <div class="grid g2">
+    <div class="card"><h3>On the board below</h3><ul id="below" style="padding-left:1.1rem;margin:.4rem 0" aria-live="polite"></ul></div>
+    <div class="card"><h3>Your four stations</h3>
+      <dl class="facts"><dt>Helm</dt><dd>Turn another side to them, close in, pull away</dd><dt>Guns</dt><dd>Fire at one part, or Flak against fighters</dd><dt>Shields</dt><dd>Raise one side, or brace all three</dd><dt>Engineering</dt><dd>Mend a station, or more Power next round</dd></dl></div>
+  </div>
+  <p class="soft">On the ground you're still on the bridge: two Orders a mission, such as sending someone's next turn now, a strike from orbit, or calling her name. Before the ship arrives, you have the two that need only a voice.</p>
+</section>
+
+<section id="bond">
+  <h2>What a bond does in a battle</h2>
+  <div class="scroll"><table><thead><tr><th>Tier</th><th>Perk</th><th>In the battle</th></tr></thead><tbody>
+    <tr><th>Friend</th><td>Got you</td><td>Once, she Covers the crewmate beside her. No Charge, no shield needed</td></tr>
+    <tr><th>Trusted</th><td>Your turn</td><td>Once, at the end of her turn, she picks who goes next</td></tr>
+    <tr><th>Dating</th><td>In step</td><td>While it's lit, she starts with one more Charge and each part takes 2 more</td></tr>
+    <tr><th>True Love</th><td>Resonance</td><td>You call her name. She acts now with full Charge, and everyone in reach joins her</td></tr>
+  </tbody></table></div>
+  <p class="soft">The briefing says what a mission costs in Morale. It comes off afterwards, so no perk goes out mid-battle, and an empty bar never drops her below her base.</p>
+</section>
+
+<section id="rules">
+  <h2>Losing, and the phone</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Nobody dies, and you can rewind</h3><p class="soft">Go back to the start of any of your turns. Story: as often as you like. Standard: three a mission. Hard: once. Harder means smarter foes and more of them, never more health.</p></div>
+    <div class="card"><h3>Two or three taps a turn</h3><p class="soft">Tap an enemy, see it, strike. It's five taps today. Four buttons at most, and damage is drawn on the body, never listed.</p></div>
+    <div class="card"><h3>The hit happens on the board</h3><p class="soft">The camera drops beside them for about a second. A break freezes the frame, the arm falls and stays on the tile. Full-screen art is saved for signatures and Resonance.</p></div>
+    <div class="card"><h3>Sound, for the first time</h3><p class="soft">A different metal for each part, a rising note for each Charge held, a hum that climbs as a big attack nears and cuts dead when you stop it. Every moment has a name now, ready for the engine and Stand-in Art.</p></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Keep</th><th>Change</th><th>Drop</th></tr></thead><tbody><tr>
+    <td>The seed and exact replays · turn clocks · four parts · Charge, Crossfire, Cover · height and spreading ground · the AI's scorer · salvage · Orders · Rig Break · Collars</td>
+    <td>Side decides part · nine slots become six · weight sets speed · one Crossfire rule · objectives that can be lost · the bridge gets parts to break</td>
+    <td>Hit chance and crits · coats and resistances · items · meals, cohesion and strain · laser ranks and fire modes · drop-downs on the bridge</td></tr></tbody></table></div>
+</section>
+
+<section id="taste">
+  <h2>Four calls of taste</h2>
+  <p class="lede">These picks are what's being built. Each one lives in a single place, so changing your mind later is a small job.</p>
+  <div class="pick">
+    <div class="card"><h3>1. Dice</h3><dl><dt>Being built</dt><dd>None. What the forecast shows is what happens</dd><dt>The other way</dt><dd>Front Mission's bursts, each shot rolling where it lands</dd><dt>What tips it</dt><dd>Do you enjoy the gamble, or does a miss just annoy you?</dd></dl></div>
+    <div class="card"><h3>2. When ten go together</h3><dl><dt>Being built</dt><dd>Two fives on two linked boards</dd><dt>The other way</dt><dd>All ten on one board, 20 minutes or more</dd><dt>What tips it</dt><dd>Is seeing all ten together worth the slower turns?</dd></dl></div>
+    <div class="card"><h3>3. The camera</h3><dl><dt>Being built</dt><dd>One good view, and a flat plan on two fingers</dd><dt>The other way</dt><dd>Quarter turns, as in Triangle Strategy</dd><dt>What tips it</dt><dd>Is turning the board part of the pleasure?</dd></dl></div>
+    <div class="card"><h3>4. Levels</h3><dl><dt>Being built</dt><dd>One level for the whole crew</dd><dt>The other way</dt><dd>Each her own, so favourites pull ahead</dd><dt>What tips it</dt><dd>Do you want to raise one woman, or have all 200 ready?</dd></dl></div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>What's being built</h2>
+  <p class="lede">A slice at <code>/next/rpg</code>, away from the live game and its saves, with simple shapes until the stand-in art lands.</p>
+  <div class="grid g3">
+    <div class="card"><h3>The last lift · playable</h3><p class="soft">The first fight, exactly as drawn above, on a lit HD-2D board.</p></div>
+    <div class="card"><h3>The dry lock</h3><p class="soft">Hold a gate while people board. In round three the water gate opens behind you. A Lieutenant with a cannon arm.</p></div>
+    <div class="card"><h3>Shift change · playable</h3><p class="soft">The rescue drawn above, with the bench before it. Three of yours, four guards, then six.</p></div>
+    <div class="card"><h3>The picket</h3><p class="soft">One ship over the lock. What you break decides what waits below.</p></div>
+    <div class="card"><h3>The hangar</h3><p class="soft">Five Heroines with invented names, a dozen parts, three rigs worth arguing about.</p></div>
+  </div>
+</section>
+
+<section id="calls">
+  <h2>Every call</h2>
+  <ul class="calls" id="callList"></ul>
+</section>
+<footer>21 December 2026 · being built · <a href="../definition.md">definition.md</a> · every number is a first number, settled by playing the slice</footer>
+</main>
+
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+const C={crew:'#2fb4cf',foe:'#e0604c',amber:'#f0b63f',ink:'#e8eef5',soft:'#a9b7c6',dark:'#0a1018'}
+
+/* ---------- The board: a small perspective renderer in SVG ---------- */
+let MAP=['222110000112','222110000111','211100000011','110000000000','100000000011','000000000001','000000000000','000000000000']
+let W=12,D=8,ZOOM=860,MIDY=186,BOARD='dock'
+const H=.62
+function project(X,Y,Z){const p=41*Math.PI/180,cam=16,x=X-W/2,y=Y,z=Z-D/2+.2
+  const v=y*Math.cos(p)-z*Math.sin(p),w=y*Math.sin(p)+z*Math.cos(p),s=ZOOM/(cam-w)
+  return [422+x*s,MIDY-v*s,s]}
+const pt=(...a)=>project(...a).slice(0,2).map(n=>n.toFixed(1)).join(',')
+const hAt=(x,z)=>x<0||z<0||x>=W||z>=D?0:+MAP[z][x]
+function boardSvg(step){
+  const marks=step.marks||{},units=step.units,out=[]
+  const cannon=step.cannon||[]
+  for(let z=0;z<D;z++){
+    const order=[...Array(W).keys()].sort((a,b)=>Math.abs(b-(W-1)/2)-Math.abs(a-(W-1)/2))
+    for(const x of order){const h=hAt(x,z),y=h*H,dock=BOARD==='dock',wet=dock&&z>=6&&x<5&&h===0,oil=dock&&z===4&&x>7&&x<11
+      const base=['#1b2836','#243548','#30465c'][h]
+      const front=z===D-1?-.35:hAt(x,z+1)*H
+      if(y>front)out.push(`<polygon points="${pt(x,y,z+1)} ${pt(x+1,y,z+1)} ${pt(x+1,front,z+1)} ${pt(x,front,z+1)}" fill="${['#111a24','#17232f','#1d2c3a'][h]}"/>`)
+      if(x<W/2-.5&&hAt(x+1,z)<h)out.push(`<polygon points="${pt(x+1,y,z)} ${pt(x+1,y,z+1)} ${pt(x+1,hAt(x+1,z)*H,z+1)} ${pt(x+1,hAt(x+1,z)*H,z)}" fill="#15202b"/>`)
+      if(x>W/2-.5&&hAt(x-1,z)<h)out.push(`<polygon points="${pt(x,y,z)} ${pt(x,y,z+1)} ${pt(x,hAt(x-1,z)*H,z+1)} ${pt(x,hAt(x-1,z)*H,z)}" fill="#15202b"/>`)
+      const quad=`${pt(x+.03,y,z+.03)} ${pt(x+.97,y,z+.03)} ${pt(x+.97,y,z+.97)} ${pt(x+.03,y,z+.97)}`
+      out.push(`<polygon points="${quad}" fill="${wet?'#1c4052':oil?'#2b2620':base}" stroke="#0a1018" stroke-width=".8"/>`)
+      const k=x+','+z
+      if(marks[k]==='reach')out.push(`<polygon points="${quad}" fill="${C.crew}" opacity=".34"/>`)
+      if(marks[k]==='pick')out.push(`<polygon points="${quad}" fill="${C.crew}" opacity=".55" stroke="#fff" stroke-width="1.5"/>`)
+      if(cannon.includes(k))out.push(`<polygon points="${quad}" fill="url(#hatch)" stroke="${C.foe}" stroke-width="1"/>`)
+      for(const u of units)if(u.x===x&&u.z===z)out.push(unitSvg(u,y))
+      if(dock?z===5&&(x===8||x===3)&&h===0:z===3&&x===5){const a=project(x+.5,y,z+.6);const s=a[2]*.012;out.push(`<g transform="translate(${a[0]},${a[1]}) scale(${s})"><path d="M-34 0v-34l12-8h44l12 8V0z" fill="#53687c"/><path d="M-34 -34l12-8h44l12 8z" fill="#7089a0"/></g>`)}
+      if(!dock&&z===2&&x===0)out.push(liftSvg(step))
+      if(!dock&&z===2&&x===3)out.push(machineSvg(step))
+    }}
+  return out.join('')}
+function liftSvg(step){const a=project(.5,0,2.75),k=a[2]/62,up=step.saved?-16:0
+  return `<g transform="translate(${a[0].toFixed(1)},${(a[1]+up).toFixed(1)}) scale(${k.toFixed(3)})"><path d="M-24 -76V-120M24 -76V-120" stroke="#5f7b95" stroke-width="2"/><rect x="-28" y="-76" width="56" height="76" rx="3" fill="#1d2c3a" stroke="${step.saved?'#58b97f':'#8ca3b8'}" stroke-width="2.5"/>${[-16,-5,6,17].map((x,i)=>`<circle cx="${x}" cy="${-34-(i%2)*4}" r="5" fill="#d9c3a8"/><rect x="${x-5}" y="${-28-(i%2)*4}" width="10" height="${24+(i%2)*4}" rx="3" fill="${['#7089a0','#8f86e8','#d9a441','#5fbf87'][i]}"/>`).join('')}<path d="M-9 -76V0M9 -76V0" stroke="#8ca3b8" stroke-width="1.5"/></g>`}
+function machineSvg(step){const a=project(3.5,0,2.75),k=a[2]/62,b=project(1.1,0,2.75),len=(a[0]-b[0])/k,gone=step.armGone,glow=gone?'#53687c':C.amber
+  return `<g transform="translate(${a[0].toFixed(1)},${a[1].toFixed(1)}) scale(${k.toFixed(3)})" opacity="${step.fade?.6:1}">
+    <ellipse rx="30" ry="12" fill="#0a1018" opacity=".5"/><path d="M-26 0l8 -26M26 0l-8 -26M-8 3l2 -26M10 3l-3 -26" stroke="#53687c" stroke-width="7" stroke-linecap="round"/>
+    ${gone?`<g transform="translate(${-len*.55},4) rotate(-6)"><rect x="-34" y="-9" width="68" height="13" rx="4" fill="#3b4b5c" stroke="#53687c"/></g><path d="M-20 -52l-8 4 6 5 -9 4" stroke="${C.amber}" stroke-width="2.5" fill="none"/>`:`<rect x="${-len}" y="-56" width="${len-14}" height="15" rx="5" fill="#8a6a22" stroke="${glow}" stroke-width="2"/><circle cx="${-len}" cy="-48.5" r="13" fill="${C.amber}" opacity=".35"/>`}
+    <rect x="-22" y="-66" width="44" height="42" rx="7" fill="#7a3428" stroke="${C.foe}" stroke-width="2"/><rect x="-27" y="-64" width="9" height="38" rx="3" fill="#8ca3b8"/><circle cx="4" cy="-46" r="7" fill="#0a1018" stroke="${gone?'#53687c':C.foe}" stroke-width="2.5"/></g>`}
+function unitSvg(u,y){
+  const [cx,cy,s]=project(u.x+.5,y,u.z+.62),k=s/62,col=u.side==='foe'?C.foe:u.tint||C.crew
+  const ring=u.side==='foe'?C.foe:C.crew,big=u.big?1.22:1
+  const dir={N:[0,-10],S:[0,10],E:[24,0],W:[-24,0]}[u.face||'S']
+  const pips=[0,1,2].map(i=>`<circle cx="${-9+i*9}" cy="12.5" r="3" fill="${i<(u.charge||0)?C.amber:'#26313d'}" stroke="#0a1018" stroke-width=".8"/>`).join('')
+  const gone=u.broken||[]
+  const body=`<g transform="scale(${big})">
+    ${gone.includes('legs')?'':`<path d="M-9 -20h7v20h-8zM2 -20h7l1 20H2z" fill="#3b4b5c"/>`}
+    <rect x="-11" y="-43" width="22" height="25" rx="5" fill="${col}"/>
+    <rect x="-5" y="-38" width="10" height="8" rx="2" fill="#0a1018" opacity=".45"/>
+    ${gone.includes('L')?'':`<rect x="11.5" y="-42" width="8" height="${u.shield?26:22}" rx="3" fill="#5b7086"/>${u.shield?'<rect x="15" y="-46" width="8" height="34" rx="3" fill="#8ca3b8"/>':''}`}
+    ${gone.includes('R')?'<path d="M-13 -40l-4 3 3 3" stroke="#f0b63f" stroke-width="2" fill="none"/>':`<rect x="-19.5" y="-42" width="8" height="22" rx="3" fill="#5b7086"/><rect x="-22" y="-28" width="9" height="${u.cannon?22:14}" rx="2" fill="${u.cannon?C.amber:'#8ca3b8'}"/>${u.cannon?'<circle cx="-17.5" cy="-8" r="9" fill="#f0b63f" opacity=".35"/>':''}`}
+    <path d="M-7 -58l3 -9 4 7M7 -58l-3 -9 -4 7" fill="${u.side==='foe'?'#6b3a34':'#d9c3a8'}"/><circle cx="0" cy="-52" r="8" fill="${u.side==='foe'?'#c9b4ad':'#f0dcc4'}"/><path d="M-8 -53a8 8 0 0 1 16 0z" fill="${u.side==='foe'?'#6b3a34':'#d9c3a8'}"/></g>`
+  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${k.toFixed(3)})" opacity="${u.ghost?.55:1}">
+    <ellipse rx="25" ry="11" fill="#0a1018" opacity=".5"/><ellipse rx="25" ry="11" fill="none" stroke="${ring}" stroke-width="2.5"/>
+    <path d="M${dir[0]-5} ${dir[1]}l5 ${dir[1]>=0?6:-6} 5 ${dir[1]>=0?-6:6}z" fill="${ring}"/>${body}${pips}</g>`}
+
+const L0={x:6,z:2,side:'foe',big:1,face:'S',charge:2,cannon:true,shield:true}
+const crewB={x:8,z:4,face:'N',charge:1,tint:'#8f86e8',shield:true},crewS={x:5,z:2,face:'E',charge:1,tint:'#5fbf87'}
+const others=[{x:2,z:4,face:'E',charge:1,tint:'#d97fb0'},{x:5,z:5,face:'N',charge:3,tint:'#d9a441'},{x:9,z:1,side:'foe',face:'S',charge:1},{x:4,z:1,side:'foe',face:'S',charge:1},{x:10,z:3,side:'foe',face:'W',charge:0}]
+const cannon=['6,3','6,4','6,5','6,6','5,6','7,6','7,5','5,5']
+const strip=(items)=>items.map((t,i)=>{const w=44,x=208+i*50;return t==='cannon'?`<g><rect x="${x}" y="8" width="${w}" height="40" rx="8" fill="#3a2a0c" stroke="${C.amber}" stroke-width="2"/><text x="${x+22}" y="26" font-size="10.5" font-weight="700" fill="${C.amber}" text-anchor="middle">Cannon</text><text x="${x+22}" y="40" font-size="10.5" fill="${C.amber}" text-anchor="middle">fires</text></g>`:`<g><rect x="${x}" y="8" width="${w}" height="40" rx="8" fill="${i?'#141f2b':'#123b47'}" stroke="${t[1]==='f'?C.foe:C.crew}" stroke-width="${i?1.3:2.4}"/><text x="${x+22}" y="33" font-size="14" font-weight="700" fill="${t[1]==='f'?'#ffb3a6':'#a8e6f3'}" text-anchor="middle">${t[0]}</text></g>`}).join('')
+const mini=(x,y,k,hp,mark={})=>{const b=(px,py,w,h,id)=>{const m=mark[id];return `<rect x="${px}" y="${py}" width="${w}" height="${h}" rx="4" fill="${hp[id]===0?'#1a222c':m?'#4d2a22':'#33485c'}" stroke="${m?C.amber:hp[id]===0?'#3a4654':'#5f7b95'}" stroke-width="${m?2.5:1}" ${hp[id]===0?'stroke-dasharray="3 3"':''}/>`}
+  return `<g transform="translate(${x},${y}) scale(${k})">${b(16,0,28,26,'core')}${b(0,2,13,28,'R')}${b(47,2,13,28,'L')}${b(18,29,24,24,'legs')}</g>`}
+const card=(sub,name='Night Ferry',lit=2)=>`<rect x="12" y="316" width="184" height="62" rx="12" fill="#101a25" stroke="#2c4052"/>${mini(22,322,.92,{core:1,L:1,R:1,legs:1})}<text x="88" y="338" font-size="14" font-weight="700" fill="${C.ink}">${name}</text>${[0,1,2].map(i=>`<circle cx="${94+i*14}" cy="351" r="4.6" fill="${i<lit?C.amber:'#26313d'}"/>`).join('')}<text x="88" y="371" font-size="11.5" fill="${C.soft}">${sub}</text>`
+const btn=(x,t,on)=>`<rect x="${x}" y="326" width="76" height="50" rx="25" fill="${on?C.crew:'#141f2b'}" stroke="${on?C.crew:'#2c4052'}"/><text x="${x+38}" y="356" font-size="13.5" font-weight="700" text-anchor="middle" fill="${on?'#04141a':C.ink}">${t}</text>`
+const panel=(title,lines,hp,mark)=>`<g><rect x="634" y="66" width="198" height="${92+lines.length*17}" rx="12" fill="#101a25" stroke="#2c4052"/><text x="648" y="87" font-size="13" font-weight="700" fill="${C.ink}">${title}</text>${mini(648,97,1,hp,mark)}${lines.map((l,i)=>`<text x="648" y="${170+i*17}" font-size="12" fill="${l[1]||C.soft}">${l[0]}</text>`).join('')}</g>`
+const NOR={core:1,L:1,R:1,legs:1}
+const NF={x:4,z:4,face:'N',charge:2},stood=[L0,crewB,crewS,...others].map(u=>u.x+','+u.z)
+const reach={};{let edge=[[NF.x,NF.z]];const seen=new Set([NF.x+','+NF.z]);const near=(x,z)=>[L0,...others].some(u=>u.side==='foe'&&Math.abs(u.x-x)+Math.abs(u.z-z)===1);for(let i=0;i<4;i++){const next=[];for(const [x,z] of edge)if(!near(x,z))for(const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){const k=a+','+b;if(a<0||b<0||a>=W||b>=D||seen.has(k)||stood.includes(k)||Math.abs(hAt(a,b)-hAt(x,z))>1)continue;seen.add(k);reach[k]='reach';next.push([a,b])}edge=next}}
+const STEPS=[
+ {name:'1 · Her turn',say:'The strip says who’s next, and that a cannon fires in four turns. The hatched tiles are where it lands. Pips at their feet say who can answer.',units:[L0,NF,crewB,crewS,...others],marks:reach,cannon,strip:['NFc','Kf','TCc','BKc','cannon','PSc','Kf','SRc'],btns:['Strike','Blade','Watch','End turn'],sub:'Gunner · rifle'},
+ {name:'2 · Tap the enemy',say:'She steps in front as a ghost. Any part is open to her here, but the shield halves her shot to 5. Tin Comet holds a Charge and joins with 8. Not enough, and the Lieutenant answers.',units:[L0,NF,{x:6,z:4,face:'N',charge:2,ghost:1},crewB,crewS,...others],marks:{...reach,'6,4':'pick'},cannon,strip:['NFc','Kf','TCc','BKc','cannon','PSc','Kf','SRc'],panel:['From the front',[['Gun arm 18 → 5'],['Tin Comet joins'],['She answers: Core −10','#ffb3a6']],NOR,{R:1}],on:0,btns:['Strike','Blade','Watch','End turn'],sub:'Gunner · rifle'},
+ {name:'3 · Tap the ledge on her gun side',say:'One level up, on the cannon’s side and past the shield: 15 instead of 5. With Tin Comet’s 8, that breaks an arm that had 18.',units:[L0,NF,{x:3,z:2,face:'E',charge:2,ghost:1},crewS,crewB,...others],marks:{...reach,'3,2':'pick'},cannon,strip:['NFc','Kf','TCc','BKc','cannon','PSc','Kf','SRc'],panel:['From her gun side, above',[['Gun arm 18 → 3'],['Tin Comet joins: breaks',C.amber],['Cannon cancelled',C.amber],['No answer: Charge spilled']],NOR,{R:1}],on:0,btns:['Strike','Blade','Watch','End turn'],sub:'Gunner · rifle'},
+ {name:'4 · Strike',say:'The arm falls. The cannon’s card drops off the strip, her pips go out, and that side of her Core is open for whoever goes next.',units:[{...L0,cannon:false,charge:0,broken:['R']},{x:3,z:2,face:'E',charge:2},{...crewS,charge:0},crewB,...others],strip:['Kf','TCc','BKc','PSc','Kf','SRc','NFc','Lf'],panel:['The Lieutenant',[['Gun arm gone'],['Core open on that side',C.amber]],{core:1,L:1,R:0,legs:1},{core:1}],btns:[],sub:'Turn over'}]
+function screen(s,goal,sub){return `<svg viewBox="0 0 844 390" role="img" aria-label="A drawing of the battle screen at iPhone size: ${esc(s.name)}"><defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="${C.foe}" opacity=".2"/><rect width="4" height="9" fill="${C.foe}" opacity=".6"/></pattern><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#162435"/><stop offset=".45" stop-color="#0a1018"/></linearGradient></defs><rect width="844" height="390" fill="url(#sky)"/>${boardSvg(s)}${strip(s.strip.map(t=>t==='cannon'?t:[t.slice(0,-1),t.slice(-1)]))}<rect x="12" y="8" width="172" height="40" rx="10" fill="#101a25" stroke="#2c4052"/><text x="24" y="25" font-size="12.5" font-weight="700" fill="${C.ink}">${goal}</text><text x="24" y="41" font-size="11.5" fill="${C.soft}">${sub}</text>${s.panel?panel(...s.panel):''}${card(s.sub,s.who,s.lit)}${s.btns.map((b,i)=>btn(504+(4-s.btns.length+i)*82,b,s.on===i)).join('')}</svg>`}
+let stepNow=0
+function drawHero(){const s=STEPS[stepNow]
+  $('heroStage').innerHTML=screen(s,'Hold the gate','22 of 60 aboard · round 2')
+  $('heroSteps').innerHTML=STEPS.map((x,i)=>`<button aria-pressed="${i===stepNow}" data-i="${i}" style="background:${i===stepNow?'#123b47':'#141f2b'};border-color:${i===stepNow?C.crew:'#2c4052'}">${x.name}</button>`).join('')
+  $('heroSay').textContent=s.say}
+$('heroSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stepNow=+b.dataset.i;drawHero();$('heroSteps').children[stepNow].focus()}})
+drawHero()
+
+/* ---------- The first mission, drawn from the paper model's own states ---------- */
+const FIRST={map:['0011110','0000000','0000000','0000000','0000000','0000000'],W:7,D:6}
+const nf=(x,z,f,c,o={})=>({x,z,face:f,charge:c,...o}),tc=(x,z,f,c,o={})=>({x,z,face:f,charge:c,tint:'#5fbf87',...o}),so=(x,z,f,c,o={})=>({x,z,side:'foe',face:f,charge:c,shield:true,...o})
+const A2={core:1,L:1,R:1,legs:1},NOGUN={core:1,L:1,R:0,legs:1}
+const LIFT=[
+ {name:'The count',say:'A machine has its cannon on a stuck lift. The strip says it fires after your sixth turn. Lights at their feet are Charge: the soldier has one, so she can answer.',units:[nf(2,5,'N',2),tc(4,5,'N',1),so(3,4,'S',1)],strip:['NFc','Sf','CHc','NFc','CHc','NFc','CHc','cannon'],sub:'Rifle',lit:2},
+ {name:'Turn 1',say:'Tap the soldier, and the ghost stops on her gun side. The rifle does 12 there and the arm has 8. It falls off, and the light at her feet goes out. Lesson one: where you stand is what you hit.',units:[nf(2,5,'N',2),nf(2,3,'E',2,{ghost:1}),tc(4,5,'N',1),so(3,4,'S',1)],marks:{'2,3':'pick'},strip:['NFc','Sf','CHc','NFc','CHc','NFc','CHc','cannon'],panel:['From her gun side',[['Gun arm 8 → 0: breaks',C.amber],['Her Charge spills'],['She can’t answer']],A2,{R:1}],on:0,btns:['Strike','End turn'],sub:'Rifle',lit:2},
+ {name:'Turn 2',say:'She comes at the rifle with nothing to shoot, and turns her back on the blade. From the front this would do 7. From behind it does 21, and her Core has 18. Lesson two: backs are worth finding.',units:[nf(2,3,'E',2),tc(4,5,'N',2),tc(4,3,'W',2,{ghost:1}),so(3,3,'W',1,{broken:['R']})],marks:{'4,3':'pick'},strip:['CHc','NFc','CHc','NFc','CHc','cannon'],panel:['From behind',[['Core 18 → 0',C.amber],['She kneels'],['No answer from here']],NOGUN,{core:1}],on:0,btns:['Strike','End turn'],who:'Crane hand',sub:'Blade',lit:2},
+ {name:'Turns 3 and 4',say:'Night Ferry moves up and holds: a third light. The crane hand runs round to the cannon side, past the plate on its front, and takes the arm from 35 to 18. One of you won’t be enough.',units:[nf(3,3,'E',3),tc(4,3,'W',3),tc(3,1,'S',3,{ghost:1})],marks:{'3,1':'pick'},fade:1,strip:['CHc','NFc','CHc','cannon'],panel:['From the cannon side',[['Cannon arm 35 → 18'],['Machines never answer']],A2,{R:1}],on:0,btns:['Strike','End turn'],who:'Crane hand',sub:'Blade',lit:3},
+ {name:'Turn 5',say:'From the ledge the rifle does 15, and the arm has 18. Three short. Then the blade’s lights flash: she’s still holding a Charge, so she joins, and it breaks. Lesson three: held Charge works on your turns too.',units:[nf(3,3,'E',3),nf(4,0,'S',3,{ghost:1}),tc(3,1,'S',3)],marks:{'4,0':'pick'},fade:1,strip:['NFc','CHc','cannon'],panel:['From the ledge',[['Cannon arm 18 → 3'],['Crane hand joins: breaks',C.amber],['The count stops',C.amber]],A2,{R:1}],on:0,btns:['Strike','End turn'],sub:'Rifle',lit:3},
+ {name:'It breaks',say:'The hum stops. The cannon’s card drops off the strip and the lift starts to move. You keep the soldier’s shield arm, because you left it whole. Then she asks who you are.',units:[nf(4,0,'S',3),tc(3,1,'S',2)],armGone:1,saved:1,fade:1,strip:['CHc'],panel:['Won on turn five of six',[['Kept: a shield arm',C.amber],['She asks who you are']],NOGUN,{}],sub:'Rifle',lit:3}]
+let liftNow=0
+// Shift change from above: the turns a test plays, in six pictures.
+const SHIFT={rows:['1112222111','1111001111','0000000000','0000000000','0000000000','0000000000','0000000000'],
+ route:[[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[8,2],[9,2]],blocked:[[7,5],[8,5],[3,5]],cover:[[5,4],[3,2]],exit:[[0,4],[0,5]],prize:[8,1]}
+const SHIFTS=[
+ {name:'The way in',say:'Three of yours by the skiff, on the left. She faces the car, with a guard at her back where the Collar opens. The arrows are where she’ll be marched.',at:{NF:[0,3],TC:[1,5],BK:[0,5],D:[3,3],E:[2,3,'W'],S:[4,4,'W'],B:[5,2,'W'],L:[6,0,'S']}},
+ {name:'The escort goes',say:'Night Ferry climbs the ledge and breaks the escort’s gun arm. That side of her Core is open now, so Tin Comet spends a Charge to lunge two tiles further and finishes it.',at:{NF:[2,1],TC:[2,2],BK:[0,5],D:[3,3],S:[4,4,'W'],B:[5,2,'W'],L:[6,0,'S']},hot:['NF','TC']},
+ {name:'Behind her',say:'Brass Kettle steps in behind her. She has one Charge, and it takes two. The guards come at them from the front and from the footbridge.',at:{NF:[2,1],TC:[2,2],BK:[2,3],D:[3,3],S:[4,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['BK']},
+ {name:'It opens',say:'Next turn she has two. The Collar’s light goes out, the loader arm drops, and the dockhand is yours to walk. Every guard wants her back.',at:{NF:[2,1],TC:[2,0],BK:[2,3],D:[3,3],S:[4,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['BK','D'],free:1},
+ {name:'Cover',say:'She moves three tiles, toward the skiff. A guard strikes at Night Ferry, and Tin Comet, who wears the shield arm, steps in front and takes half.',at:{NF:[2,1],TC:[2,0],BK:[2,3],D:[1,3],S:[3,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['TC','NF'],free:1},
+ {name:'Out',say:'The next shift is coming in on the right, and it’s too late. She’s on the skiff. Four guards were still on their feet.',at:{NF:[1,1],TC:[2,0],BK:[1,0],S:[3,3,'W'],B:[3,1,'W'],N:[9,4,'W'],n:[9,5,'W']},free:1,out:1}]
+let shiftNow=0
+function drawShift(){const s=SHIFTS[shiftNow],T=46,X=192,Y=34,cx=x=>X+x*T+T/2,cy=y=>Y+y*T+T/2,o=[]
+  SHIFT.rows.forEach((r,z)=>[...r].forEach((h,x)=>o.push(`<rect x="${X+x*T+1}" y="${Y+z*T+1}" width="${T-2}" height="${T-2}" rx="2" fill="${['#1d2b3d','#34495f','#4d6780'][h]}"/>`)))
+  SHIFT.exit.forEach(([x,z])=>o.push(`<rect x="${X+x*T+4}" y="${Y+z*T+4}" width="${T-8}" height="${T-8}" fill="none" stroke="#8dffb8" stroke-width="2.5" stroke-dasharray="9 6"/>`))
+  SHIFT.blocked.forEach(([x,z])=>o.push(`<rect x="${X+x*T+4}" y="${Y+z*T+6}" width="${T-8}" height="${T-12}" fill="#8a4b34"/>`));SHIFT.cover.forEach(([x,z])=>o.push(`<rect x="${X+x*T+9}" y="${Y+z*T+10}" width="${T-18}" height="${T-20}" fill="#2f8a94"/>`))
+  o.push(`<rect x="${cx(8)-9}" y="${cy(1)-6}" width="18" height="12" fill="#ffd666"/>`)
+  if(!s.free)SHIFT.route.slice(1).forEach(([x,z],i)=>{const [a,b]=SHIFT.route[i],r=Math.atan2(z-b,x-a)*180/Math.PI;o.push(`<path d="M-5 -8L4 0L-5 8" transform="translate(${cx(x)} ${cy(z)}) rotate(${r})" fill="none" stroke="#ff6050" stroke-width="${i<2?5:2.5}" opacity="${i<2?1:.6}"/>`)})
+  o.push(`<rect x="${X+10*T+8}" y="${Y+T+4}" width="104" height="${T*2.4}" fill="#3a2430" stroke="#ff4a3a" stroke-width="2"/><text x="${X+10*T+60}" y="${Y+T*2.35}" text-anchor="middle" fill="#ffb3a6" font-size="15">Cage car</text>`)
+  o.push(`<rect x="${X-86}" y="${Y+T*3.9}" width="78" height="${T*2.2}" rx="8" fill="#24505f" stroke="#7fc7d8" stroke-width="2"/><text x="${X-47}" y="${Y+T*(s.out?5.75:5.1)}" text-anchor="middle" fill="#d9f6ff" font-size="15">Skiff</text>`)
+  const TURN={N:-90,E:0,S:90,W:180},one=(id,x,y,face,on)=>{const foe='ESBLNn'.includes(id),her=id==='D',c=foe?'#ff6a55':her?(s.free?'#dfff7a':'#ff6a55'):'#59d9f0';return `${on?`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#ffd666" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="15" fill="#0a1420" stroke="${c}" stroke-width="3"/><path d="M16 -6L24 0L16 6Z" transform="translate(${x} ${y}) rotate(${TURN[face]})" fill="${c}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${id.toUpperCase()}</text>${her&&!s.free?`<circle cx="${x}" cy="${y+15}" r="4" fill="#ff3b30"/>`:''}`}
+  for(const [id,[x,z,f]] of Object.entries(s.at))o.push(one(id,cx(x),cy(z),f||'E',s.hot?.includes(id)))
+  if(s.out)o.push(one('D',X-47,Y+T*4.75,'E',true))
+  $('shiftStage').innerHTML=`<svg viewBox="0 0 844 390" role="img" aria-label="Shift change from above: ${esc(s.name)}" style="width:100%;height:auto;display:block"><rect width="844" height="390" fill="#080d17"/>${o.join('')}<g font-size="13" fill="#a5c0cc"><text x="${X}" y="24">Lighter tiles are higher. NF Night Ferry · TC Tin Comet · BK Brass Kettle · D the dockhand · red: guards</text></g></svg>`
+  $('shiftSteps').innerHTML=SHIFTS.map((x,i)=>`<button aria-pressed="${i===shiftNow}" data-i="${i}">${x.name}</button>`).join('');$('shiftSay').textContent=s.say}
+$('shiftSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shiftNow=+b.dataset.i;drawShift();$('shiftSteps').children[shiftNow].focus()}})
+function drawLift(){const s={btns:[],...LIFT[liftNow]},keep=[MAP,W,D,ZOOM,MIDY,BOARD]
+  MAP=FIRST.map;W=FIRST.W;D=FIRST.D;ZOOM=1060;MIDY=200;BOARD='lift'
+  $('liftStage').innerHTML=screen(s,'Break the cannon arm',s.saved?'The lift is moving':`Round ${[1,1,1,2,3][liftNow]} of 3`).replaceAll('id="hatch"','id="hatch2"').replaceAll('id="sky"','id="sky2"').replaceAll('url(#hatch)','url(#hatch2)').replaceAll('url(#sky)','url(#sky2)')
+  ;[MAP,W,D,ZOOM,MIDY,BOARD]=keep
+  $('liftSteps').innerHTML=LIFT.map((x,i)=>`<button aria-pressed="${i===liftNow}" data-i="${i}">${x.name}</button>`).join('');$('liftSay').textContent=s.say}
+$('liftSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){liftNow=+b.dataset.i;drawLift();$('liftSteps').children[liftNow].focus()}})
+drawLift()
+drawShift()
+
+/* ---------- Segmented choices ---------- */
+function seg(el,options,get,set){const draw=()=>{el.innerHTML=options.map(([id,t])=>`<button aria-pressed="${get()===id}" data-id="${id}">${t}</button>`).join('')};draw()
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;set(options.find(o=>String(o[0])===id)[0]);draw();el.querySelector(`[data-id="${id}"]`).focus()});return draw}
+
+/* ---------- The strike ---------- */
+const PART={core:'Core',R:'gun arm',L:'shield arm',legs:'Legs'},MAX={core:36,R:18,L:16,legs:20}
+const WEAP={rifle:{n:'Rifle',p:10},blade:{n:'Blade',p:14},mg:{n:'Machine gun',p:5},scatter:{n:'Scattergun',p:8},maul:{n:'Maul',p:12}}
+let S
+const fresh=()=>({hp:{...MAX},charge:3,side:'F',weapon:'rifle',height:0,mate:'no',aim:'R',strikes:0,log:null})
+S=fresh()
+const whole=p=>S.hp[p]>0
+function showing(side){const limb=side==='L'?'L':'R'
+  if(side==='F')return ['core','R','L','legs'].filter(whole)
+  if(side==='B')return ['core','legs'].filter(whole)
+  return [whole(limb)?limb:'core','legs'].filter(whole)}
+function mult(side,height){let m=side==='F'?1:side==='B'?1.5:1.25
+  m*=height<0?.75:1+Math.min(.5,.25*height)
+  const guard=whole('L')&&(side==='F'||side==='L');return {m:guard?m*.5:m,guard}}
+function targets(){const sh=showing(S.side),w=S.weapon;if(w==='mg')return sh
+  let can=w==='maul'?sh.filter(p=>p==='core'||p==='legs'):sh;if(!can.length)can=sh
+  const aim=can.includes(S.aim)?S.aim:can[0]
+  if(w!=='scatter')return [aim]
+  const next=(aim==='core'?['legs','R','L']:aim==='legs'?['core','R','L']:['core','legs']).find(p=>sh.includes(p));return next?[aim,next]:[aim]}
+const OPP={F:'B',B:'F',L:'R',R:'L'}
+function plan(){const hit={},hp={...S.hp},notes=[],{m,guard}=mult(S.side,S.height)
+  for(const p of targets()){const d=Math.max(1,Math.floor(WEAP[S.weapon].p*m));hit[p]=(hit[p]||0)+d}
+  let mateHit=null
+  if(S.mate==='yes'){const side=OPP[S.side],k=mult(side,0),sh=showing(side),p=sh.reduce((a,b)=>hp[b]-(hit[b]||0)<hp[a]-(hit[a]||0)?b:a);const d=Math.max(1,Math.floor(14*k.m*.5));mateHit=[p,d];hit[p]=(hit[p]||0)+d}
+  const breaks=Object.keys(hit).filter(p=>hp[p]>0&&hit[p]>=hp[p])
+  return {hit,breaks,guard,mateHit,answers:S.charge>0&&!breaks.length&&S.side!=='B'}}
+function drawDoll(){const pl=plan(),can=S.weapon==='mg'?[]:S.weapon==='maul'?showing(S.side).filter(p=>p==='core'||p==='legs'):showing(S.side),over=S.hp.core<=0
+  const box={core:[165,38,110,96],R:[72,44,80,110],L:[288,44,80,110],legs:[172,144,96,96]}
+  const sees=over?[]:showing(S.side)
+  $('doll').innerHTML=Object.entries(box).map(([p,[x,y,w,h]])=>{const hp=S.hp[p],d=over?0:Math.min(hp,pl.hit[p]||0),dead=hp<=0,seen=sees.includes(p),br=!over&&pl.breaks.includes(p)
+    const full=(h-8)*hp/MAX[p],cut=(h-8)*d/MAX[p]
+    return `<g data-p="${p}" ${can.includes(p)&&!over?'style="cursor:pointer"':''} opacity="${dead?.45:seen||over?1:.4}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--sunk)" stroke="${br?'var(--charge)':d?'var(--foe)':'var(--line)'}" stroke-width="${d?3:1.5}" ${dead?'stroke-dasharray="5 5"':''}/>${dead?'':`<rect x="${x+4}" y="${y+h-4-full}" width="${w-8}" height="${full}" rx="7" fill="var(--crew)" opacity=".35"/><rect x="${x+4}" y="${y+h-4-full}" width="${w-8}" height="${cut}" rx="${Math.min(7,cut/2)}" fill="var(--foe)" opacity=".75"/>`}<text x="${x+w/2}" y="${y+24}" text-anchor="middle" font-size="14" font-weight="650" fill="var(--ink)">${p==='R'?'Gun arm':p==='L'?'Shield arm':PART[p]}</text><text x="${x+w/2}" y="${y+48}" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">${dead?'broken':d?`${hp} → ${hp-d}`:hp}</text>${br?`<text x="${x+w/2}" y="${y+68}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${p==='core'?'she kneels':'breaks'}</text>`:''}</g>`}).join('')+
+    `<g>${[0,1,2].map(i=>`<circle cx="${200+i*20}" cy="268" r="7" fill="${i<S.charge?'var(--charge)':'var(--sunk)'}" stroke="var(--line)"/>`).join('')}<text x="220" y="293" text-anchor="middle" font-size="13" fill="var(--soft)">Her Charge</text></g>`+
+    (over?'':(()=>{const a={F:[220,20,'M-9 -8L0 6L9 -8z'],B:[220,20,''],R:[46,100,'M-8 -9L6 0L-8 9z'],L:[394,100,'M8 -9L-6 0L8 9z']}[S.side];return S.side==='B'?`<text x="220" y="24" text-anchor="middle" font-size="13" fill="var(--soft)">You’re behind her</text>`:`<path transform="translate(${a[0]},${a[1]})" d="${a[2]}" fill="var(--crew)"/>`})())
+  $('dStrike').disabled=over
+  $('dCount').textContent=S.strikes?`${S.strikes} strike${S.strikes>1?'s':''}`:''
+  const lines=[]
+  if(over)lines.push(`<p><b>Her rig locks and she kneels, in ${S.strikes} strikes.</b></p><p>${['R','L','legs'].filter(p=>S.hp[p]>0).map(p=>PART[p]).join(' and ').replace(/^./,c=>c.toUpperCase())||'Nothing'} still whole${['R','L','legs'].some(p=>S.hp[p]>0)?', so that’s what you can take home.':': nothing to take home.'}</p>`)
+  else{const kinds=Object.entries(pl.hit).map(([p,d])=>`${PART[p]} −${d}`).join(', ').replace(/^./,c=>c.toUpperCase())
+    lines.push(`<p><b>${kinds}.</b>${pl.guard?' Her shield halves it.':''}</p>`)
+    if(pl.mateHit)lines.push(`<p>Your crewmate hits from the other side: ${PART[pl.mateHit[0]]} −${pl.mateHit[1]} of that.</p>`)
+    if(pl.breaks.includes('R'))lines.push('<p>The gun is gone, and anything it was winding up is cancelled.</p>')
+    if(pl.breaks.length&&!pl.breaks.includes('core')&&S.charge)lines.push('<p>Her Charge spills. She can’t answer.</p>')
+    lines.push(`<p>${pl.answers?'She’ll answer: you take 10.':S.side==='B'&&S.charge?'She can’t answer from behind.':!pl.breaks.length?'No Charge, no answer.':''}</p>`)
+    if(can.length>1)lines.push('<p class="soft">Tap another lit part to aim there.</p>')}
+  $('dSay').innerHTML=lines.join('')}
+const dSeg=[
+ seg($('dSide'),[['F','Front'],['R','Gun side'],['L','Shield side'],['B','Back']],()=>S.side,v=>{S.side=v;drawDoll()}),
+ seg($('dWeapon'),Object.entries(WEAP).map(([k,w])=>[k,w.n]),()=>S.weapon,v=>{S.weapon=v;drawDoll()}),
+ seg($('dHeight'),[[-1,'Below her'],[0,'Level'],[1,'One up'],[2,'Two up']],()=>S.height,v=>{S.height=v;drawDoll()}),
+ seg($('dMate'),[['no','Elsewhere'],['yes','On her far side, holding a Charge']],()=>S.mate,v=>{S.mate=v;drawDoll()})]
+$('doll').addEventListener('click',e=>{const g=e.target.closest('[data-p]');if(g&&S.hp.core>0&&showing(S.side).includes(g.dataset.p)){S.aim=g.dataset.p;drawDoll()}})
+$('dStrike').addEventListener('click',()=>{const pl=plan();for(const [p,d] of Object.entries(pl.hit))S.hp[p]=Math.max(0,S.hp[p]-d);S.strikes++;if(pl.breaks.length)S.charge=0;else if(pl.answers)S.charge--;drawDoll()})
+$('dReset').addEventListener('click',()=>{S=fresh();dSeg.forEach(f=>f());drawDoll()})
+drawDoll()
+
+/* ---------- The hangar ---------- */
+const PARTS={
+ core:['Core',{light:['Light',2],frame:['Frame',3],plated:['Plated',5],reactor:['Reactor',4]}],
+ right:['Right arm',{rifle:['Rifle',3],mg:['Machine gun',3],blade:['Blade',2],maul:['Maul',4],flamer:['Flamer',3]}],
+ left:['Left arm',{shield:['Shield',3],blade:['Blade',2],mg:['Machine gun',3],flamer:['Flamer',3]}],
+ legs:['Legs',{runners:['Runners',2],walkers:['Walkers',2],anchors:['Anchors',4],hovers:['Hovers',3]}],
+ back:['Back unit',{bulwark:['Bulwark',3],thruster:['Thruster',2],launcher:['Launcher',4],deck:['Deck',2],med:['Med',2]}]}
+const R={core:'frame',right:'rifle',left:'shield',legs:'walkers',back:'launcher'},CARRY=20
+const JOB={bulwark:['Vanguard','puts up a wall beside her'],thruster:['Striker','jumps three levels, over anything'],launcher:['Gunner','watches a cone and hits the first to enter it'],deck:['Netrunner','jams foes and opens doors'],med:['Medic','mends a part, or stands someone up']}
+const ARM={rifle:'picks one part at 2 to 4 tiles',mg:'hits every part she’s shown, at 1 to 3',blade:'picks one part, up close, for 14',maul:'goes for Legs or Core and pushes',flamer:'burns everyone in a cone and lights the ground',shield:'halves hits from the front and can Cover'}
+const LEG={runners:['fast and thin',1],walkers:['steady',0],anchors:['can’t be pushed, shoots a tile further',-1],hovers:['ignores fire and water, can’t use cover',0]}
+function drawRig(){$('rigPick').innerHTML=Object.entries(PARTS).map(([slot,[name,opts]])=>`<div class="field"><span>${name}</span><div class="seg">${Object.entries(opts).map(([id,[t,w]])=>`<button data-slot="${slot}" data-id="${id}" aria-pressed="${R[slot]===id}">${t} <span class="soft">${w}</span></button>`).join('')}</div></div>`).join('')
+  const load=Object.entries(R).reduce((n,[s,id])=>n+PARTS[s][1][id][1],0),cls=load<=12?'Light':load<=17?'Medium':'Heavy'
+  const every={Light:85,Medium:100,Heavy:115}[cls],move=4+LEG[R.legs][1]+(cls==='Light'?1:cls==='Heavy'?-1:0)
+  $('rigTitle').textContent=`${cls} ${JOB[R.back][0]} · moves ${Math.max(2,move)} · carries ${load} of ${CARRY}`
+  const w=n=>n/CARRY*436
+  $('rigBar').innerHTML=`<rect x="2" y="6" width="436" height="16" rx="4" fill="var(--sunk)"/><rect x="2" y="6" width="${w(load)}" height="16" rx="4" fill="var(--crew)"/><path d="M${2+w(12)} 2v24M${2+w(17)} 2v24" stroke="var(--ink)" stroke-width="1.5"/><text x="${w(6)}" y="41" text-anchor="middle" font-size="12.5" fill="var(--soft)">Light</text><text x="${w(14.5)}" y="41" text-anchor="middle" font-size="12.5" fill="var(--soft)">Medium</text><text x="${w(18.5)}" y="41" text-anchor="middle" font-size="12.5" fill="var(--soft)">Heavy</text>`
+  const turns=[];for(const [n,e,o] of [['her',every,40],['foe',98,20],['crew',104,55],['foe',110,75]])for(let t=o;t<900;t+=e)turns.push([t,n]);turns.sort((a,b)=>a[0]-b[0])
+  $('rigOrder').innerHTML=turns.slice(0,16).map(([,n])=>`<span class="${n==='her'?'me':''}">${n}</span>`).join('')
+  const say=[`${JOB[R.back][0]}: ${JOB[R.back][1]}.`,`Right arm ${ARM[R.right]}. Left arm ${ARM[R.left]}.`,`${PARTS.legs[1][R.legs][0]}: ${LEG[R.legs][0]}. ${cls==='Light'?'Light, so she acts sooner and climbs two levels.':cls==='Heavy'?'Heavy, so she acts later and nothing pushes her.':''}`]
+  if(R.core==='reactor')say.push('The reactor starts her with a Charge, and it’s the weakest Core.');if(R.core==='plated')say.push('Plated: the most Core you can carry.')
+  $('rigSay').innerHTML=say.map(t=>`<p>${t}</p>`).join('')}
+$('rigPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R[b.dataset.slot]=b.dataset.id;drawRig();$('rigPick').querySelector(`[data-slot="${b.dataset.slot}"][data-id="${b.dataset.id}"]`).focus()})
+drawRig()
+
+/* ---------- Two hundred Heroines ---------- */
+const ROLES=['Vanguard','Striker','Gunner','Netrunner','Medic'],STAT=['Speed','Stamina','Power','Guts','Wit']
+const STATSAY={Speed:'her turns come round first',Stamina:'every part takes more',Power:'she carries a heavy rig as if it were light',Guts:'she can survive one Core break',Wit:'she starts with two Charge'}
+const LOW={Speed:'waits longest for her turn',Stamina:'can’t take many hits',Power:'has to travel light',Guts:'shouldn’t be the one who Covers',Wit:'hacks from close up'}
+const HABIT=['+1 Move on her first turn','+1 Move starting beside a crewmate','climbs one level more','+2 Move under half Core','hits harder from above','hits harder if the foe hasn’t moved','hits harder for each crewmate beside the target','hits harder on an unhurt part','one free Cover','counters from behind too','starts with one more Charge','keeps her Charge when a part breaks','a Wait brings her back even sooner','acts sooner after a break','acts first in round one','acts next when her partner kneels','fire doesn’t touch her','shoots through smoke','live floors charge her','doors and lifts cost nothing']
+const SHAPE=['Line','Cone','Ring','Leap','Throw','Swap','Pull','Push','Mark','Field']
+const SHAPESAY={Line:'a shot through everyone in a row',Cone:'a sweep in front of her',Ring:'everyone around her',Leap:'jumps in and lands on them',Throw:'throws something onto a tile',Swap:'trades places with someone',Pull:'drags them to her',Push:'drives them back',Mark:'marks one foe for the whole crew',Field:'changes the tiles around her'}
+const TWIST={'harder on arms':'it takes weapons away','harder on Legs':'it leaves them slow','ignores shield and cover':'nowhere is safe from it','spills Charge':'they can’t answer afterwards','burns':'the ground stays lit','soaks':'the floor is ready for a live wire','she acts sooner':'she’s back almost at once','they act later':'it buys the crew a turn','leaves cover':'someone has a wall afterwards','mends a crewmate':'someone gets a part back'}
+function rnd(n){return Math.floor(Math.random()*n)}
+function deal(){const role=ROLES[rnd(5)],hi=STAT[rnd(5)];let lo;do lo=STAT[rnd(5)];while(lo===hi)
+  const habit=HABIT[rnd(20)],shape=SHAPE[rnd(10)],tw=Object.keys(TWIST)[rnd(10)]
+  $('her').innerHTML=[['Role',role],['Stats',`${hi} high, ${lo} low`],['Habit',habit.replace(/^./,c=>c.toUpperCase())],['Signature',`${shape}, ${tw}`],['Her people','Her party, her sister party, her ties']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+  $('herSay').innerHTML=`<p>A ${role} whose strength is ${hi}: ${STATSAY[hi]}. She ${LOW[lo]}.</p><p>For three Charge: ${SHAPESAY[shape]}, and ${TWIST[tw]}.</p><p>One of 10,000 mixes of role, habit and signature, before her stats, her rig and her partners.</p>`}
+$('again').addEventListener('click',deal);deal()
+
+/* ---------- The bridge ---------- */
+const SHIP=[['hangar','Hangar','M430 150h96v52h-96z',478,'The second wave never comes','A second wave lands in round three'],['bow','Bow guns','M172 168l70 -22v56h-70z',210,'No bombardment on your landing','Their guns hit your landing in round one'],['relay','Relay','M352 84h54v42h-54z',379,'Turrets and doors start dead','Two turrets are awake'],['stern','Stern guns','M560 146h62v52h-62z',591,'The way out is clear','The way out is under fire'],['engines','Engines','M642 134h56v78h-56z',670,'The Lieutenant can’t leave, so her arm can be salvaged','The Lieutenant leaves at half Core']]
+const broken=new Set(['hangar'])
+function drawShip(){$('ship').innerHTML=`<svg viewBox="0 0 844 320" role="group" aria-label="The enemy ship, side on"><rect width="844" height="320" fill="#0a1018"/>${Array.from({length:46},(_,i)=>`<circle cx="${(i*197)%844}" cy="${(i*89)%300}" r="${i%5?.8:1.5}" fill="#6f8299"/>`).join('')}<path d="M120 192L250 122h84l20 -46h64l24 46h214l54 22v66l-54 26H250z" fill="#22303f" stroke="#3c5166" stroke-width="2"/><rect x="262" y="206" width="360" height="20" rx="4" fill="#33485c"/><text x="442" y="221" text-anchor="middle" font-size="13" fill="${C.soft}">Keel: her Core</text>${SHIP.map(([id,n,d,cx])=>{const b=broken.has(id),lx={stern:572,engines:690}[id]||cx;return `<g data-id="${id}" role="button" tabindex="0" aria-pressed="${b}" aria-label="${n}" style="cursor:pointer"><path d="${d}" fill="${b?'#14100f':'#7a3428'}" stroke="${b?C.amber:C.foe}" stroke-width="2.5" ${b?'stroke-dasharray="5 4"':''}/>${b?`<path d="M${cx-10} 168l8 8 -5 7 12 8" stroke="${C.amber}" stroke-width="2.5" fill="none"/>`:''}<path d="M${cx} ${id==='relay'?84:id==='engines'?134:146}L${lx} 58" stroke="#5f7b95" stroke-width="1"/><rect x="${lx-46}" y="30" width="92" height="28" rx="7" fill="${b?'#3a2a0c':'#141f2b'}" stroke="${b?C.amber:'#5f7b95'}"/><text x="${lx}" y="49" text-anchor="middle" font-size="13.5" font-weight="650" fill="${b?C.amber:C.ink}">${n}</text></g>`}).join('')}<g><text x="24" y="286" font-size="13.5" font-weight="650" fill="${C.ink}">Power this round</text>${[0,1,2,3,4].map(i=>`<rect x="${150+i*26}" y="273" width="20" height="16" rx="4" fill="${C.crew}"/>`).join('')}<text x="320" y="286" font-size="13.5" fill="${C.soft}">Distance: far · <tspan fill="${C.ink}" font-weight="700">near</tspan> · alongside, where you land</text></g></svg>`
+  $('below').innerHTML=SHIP.map(([id,,,,yes,no])=>broken.has(id)?`<li><b>${yes}</b></li>`:`<li class="soft">${no}</li>`).join('')}
+function toggleShip(e){const g=e.target.closest('[data-id]');if(!g)return;const id=g.dataset.id;if(broken.has(id))broken.delete(id);else{if(broken.size>=3)broken.delete([...broken][0]);broken.add(id)}drawShip();$('ship').querySelector(`[data-id="${id}"]`).focus()}
+$('ship').addEventListener('click',toggleShip);$('ship').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleShip(e)}})
+drawShip()
+
+/* ---------- Every call ---------- */
+$('callList').innerHTML=['A new package from the old bones; the live engine and editions don’t change','Where you stand decides which part you hit','No dice: the forecast is what happens','Any break spills her Charge; breaking a glowing part cancels its attack','Always five on the board. The ten are two fives on two linked boards','Charge is spent or held, and everyone’s is visible','Crossfire: up to two joiners, each from her own side, half damage, partners full','Only big attacks are announced','Six mission rules, tested with a squad that waits and a squad that rushes','About 30 hand-made boards used many ways','Each enemy rank asks its own question; each people has one habit; Lieutenants come back changed by the part you broke','Six slots; an arm is its weapon; the Back unit is the job','Weight decides how soon she acts','What you break, you can’t take home','A Heroine is five facts in data; a check keeps all 200 apart','One crew level; job ranks and partner ranks are hers','Four perks: Got you, Your turn, In step, Resonance. Morale is paid at the debrief','The Captain gives two Orders a mission','The bridge uses the rig’s language, and what breaks there is missing on the ground','No fatigue, no repair days, no items; damage carries only inside an Operation','Rewinds, three difficulties, never more enemy health','One fixed view with a flat plan; the attack plays on the board','Two or three taps a turn; four buttons at most','Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence','The first fight ends her Errand: six turns, over by minute five, and it can be lost. You’re a voice on her channel, and she ends it by asking who you are','It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind','One new thing a mission after that','A short mission before the Reunion can field fewer than five','A Collar opens from right behind her, for two Charge. While it holds, her route is on the floor and nobody joins against her','Cover ends the exchange: taken on her front, at half, and nobody joins or answers','A rescue is won by walking out. More guards come in round three','One arm at a bench before a mission is the whole Hangar until the ship arrives','No music or sound for now, behind one switch. Every moment has to read without it'].map((t,i)=>`<li><b>RG${i+1}</b> ${t}</li>`).join('')
+</script>
+</body>
+</html>

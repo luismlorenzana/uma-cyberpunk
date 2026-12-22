@@ -12,8 +12,11 @@ import { routes } from '../app/router'
 import { GAME, WORDS } from './settings'
 
 let root: Root | undefined
+const anySound = vi.fn()
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  // Sound is switched off in uma-engine (P273), so nothing may even ask the phone for it.
+  vi.stubGlobal('AudioContext', class { constructor() { anySound() } })
   // No server: the invented pack plays, and the save stays on the device.
   vi.stubGlobal('fetch', async () => { throw new TypeError('offline') })
   Object.defineProperty(HTMLImageElement.prototype, 'decode', { value: async () => {}, configurable: true })
@@ -35,6 +38,9 @@ it('plays, saves and comes back in the middle of a scene', async () => {
   expect(played.leftAt).toBeGreaterThan(0)
   expect(played.cameBackAt).toBe(played.leftAt)
   expect(played.end).toBe(WORDS.tiers.met)
-  expect(played.home).toContain(WORDS.tiers.met)
+  expect(anySound).not.toHaveBeenCalled()
+  // Life's own main screen, not the shell's.
+  expect(document.querySelector('.ue-home')).toBeNull()
+  expect(played.home).not.toContain('stopped working')
   expect((await indexedDB.databases()).map((db) => db.name)).toEqual([`uma-${GAME}-next`])
 }, 30_000)
