@@ -73,7 +73,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   return PrivatePackModule.forRoot({
     route: 'content',
     allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, CYBER_BASE_POINTER, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_ARCHIVE_MEDIA_PATH, CYBER_DERIVED_MEDIA_POINTER, SOCIAL_ART_POINTER,
-      ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD, EDITION_ART_PATH] : [])],
+      ...(edition ? [EDITION_POINTER, EDITION_ARCHIVE_REQUEST, EDITION_PAYLOAD, EDITION_ART_PATH, 'edition/canon-roster-v2.json'] : [])],
     source: contentSource(story, looks, env.LOOKS_PREFIX || LOOKS_PREFIX, campaignSource, edition),
   })
 }

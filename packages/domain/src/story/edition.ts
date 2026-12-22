@@ -94,6 +94,8 @@ export function editionRosterShape(parties: number) {
 }
 
 export interface EditionSeat {
+  canonId?: string
+  keywords?: readonly string[]
   id: string
   board: EditionBoard
   speaker: Speaker
