@@ -5,7 +5,7 @@ import { same, type Mission, type Unit } from '@cyber/rpg'
 import { builder, LEVEL, merge, spot, UNDER, type Place } from './builder'
 import { linear, out, smooth } from './clock'
 import { arcs, painted } from './paint'
-import { Gate } from './people'
+import { Gate, Turret } from './people'
 
 const DEEP = 0.16, DRY = -0.12, HUNG = 3.5
 
@@ -13,7 +13,7 @@ export function buildLock(m: Mission): Place {
   const b = builder(m), { root, box, plain, bright, lit, steel, rust, dark, yellow, wide: w, deep: d } = b
   if (m.goal.kind !== 'hold') throw new Error(`${m.id} has nothing to hold`)
   const gateTile = m.units.find((u) => m.goal.kind === 'hold' && u.id === m.goal.unit)!.at, door = spot(m, gateTile)
-  const crane = m.switches!.find((k) => k.does === 'drop')!, cable = m.switches!.find((k) => k.does === 'live')!, basin = m.changes![0]!.flood
+  const crane = m.switches!.find((k) => k.does === 'drop')!, cable = m.switches!.find((k) => k.does === 'live')!, tide = m.changes!.find((c) => c.flood)!, basin = tide.flood!
   b.ground({ pad: 6, behind: (x) => (x < 7 ? 2 : 1), gap: (x) => x < 0 })
   b.backdrop(31, 22, 1.5)
 
@@ -79,7 +79,7 @@ export function buildLock(m: Mission): Place {
   return {
     root, crates, wall: b.wall,
     light: { sky: ['#050b14', '#0d2433', '#1f4a5a', '#7a6a4f'], fog: { colour: '#10242f', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#b5f0ff' } },
-    stands: (u: Unit) => (same([u.x, u.z], gateTile) ? new Gate(u) : null),
+    stands: (u: Unit) => (same([u.x, u.z], gateTile) ? new Gate(u) : new Turret(u)),
     live(t) {
       warm.intensity = 9 + Math.sin(t * 3) * 0.6; beacon.l.intensity = 9 * (Math.sin(t * 19) > 0.95 ? 0.4 : 1)
       const flash = live ? 0.3 + Math.sin(t * 47) * 0.14 + Math.sin(t * 13) * 0.1 : 0
@@ -91,15 +91,24 @@ export function buildLock(m: Mission): Place {
       lamps.forEach((k, i) => k.top.color.set(k.colour).multiplyScalar(used.includes([crane, cable][i]!.id) ? 0.18 : i === 1 && !wet ? 0.35 : 0.8 + Math.sin(t * 4 + i) * 0.35))
     },
     sync(state) {
-      wet = state.changed.length > 0; live = state.live > state.time; used = state.used
+      wet = state.changed.includes(tide.id); live = state.live > state.time; used = state.used
       water.position.y = wet ? DEEP : DRY; water.visible = wet; set(wet ? 1 : 0)
       boat.position.set(sluice.x - 0.2, UNDER + 0.95, wet ? MOORED : AWAY); boat.visible = wet
       crate.visible = !used.includes(crane.id); crate.position.y = HUNG
       for (const l of lying) l.g.visible = state.dropped.some((t) => same(t, l.t))
       slack(used.includes(cable.id))
     },
-    /** The sea comes in, and a boat with it. */
-    async changes(view) {
+    /** The sea comes in, and a boat with it. Or a ship overhead has seen you. */
+    async changes(view, change) {
+      const shells = m.changes!.find((c) => c.id === change)?.shells
+      if (shells) {
+        for (const [i, t] of shells.tiles.entries()) {
+          const p = spot(m, t), fall = view.flash('#ffb06a', 0.8, p.clone().add(new Vector3(1.6, 7, -1)))
+          void view.clock.wait(i * 55).then(() => view.clock.tween(260, (k) => fall.position.set(p.x + 1.6 * (1 - k), p.y + 7 * (1 - k), p.z - (1 - k)), linear)).then(() => { view.gone(fall); view.shake(0.6); view.wash([t], '#ff9a5a'); for (let n = 0; n < 7; n += 1) view.bit(p.clone().add(new Vector3(0, 0.1, 0)), n % 2 ? '#ffc36a' : '#d9c39a', 0.9, new Vector3(Math.cos(n * 0.9) * 2, 2 + (n % 3) * 0.7, Math.sin(n * 0.9) * 2), 0.5, 8) })
+        }
+        await view.clock.wait(330 + shells.tiles.length * 55)
+        return
+      }
       boat.visible = water.visible = true
       view.shake(0.5)
       await view.clock.tween(600, (t) => set(t), smooth)

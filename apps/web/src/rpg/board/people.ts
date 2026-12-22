@@ -246,6 +246,42 @@ export class Gate implements Person {
 }
 const CRACK = new MeshStandardMaterial({ color: '#1a1210', roughness: 1 })
 
+/** A gun on a post. It turns to look, and never goes anywhere. */
+export class Turret implements Person {
+  readonly group = new Group()
+  private readonly head = new Group()
+  private readonly ring = new Ring(SIDE_COLOUR.foe)
+  private readonly body = new MeshStandardMaterial({ color: '#8d3b30', roughness: 0.55, metalness: 0.4, emissive: '#ff5a3d', emissiveIntensity: 0 })
+  private readonly steel = new MeshStandardMaterial({ color: '#4b5c71', roughness: 0.5, metalness: 0.5 })
+  private readonly eye = new MeshBasicMaterial({ color: '#ff4a3a', toneMapped: false })
+  private readonly barrel = new Group()
+  readonly broken = new Set<Part>()
+  readonly id: string
+  face: Dir
+  charge = 0
+  active = false
+  pose: Pose = 'stand'
+  kneels = false
+  pinned = false
+  marked = false
+  private flash = 0
+  constructor(unit: Unit) {
+    this.id = unit.id; this.face = unit.face
+    const box = (w: number, h: number, d: number, m: MeshStandardMaterial | MeshBasicMaterial, x: number, y: number, z: number, to: Group) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; to.add(b) }
+    box(0.62, 0.14, 0.62, this.steel, 0, 0.07, 0, this.group); box(0.2, 0.62, 0.2, this.steel, 0, 0.42, 0, this.group)
+    // The head looks along +z, and the group's own turn is hers.
+    box(0.56, 0.36, 0.5, this.body, 0, 0, 0, this.head); box(0.3, 0.07, 0.04, this.eye, 0, 0.06, 0.26, this.head); box(0.62, 0.08, 0.56, this.steel, 0, 0.2, 0, this.head)
+    box(0.12, 0.12, 0.8, this.steel, 0.16, -0.06, 0.55, this.barrel); this.head.add(this.barrel)
+    this.head.position.y = 0.86; this.group.add(this.head, this.ring.mesh)
+  }
+  refresh() { this.ring.draw(this.face, this.charge, this.active, this.pinned, this.marked); this.head.rotation.y = TURN[this.face]; this.barrel.visible = !this.broken.has('right') }
+  step(_: Camera, dt: number) { this.flash = Math.max(0, this.flash - dt * 5); this.body.emissiveIntensity = this.flash * 1.5; this.refresh() }
+  part(part: Part) { return new Vector3(0, part === 'legs' ? 0.35 : 0.86, 0.1) }
+  tint(amount: number) { this.flash = Math.max(this.flash, amount) }
+  fade(opacity: number) { this.group.visible = opacity > 0.02 }
+  dispose() { this.group.removeFromParent(); this.ring.dispose(); this.group.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose() }); this.body.dispose(); this.steel.dispose(); this.eye.dispose() }
+}
+
 /** The cannon on legs. Looks along −x here, and the group turns it. Its gun arm carries the barrel, two tiles long. */
 export class Machine implements Person {
   readonly group = new Group()

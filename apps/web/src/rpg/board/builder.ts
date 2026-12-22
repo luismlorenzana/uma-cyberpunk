@@ -54,7 +54,8 @@ export interface Ground {
 /** How far the floor's edge drops. */
 export const UNDER = -1.3
 
-export function builder(m: Mission) {
+/** Materials, boxes, and a list of what to throw away afterwards. */
+export function workshop() {
   const root = new Group(), still = new Group()
   const textures: Texture[] = [], materials: Material[] = []
   const lit = (map: Texture, more: Skin = {}) => { const k = new MeshStandardMaterial({ map, roughness: 0.82, metalness: 0.15, ...more }); textures.push(map); materials.push(k); return k }
@@ -67,6 +68,18 @@ export function builder(m: Mission) {
     return b
   }
   const steel = plain('#64778c'), rust = plain('#8a4b34'), dark = plain('#1d2734'), yellow = plain('#c98f2b')
+  return {
+    root, still, textures, materials, lit, plain, bright, box, steel, rust, dark, yellow,
+    /** Once everything that never moves is in `still`. */
+    set() { root.add(still); merge(still) },
+    dispose() {
+      root.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose() })
+      materials.forEach((k) => k.dispose()); textures.forEach((t) => t.dispose())
+    },
+  }
+}
+export function builder(m: Mission) {
+  const shop = workshop(), { root, still, textures, materials, lit, plain, bright, box, dark } = shop
   const w = widthOf(m), d = depthOf(m)
 
   function ground({ pad, behind, gap, shafts = [] }: Ground) {
@@ -132,13 +145,5 @@ export function builder(m: Mission) {
     post.position.set(x, 0, z); root.add(post)
     return { l, halo: halo.material }
   }
-  return {
-    root, still, lit, plain, bright, box, steel, rust, dark, yellow, ground, backdrop, crates, wall: putWall, lamp, wide: w, deep: d,
-    /** Once everything that never moves is in `still`. */
-    set() { root.add(still); merge(still) },
-    dispose() {
-      root.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose() })
-      materials.forEach((k) => k.dispose()); textures.forEach((t) => t.dispose())
-    },
-  }
+  return { ...shop, ground, backdrop, crates, wall: putWall, lamp, wide: w, deep: d }
 }

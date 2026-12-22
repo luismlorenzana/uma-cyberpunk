@@ -11,7 +11,7 @@ import type { Pose } from './pixels'
 import { LEVEL, spot, type Place } from './builder'
 import { between, fit, FOV, place, STRIKE_VIEW, type View } from '../view'
 
-const NIGHT: SceneLight = {
+export const NIGHT: SceneLight = {
   key: { colour: '#b9d3ff', intensity: 1.9, from: [-9, 15, 6], to: [0, 0, 0], box: 11 },
   hemi: { sky: '#7391c4', ground: '#3a3147', intensity: 1.6 },
   fog: { colour: '#14233a', density: 0.012 },
@@ -20,7 +20,7 @@ const NIGHT: SceneLight = {
   post: { bloomStrength: 0.42, bloomThreshold: 0.86, bloomRadius: 0.5, vignette: 0.34, saturation: 1.12, contrast: 1.12, split: 0.16, aperture: 0.00055, maxblur: 0.006, aberration: 0.0016 },
   rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#a8dcff' },
 }
-const NO_ASSETS: LookAssets = { index: () => Promise.reject(new Error('No pack')), kit: () => Promise.reject(new Error('No pack')), sprite: () => Promise.resolve(null) }
+export const NO_ASSETS: LookAssets = { index: () => Promise.reject(new Error('No pack')), kit: () => Promise.reject(new Error('No pack')), sprite: () => Promise.resolve(null) }
 
 /** The opening look at what matters: who it's on, and from where. */
 export interface Reveal { unit: string; elevation: number; azimuth: number; distance: number; /** Where it looks, from her feet, and how far that drifts. */ from: readonly [number, number, number]; drift: number }
@@ -63,7 +63,7 @@ export class BoardView {
     for (const kind of MARK_KINDS) this.marks.set(kind, mark(kind))
     this.arc = painted(64, 64, (_, g) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(32, 40, 26, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.lineWidth = 3; g.globalAlpha = 0.5; g.beginPath(); g.arc(32, 44, 24, Math.PI * 1.1, Math.PI * 1.9); g.stroke() })
     for (const u of state.units) {
-      const p: Person = (setupOf(mission, u.id).fixed && this.place.stands?.(u)) || new Rig(mission, u)
+      const p: Person = ((setupOf(mission, u.id).fixed || !setupOf(mission, u.id).move) && this.place.stands?.(u)) || new Rig(mission, u)
       this.people.set(u.id, p)
       this.place.root.add(p.group)
     }
@@ -456,4 +456,4 @@ export class BoardView {
 }
 
 /** LookStage wants a preset for each camera family; `view.ts` places the camera instead. */
-const preset = () => ({ label: 'Board', target: [0, 0, 0] as const, elevation: 41, azimuth: 0, distance: 24, fov: FOV })
+export const preset = () => ({ label: 'Board', target: [0, 0, 0] as const, elevation: 41, azimuth: 0, distance: 24, fov: FOV })

@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rpg, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signs, take, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
+import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signs, take, CHARGE_MAX, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rpg'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'
@@ -23,6 +23,8 @@ export interface BattleProps {
   seed?: number
   /** A fight already under way: the player's turns so far, and how many they've taken back. */
   saved?: Saved
+  /** How it went on the bridge, if that's how they came. */
+  approach?: Approach | undefined
   /** What they've brought home so far, for the bench. */
   kept?: readonly string[]
   /** The rigs they went out in last time, and somewhere to keep this time's. */
@@ -63,11 +65,11 @@ export function Battle(props: BattleProps) {
   return <Field {...props} kit={kit} />
 }
 
-function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = 'medium', onTurn, onDone, debug }: BattleProps & { kit: Kit }) {
+function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT, tier = 'medium', onTurn, onDone, debug }: BattleProps & { kit: Kit }) {
   const staging = stagingOf(encounter)
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<BoardView | null>(null), director = useRef<Director | null>(null)
-  const [fight, setFight] = useState<Fight>(() => { const f = saved ? replay(encounter, seed, saved.turns, kit) : prepare(encounter, seed, kit); return { ...f, rewinds: saved?.rewinds ?? 0 } })
+  const [fight, setFight] = useState<Fight>(() => { const f = saved ? replay(encounter, seed, saved.turns, kit, approach) : prepare(encounter, seed, kit, approach); return { ...f, rewinds: saved?.rewinds ?? 0 } })
   const latest = useRef(fight)
   /** What the page shows: the fight as far as it's been played out. */
   const [shown, setShown] = useState<State>(fight.state)
@@ -123,7 +125,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
       if (!latest.current.turns.length) await v.cameraReveal(staging.reveal)
       if (!live) return
       settle(latest.current)
-      if (!latest.current.turns.length) say(['start'])
+      if (!latest.current.turns.length) say([...(staging.opens?.(latest.current.state) ?? []), 'start'])
     }
     void open()
     return () => { live = false; watch.disconnect(); v.dispose(); view.current = null; sounds.hum(0); sounds.music(0) }
@@ -187,6 +189,8 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     if (!target || unitOf(shown, target).held) for (const p of doors) marks.push({ tile: p.to, kind: 'open' })
     if (!target) for (const p of near) marks.push({ tile: p.to, kind: 'use' })
     for (const c of shown.counts) for (const tile of aimedAt(shown, c.id)) marks.push({ tile, kind: 'danger' })
+    // What's about to come down, for as long as there's a turn left to walk out from under it.
+    for (const c of shown.mission.changes ?? []) if (c.shells && !shown.changed.includes(c.id) && c.at - shown.time <= 100) for (const tile of c.shells.tiles) marks.push({ tile, kind: 'danger' })
     // Beside a switch, what it would hit is lit as well: a load's own tiles, or just whoever's standing in the water.
     const wet = flooded(shown)
     if (!target) for (const k of handy) for (const tile of k.does === 'drop' ? k.tiles! : standing(shown).map(at).filter((t) => wet.some((x) => same(x, t)))) marks.push({ tile, kind: 'danger' })
@@ -319,7 +323,7 @@ function Field({ encounter, seed = 1, saved, kit, who, sounds = SILENT, tier = '
     setHelp(helpFor(next.state, true)); settle(next)
   }
   function again() {
-    const next = prepare(encounter, seed, kit)
+    const next = prepare(encounter, seed, kit, approach)
     latest.current = next
     setFight(next); known.current = []; onTurn?.({ kit, turns: [], rewinds: 0 }); view.current!.sync(next.state); director.current!.heat(next.state); setHelp(null); settle(next)
   }

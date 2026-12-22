@@ -8,6 +8,8 @@ const WHO = { her: 'night-ferry', blade: 'tin-comet', gun: 'brass-kettle', net: 
 const gate = (s: State) => unitOf(s, 'gate').hp.core, share = (s: State) => gate(s) / setupOf(s.mission, 'gate').hp.core
 /** Rounds until then, the one under way included. */
 const rounds = (s: State, time: number) => Math.max(1, Math.ceil((time - s.time) / 100))
+/** Shells on their way, close enough to matter to whoever's next. */
+const falling = (s: State) => s.mission.changes!.some((k) => k.shells && !s.changed.includes(k.id) && k.at - s.time <= 75)
 /** The cannon, while it's still running and still pointing at the gate. */
 const cannon = (s: State) => s.counts.find((c) => aimedAt(s, c.id).some((t) => same(t, at(unitOf(s, 'gate')))))
 
@@ -28,6 +30,7 @@ export const DRY_LOCK: Staging = {
     lunge: { who: 'blade', says: 'One Charge, and I’m past them.' },
     hose: { who: 'gun', says: 'One Charge gets me both of them.' },
     sign: { who: 'her', says: 'Three Charge. There’s something I’ve been saving.' },
+    shells: { who: 'gun', says: 'Their ship’s firing. Off the marked tiles!' },
     flood: { who: 'blade', says: 'Water’s coming in. They’re behind us!' },
     cable: { who: 'net', says: 'Wet floor. That cable would do it.' },
     stopped: { who: 'her', says: 'She’s not firing that today.' },
@@ -39,12 +42,13 @@ export const DRY_LOCK: Staging = {
     late: { who: 'her', says: 'That might’ve cost us. Take it back?' },
     won: { who: 'med', says: 'A hundred and forty aboard. I counted.' },
   },
+  opens: (s) => (falling(s) ? ['shells'] : []),
   onLook: (s, turn, cast) => (!turn.strike || !cast ? [] : [...(cast.charged ? [{ line: cast.charged, who: turn.unit }] : []), ...(turn.strike.target === 'lieutenant' && cannon(s) ? ['aimed'] : [])]),
   onPlayed(played) {
     const out: Say[] = [], after = played.at(-1)!.state, cues = played.flatMap((p) => p.cues), c = cannon(after)
     if (after.over) return out
     for (const q of cues) {
-      if (q.kind === 'change') out.push('flood')
+      if (q.kind === 'change') out.push(q.change === 'water' ? 'flood' : 'shells')
       if (q.kind === 'leave') out.push('left')
       if (q.kind === 'cancel') out.push('stopped')
       if (q.kind === 'blow') out.push('missed')
@@ -54,7 +58,8 @@ export const DRY_LOCK: Staging = {
     if (c && after.orders > 0 && c.at - after.time <= 60) out.unshift('order')
     if (share(after) < 0.45) out.push('low')
     if (after.acting && CREW.has(after.acting) && unitOf(after, after.acting).charge >= SIGN_COST) out.push({ line: 'sign', who: after.acting })
-    if (after.changed.length && !after.used.includes('cable')) out.push('cable')
+    if (falling(after)) out.unshift('shells')
+    if (after.changed.includes('water') && !after.used.includes('cable')) out.push('cable')
     if (c) out.push('aimed')
     return out
   },
@@ -64,7 +69,7 @@ export const DRY_LOCK: Staging = {
     return { want: 'Keep the gate up', now: s.over ? (s.over.won ? 'They’re away' : 'It’s down') : `Gate ${gate(s)} · ${c ? `cannon ${soon(rounds(s, c.at))}` : `away ${soon(left)}`}` }
   },
   tension(s) { const c = cannon(s); return s.over ? 0 : Math.min(1, c ? 0.3 + 0.7 * (s.time / c.at) ** 2 : 0.35 + 0.6 * (1 - share(s))) },
-  cards: { cannon: 'Fires', water: 'Water', gate: 'Away' },
+  cards: { cannon: 'Fires', water: 'Water', gate: 'Away', landing: 'Shells', 'landing-2': 'Shells', 'way-out': 'Shells', 'way-out-2': 'Shells' },
   won: { title: 'The gate shuts on full decks.', text: 'The hauler lifts off the quay with its lights on. You stand in the wet and watch it go.' },
   last: { line: 'won', button: 'Bring them in' },
   lost: (e) => (e.why === 'fell' ? { title: 'The gate comes down.', text: 'Everyone gets back behind the wall. The hauler isn’t going tonight.' } : { title: 'All five of you are down.', text: 'Nobody’s hurt. But nobody’s left on the quay.' }),

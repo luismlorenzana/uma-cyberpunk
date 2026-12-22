@@ -14,12 +14,13 @@ export function Face({ id }: { id: string }) {
 
 /** Who's next, with the big attack between them. */
 export function Strip({ state, length, cancelled, cards = {} }: { state: State; length: number; cancelled: boolean; cards?: Readonly<Record<string, string>> | undefined }) {
-  const next = upcoming(state, length + 30), cut = next.findIndex((n) => n.kind === 'count')
-  // The count is always on show, even when it's further off than the strip is long.
-  const shown = cut >= length ? [...next.slice(0, length - 1), next[cut]!] : next.slice(0, length)
+  const next = upcoming(state, length + 30), shells = (id: string) => state.mission.changes?.some((c) => c.id === id && c.shells)
+  const cut = next.findIndex((n) => n.kind === 'count'), rain = next.findIndex((n) => n.kind === 'change' && shells(n.id) && n.at - state.time <= 100)
+  // A big attack is always on show, even when it's further off than the strip is long, and so is what's about to land on you.
+  const late = [rain, cut].filter((i) => i >= length).sort((a, b) => a - b), shown = [...next.slice(0, length - late.length), ...late.map((i) => next[i]!)]
   return <ol className="rg-strip" aria-label="Turn order">
     {shown.map((n, i) => n.kind !== 'unit'
-      ? <li key={n.id} className="rg-chip" data-count={n.kind} data-off={(cancelled && n.kind === 'count') || undefined} aria-label={cards[n.id]}>{cut >= length && n.kind === 'count' && <i className="rg-gap" />}<b>{cards[n.id]}</b></li>
+      ? <li key={n.id} className="rg-chip" data-count={n.kind} data-shells={shells(n.id) || undefined} data-off={(cancelled && n.kind === 'count') || undefined} aria-label={cards[n.id]}>{cut >= length && n.kind === 'count' && <i className="rg-gap" />}<b>{cards[n.id]}</b></li>
       : <li key={`${n.id}${n.at}`} className="rg-chip" data-side={sideOf(state, n.id)} data-held={unitOf(state, n.id).held || undefined} data-now={i === 0 || undefined} aria-label={nameOf(n.id)}><Face id={n.id} /></li>)}
   </ol>
 }
