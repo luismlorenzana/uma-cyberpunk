@@ -3,7 +3,7 @@
 import { fromSide, at, distance, heightAt, inside, isLive, keyOf, present, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
 import { lands } from './luck'
 import { armedWith, coverBetween, reaches, weaponOf } from './reach'
-import { ARMS, BELOW_SHARE, BUMP, CHARGED_COST, COVER_SHARE, FALL, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, JOIN_SHARE, JOINERS, PUSH, SHIELD_SHARE, SHOCK } from './tuning'
+import { ARMS, BELOW_SHARE, BUMP, CHARGED_COST, COVER_SHARE, FALL, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, JOIN_SHARE, JOINERS, MARK_SHARE, PUSH, SHIELD_SHARE, SHOCK } from './tuning'
 import { RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
 
 /** What an attacker on that side can hit. A broken arm leaves that side of the Core open; a broken part is gone; and a
@@ -31,7 +31,7 @@ export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: Hit
   const rise = heightAt(s.mission, where) - heightAt(s.mission, at(target))
   const height = rise < 0 ? BELOW_SHARE : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise)
   const guard = shielded(s, target, from), cover = setupOf(s.mission, target.id).hovers ? null : coverBetween(s, where, at(target))
-  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * (guard ? SHIELD_SHARE : 1) * (cover ? COVER_SHARE : 1))
+  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * (guard ? SHIELD_SHARE : 1) * (cover ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1))
   return { from, dull: guard || !!cover, cover, amount: Math.max(1, by === 'join' ? Math.floor(full * JOIN_SHARE) : full) }
 }
 

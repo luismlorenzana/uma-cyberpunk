@@ -1,7 +1,8 @@
 // How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
 // neither knows a number the player can't see.
 import { aimedAt, at, behind, distance, fromSide, isGuest, isLive, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
-import { OPEN_COST } from './tuning'
+import { signs } from './sign'
+import { OPEN_COST, SIGN_COST } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
 import { chargedStrikes, jobs, openings, strikes, throws, type Option } from './options'
 import { aimable, blowFrom, closest, showing, shielded } from './strike'
@@ -15,9 +16,11 @@ function harm(s: State, cues: readonly Cue[], side: string): number {
   let worth = 0
   for (const c of cues) {
     // What a job is worth: a Charge spilled, a part mended, somebody back on her feet.
-    if (c.kind === 'charge' && c.why === 'spilled' && cues.some((k) => k.kind === 'job' && k.job.kind === 'jam')) worth += (sideOf(s, c.unit) !== side ? 1 : -1) * 2.5 * unitOf(s, c.unit).charge
+    if (c.kind === 'charge' && c.why === 'spilled' && cues.some((k) => k.kind === 'sign' || (k.kind === 'job' && k.job.kind === 'jam'))) worth += (sideOf(s, c.unit) !== side ? 1 : -1) * 2.5 * unitOf(s, c.unit).charge
     if (c.kind === 'mend') worth += 0.5 * (c.now - c.was) + (c.was === 0 ? 6 : 0)
     if (c.kind === 'rise') worth += 16
+    if (c.kind === 'later') worth += 5
+    if (c.kind === 'marked') worth += 7
     if (c.kind !== 'hit' && c.kind !== 'break') continue
     // Harm to somebody in a Collar gains nobody anything but her weapon, and she'll need her Legs.
     if (unitOf(s, c.target).held) {
@@ -148,7 +151,7 @@ export function turnsOf(s: State): Turn[] {
   const holds = reachable(s, id).map((p): Turn => ({ unit: id, to: p.to }))
   const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts)
     .map((part): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }) } }))
-  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...jobTurns(s, id), ...holds]
+  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
 }
 /** Her job, from wherever it does something: a shell on somebody, a jam, a mend. A wall is left to the player, because what
  * it's worth is what doesn't happen next. */
@@ -157,6 +160,14 @@ function jobTurns(s: State, id: string): Turn[] {
   if (!does.length || does.some((k) => k === 'wall')) return []
   const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
   return reachable(s, id).flatMap((p) => jobs(s, id, p.to).filter((j) => j.kind !== 'shell' || foes.some((f) => same(at(f), j.at))).map((job): Turn => ({ unit: id, to: p.to, job })))
+}
+/** Her signature, from where she is, and a line from anywhere she can walk to. A swap is left to the player: what it's worth
+ * is who's in trouble. */
+function signTurns(s: State, id: string): Turn[] {
+  const shape = setupOf(s.mission, id).signature?.shape
+  if (!shape || shape === 'swap' || unitOf(s, id).charge < SIGN_COST) return []
+  const from = shape === 'line' ? reachable(s, id).map((p) => p.to) : [at(unitOf(s, id))]
+  return from.flatMap((to) => signs(s, id, to).map((aim): Turn => ({ unit: id, to, sign: aim })))
 }
 /** With ten on the board there are hundreds of turns, and playing each one takes too long to look ahead. So the strikes are
  * first sized up by their own numbers, and only the likely ones are played. */
@@ -175,9 +186,11 @@ function likelyTurns(s: State): Turn[] {
   const ground = goodGround(s, s.acting!)
   const near = (t: Turn) => (ground.length ? Math.min(...ground.map((k) => distance(k, t.to))) : 0) + 0.3 * Math.min(...standing(s).filter((u) => sideOf(s, u.id) === 'foe').map((f) => distance(at(f), t.to)), 99)
   const work = all.filter((t) => t.job).map((t) => [t, guess(t) - 0.1 * distance(t.to, at(unitOf(s, t.unit)))] as const).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  // Signatures are few and each is worth playing out, but a field has a lot of tiles that touch the same people.
+  const big = all.filter((t) => t.sign), some = big.filter((_, i) => i % Math.ceil(big.length / 14 || 1) === 0)
   const hits = all.filter((t) => t.strike).map((t) => [t, guess(t)] as const).sort((a, b) => b[1] - a[1]).slice(0, LIKELY)
-  const holds = all.filter((t) => !t.strike && !t.use && !t.job).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
-  return [...hits, ...work, ...holds].map(([t]) => t).concat(all.filter((t) => t.use))
+  const holds = all.filter((t) => !t.strike && !t.use && !t.job && !t.sign).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
+  return [...hits, ...work, ...holds].map(([t]) => t).concat(some, all.filter((t) => t.use))
 }
 /** The best turn there is, going only by what this turn does. */
 export function advice(s: State): { turn: Turn; worth: number } {

@@ -5,6 +5,7 @@ export { aimedAt, at, braced, depthOf, distance, flooded, fromSide, heightAt, is
 export { coverBetween, lunges, marched, reachable, reaches, weaponOf, type Step } from './reach'
 export { aimable, coverFor, hoseTarget, joiners, shielded, showing } from './strike'
 export { begin, canJob, canOpen, canUse, jobsOf, shellTiles, ordered, play, take, upcoming, type Took, type Upcoming } from './turn'
+export { canSign, fieldTiles, lineTiles, signs } from './sign'
 export { forecast, harmed, type Forecast, type PartChange } from './forecast'
 export { chargedStrikes, jobs, nearestStrike, openings, strikes, throws, type Option } from './options'
 export { advice, foeTurn, outlook, turnsOf, wayOut, worthOf } from './brain'

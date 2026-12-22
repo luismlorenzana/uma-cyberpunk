@@ -41,6 +41,14 @@ export const DECK_REACH = 4
 export const MEND = 10
 /** Of her Core, when she's helped up. */
 export const RAISE_SHARE = 0.25
+/** Signatures: what one costs, how far each shape reaches, and what each twist is worth. */
+export const SIGN_COST = 3
+export const SIGN_REACH = { line: 6, leap: 5, swap: 5, mark: 5, field: 3 } as const
+export const SIGN_POWER = { line: 13, leap: 14, arms: 6 } as const
+export const MARK_SHARE = 1.5
+export const MARK_FOR = 100
+export const SIGN_DELAY = 50
+export const SIGN_MEND = 6
 /** How much later "Hold that thought" makes a big attack. */
 export const THOUGHT = 100
 /** Opening a Collar takes this much, so somebody has to have saved it. */

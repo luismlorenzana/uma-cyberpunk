@@ -1,5 +1,6 @@
 import { aimedAt, at, braced, flooded, fromSide, heightAt, inside, isGuest, isLive, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { lunges, reachable, tilesOf, weaponOf } from './reach'
+import { canSign, sign } from './sign'
 import { checkStrike, dealt, exchange } from './strike'
 import { CHARGE_MAX, DECK_REACH, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LUNGE, MEND, OPEN_COST, RAISE_SHARE, SHELL, SHOCK, THOUGHT, WALL_HP } from './tuning'
 import { RpgError, type BackId, type Cue, type Dir, type Job, type Mission, type Order, type State, type Tile, type Turn, type Unit } from './types'
@@ -9,7 +10,7 @@ export interface Took { state: State; cues: Cue[] }
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dropped: [], orders: mission.orders ?? 0,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0 })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0 })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at })),
   }
@@ -142,6 +143,7 @@ export function take(before: State, turn: Turn): Took {
   if (!step) throw new RpgError('She can’t get there.')
   if (turn.strike) checkStrike(before, turn.unit, step.to, turn.strike)
   if (turn.open && !canOpen(before, turn.unit, step.to, turn.open)) throw new RpgError('The Collar opens from behind her, for two Charge.')
+  if (turn.sign && !canSign(before, turn.unit, step.to, turn.sign)) throw new RpgError('She can’t do that from there.')
   if (turn.job && !canJob(before, turn.unit, step.to, turn.job)) throw new RpgError('She can’t do that from there.')
   if (turn.use && !canUse(before, turn.unit, step.to, turn.use)) throw new RpgError('She can’t throw that from there.')
   const s = copy(before)
@@ -161,6 +163,7 @@ export function take(before: State, turn: Turn): Took {
   else if (turn.open) open(s, u, unitOf(s, turn.open), cues)
   else if (turn.use) use(s, u, turn.use, cues)
   else if (turn.job) work(s, u, turn.job, cues)
+  else if (turn.sign) sign(s, u, turn.sign, cues)
   else {
     // Winding up a shot, she keeps her eyes on what she's aiming at.
     if (!braced(s, u.id)) u.face = turn.face ?? lookout(s, u, moved ? u.face : null)
@@ -169,7 +172,7 @@ export function take(before: State, turn: Turn): Took {
   }
   s.turns += 1
   u.pinned = false
-  u.next += setupOf(s.mission, u.id).every * (turn.strike || turn.open || turn.use || turn.job || moved ? 1 : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
+  u.next += setupOf(s.mission, u.id).every * (turn.strike || turn.open || turn.use || turn.job || turn.sign || moved ? 1 : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
   return { state: s, cues }
 }
 
