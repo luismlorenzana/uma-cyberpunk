@@ -8,6 +8,7 @@
 //   `LOOKS_PREFIX`, `art/universes/cyberpunk/`); locally `LOOKS_DIR` (the ignored `content/looks/cyberpunk/`, a mirror).
 //   With neither, 404s, and the game shows master data's busts.
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, fileSource, PrivatePackModule, type FileSource, type PackAllow } from '@luismlorenzana/uma-server/content'
 import type { DynamicModule } from '@nestjs/common'
@@ -65,11 +66,19 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   const campaignBucket = env.CAMPAIGN_PACK_BUCKET
   const campaignPrefix = env.CAMPAIGN_PACK_PREFIX?.replace(/^\/+|\/+$/g, '')
   const campaign = campaignBucket ? new BucketFileSource(campaignBucket) : new DirectoryFileSource(resolve(cwd, env.CAMPAIGN_PACK_DIR || '../../content/campaign-release'))
-  const campaignSource: FileSource = campaignBucket && campaignPrefix ? { read: (path) => campaign.read(`${campaignPrefix}/${path}`) } : campaign
+  const fallbackCampaign: FileSource = campaignBucket && campaignPrefix ? { read: (path) => campaign.read(`${campaignPrefix}/${path}`) } : campaign
   const editionPrefix = env.CYBER_EDITION_PACK_PREFIX?.replace(/^\/+|\/+$/g, '')
   const editionBucket = env.CYBER_EDITION_PACK_BUCKET ? new BucketFileSource(env.CYBER_EDITION_PACK_BUCKET) : null
+  const archive = resolve(cwd, env.UMA_PLATFORM_GAME_RELEASES ??
+    '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-cyberpunk')
+  const localMedia = !campaignBucket && !env.CAMPAIGN_PACK_DIR && env.NODE_ENV !== 'production' && existsSync(resolve(archive, CYBER_BASE_POINTER))
+    ? new DirectoryFileSource(archive) : null
+  const campaignSource: FileSource = localMedia
+    ? { read: async path => (await localMedia.read(path)) ?? fallbackCampaign.read(path) } : fallbackCampaign
+  const editionDir = env.CYBER_EDITION_PACK_DIR ??
+    (env.NODE_ENV !== 'production' && existsSync(resolve(archive, EDITION_POINTER)) ? archive : undefined)
   const edition: FileSource | null = editionBucket && editionPrefix ? { read: path => editionBucket.read(`${editionPrefix}/${path}`) }
-    : editionBucket ?? (env.CYBER_EDITION_PACK_DIR ? new DirectoryFileSource(resolve(cwd, env.CYBER_EDITION_PACK_DIR)) : null)
+    : editionBucket ?? (editionDir ? new DirectoryFileSource(resolve(cwd, editionDir)) : null)
   return PrivatePackModule.forRoot({
     route: 'content',
     allow: [...STORY_ALLOW, ...LOOKS_ALLOW, CAMPAIGN_PREVIEW_INDEX, PILOT_PREVIEW_INDEX, FOUR_ACT_PREVIEW_INDEX, CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, CYBER_BASE_POINTER, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_ARCHIVE_MEDIA_PATH, CYBER_DERIVED_MEDIA_POINTER, SOCIAL_ART_POINTER,
