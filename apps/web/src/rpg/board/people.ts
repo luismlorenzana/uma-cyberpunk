@@ -1,0 +1,221 @@
+// Everyone on the board: a pixel figure that turns to the camera, the ring at her feet with her Charge on it, and the
+// machine, which is big enough to be built rather than drawn.
+import { AdditiveBlending, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NearestFilter, PlaneGeometry, PointLight, RGBADepthPacking, SRGBColorSpace, Vector3, type Camera } from 'three'
+import { rimmed, silhouetteNormals } from './relief'
+import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Unit } from '@cyber/rpg'
+import { seatOf } from '../cast'
+import { glow } from './paint'
+import { merge } from './port'
+import { CELL, figureCanvas, type Pose } from './pixels'
+
+/** A figure's height on the board, for 64 pixels of cell. A tile is 1. */
+const TALL = 1.62
+export const SIDE_COLOUR = { crew: '#59d9f0', foe: '#ff6a55' } as const
+const TURN: Record<Dir, number> = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }
+
+interface Skin { map: CanvasTexture; normal: CanvasTexture }
+
+/** The ring: whose side she's on, which way she looks, and up to three lights of Charge. */
+class Ring {
+  readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly canvas = document.createElement('canvas')
+  private readonly map: CanvasTexture
+  private drawn = ''
+  constructor(private readonly colour: string) {
+    this.canvas.width = this.canvas.height = 64
+    this.map = new CanvasTexture(this.canvas)
+    this.map.colorSpace = SRGBColorSpace; this.map.magFilter = NearestFilter
+    this.mesh = new Mesh(new PlaneGeometry(1.12, 1.12), new MeshBasicMaterial({ map: this.map, transparent: true, depthWrite: false, toneMapped: false }))
+    this.mesh.rotation.x = -Math.PI / 2
+    this.mesh.position.y = 0.022
+  }
+  draw(face: Dir, charge: number, active: boolean) {
+    const key = `${face}${charge}${active}`
+    if (key === this.drawn) return
+    this.drawn = key
+    const g = this.canvas.getContext('2d')!
+    g.clearRect(0, 0, 64, 64)
+    g.strokeStyle = 'rgba(5,10,18,.75)'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 22, 0, 7); g.stroke()
+    g.strokeStyle = this.colour; g.lineWidth = active ? 3.5 : 2; g.globalAlpha = active ? 1 : 0.8; g.beginPath(); g.arc(32, 32, 22, 0, 7); g.stroke()
+    g.globalAlpha = 1
+    // The notch: the way she's looking.
+    g.save(); g.translate(32, 32); g.rotate(-TURN[face]); g.fillStyle = 'rgba(5,10,18,.9)'; g.beginPath(); g.moveTo(-10, 19); g.lineTo(10, 19); g.lineTo(0, 32); g.fill()
+    g.fillStyle = this.colour; g.beginPath(); g.moveTo(-7, 20.5); g.lineTo(7, 20.5); g.lineTo(0, 30); g.fill(); g.restore()
+    // Her Charge, always on the camera's side so it's never behind her.
+    for (let i = 0; i < CHARGE_MAX; i += 1) {
+      const a = Math.PI / 2 + (1 - i) * 0.52, x = 32 + Math.cos(a) * 22, y = 32 + Math.sin(a) * 22, on = i < charge
+      g.fillStyle = 'rgba(5,10,18,.95)'; g.beginPath(); g.arc(x, y, 5.4, 0, 7); g.fill()
+      g.fillStyle = on ? '#ffd666' : '#33404f'; g.beginPath(); g.arc(x, y, on ? 4 : 2.6, 0, 7); g.fill()
+      if (on) { g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 1.6, 0, 7); g.fill() }
+    }
+    this.map.needsUpdate = true
+  }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose() }
+}
+
+export interface Person {
+  readonly id: string
+  readonly group: Group
+  face: Dir
+  charge: number
+  active: boolean
+  pose: Pose
+  readonly broken: Set<Part>
+  kneels: boolean
+  refresh(): void
+  step(camera: Camera, dt: number): void
+  /** Where a part is, from the group's middle, for numbers and sparks. */
+  part(part: Part, camera: Camera): Vector3
+  tint(amount: number): void
+  fade(opacity: number): void
+  dispose(): void
+}
+
+export class Rig implements Person {
+  readonly group = new Group()
+  readonly body: Mesh<PlaneGeometry, MeshStandardMaterial>
+  private readonly ring: Ring
+  private readonly shadow: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly depth: MeshDepthMaterial
+  private readonly skins = new Map<string, Skin>()
+  private clock: number
+  private shown = ''
+  readonly broken = new Set<Part>()
+  readonly id: string
+  charge: number
+  face: Dir
+  active = false
+  pose: Pose = 'stand'
+  kneels = false
+  constructor(private readonly mission: Mission, unit: Unit, ghost = false) {
+    this.id = unit.id; this.face = unit.face; this.charge = unit.charge; this.kneels = unit.kneels
+    this.clock = (unit.x * 370 + unit.z * 190) % 900
+    this.ring = new Ring(SIDE_COLOUR[setupOf(mission, unit.id).side])
+    const width = (TALL * CELL.width) / CELL.height, plane = new PlaneGeometry(width, TALL)
+    plane.translate(0, TALL / 2 - TALL * (1 - CELL.foot / CELL.height), 0)
+    const mat = new MeshStandardMaterial({ alphaTest: ghost ? 0.05 : 0.5, roughness: 0.8, side: DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.3, transparent: ghost, opacity: ghost ? 0.62 : 1, depthWrite: !ghost })
+    rimmed(mat)
+    this.body = new Mesh(plane, mat)
+    this.depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5, side: DoubleSide })
+    this.body.customDepthMaterial = this.depth
+    this.body.userData['lookAlphaDepth'] = !ghost
+    this.body.castShadow = !ghost
+    this.shadow = new Mesh(new PlaneGeometry(0.95, 0.6), new MeshBasicMaterial({ map: glow('#000000'), transparent: true, opacity: 0.6, depthWrite: false }))
+    this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.012
+    this.group.add(this.ring.mesh, this.shadow, this.body)
+    this.refresh()
+  }
+  private skin(pose: Pose): Skin {
+    const key = `${this.face}|${pose}|${[...this.broken].sort().join()}`
+    let s = this.skins.get(key)
+    if (!s) {
+      const canvas = figureCanvas({ cloth: seatOf(this.id).cloth, arms: setupOf(this.mission, this.id).arms, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
+      const tex = (c: HTMLCanvasElement, colour: boolean) => { const t = new CanvasTexture(c); t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; if (colour) t.colorSpace = SRGBColorSpace; return t }
+      s = { map: tex(canvas, true), normal: tex(silhouetteNormals(canvas, 3), false) }
+      this.skins.set(key, s)
+    }
+    return s
+  }
+  refresh() {
+    const pose = this.kneels ? 'kneel' : this.pose === 'stand' && this.clock % 1500 > 900 ? 'breathe' : this.pose
+    const key = `${this.face}|${pose}|${[...this.broken].sort().join()}`
+    if (key !== this.shown) {
+      this.shown = key
+      const s = this.skin(pose), m = this.body.material
+      m.map = m.emissiveMap = s.map; m.normalMap = s.normal; m.needsUpdate = true
+      this.depth.map = s.map; this.depth.needsUpdate = true
+    }
+    this.ring.draw(this.face, this.charge, this.active)
+    this.ring.mesh.visible = !this.kneels
+  }
+  step(camera: Camera, dt: number) {
+    this.clock += dt * 1000
+    const dx = camera.position.x - this.group.position.x, dz = camera.position.z - this.group.position.z
+    this.body.rotation.y = Math.atan2(dx, dz)
+    // Stretched by the camera's pitch, so the painted proportions hold (uma-stage's `stepFigure`).
+    this.body.scale.y = 1 / Math.max(0.55, Math.cos(Math.atan2(camera.position.y - this.group.position.y - 0.8, Math.hypot(dx, dz))))
+    const beat = this.active && !this.kneels ? 1 + Math.sin(this.clock / 210) * 0.035 : 1
+    this.ring.mesh.scale.setScalar(beat)
+    this.refresh()
+  }
+  part(part: Part, camera: Camera) {
+    // Her right hand is on the viewer's left when she looks at the camera.
+    const hand = part === 'right' ? -1 : part === 'left' ? 1 : 0, look = this.face === 'N' ? -1 : 1
+    const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+    const across = this.face === 'E' || this.face === 'W' ? 0.1 * hand : 0.3 * hand * look
+    return new Vector3(0, part === 'legs' ? 0.32 : part === 'core' ? 0.86 : 0.84, 0).addScaledVector(right, across)
+  }
+  tint(amount: number) { this.body.material.emissiveIntensity = 0.3 + amount * 2.6 }
+  fade(opacity: number) { this.group.visible = opacity > 0.02; this.body.material.transparent = opacity < 1; this.body.material.opacity = opacity; this.shadow.material.opacity = 0.6 * opacity }
+  dispose() {
+    this.group.removeFromParent()
+    for (const s of this.skins.values()) { s.map.dispose(); s.normal.dispose() }
+    this.body.geometry.dispose(); this.body.material.dispose(); this.depth.dispose()
+    this.shadow.geometry.dispose(); this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.ring.dispose()
+  }
+}
+
+/** The cannon on legs. Looks along −x here, and the group turns it. Its gun arm carries the barrel, two tiles long. */
+export class Machine implements Person {
+  readonly group = new Group()
+  private readonly shell = new Group()
+  readonly barrel = new Group()
+  private readonly heat: MeshStandardMaterial
+  private readonly eye: MeshBasicMaterial
+  private readonly halo: MeshBasicMaterial
+  private readonly lamp = new PointLight('#ffae3d', 0, 5, 1.6)
+  private readonly mats: (MeshStandardMaterial | MeshBasicMaterial)[] = []
+  readonly broken = new Set<Part>()
+  readonly id: string
+  face: Dir
+  charge = 0
+  active = false
+  pose: Pose = 'stand'
+  kneels = false
+  /** 0 to 1: how close the big attack is. */
+  heatTo = 0.25
+  private t = 0
+  private flash = 0
+  constructor(unit: Unit) {
+    this.id = unit.id; this.face = unit.face
+    const mat = (color: string, more: ConstructorParameters<typeof MeshStandardMaterial>[0] = {}) => { const m = new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.45, emissive: '#ff5a3d', emissiveIntensity: 0, ...more }); this.mats.push(m); return m }
+    const red = mat('#8d3b30'), dark = mat('#28323f'), steel = mat('#8497ab'), plate = mat('#a9b9c9')
+    this.heat = mat('#6b4a1c', { emissive: '#ff9a2e', emissiveIntensity: 0.4 })
+    const box = (w: number, h: number, d: number, m: MeshStandardMaterial | MeshBasicMaterial, x: number, y: number, z: number, to = this.shell) => { const b = new Mesh(new BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; to.add(b); return b }
+    box(0.66, 0.5, 0.6, red, 0.06, 0.92, 0); box(0.5, 0.12, 0.46, dark, 0.06, 1.21, 0); box(0.2, 0.2, 0.62, dark, 0.38, 0.86, 0)
+    for (const y of [0.78, 0.92, 1.06]) box(0.02, 0.05, 0.4, dark, 0.395, y, 0)
+    // The plate covers its front and the near side, which is why neither is worth shooting.
+    box(0.09, 0.78, 0.74, plate, -0.42, 0.84, 0.04); box(0.6, 0.7, 0.08, plate, -0.02, 0.82, 0.37); box(0.1, 0.1, 0.78, steel, -0.44, 1.2, 0.04)
+    for (const [x, z, r] of [[-0.3, 0.28, 0.4], [0.36, 0.28, -0.4], [-0.3, -0.3, 0.4], [0.36, -0.3, -0.4]] as const) { const leg = box(0.12, 0.76, 0.12, steel, x * 1.2, 0.36, z * 1.25); leg.rotation.z = r * 0.7; leg.rotation.x = z > 0 ? -0.24 : 0.24; box(0.24, 0.08, 0.24, dark, x * 1.68, 0.04, z * 1.55) }
+    this.eye = new MeshBasicMaterial({ color: '#ff4a3a', toneMapped: false }); this.mats.push(this.eye)
+    box(0.26, 0.07, 0.03, this.eye, 0.02, 1.0, 0.42)
+    // The gun arm.
+    const long = 2.05, tube = new Mesh(new CylinderGeometry(0.13, 0.16, long, 10), this.heat)
+    tube.rotation.z = Math.PI / 2; tube.position.set(-long / 2 - 0.1, 0, 0); tube.castShadow = true; this.barrel.add(tube)
+    box(0.5, 0.36, 0.34, dark, 0, 0, 0, this.barrel); box(0.16, 0.36, 0.36, steel, -long - 0.02, 0, 0, this.barrel)
+    for (const x of [-0.7, -1.2, -1.7]) { const ring = new Mesh(new CylinderGeometry(0.18, 0.18, 0.06, 10), steel); ring.rotation.z = Math.PI / 2; ring.position.x = x; this.barrel.add(ring) }
+    this.halo = new MeshBasicMaterial({ map: glow('#ffae3d'), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.3 })
+    const h = new Mesh(new PlaneGeometry(1.3, 1.3), this.halo); h.position.set(-long - 0.12, 0, 0.12); h.name = 'halo'; this.barrel.add(h)
+    this.lamp.position.set(-long, 0.2, 0.3); this.barrel.add(this.lamp)
+    this.barrel.position.set(-0.08, 1.02, -0.34)
+    merge(this.shell)
+    this.shell.add(this.barrel)
+    this.group.add(this.shell)
+  }
+  refresh() {}
+  step(camera: Camera, dt: number) {
+    this.t += dt; this.flash = Math.max(0, this.flash - dt * 5)
+    const gone = this.broken.has('right'), hum = 0.75 + Math.sin(this.t * (4 + this.heatTo * 14)) * 0.25
+    this.heat.emissiveIntensity = gone ? 0 : 0.25 + this.heatTo * 2.4 * hum + this.flash * 3
+    this.halo.opacity = gone ? 0 : 0.15 + this.heatTo * 0.75 * hum
+    this.lamp.intensity = gone ? 0 : this.heatTo * 14 * hum
+    this.shell.position.y = Math.sin(this.t * 1.7) * 0.012
+    for (const m of this.mats) if (m instanceof MeshStandardMaterial && m !== this.heat) m.emissiveIntensity = this.flash * 1.4
+    this.eye.color.set(this.kneels ? '#2a1512' : '#ff4a3a')
+    this.barrel.getObjectByName('halo')?.quaternion.copy(camera.quaternion)
+  }
+  part(part: Part, _camera: Camera) { return part === 'right' ? new Vector3(-0.9, 1.05, -0.34) : part === 'legs' ? new Vector3(0, 0.3, 0.2) : part === 'left' ? new Vector3(-0.3, 0.85, 0.4) : new Vector3(0, 0.95, 0.1) }
+  tint(amount: number) { this.flash = Math.max(this.flash, amount) }
+  fade(opacity: number) { for (const m of this.mats) { m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity > 0.9 } }
+  dispose() { this.group.removeFromParent(); this.group.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).geometry.dispose() }); this.mats.forEach((m) => m.dispose()); this.halo.map?.dispose(); this.halo.dispose() }
+}

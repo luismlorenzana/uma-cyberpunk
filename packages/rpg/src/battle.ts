@@ -1,0 +1,91 @@
+// The fight as contracts have it: `prepare`, `step`, `result`, pure and seeded. A step is one of the player's turns, or a
+// rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
+import { sideOf } from './board'
+import { foeTurn } from './brain'
+import { LAST_LIFT } from './missions/last-lift'
+import { begin, play, type Took } from './turn'
+import { RpgError, type Mission, type State, type Turn } from './types'
+
+export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT }
+
+export interface Fight {
+  mission: string
+  seed: number
+  /** The player's turns. */
+  turns: Turn[]
+  rewinds: number
+  state: State
+}
+/** Take her turn, or go back to the start of the player's nth turn. */
+export type Move = Turn | { rewind: number }
+
+export const isCrewTurn = (s: State) => !!s.acting && sideOf(s, s.acting) === 'crew'
+
+/** One turn as it was played, for a screen to show. */
+export interface Played extends Took { before: State; turn: Turn }
+
+/** Plays foes until it's the player's turn or it's over. */
+function foes(state: State): Played[] {
+  const out: Played[] = []
+  while (state.acting && !isCrewTurn(state)) {
+    const turn = foeTurn(state), next = play(state, turn)
+    out.push({ ...next, before: state, turn })
+    state = next.state
+  }
+  return out
+}
+/** The player's turn and every foe's after it, one by one. `step` without the pictures. */
+export function playTurn(fight: Fight, turn: Turn): { fight: Fight; played: Played[] } {
+  const mine: Played = { ...play(fight.state, turn), before: fight.state, turn }
+  const played = [mine, ...foes(mine.state)]
+  return { fight: { ...fight, turns: [...fight.turns, turn], state: played.at(-1)!.state }, played }
+}
+
+export function prepare(mission: string, seed: number): Fight {
+  const m = MISSIONS[mission]
+  if (!m) throw new RpgError(`There’s no mission called ${mission}.`)
+  const { state } = begin(m, seed)
+  return { mission, seed, turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
+}
+
+export function step(fight: Fight, move: Move): Fight {
+  if (!('rewind' in move)) return playTurn(fight, move).fight
+  if (fight.state.over?.won) throw new RpgError('It’s already won.')
+  if (fight.rewinds >= fight.state.mission.rewinds) throw new RpgError('No more turns to take back.')
+  if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= fight.turns.length) throw new RpgError('There’s no such turn.')
+  const turns = fight.turns.slice(0, move.rewind)
+  return { ...replay(fight.mission, fight.seed, turns), rewinds: fight.rewinds + 1 }
+}
+
+export const replay = (mission: string, seed: number, turns: readonly Turn[]): Fight => turns.reduce<Fight>(step, prepare(mission, seed))
+
+/** What the fight hands back, in the shape of uma-engine's `BattleReport`. `who` maps the mission's seats to Heroines. */
+export interface Report {
+  encounter: string
+  won: boolean
+  fought: string[]
+  barSpent: Record<string, number>
+  moments: { kind: string; by: string; whom?: string; foe?: string }[]
+  found: { id: string; count: number }[]
+}
+
+/** Null while it's still being fought. What broke can't be taken home (RG14): the arms still whole on whoever knelt can. */
+export function result(fight: Fight, who: Readonly<Record<string, string>>): Report | null {
+  const { state } = fight
+  if (!state.over) return null
+  const moments = state.happened.flatMap((h) => {
+    const by = who[h.by], whom = h.whom && who[h.whom]
+    return by ? [{ kind: h.kind, by, ...(whom && { whom }), ...(h.foe && { foe: h.foe }) }] : []
+  })
+  return {
+    encounter: fight.mission, won: state.over.won, fought: Object.values(who),
+    // The first fight costs nobody any Morale (§5). Later missions set their price in the mission.
+    barSpent: {}, moments, found: state.over.won ? salvage(state).map((id) => ({ id, count: 1 })) : [],
+  }
+}
+export function salvage(s: State): string[] {
+  return s.units.filter((u) => u.kneels && sideOf(s, u.id) === 'foe').flatMap((u) => {
+    const { arms } = s.mission.units.find((x) => x.id === u.id)!
+    return (['right', 'left'] as const).flatMap((side) => (arms[side] && u.hp[side] > 0 ? [`arm/${arms[side]}`] : []))
+  })
+}
