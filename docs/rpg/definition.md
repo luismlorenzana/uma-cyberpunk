@@ -228,8 +228,9 @@ tap one to see how far she reaches and whom she'd go for.
 
 A new game has to give you a fight you could have lost by minute five, against a foe you can see
 ([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md)). A normal mission
-is far too long for that. So the first one is **six turns at most, a little over two minutes**, two of yours against two of
-theirs.
+is far too long for that. So the first one is **six turns, a little over two minutes**, two of yours against two of theirs.
+Someone who stands still and holds comes round sooner, so waiting all the way gets eight turns before the cannon fires. That's
+intended: it loses all the same.
 
 | By | You've |
 |---|---|
