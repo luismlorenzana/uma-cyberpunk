@@ -104,7 +104,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 </div></header>
 
 <main class="wrap">
-<nav class="jump" aria-label="On this page"><a href="#today">Today's battles</a><a href="#side">Where you stand</a><a href="#first">The first fight</a><a href="#loop">The loop</a><a href="#hangar">The hangar</a><a href="#foes">Who you fight</a><a href="#crew">200 Heroines</a><a href="#bridge">The bridge</a><a href="#bond">Bonds</a><a href="#rules">Losing and the phone</a><a href="#taste">Four calls of taste</a><a href="#calls">Every call</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#today">Today's battles</a><a href="#side">Where you stand</a><a href="#first">The first fight</a><a href="#second">The second</a><a href="#loop">The loop</a><a href="#hangar">The hangar</a><a href="#foes">Who you fight</a><a href="#crew">200 Heroines</a><a href="#bridge">The bridge</a><a href="#bond">Bonds</a><a href="#rules">Losing and the phone</a><a href="#taste">Four calls of taste</a><a href="#calls">Every call</a></nav>
 
 <section id="today">
   <h2>Why today's battles don't feel good</h2>
@@ -170,11 +170,25 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
       <p class="soft">Two new words, both on the board: <b>Core</b> and <b>Charge</b>.</p></div>
   </div>
   <div class="scroll"><table><thead><tr><th>Then, one new thing at a time</th><th>Length</th><th>What's new</th></tr></thead><tbody>
-    <tr><th>Shift change</th><td>4 minutes</td><td>Spending Charge, Cover, opening a Collar</td></tr>
-    <tr><th>The Hangar</th><td>1 minute</td><td>Put the shield arm you kept on somebody</td></tr>
+    <tr><th>The bench</th><td>20 seconds</td><td>Put the shield arm you kept on one of three</td></tr>
+    <tr><th>Shift change</th><td>3 to 4 minutes</td><td>Spending Charge, Cover, opening a Collar</td></tr>
+    <tr><th>The Hangar</th><td>1 minute</td><td>The whole rig: six slots and what they weigh</td></tr>
     <tr><th>The dry lock</th><td>10 minutes</td><td>All five, height and pushing, your first Order</td></tr>
     <tr><th>A contract</th><td>5 minutes</td><td>Oil, water, live wires, and what weight does</td></tr>
     <tr><th>The picket</th><td>3 minutes</td><td>The bridge</td></tr></tbody></table></div>
+</section>
+
+<section id="second">
+  <h2>The second is a rescue</h2>
+  <p class="lede">Shift change: a dockhand in a Collar is being marched to a cage car. Get behind her, open it, and walk her to your skiff. This is one way it can go, from above. Step through it.</p>
+  <div class="stage wide" id="shiftStage" style="margin-top:1.1rem"></div>
+  <div class="seg" id="shiftSteps" style="margin-top:.8rem"></div>
+  <p id="shiftSay" aria-live="polite" style="min-height:4.8em"></p>
+  <div class="grid g3">
+    <div class="card"><h3>Save it or spend it</h3><p class="soft">Opening a Collar takes two Charge, and they start with none. One Charge also buys a stronger move: <b>Pin</b> holds a foe still, <b>Lunge</b> goes two tiles further, <b>Hose</b> hits a second one.</p></div>
+    <div class="card"><h3>Cover</h3><p class="soft">Whoever wears the shield arm steps in front of the crewmate beside her and takes half. You pick who wears it at a bench before you go in. Any of the three can win with it.</p></div>
+    <div class="card"><h3>You can't stay</h3><p class="soft">In round three the next shift arrives. Waiting loses, rushing loses, and so does fighting whoever's nearest. A good choice four turns in five won 59 of 78 tries, and in 49 of those she walked to the skiff.</p></div>
+  </div>
 </section>
 
 <section id="loop">
@@ -299,7 +313,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   <div class="grid g3">
     <div class="card"><h3>The last lift · playable</h3><p class="soft">The first fight, exactly as drawn above, on a lit HD-2D board.</p></div>
     <div class="card"><h3>The dry lock</h3><p class="soft">Hold a gate while people board. In round three the water gate opens behind you. A Lieutenant with a cannon arm.</p></div>
-    <div class="card"><h3>Shift change</h3><p class="soft">Short. A Collared dockhand and four guards. Get behind her, open it, walk her out.</p></div>
+    <div class="card"><h3>Shift change · playable</h3><p class="soft">The rescue drawn above, with the bench before it. Three of yours, four guards, then six.</p></div>
     <div class="card"><h3>The picket</h3><p class="soft">One ship over the lock. What you break decides what waits below.</p></div>
     <div class="card"><h3>The hangar</h3><p class="soft">Five Heroines with invented names, a dozen parts, three rigs worth arguing about.</p></div>
   </div>
@@ -413,6 +427,31 @@ const LIFT=[
  {name:'Turn 5',say:'From the ledge the rifle does 15, and the arm has 18. Three short. Then the blade’s lights flash: she’s still holding a Charge, so she joins, and it breaks. Lesson three: held Charge works on your turns too.',units:[nf(3,3,'E',3),nf(4,0,'S',3,{ghost:1}),tc(3,1,'S',3)],marks:{'4,0':'pick'},fade:1,strip:['NFc','CHc','cannon'],panel:['From the ledge',[['Cannon arm 18 → 3'],['Crane hand joins: breaks',C.amber],['The count stops',C.amber]],A2,{R:1}],on:0,btns:['Strike','End turn'],sub:'Rifle',lit:3},
  {name:'It breaks',say:'The hum stops. The cannon’s card drops off the strip and the lift starts to move. You keep the soldier’s shield arm, because you left it whole. Then she asks who you are.',units:[nf(4,0,'S',3),tc(3,1,'S',2)],armGone:1,saved:1,fade:1,strip:['CHc'],panel:['Won on turn five of six',[['Kept: a shield arm',C.amber],['She asks who you are']],NOGUN,{}],sub:'Rifle',lit:3}]
 let liftNow=0
+// Shift change from above: the turns a test plays, in six pictures.
+const SHIFT={rows:['1112222111','1111001111','0000000000','0000000000','0000000000','0000000000','0000000000'],
+ route:[[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[8,2],[9,2]],blocked:[[7,5],[8,5],[3,5]],cover:[[5,4],[3,2]],exit:[[0,4],[0,5]],prize:[8,1]}
+const SHIFTS=[
+ {name:'The way in',say:'Three of yours by the skiff, on the left. She faces the car, with a guard at her back where the Collar opens. The arrows are where she’ll be marched.',at:{NF:[0,3],TC:[1,5],BK:[0,5],D:[3,3],E:[2,3,'W'],S:[4,4,'W'],B:[5,2,'W'],L:[6,0,'S']}},
+ {name:'The escort goes',say:'Night Ferry climbs the ledge and breaks the escort’s gun arm. That side of her Core is open now, so Tin Comet spends a Charge to lunge two tiles further and finishes it.',at:{NF:[2,1],TC:[2,2],BK:[0,5],D:[3,3],S:[4,4,'W'],B:[5,2,'W'],L:[6,0,'S']},hot:['NF','TC']},
+ {name:'Behind her',say:'Brass Kettle steps in behind her. She has one Charge, and it takes two. The guards come at them from the front and from the footbridge.',at:{NF:[2,1],TC:[2,2],BK:[2,3],D:[3,3],S:[4,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['BK']},
+ {name:'It opens',say:'Next turn she has two. The Collar’s light goes out, the loader arm drops, and the dockhand is yours to walk. Every guard wants her back.',at:{NF:[2,1],TC:[2,0],BK:[2,3],D:[3,3],S:[4,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['BK','D'],free:1},
+ {name:'Cover',say:'She moves three tiles, toward the skiff. A guard strikes at Night Ferry, and Tin Comet, who wears the shield arm, steps in front and takes half.',at:{NF:[2,1],TC:[2,0],BK:[2,3],D:[1,3],S:[3,3,'W'],B:[3,1,'W'],L:[3,0,'W']},hot:['TC','NF'],free:1},
+ {name:'Out',say:'The next shift is coming in on the right, and it’s too late. She’s on the skiff. Four guards were still on their feet.',at:{NF:[1,1],TC:[2,0],BK:[1,0],S:[3,3,'W'],B:[3,1,'W'],N:[9,4,'W'],n:[9,5,'W']},free:1,out:1}]
+let shiftNow=0
+function drawShift(){const s=SHIFTS[shiftNow],T=46,X=192,Y=34,cx=x=>X+x*T+T/2,cy=y=>Y+y*T+T/2,o=[]
+  SHIFT.rows.forEach((r,z)=>[...r].forEach((h,x)=>o.push(`<rect x="${X+x*T+1}" y="${Y+z*T+1}" width="${T-2}" height="${T-2}" rx="2" fill="${['#1d2b3d','#34495f','#4d6780'][h]}"/>`)))
+  SHIFT.exit.forEach(([x,z])=>o.push(`<rect x="${X+x*T+4}" y="${Y+z*T+4}" width="${T-8}" height="${T-8}" fill="none" stroke="#8dffb8" stroke-width="2.5" stroke-dasharray="9 6"/>`))
+  SHIFT.blocked.forEach(([x,z])=>o.push(`<rect x="${X+x*T+4}" y="${Y+z*T+6}" width="${T-8}" height="${T-12}" fill="#8a4b34"/>`));SHIFT.cover.forEach(([x,z])=>o.push(`<rect x="${X+x*T+9}" y="${Y+z*T+10}" width="${T-18}" height="${T-20}" fill="#2f8a94"/>`))
+  o.push(`<rect x="${cx(8)-9}" y="${cy(1)-6}" width="18" height="12" fill="#ffd666"/>`)
+  if(!s.free)SHIFT.route.slice(1).forEach(([x,z],i)=>{const [a,b]=SHIFT.route[i],r=Math.atan2(z-b,x-a)*180/Math.PI;o.push(`<path d="M-5 -8L4 0L-5 8" transform="translate(${cx(x)} ${cy(z)}) rotate(${r})" fill="none" stroke="#ff6050" stroke-width="${i<2?5:2.5}" opacity="${i<2?1:.6}"/>`)})
+  o.push(`<rect x="${X+10*T+8}" y="${Y+T+4}" width="104" height="${T*2.4}" fill="#3a2430" stroke="#ff4a3a" stroke-width="2"/><text x="${X+10*T+60}" y="${Y+T*2.35}" text-anchor="middle" fill="#ffb3a6" font-size="15">Cage car</text>`)
+  o.push(`<rect x="${X-86}" y="${Y+T*3.9}" width="78" height="${T*2.2}" rx="8" fill="#24505f" stroke="#7fc7d8" stroke-width="2"/><text x="${X-47}" y="${Y+T*(s.out?5.75:5.1)}" text-anchor="middle" fill="#d9f6ff" font-size="15">Skiff</text>`)
+  const TURN={N:-90,E:0,S:90,W:180},one=(id,x,y,face,on)=>{const foe='ESBLNn'.includes(id),her=id==='D',c=foe?'#ff6a55':her?(s.free?'#dfff7a':'#ff6a55'):'#59d9f0';return `${on?`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#ffd666" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="15" fill="#0a1420" stroke="${c}" stroke-width="3"/><path d="M16 -6L24 0L16 6Z" transform="translate(${x} ${y}) rotate(${TURN[face]})" fill="${c}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${id.toUpperCase()}</text>${her&&!s.free?`<circle cx="${x}" cy="${y+15}" r="4" fill="#ff3b30"/>`:''}`}
+  for(const [id,[x,z,f]] of Object.entries(s.at))o.push(one(id,cx(x),cy(z),f||'E',s.hot?.includes(id)))
+  if(s.out)o.push(one('D',X-47,Y+T*4.75,'E',true))
+  $('shiftStage').innerHTML=`<svg viewBox="0 0 844 390" role="img" aria-label="Shift change from above: ${esc(s.name)}" style="width:100%;height:auto;display:block"><rect width="844" height="390" fill="#080d17"/>${o.join('')}<g font-size="13" fill="#a5c0cc"><text x="${X}" y="24">Lighter tiles are higher. NF Night Ferry · TC Tin Comet · BK Brass Kettle · D the dockhand · red: guards</text></g></svg>`
+  $('shiftSteps').innerHTML=SHIFTS.map((x,i)=>`<button aria-pressed="${i===shiftNow}" data-i="${i}">${x.name}</button>`).join('');$('shiftSay').textContent=s.say}
+$('shiftSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shiftNow=+b.dataset.i;drawShift();$('shiftSteps').children[shiftNow].focus()}})
 function drawLift(){const s={btns:[],...LIFT[liftNow]},keep=[MAP,W,D,ZOOM,MIDY,BOARD]
   MAP=FIRST.map;W=FIRST.W;D=FIRST.D;ZOOM=1060;MIDY=200;BOARD='lift'
   $('liftStage').innerHTML=screen(s,'Break the cannon arm',s.saved?'The lift is moving':`Round ${[1,1,1,2,3][liftNow]} of 3`).replaceAll('id="hatch"','id="hatch2"').replaceAll('id="sky"','id="sky2"').replaceAll('url(#hatch)','url(#hatch2)').replaceAll('url(#sky)','url(#sky2)')
@@ -420,6 +459,7 @@ function drawLift(){const s={btns:[],...LIFT[liftNow]},keep=[MAP,W,D,ZOOM,MIDY,B
   $('liftSteps').innerHTML=LIFT.map((x,i)=>`<button aria-pressed="${i===liftNow}" data-i="${i}">${x.name}</button>`).join('');$('liftSay').textContent=s.say}
 $('liftSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){liftNow=+b.dataset.i;drawLift();$('liftSteps').children[liftNow].focus()}})
 drawLift()
+drawShift()
 
 /* ---------- Segmented choices ---------- */
 function seg(el,options,get,set){const draw=()=>{el.innerHTML=options.map(([id,t])=>`<button aria-pressed="${get()===id}" data-id="${id}">${t}</button>`).join('')};draw()
@@ -531,7 +571,7 @@ $('ship').addEventListener('click',toggleShip);$('ship').addEventListener('keydo
 drawShip()
 
 /* ---------- Every call ---------- */
-$('callList').innerHTML=['A new package from the old bones; the live engine and editions don’t change','Where you stand decides which part you hit','No dice: the forecast is what happens','Any break spills her Charge; breaking a glowing part cancels its attack','Always five on the board. The ten are two fives on two linked boards','Charge is spent or held, and everyone’s is visible','Crossfire: up to two joiners, each from her own side, half damage, partners full','Only big attacks are announced','Six mission rules, tested with a squad that waits and a squad that rushes','About 30 hand-made boards used many ways','Each enemy rank asks its own question; each people has one habit; Lieutenants come back changed by the part you broke','Six slots; an arm is its weapon; the Back unit is the job','Weight decides how soon she acts','What you break, you can’t take home','A Heroine is five facts in data; a check keeps all 200 apart','One crew level; job ranks and partner ranks are hers','Four perks: Got you, Your turn, In step, Resonance. Morale is paid at the debrief','The Captain gives two Orders a mission','The bridge uses the rig’s language, and what breaks there is missing on the ground','No fatigue, no repair days, no items; damage carries only inside an Operation','Rewinds, three difficulties, never more enemy health','One fixed view with a flat plan; the attack plays on the board','Two or three taps a turn; four buttons at most','Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence','The first fight ends her Errand: six turns, over by minute five, and it can be lost. You’re a voice on her channel, and she ends it by asking who you are','It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind','One new thing a mission after that'].map((t,i)=>`<li><b>RG${i+1}</b> ${t}</li>`).join('')
+$('callList').innerHTML=['A new package from the old bones; the live engine and editions don’t change','Where you stand decides which part you hit','No dice: the forecast is what happens','Any break spills her Charge; breaking a glowing part cancels its attack','Always five on the board. The ten are two fives on two linked boards','Charge is spent or held, and everyone’s is visible','Crossfire: up to two joiners, each from her own side, half damage, partners full','Only big attacks are announced','Six mission rules, tested with a squad that waits and a squad that rushes','About 30 hand-made boards used many ways','Each enemy rank asks its own question; each people has one habit; Lieutenants come back changed by the part you broke','Six slots; an arm is its weapon; the Back unit is the job','Weight decides how soon she acts','What you break, you can’t take home','A Heroine is five facts in data; a check keeps all 200 apart','One crew level; job ranks and partner ranks are hers','Four perks: Got you, Your turn, In step, Resonance. Morale is paid at the debrief','The Captain gives two Orders a mission','The bridge uses the rig’s language, and what breaks there is missing on the ground','No fatigue, no repair days, no items; damage carries only inside an Operation','Rewinds, three difficulties, never more enemy health','One fixed view with a flat plan; the attack plays on the board','Two or three taps a turn; four buttons at most','Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence','The first fight ends her Errand: six turns, over by minute five, and it can be lost. You’re a voice on her channel, and she ends it by asking who you are','It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind','One new thing a mission after that','A short mission before the Reunion can field fewer than five','A Collar opens from right behind her, for two Charge. While it holds, her route is on the floor and nobody joins against her','Cover ends the exchange: taken on her front, at half, and nobody joins or answers','A rescue is won by walking out. More guards come in round three','One arm at a bench before a mission is the whole Hangar until the ship arrives'].map((t,i)=>`<li><b>RG${i+1}</b> ${t}</li>`).join('')
 </script>
 </body>
 </html>
