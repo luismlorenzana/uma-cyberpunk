@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, step, strikes, unfit, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, setupOf, signs, step, strikes, take, unfit, unitOf, upcoming, wayOut, type Aim, type Fight, type State, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -14,8 +14,9 @@ import { STAGINGS } from './staging'
 import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
 import { Preview } from './ui/parts'
+import { SignPanel } from './ui/sign'
 import { fit, FOV, place, SAFE } from './view'
-import { PART } from './words'
+import { ASK, PART, SHAPE, signName, TWIST } from './words'
 
 const SRC = join(__dirname, '..')
 const strike = (unit: string, to: readonly [number, number], target: string, part: 'core' | 'right'): Turn & { strike: NonNullable<Turn['strike']> } => ({ unit, to, strike: { target, arm: 'right', part } })
@@ -187,6 +188,25 @@ describe('left and right are hers', () => {
     // The camera is to the south, so whoever stands south of her is on her near arm's side.
     for (const face of ['E', 'W'] as const) expect(nearFar(face)[0], face).toBe(fromSide({ x: 3, z: 3, face }, [3, 5]))
   })
+})
+
+describe('A signature on screen', () => {
+  const FIVE = ['her', 'blade', 'gun', 'net', 'med']
+  /** Her turn, with three Charge, and what the panel would say. */
+  const ready = (id: string): State => { const { state } = prepare('dry-lock', 7), s = structuredClone(state); s.acting = id; unitOf(s, id).charge = 3; return s }
+  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return renderToStaticMarkup(<SignPanel state={s} id={id} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
+  it('has her own name for it, and words for each half', () => {
+    expect(new Set(FIVE.map(signName)).size).toBe(5)
+    expect(FIVE.map(signName)).not.toContain('Signature')
+    for (const id of FIVE) { const { shape, twist } = setupOf(prepare('dry-lock', 1).state.mission, id).signature!; expect(SHAPE[shape] && ASK[shape] && TWIST[twist]).toBeTruthy() }
+  })
+  it('says who it hits, which part, and by how much, from the turn itself', () => {
+    const s = ready('blade'), aim = signs(s, 'blade').find((a) => a.kind === 'leap' && a.unit === 'lieutenant' && a.part === 'right')!, u = unitOf(s, 'blade')
+    const hit = take(s, { unit: 'blade', to: [u.x, u.z], sign: aim }).cues.find((c) => c.kind === 'hit')!
+    expect(said(s, 'blade', aim)).toMatch(new RegExp(`Lieutenant, .*−${hit.kind === 'hit' ? hit.amount : 0}`))
+  })
+  it('says so when it would do nothing', () => { expect(said(ready('med'), 'med', { kind: 'field', at: [1, 0] })).toContain('Nobody there') })
+  it('gets a line when she’s ready', () => { expect(STAGINGS['dry-lock']!.lines.sign).toBeDefined() })
 })
 
 describe('the screen', () => {
