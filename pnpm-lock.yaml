@@ -33,8 +33,8 @@ importers:
         specifier: ^7.22.0
         version: 7.22.0
       '@luismlorenzana/uma-server':
-        specifier: 0.2.0
-        version: 0.2.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)
+        specifier: 0.3.1
+        version: 0.3.1(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)
       '@nestjs/common':
         specifier: ^11.2.4
         version: 11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -1567,8 +1567,8 @@ packages:
       phaser:
         optional: true
 
-  '@luismlorenzana/uma-server@0.2.0':
-    resolution: {integrity: sha512-oU3EFFy2Q3cGpWWt0HwKaUJfgwWxpdNHXyhOXIahfT3Ra9G4gNMkCgSupX9/yDVMb9gZo0/jK2tESC1EmToW6w==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-server/0.2.0/f63b474d50618e16ea23cba7f8e1145509539951}
+  '@luismlorenzana/uma-server@0.3.1':
+    resolution: {integrity: sha512-PSWkf9RBvHHJgBLVguPh4IA0hl9OfY7rLwUZp4YSOCMGrMUYAg0uPhcrlNxj0EMN7P3X/E5/H0uIg8GbIdmYJw==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-server/0.3.1/f5e4a94fc88349299ebb0067146bfb2f55d19e59}
     engines: {node: '>=20'}
     peerDependencies:
       '@google-cloud/storage': ^7.22.0
@@ -6100,7 +6100,7 @@ snapshots:
       firebase: 12.19.0
       phaser: 4.2.1
 
-  '@luismlorenzana/uma-server@0.2.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)':
+  '@luismlorenzana/uma-server@0.3.1(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)':
     dependencies:
       '@nestjs/common': 11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 11.2.10(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.10)(reflect-metadata@0.2.2)(rxjs@7.8.2)

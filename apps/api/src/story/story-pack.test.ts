@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, campaignArchiveRequest, campaignReleasePath, CYBER_ARCHIVE_MEDIA_PATH, CYBER_ARCHIVE_MEDIA_POINTER, CYBER_SOURCE_RETIREMENT, cyberArchiveMediaPath, editionArchive, editionArchiveRequest,
-  EDITION_ARCHIVE_REQUEST, EDITION_POINTER } from '@cyber/domain'
+  EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_POINTER } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
 import { contentSource, LOOKS_ALLOW, STORY_ALLOW, storyPackModule } from './story-pack'
@@ -23,6 +23,13 @@ describe('the story pack route', () => {
     expect(safePackPath('looks/images/uma-armor.0123abcd.png', LOOKS_ALLOW)).toBeNull()
     expect(safePackPath('looks/../story.json', LOOKS_ALLOW)).toBeNull()
     expect(safePackPath('looks/manifest.json', LOOKS_ALLOW)).toBeNull()
+  })
+  it('allows the approved checksum-only edition art path', () => {
+    const digest = 'a'.repeat(64)
+    const path = 'edition/art/' + digest + '.png'
+    expect(safePackPath(path, [EDITION_ART_PATH])).toEqual({ path, immutable: true })
+    expect(safePackPath('edition/art/' + digest.slice(0, -1) + '.png', [EDITION_ART_PATH])).toBeNull()
+    expect(safePackPath('art-private/' + digest + '.png', [EDITION_ART_PATH])).toBeNull()
   })
   it('resolves an immutable preview URL to the original pinned edition release', async () => {
     const release = 'frame-fixture'
