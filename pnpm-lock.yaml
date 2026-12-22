@@ -1605,7 +1605,7 @@ packages:
     engines: {node: '>=20'}
 
   '@luismlorenzana/uma-engine@file:../../../../private/tmp/claude-502/s/187688570201/scratchpad/packs/luismlorenzana-uma-engine-0.3.2.tgz':
-    resolution: {integrity: sha512-YrqCcKSQz1mO+XoJco5lNY4YwoFnumJfLQ0QKM/D+zy9vxtb23sKwv8LywHfJxCcieAIX5xYo2H1RUwCi0Nz9A==, tarball: file:../../../../private/tmp/claude-502/s/187688570201/scratchpad/packs/luismlorenzana-uma-engine-0.3.2.tgz}
+    resolution: {integrity: sha512-Ltw8YEgqEPgW/ua55KfiLu7wi5xbxHxg1hHyufeaGs/umvPzP6XMcgPSk2ddoOKSgBn1B/+x6OL051qh61u3zg==, tarball: file:../../../../private/tmp/claude-502/s/187688570201/scratchpad/packs/luismlorenzana-uma-engine-0.3.2.tgz}
     version: 0.3.2
     engines: {node: '>=20'}
     peerDependencies:

@@ -1,7 +1,8 @@
-// The ten Heroines the stand-in story holds are friends and never more in the new editions (uma-platform UC68). This asks for
-// every courting, bedroom and beach picture of one, in the shared words and this game's own, and must get none.
-import { artKey, artResolver, MOODS, type ArtLayer, type ArtSlot, type Mood } from '@luismlorenzana/uma-engine'
+// Some Heroines are friends and never more in the new editions (uma-platform UC68). This asks for every courting, bedroom and
+// beach picture of them, in the shared words and this game's own, and for every courting piece of story, and must get none.
+import { artKey, artResolver, buildPack, memoryFiles, MOODS, openLayer, openLibrary, type ArtLayer, type ArtSlot, type Mood, type Piece } from '@luismlorenzana/uma-engine'
 import type { About } from '@luismlorenzana/uma-engine/react'
+import { HELD } from '@luismlorenzana/uma-life'
 import { expect, it } from 'vitest'
 import { EXTENSIONS, GAME } from './settings'
 
@@ -11,8 +12,8 @@ const MOMENTS = ['date-1', 'date-1/night', 'date-1/morning', 'date-8', 'true-lov
 const asks = [...['portrait', 'expression'].flatMap((kind) => CLOTHES.map((look) => ({ kind, look }))), ...MOMENTS.map((look) => ({ kind: 'splash', look }))]
   .flatMap((row) => [undefined, ...MOODS].map((mood) => ({ ...row, subject: her, ...(mood && { mood }) }) as ArtSlot))
 
-async function layersFor(held: boolean): Promise<ArtLayer[]> {
-  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, friendsOnly: (id) => held && id === her }
+async function layersFor(held: boolean | ((id: string) => boolean)): Promise<ArtLayer[]> {
+  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, friendsOnly: (id) => (typeof held === 'function' ? held(id) : held && id === her) }
   return (await Promise.all(EXTENSIONS.map(async (e) => [...((await e.layers?.(about))?.art ?? []), ...(e.art ?? [])]))).flat()
 }
 const drawn = (layers: readonly ArtLayer[], slot: ArtSlot) => layers.map((l) => l.find(artKey(slot), slot)?.url)
@@ -38,3 +39,32 @@ it('draws a held Heroine in no romance picture, whatever is asked for', async ()
   // Those pictures do exist, so this would notice one coming through.
   expect(refused).toBeGreaterThan(asks.length / 2)
 }, 30_000)
+
+// Every Heroine on the list, not one made up for a test. The list is Uma Life's, so when it grows this runs over the new ones too.
+// Their ids are never printed: this repository's logs may be public.
+it('holds for every Heroine on the list, in pictures and in story', async () => {
+  const everyone = [...HELD], free = await layersFor(false), listed = await layersFor((id) => HELD.has(id))
+  expect(everyone.length).toBeGreaterThanOrEqual(10)
+  const shell = artResolver(listed, { friendsOnly: (id) => HELD.has(id) }), wrong = { shell: 0, layer: 0, story: 0 }
+  const looks = [...['portrait', 'expression'].flatMap((kind) => CLOTHES.map((look) => ({ kind, look }))), ...MOMENTS.map((look) => ({ kind: 'splash', look }))]
+  const ROAD = ['courtship', 'true-love', 'date/1', 'date/1/night', 'perk/dating', 'perk/true-love', 'talk/dating/1']
+  const written = everyone.flatMap((id) => [...ROAD, 'trusted'].map((name): Piece => ({ id: `heroine/${id}/${name}`, kind: 'line', source: 'authored', heroine: id, data: { say: 'her', line: 'Hello.' } })))
+  const [low, high] = await Promise.all([
+    buildPack({ game: GAME, source: 'stand-in', release: 's1', pieces: [{ id: 'hold/stand-in', kind: 'hold', source: 'stand-in', data: { heroines: everyone, serves: [] } } as unknown as Piece] }),
+    buildPack({ game: GAME, source: 'authored', release: 'a1', pieces: written }),
+  ])
+  const library = openLibrary(await openLayer(low.ref, memoryFiles(low.files), GAME), await openLayer(high.ref, memoryFiles(high.files), GAME))
+  await library.meet()
+  for (const id of everyone) {
+    for (const { kind, look } of looks) {
+      const slot = { kind, subject: id, look } as ArtSlot
+      if (!/^(?:portrait|expression)\/[^/]+\/spring\/|^splash\/[^/]+\/gathering\//.test(shell.resolve(slot).key)) wrong.shell++
+      // The stand-ins know the list themselves, so she's safe even where a screen forgets to say who she is.
+      const friend = drawn(free, { kind, subject: id, look: kind === 'splash' ? 'gathering' : 'spring' } as ArtSlot)
+      drawn(free, slot).forEach((url, i) => { if (url && url !== friend[i]) wrong.layer++ })
+    }
+    const has = (await library.list(`heroine/${id}`)).map((row) => row.id.split('/').slice(2).join('/'))
+    if (has.join() !== 'trusted' || !library.friendsOnly(id)) wrong.story++
+  }
+  expect(wrong).toEqual({ shell: 0, layer: 0, story: 0 })
+}, 60_000)
