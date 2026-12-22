@@ -16,6 +16,8 @@ export const spot = (m: Mission, [x, z]: Tile, y = heightAt(m, [x, z]) * LEVEL) 
 export interface Place {
   root: Group
   crates: Map<string, Group>
+  /** A wall somebody's put up: made when it's needed, and kept with the crates. */
+  wall(id: string, at: Tile): Group
   light?: Partial<SceneLight>
   /** Flickers and drifts, by the scene's own time. */
   live(t: number): void
@@ -107,8 +109,14 @@ export function builder(m: Mission) {
     const sea = new Mesh(new PlaneGeometry(90, 60), plain('#0d1a2a', { roughness: 0.25, metalness: 0.6 })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, UNDER - 0.5, 0); still.add(sea)
   }
   /** Cover that can be shot away. */
+  const all = new Map<string, Group>()
+  const slab = plain('#8fd7e8', { emissive: '#59d9f0', emissiveIntensity: 0.25 })
+  function putWall(id: string, at: Tile): Group {
+    const g = new Group(); box(0.92, 0.78, 0.2, slab, 0, 0.39, 0, g); box(0.2, 0.86, 0.3, dark, -0.4, 0.43, 0, g); box(0.2, 0.86, 0.3, dark, 0.4, 0.43, 0, g)
+    g.position.copy(spot(m, at)); all.set(id, g); root.add(g)
+    return g
+  }
   function crates(): Map<string, Group> {
-    const all = new Map<string, Group>()
     const planks = lit(painted(32, 32, (r) => { r(0, 0, 32, 32, '#2f6b74'); for (let y = 0; y < 32; y += 8) { r(0, y, 32, 1, '#4d97a0'); r(0, y + 7, 32, 1, '#1a3f46') } r(0, 0, 3, 32, '#265861'); r(29, 0, 3, 32, '#1e4a52'); r(11, 11, 10, 9, '#d9e6e4'); r(13, 13, 6, 1, '#2f6b74'); r(13, 16, 4, 1, '#2f6b74') }))
     for (const c of m.cover) { const g = new Group(); box(0.82, 0.62, 0.72, planks, 0, 0.31, 0, g); box(0.86, 0.07, 0.76, dark, 0, 0.64, 0, g); g.position.copy(spot(m, c.at)); all.set(c.id, g); root.add(g) }
     return all
@@ -125,7 +133,7 @@ export function builder(m: Mission) {
     return { l, halo: halo.material }
   }
   return {
-    root, still, lit, plain, bright, box, steel, rust, dark, yellow, ground, backdrop, crates, lamp, wide: w, deep: d,
+    root, still, lit, plain, bright, box, steel, rust, dark, yellow, ground, backdrop, crates, wall: putWall, lamp, wide: w, deep: d,
     /** Once everything that never moves is in `still`. */
     set() { root.add(still); merge(still) },
     dispose() {

@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, step, strikes, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
+import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, step, strikes, unfit, upcoming, wayOut, type Fight, type Turn } from '@cyber/rpg'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './board/clock'
 import { nearFar } from './board/pixels'
+import { choices, fit as wear, kitOf, rigsOf, SLOTS, stockOf, type Rigs } from './hangar'
 import { SEATS } from './cast'
 import { helpFor, turnThatMattered, wasPoor } from './lesson'
 import { fightSounds, SILENT, SOUND_ON } from './sound'
@@ -14,6 +15,7 @@ import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
 import { Preview } from './ui/parts'
 import { fit, FOV, place, SAFE } from './view'
+import { PART } from './words'
 
 const SRC = join(__dirname, '..')
 const strike = (unit: string, to: readonly [number, number], target: string, part: 'core' | 'right'): Turn & { strike: NonNullable<Turn['strike']> } => ({ unit, to, strike: { target, arm: 'right', part } })
@@ -112,7 +114,9 @@ describe('The dry lock on screen', () => {
     const lines = new Set<string>(), goals = [S.goal(f.state, false).now]
     while (!f.state.over) { const next = playTurn(f, wayOut(f.state).turn); for (const x of S.onPlayed(next.played)) lines.add(typeof x === 'string' ? x : x.line); f = next.fight; goals.push(S.goal(f.state, false).now) }
     for (const line of lines) expect(S.lines[line], line).toBeDefined()
-    expect([...lines]).toEqual(expect.arrayContaining(['flood', 'stopped']))
+    expect(lines).toContain('flood')
+    // However she was beaten: her arm, her nerve, or her aim.
+    expect(['stopped', 'left', 'missed'].some((x) => lines.has(x))).toBe(true)
     expect(goals[0]).toBe('Gate 46 · cannon in 3 rounds')
     expect(goals.some((g) => g.includes('away in'))).toBe(true)
     expect(goals.at(-1)).toBe('They’re away')
@@ -125,6 +129,40 @@ describe('The dry lock on screen', () => {
   })
   it('names everything on the strip that isn’t somebody’s turn', () => {
     for (const [id, m] of Object.entries(MISSIONS)) for (const e of upcoming(prepare(id, 1).state, 60)) if (e.kind !== 'unit') expect(STAGINGS[m.id]!.cards?.[e.id], e.id).toBeTruthy()
+  })
+})
+
+describe('the Hangar', () => {
+  const m = MISSIONS['dry-lock']!, came = rigsOf(m), stock = stockOf(m, [])
+  const count = (rigs: Rigs, key: string) => Object.values(rigs).flatMap((r) => [`core/${r.core}`, `legs/${r.legs}`, `back/${r.back}`, `arm/${r.left}`, `arm/${r.right}`]).filter((k) => k === key).length
+  it('never hands out more of a part than there is: it swaps, and nobody’s left short', () => {
+    // The only launcher is on Night Ferry. Paper Static takes it, and Night Ferry gets her Deck.
+    const next = wear(stock, came, 'net', 'back', 'launcher') as Rigs
+    expect([next['net']!.back, next['her']!.back]).toEqual(['launcher', 'deck'])
+    for (const [key, n] of stock) expect(count(next, key), key).toBeLessThanOrEqual(n)
+    expect(wear(stock, came, 'her', 'left', 'maul')).toBe('That’s more than she can carry.')
+    expect(wear(stock, came, 'blade', 'right', 'shield')).toBe('She’d have nothing to strike with.')
+  })
+  it('stays honest however it’s used', () => {
+    let rigs = came, n = 0
+    for (let i = 0; i < 400; i += 1) {
+      const id = Object.keys(came)[(i * 7) % 5]!, slot = SLOTS[(i * 3) % 5]!, all = choices(stock, rigs, id, slot), pick = all[(i * 11) % all.length]!, next = wear(stock, rigs, id, slot, pick.part)
+      expect(typeof next === 'string').toBe(pick.no !== null)
+      if (typeof next !== 'string') { rigs = next; n += 1 }
+      for (const [key, most] of stock) expect(count(rigs, key), key).toBeLessThanOrEqual(most)
+      for (const r of Object.values(rigs)) expect(unfit(r)).toBeNull()
+    }
+    expect(n).toBeGreaterThan(100)
+    expect(prepare('dry-lock', 1, kitOf(m, rigs)).state.units).toHaveLength(m.units.length)
+  })
+  it('has what was kept from the fights before, and keeps only what changed', () => {
+    expect(choices(stock, came, 'her', 'legs').some((c) => c.part === 'runners')).toBe(false)
+    expect(choices(stockOf(m, ['legs/runners', 'arm/cannon']), came, 'her', 'legs').find((c) => c.part === 'runners')).toMatchObject({ free: 1, no: null })
+    expect(kitOf(m, came)).toEqual({})
+    expect(Object.keys(kitOf(m, wear(stock, came, 'her', 'core', 'light') as Rigs))).toEqual(['her'])
+  })
+  it('has a name and a line for every part and every job', () => {
+    for (const key of [...stock.keys(), 'legs/runners']) expect(PART[key.split('/')[1]!], key).toBeDefined()
   })
 })
 
