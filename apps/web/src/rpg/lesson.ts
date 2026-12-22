@@ -1,8 +1,7 @@
-// How the first fight teaches (§5): it shows, it never stops you, and it says each thing once. A line on the radio the
-// first time something matters; a brighter tile after a turn that could have gone much better; and, once it's lost, the
-// turn that mattered.
-import { advice, outlook, replay, strikes, unitOf, wayOut, worthOf, type Fight, type Forecast, type Played, type State, type Tile, type Turn } from '@cyber/rpg'
-import type { Moment } from './words'
+// How a fight teaches (§5): it shows, it never stops you, and it says each thing once. A brighter tile after a turn that
+// could have gone much better; the truth when it's too late; and, once it's lost, the turn that mattered. What's said on the
+// channel, and when, is each mission's own (./staging).
+import { advice, outlook, prepare, step, wayOut, worthOf, type Fight, type State, type Tile, type Turn } from '@cyber/rpg'
 
 /** A turn this far short of the best one is worth a hint next time. */
 const POOR = 8
@@ -18,28 +17,15 @@ export function helpFor(s: State, poor: boolean): Help | null {
   const way = wayOut(s)
   return { tile: way.won ? way.turn.to : null, late: !way.won }
 }
-
-/** What there is to say about a strike she's only looking at. */
-export function onLook(target: string, cast: Forecast): Moment[] {
-  return [...(target === 'soldier' ? ['first-look' as const] : []), ...(cast.parts.some((p) => p.dull) ? ['wrong-side' as const] : []), ...(cast.joins.includes('hand') ? ['joins' as const] : [])]
+/** How things stood before each of the player's turns. */
+export function before(f: Fight): State[] {
+  let g = prepare(f.mission, f.seed, f.kit)
+  return f.turns.map((t) => { const { state } = g; g = step(g, t); return state })
 }
-/** What there is to say about turns that have just been played. */
-export function onPlayed(played: readonly Played[]): Moment[] {
-  const out: Moment[] = [], after = played.at(-1)!.state
-  if (after.over) return out
-  const mine = played[0]!, cues = mine.cues
-  if (cues.some((c) => c.kind === 'attack' && c.by === 'counter')) out.push('answered')
-  if (cues.some((c) => c.kind === 'hit' && c.target === 'machine' && c.part === 'right' && c.now > 0 && c.amount > 6)) out.push('both')
-  if (!mine.turn.strike && mine.turn.unit === 'her') out.push('held')
-  // Her back is there for the taking this turn.
-  if (after.acting === 'hand' && !unitOf(after, 'soldier').kneels && strikes(after, 'hand', 'soldier').some((o) => o.from === 'back')) out.unshift('turned')
-  return out
-}
-/** The last of the player's turns it could still be won from: the one the rewind offers first. */
-export function turnThatMattered(f: Fight): number {
-  for (let i = f.turns.length - 1; i > 0; i -= 1) {
-    const s = replay(f.mission, f.seed, f.turns.slice(0, i)).state
-    if (outlook(s).won || wayOut(s).won) return i
-  }
+/** The last of the player's turns it could still be won from: the one the rewind offers first. `known` is what looking ahead
+ * already said, by turn; only what's missing is worked out. */
+export function turnThatMattered(f: Fight, known: readonly (boolean | undefined)[] = []): number {
+  const states = before(f)
+  for (let i = states.length - 1; i > 0; i -= 1) if (known[i] ?? (outlook(states[i]!).won || wayOut(states[i]!).won)) return i
   return 0
 }

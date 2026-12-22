@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, being built.** The first fight, The last lift, plays from start to finish (section 17 says how
-> to open it). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> **Status: 21 December 2026, being built.** The first two fights, The last lift and Shift change, play from start to finish
+> (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -228,8 +228,9 @@ tap one to see how far she reaches and whom she'd go for.
 
 A new game has to give you a fight you could have lost by minute five, against a foe you can see
 ([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md)). A normal mission
-is far too long for that. So the first one is **six turns at most, a little over two minutes**, two of yours against two of
-theirs.
+is far too long for that. So the first one is **six turns, a little over two minutes**, two of yours against two of theirs.
+Someone who stands still and holds comes round sooner, so waiting all the way gets eight turns before the cannon fires. That's
+intended: it loses all the same.
 
 | By | You've |
 |---|---|
@@ -305,11 +306,52 @@ aboard. The board is dressed for her home system. Every foe is a drawn figure, s
 |---|---|---|
 | **The last lift** | About 2 minutes | Sides, facing, Charge |
 | **Debrief** | 20 seconds | Keep one part: the soldier's shield arm, because you left it whole |
-| **Shift change** | 4 minutes | **Spending** Charge on a charged move. Cover. Opening a Collar |
-| **The Hangar** | 1 minute | Put that shield arm on somebody. Until the ship arrives it's a bench in her port |
+| **The bench** | 20 seconds | Put that shield arm on one of the three who go next. It's a bench in her port until the ship arrives |
+| **Shift change** | 3 to 4 minutes | **Spending** Charge on a charged move. Cover. Opening a Collar |
+| **The Hangar** | 1 minute | The whole rig, once the ship is there: six slots and what they weigh |
 | **The dry lock** | 10 minutes | All five. Height and pushing. Your first Order, by voice. A board that changes |
 | **A contract** | 5 minutes | Oil, water and live wires. What weight does |
 | **The picket** | 3 minutes | The bridge, once the ship is there |
+
+### The second fight: Shift change
+
+A platform at two in the morning. Four guards, and a dockhand in a Collar who's being marched to a cage car. You have three,
+because short missions before the Reunion don't need five (RG28).
+
+| | |
+|---|---|
+| **The board** | 10 × 7. A ledge and a footbridge along the back, a crate, a drum, a container. Your skiff on the left, the car on the right |
+| **You want** | Her Collar open, and her on the skiff |
+| **You lose** | If she's marched into the car (four of her turns, and the arrows on the floor show each one), if she's hurt, or if all three of yours are down |
+| **What changes** | In round three the next shift arrives: two more guards, from the car's end. You can't clear the platform, so you have to leave it |
+| **Worth a detour** | A case on the ledge by the car, with a pair of runner Legs. Fetching it costs somebody two or three turns |
+
+**What each part of it asks:**
+
+| | The rule | The question |
+|---|---|---|
+| **The Collar** | It opens from right behind her, for two Charge and the whole turn. They come in with none, so somebody has to save | Who holds back, while the others do the work? |
+| **The escort** | One guard stands where it opens, and won't leave | Break her gun arm first, and her Core is open from that side |
+| **A charged move** | One Charge. **Pin** keeps a foe where she is for a turn. **Lunge** goes two tiles further, past anyone. **Hose** hits whoever's beside her too | Spend it now, or keep it for the Collar? |
+| **Cover** | Whoever wears the shield arm steps in front of a crewmate beside her and takes it at half. One Charge. Nobody joins and nobody answers | Who stands next to whom? |
+| **Walking her out** | Free, she carries nothing, moves three and is every guard's first choice | Who goes with her, and who stays to slow them? |
+
+She never chooses while the Collar's on: she follows the arrows, strikes only what's straight in front of her, and stops
+behind anyone in the way, theirs or yours. Her Core can't be your target, and nobody joins a strike on her.
+
+**Tests play this one too,** with each of the three wearing the shield arm:
+
+| Someone who… | |
+|---|---|
+| Only waits | Loses |
+| Runs at her back and never fights | Loses |
+| Fights whoever's nearest and forgets her | Loses |
+| Taps at random | Never won in 60 tries |
+| Makes a good choice 4 turns in 5 | Won 59 of 78, before taking any turn back. In 49 of them she walked to the skiff |
+| Looks ahead | Wins in 11 turns, with all three standing |
+
+Those wins took 15 of your turns on average, and an 11-turn one has about 40 seconds of animation in it. The rest is
+you thinking, so 3 to 4 minutes is my estimate, not a measurement: nobody has timed a person yet.
 
 **Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
 keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
@@ -321,7 +363,7 @@ she calls back, and the Life track takes over. The crane hand is from her port, 
 |---|---|---|---|
 | **Break** | Bring down the named foe | All five down | At half Core she changes how she fights |
 | **Hold** | Keep something standing: a gate, a hauler, a clinic | It breaks | A second way in opens |
-| **Rescue** | Get to a Collared woman, open the Collar at her back, walk her out | She's hurt, or taken past the line | Her guards turn from you to her |
+| **Rescue** | Get to a Collared woman, open the Collar at her back, walk her out | She's hurt, or marched to the end of her route | Her guards turn from you to her, and the next shift arrives |
 | **Take** | Hold two of three posts at the end of a round | They hold all three for two rounds | The posts start doing things: lifts, guns, lights |
 | **Cut** | Break four things before the count runs out | The count | Each one broken changes the board |
 | **Cross** | Get everyone to the way out | Someone's left kneeling behind | The floor goes, row by row |
@@ -349,7 +391,7 @@ Each rank asks a different question.
 | **Lieutenant** | One big attack with a countdown, in one arm. At half Core she breaks off and leaves | Break the arm in time. **She remembers which one:** in Act III she comes back with that part rebuilt heavier, and another one lighter |
 | **Herald** | Conducts: every other turn one of the Chorus moves again. At half Core she drops her armour and gets fast | Cut her off from them, then change your plan |
 | **Queen** | Her rig is part of the board, two or three tiles wide. Arms and Legs are places to climb and stand on; the Core is up there | Take the board from her a piece at a time. She comes apart into light |
-| **The Collared** | A person, made to fight. Her Core can't be your target | Take her weapons, get behind her, open the Collar |
+| **The Collared** | A person, made to fight. She goes where the Collar takes her, and you can see where. Her Core can't be your target | Get behind her with two Charge saved, open the Collar, walk her out |
 
 **Ten peoples, ten habits.** Each of the enemy's peoples brings one habit to every one of her units, so a system feels like
 itself: strikes from above · packs of three · floods the floor · burns it · leaves a decoy · picks one of you to duel ·
@@ -624,6 +666,18 @@ Speeds: full, quick (the default after the first time), off. Enemy turns play fa
 
 ### The moments that need a sound
 
+**Sound is off for now,** on the owner's word: no music, no effects, and no button for either. One switch turns it all back
+on, `SOUND_ON` in `apps/web/src/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
+
+**So everything a sound would say is on the screen as well:**
+
+| Moment | What you see |
+|---|---|
+| **The count is close** | The goal turns red and throbs, the cannon glows harder, and its card on the strip pulses |
+| **A break** | "Gun arm breaks" over her head, a bigger number, sparks, and the arm comes off |
+| **Held Charge** | "+1 Charge" over her head, and another light at her feet |
+| **Somebody comes in** | "Joins in", "Answers" or "Cover" over whoever it is |
+
 The engine plays them and Stand-in Art makes them. Where Farm and Quest have the same moment, the name is the same. A break
 is always the loudest thing in the mix, and a Rig Break is the only silence. Held Charge is three notes in F minor, and the
 fight music is in F minor too, so holding sounds right. Everything must still make sense with the sound off. An iPhone web
@@ -678,7 +732,8 @@ any build, so the live app can't reach it.
 | **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
 | **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
-| **Shift change** (short) | A Collared dockhand and four guards on a night platform. Get behind her, open it, walk her out |
+| **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
+| **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
 | **The Hangar** | All five, a dozen parts, three rigs worth arguing about |
 
@@ -729,6 +784,12 @@ finish by hand, twice, and enjoyed the second time.
 | **RG25** | The first fight ends her Errand: six turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
 | **RG26** | It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind |
 | **RG27** | One new thing a mission after that |
+| **RG28** | A short mission before the Reunion can field fewer than five. Shift change has three, so each one's job is plain |
+| **RG29** | A Collar opens from right behind her, for two Charge and the whole turn. While it holds she can be read: a route on the floor, a strike only at what's straight ahead, and nobody joins against her |
+| **RG30** | Cover ends the exchange. Whoever has the shield arm takes it on her front, at half, and nobody joins or answers |
+| **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |
+| **RG32** | One arm at a bench before a mission is the whole Hangar until the ship arrives |
+| **RG33** | No music or sound for now, behind one switch. Every moment has to read without it |
 
 ### Four calls of taste
 

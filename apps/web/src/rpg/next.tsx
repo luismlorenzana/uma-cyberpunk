@@ -13,6 +13,6 @@ interface Extension {
 export default {
   id: 'rpg',
   /** Draws its own frame: the board turns itself on an upright phone. */
-  screens: [{ path: 'rpg', title: 'The last lift', load: () => import('./Slice'), ownFrame: true }],
+  screens: [{ path: 'rpg', title: 'Missions', load: () => import('./Slice'), ownFrame: true }],
   battle: { load: () => import('./StoryBattle') },
 } satisfies Extension

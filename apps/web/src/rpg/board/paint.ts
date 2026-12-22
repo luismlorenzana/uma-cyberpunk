@@ -79,7 +79,8 @@ export const skyline = (seed: number) => painted(512, 128, (r) => {
   for (const x of [120, 366]) { r(x, 34, 3, 84, '#1f2f47'); r(x + 22, 34, 3, 84, '#1f2f47'); r(x - 34, 32, 84, 3, '#2a3d59'); r(x - 30, 35, 1, 30, '#2a3d59'); r(x - 36, 64, 13, 8, '#a8553c'); r(x + 10, 30, 2, 2, '#ff5a4d') }
 })
 /** What a tile's overlay looks like, drawn once a kind and tinted by nothing. */
-export type Mark = 'reach' | 'front' | 'side' | 'back' | 'here' | 'danger' | 'hint'
+export const MARK_KINDS = ['reach', 'front', 'side', 'back', 'here', 'danger', 'hint', 'open', 'exit'] as const
+export type Mark = (typeof MARK_KINDS)[number]
 const MARKS: Record<Mark, [edge: string, fill: string]> = {
   reach: ['rgba(120,220,240,.42)', 'rgba(70,190,220,.15)'],
   /** Where a strike would meet her shield, come from the side, or land behind her. */
@@ -89,6 +90,9 @@ const MARKS: Record<Mark, [edge: string, fill: string]> = {
   here: ['rgba(255,255,255,1)', 'rgba(150,235,255,.3)'],
   danger: ['rgba(255,90,77,.9)', 'rgba(224,96,76,.0)'],
   hint: ['rgba(255,240,180,1)', 'rgba(255,214,110,.4)'],
+  /** Where a Collar opens from, and the way out. */
+  open: ['rgba(255,255,255,1)', 'rgba(141,255,184,.5)'],
+  exit: ['rgba(141,255,184,1)', 'rgba(141,255,184,.22)'],
 }
 export const mark = (kind: Mark) => painted(32, 32, (r, g) => {
   const [edge, fill] = MARKS[kind]
@@ -103,4 +107,9 @@ export const glow = (colour: string) => painted(64, 64, (_, g) => {
   const c = g.createRadialGradient(32, 32, 1, 32, 32, 32)
   c.addColorStop(0, colour); c.addColorStop(0.25, `${colour}88`); c.addColorStop(1, `${colour}00`)
   g.fillStyle = c; g.fillRect(0, 0, 64, 64)
+})
+/** A chevron along the floor: the way she's being marched. Bright where her next turn takes her. */
+export const chevron = (hot: boolean) => painted(32, 32, (_, g) => {
+  g.strokeStyle = hot ? 'rgba(255,96,80,1)' : 'rgba(255,96,80,.5)'; g.lineWidth = hot ? 5 : 3; g.lineJoin = 'miter'
+  for (const x of hot ? [7, 17] : [12]) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x + 8, 16); g.lineTo(x, 24); g.stroke() }
 })

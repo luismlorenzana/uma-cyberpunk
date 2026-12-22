@@ -5,7 +5,7 @@ export type SoundName =
   | 'turn.yours' | 'tile.pick' | 'turn.confirm' | 'rewind' | 'step.light' | 'step.heavy' | 'climb'
   | 'charge.1' | 'charge.2' | 'charge.3' | 'charge.spill'
   | 'shot.rifle' | 'shot.burst' | 'swing.blade' | 'hit.arm' | 'hit.legs' | 'hit.core' | 'hit.dull'
-  | 'break.arm' | 'break.legs' | 'kneel' | 'join' | 'counter' | 'foe.windup' | 'foe.blow' | 'foe.cancel' | 'radio.open' | 'salvage' | 'music.won' | 'music.lost'
+  | 'break.arm' | 'break.legs' | 'kneel' | 'join' | 'cover' | 'counter' | 'lock' | 'door' | 'collar.open' | 'part.fit' | 'foe.windup' | 'foe.blow' | 'foe.cancel' | 'radio.open' | 'salvage' | 'music.won' | 'music.lost'
 
 export interface Sounds {
   play(name: SoundName): void
@@ -15,6 +15,9 @@ export interface Sounds {
   hum(level: number): void
   close(): void
 }
+/** The one switch. The owner wants no music or sound for now, and will come back to it. Everything a sound says is on screen
+ * as well: a word over somebody's head, the lights at her feet, the goal's own colour. */
+export const SOUND_ON: boolean = false
 export const SILENT: Sounds = { play: () => {}, music: () => {}, hum: () => {}, close: () => {} }
 
 /** F minor pentatonic, so a held Charge always agrees with the music. */
@@ -82,6 +85,12 @@ export function standInSounds(volume = { music: 0.5, effects: 0.85 }): Sounds {
     'break.legs': () => { hiss(4200, 300, 0.35, 0.9, 0.5, 0, 'lowpass'); tone(100, 30, 0.45, 0.9, 'sawtooth') },
     kneel: () => { tone(260, 34, 0.75, 0.3, 'sawtooth'); tone(70, 38, 0.3, 0.8, 'sine', 0.42); hiss(500, 120, 0.25, 0.4, 1, 0.42) },
     join: () => { tone(NOTE.f5, NOTE.f5 * 1.5, 0.15, 0.24, 'square'); hiss(2500, 6000, 0.14, 0.6, 1.5) },
+    cover: () => { hiss(1200, 4200, 0.1, 0.7, 2); clang(230, 0.4, 0.2, 0.06); tone(NOTE.c5, NOTE.f5, 0.18, 0.18, 'triangle', 0.05) },
+    lock: () => { tone(900, 220, 0.12, 0.2, 'square'); clang(340, 0.22, 0.14, 0.08); clang(340, 0.18, 0.1, 0.17) },
+    door: () => { hiss(900, 240, 0.35, 0.5, 1.5); clang(120, 0.6, 0.26, 0.24); tone(70, 34, 0.4, 0.8, 'sine', 0.24) },
+    /** A strain, a click, and then the first open chord in the fight. */
+    'collar.open': () => { tone(180, 720, 0.5, 0.16, 'sawtooth'); hiss(600, 5200, 0.5, 0.5, 3); clang(880, 0.16, 0.16, 0.52); for (const [i, hz] of [NOTE.f3, NOTE.c5 / 2, NOTE.ab4, NOTE.c5, NOTE.f5].entries()) tone(hz, hz, 1.5, 0.12, 'triangle', 0.6 + i * 0.07) },
+    'part.fit': () => { hiss(1500, 500, 0.12, 0.5, 2); clang(260, 0.25, 0.18, 0.1); clang(390, 0.2, 0.12, 0.2) },
     counter: () => tone(620, 310, 0.16, 0.28, 'square'),
     'foe.windup': () => tone(NOTE.f1 * 2, NOTE.c3, 0.6, 0.25, 'sawtooth'),
     'foe.blow': () => { hiss(7000, 60, 1.3, 1.2, 0.4, 0, 'lowpass'); tone(120, 24, 1.1, 1, 'sawtooth'); tone(60, 22, 1.4, 1, 'sine') },
@@ -133,3 +142,5 @@ export function standInSounds(volume = { music: 0.5, effects: 0.85 }): Sounds {
     close() { window.clearInterval(timer); layer = 0; drone = null; void ctx?.close(); ctx = null },
   }
 }
+/** What a fight plays through: nothing at all while the switch is off, so no audio is ever opened. */
+export const fightSounds = (): Sounds => (SOUND_ON ? standInSounds() : SILENT)

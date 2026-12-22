@@ -5,16 +5,19 @@ import type { ArmId, ArmSide, Dir } from '@cyber/rpg'
 export const CELL = { width: 48, height: 64, foot: 60 }
 export type Pose = 'stand' | 'breathe' | 'step-a' | 'step-b' | 'aim' | 'hit' | 'kneel'
 export interface Cloth { suit: string; trim: string; skin: string; hair: string; /** Ears and a tail. A foe wears a closed helmet. */ kin: boolean; glow: string }
-export interface Figure { cloth: Cloth; arms: Readonly<Record<ArmSide, ArmId | null>>; broken: ReadonlySet<'left' | 'right' | 'legs'>; face: Dir; pose: Pose }
+export interface Figure { cloth: Cloth; arms: Readonly<Record<ArmSide, ArmId | null>>; broken: ReadonlySet<'left' | 'right' | 'legs'>; face: Dir; pose: Pose; /** One light at her throat, and the latch at the back. */ collar?: boolean }
 
 const shade = (hex: string, by: number) => {
   const n = parseInt(hex.slice(1), 16)
   const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(by < 0 ? v * (1 + by) : v + (255 - v) * by))))
   return `rgb(${c.join()})`
 }
+/** Side on, the arm on the camera's side and the one behind her. The camera is to the south. */
+export const nearFar = (face: Dir): readonly [near: ArmSide, far: ArmSide] => (face === 'W' ? ['left', 'right'] : ['right', 'left'])
 const STEEL = '#7d8fa3', DARK = '#1b2430'
 
-/** Draws her at (0, 0) of `g`. The west view is the east one mirrored, arms and all. */
+/** Draws her at (0, 0) of `g`. The west view is the east one mirrored, but not her arms: her right is hers whichever way she
+ * looks, so facing west it's the far one, on the side the rules call her right (`fromSide`). */
 export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
   g.save()
   g.imageSmoothingEnabled = false
@@ -59,6 +62,10 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     } else if (id === 'blade') {
       if (side && aim) { r(x, y - 1, 22, 4, '#e6faff'); r(x + 2, y + 2, 21, 1, glow); r(x + 21, y, 2, 2, '#fff'); plate(x - 4, y - 3, 5, 8, '#3a4656') }
       else { const up = aim || back ? 20 : 3; r(x + 1, y - up, 4, 21, '#e6faff'); r(x + 4, y - up, 1, 21, glow); r(x + 2, y - up - (up > 9 ? 2 : -21), 2, 2, '#fff'); plate(x - 1, up > 9 ? y - 1 : y - 5, 8, 4, '#3a4656') }
+    } else if (id === 'loader') {
+      // Two forks and a clamp: made for crates.
+      if (side) { const low = aim ? 0 : 8; plate(x - 3, y - 4 + low, 8, 10, '#c98f2b'); r(x + 5, y - 3 + low, 13, 2, STEEL); r(x + 5, y + 4 + low, 13, 2, STEEL); r(x + 17, y - 3 + low, 2, 2, '#fff2c0'); r(x + 17, y + 4 + low, 2, 2, '#fff2c0') }
+      else { const up = back && aim ? 18 : aim ? 4 : 0; plate(x - 2, y - up - 2, 11, 9, '#c98f2b'); r(x - 1, y - up + 7, 2, 11, STEEL); r(x + 6, y - up + 7, 2, 11, STEEL); r(x, y - up + 1, 7, 1, DARK) }
     } else if (id === 'shield') {
       if (side) { plate(x + 3, y - 17, 6, 28, shade(suit, 0.3)); r(x + 8, y - 13, 1, 20, trim) }
       else { plate(x - 3, y - 17, 14, 28, shade(suit, 0.3)); r(x, y - 14, 8, 2, trim); r(x + 3, y - 10, 2, 14, trim); r(x - 2, y + 6, 12, 1, shade(suit, -0.2)) }
@@ -74,7 +81,8 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     plate(x - 1, y - 2, 9, 8, near ? suit : dim); r(x, y + 3, 7, 1, trim)
   }
 
-  if (side) arm('left', 16, false)
+  const [near, far] = nearFar(f.face)
+  if (side) arm(far, 16, false)
   else arm(back ? 'left' : 'right', 8, true)
 
   // --- Body
@@ -114,8 +122,14 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     if (back) { r(18, hy + 6, 12, 2, DARK); r(18, hy + 10, 12, 1, DARK) }
     else { r(side ? 22 : 17, hy + 6, side ? 12 : 14, 5, DARK); if (!kneel) { r(side ? 25 : 18, hy + 7, side ? 8 : 12, 2, glow); r(side ? 29 : 22, hy + 7, 3, 2, '#ffe2dc') } }
   }
+  if (f.collar) {
+    const cx = side ? 17 : 16, w = side ? 13 : 16
+    r(cx, 24 + drop, w, 4, '#12161d'); r(cx, 24 + drop, w, 1, '#56606d')
+    if (back) { r(20, 24 + drop, 8, 4, '#3a1512'); r(22, 25 + drop, 4, 2, '#ff3b30'); r(19, 23 + drop, 1, 6, '#8a96a3'); r(28, 23 + drop, 1, 6, '#8a96a3') }
+    else r(side ? 27 : 23, 25 + drop, 3, 2, '#ff3b30')
+  }
   if (back) tail()
-  if (side) arm('right', 21, true)
+  if (side) arm(near, 21, true)
   else arm(back ? 'right' : 'left', 33, true)
   g.restore()
 }
