@@ -12,9 +12,12 @@ const shade = (hex: string, by: number) => {
   const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(by < 0 ? v * (1 + by) : v + (255 - v) * by))))
   return `rgb(${c.join()})`
 }
+/** Side on, the arm on the camera's side and the one behind her. The camera is to the south. */
+export const nearFar = (face: Dir): readonly [near: ArmSide, far: ArmSide] => (face === 'W' ? ['left', 'right'] : ['right', 'left'])
 const STEEL = '#7d8fa3', DARK = '#1b2430'
 
-/** Draws her at (0, 0) of `g`. The west view is the east one mirrored, arms and all. */
+/** Draws her at (0, 0) of `g`. The west view is the east one mirrored, but not her arms: her right is hers whichever way she
+ * looks, so facing west it's the far one, on the side the rules call her right (`fromSide`). */
 export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
   g.save()
   g.imageSmoothingEnabled = false
@@ -78,7 +81,8 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     plate(x - 1, y - 2, 9, 8, near ? suit : dim); r(x, y + 3, 7, 1, trim)
   }
 
-  if (side) arm('left', 16, false)
+  const [near, far] = nearFar(f.face)
+  if (side) arm(far, 16, false)
   else arm(back ? 'left' : 'right', 8, true)
 
   // --- Body
@@ -125,7 +129,7 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     else r(side ? 27 : 23, 25 + drop, 3, 2, '#ff3b30')
   }
   if (back) tail()
-  if (side) arm('right', 21, true)
+  if (side) arm(near, 21, true)
   else arm(back ? 'right' : 'left', 33, true)
   g.restore()
 }
