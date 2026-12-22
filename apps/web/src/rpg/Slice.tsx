@@ -17,7 +17,8 @@ interface Won { id: string; found: readonly string[] }
 class SliceDb extends Dexie {
   fights!: Table<Row, string>
   won!: Table<Won, string>
-  constructor() { super('cyber-rpg-slice'); this.version(1).stores({ fights: 'id' }); this.version(2).stores({ fights: 'id', won: 'id' }) }
+  rigs!: Table<{ id: string; kit: Kit }, string>
+  constructor() { super('cyber-rpg-slice'); this.version(1).stores({ fights: 'id' }); this.version(2).stores({ fights: 'id', won: 'id' }); this.version(3).stores({ fights: 'id', won: 'id', rigs: 'id' }) }
 }
 const db = new SliceDb(), ORDER = Object.keys(STAGINGS)
 
@@ -25,13 +26,13 @@ function Inside() {
   const ask = useMemo(() => new URLSearchParams(location.search), [])
   const sounds = useMemo(() => fightSounds(), [])
   useEffect(() => () => sounds.close(), [sounds])
-  const [rows, setRows] = useState<{ fights: Row[]; won: Won[] } | null>(null)
+  const [rows, setRows] = useState<{ fights: Row[]; won: Won[]; rigs: Kit | undefined } | null>(null)
   const [fight, setFight] = useState<{ id: string; saved?: Row } | null>(null)
   const [report, setReport] = useState<Report | null>(null)
-  useEffect(() => { if (!fight) void Promise.all([db.fights.toArray(), db.won.toArray()]).then(([fights, won]) => setRows({ fights: fights.filter((r) => r.turns.length), won }), () => setRows({ fights: [], won: [] })) }, [fight])
+  useEffect(() => { if (!fight) void Promise.all([db.fights.toArray(), db.won.toArray(), db.rigs.get('five')]).then(([fights, won, five]) => setRows({ fights: fights.filter((r) => r.turns.length), won, rigs: five?.kit }), () => setRows({ fights: [], won: [], rigs: undefined })) }, [fight])
   const start = (id: string, saved?: Row) => { sounds.play('turn.confirm'); if (!saved) void db.fights.delete(id); setReport(null); setFight({ id, ...(saved && { saved }) }) }
   const kept = rows?.won.flatMap((w) => w.found) ?? []
-  if (fight) return <Battle key={fight.id} encounter={fight.id} sounds={sounds} who={stagingOf(fight.id).who} kept={kept} debug={ask.has('debug')} tier={(ask.get('tier') as TierName | null) ?? 'medium'}
+  if (fight) return <Battle key={fight.id} encounter={fight.id} sounds={sounds} who={stagingOf(fight.id).who} kept={kept} rigs={rows?.rigs} onRigs={(kit) => void db.rigs.put({ id: 'five', kit })} debug={ask.has('debug')} tier={(ask.get('tier') as TierName | null) ?? 'medium'}
     {...(fight.saved && { saved: { kit: fight.saved.kit ?? {}, turns: fight.saved.turns, rewinds: fight.saved.rewinds } })} onTurn={(s) => void db.fights.put({ id: fight.id, ...s })}
     onDone={(r) => { setReport(r); void db.fights.delete(fight.id); if (r.won) void db.won.put({ id: fight.id, found: r.found.map((f) => f.id) }); setFight(null) }} />
   // What's next: the fight under way, else the first that hasn't been won.

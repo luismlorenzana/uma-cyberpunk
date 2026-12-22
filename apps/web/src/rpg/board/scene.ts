@@ -6,7 +6,7 @@ import { at, depthOf, heightAt, keyOf, setupOf, sideOf, widthOf, type Dir, type 
 import type { Sounds } from '../sound'
 import { Clock, linear, out, smooth } from './clock'
 import { glow, mark, MARK_KINDS, painted, type Mark } from './paint'
-import { Machine, Rig, type Person } from './people'
+import { Gate, Machine, Rig, type Person } from './people'
 import type { Pose } from './pixels'
 import { LEVEL, spot, type Place } from './builder'
 import { between, fit, FOV, place, STRIKE_VIEW, type View } from '../view'
@@ -63,7 +63,7 @@ export class BoardView {
     for (const kind of MARK_KINDS) this.marks.set(kind, mark(kind))
     this.arc = painted(64, 64, (_, g) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(32, 40, 26, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.lineWidth = 3; g.globalAlpha = 0.5; g.beginPath(); g.arc(32, 44, 24, Math.PI * 1.1, Math.PI * 1.9); g.stroke() })
     for (const u of state.units) {
-      const p: Person = setupOf(mission, u.id).fixed ? new Machine(u) : new Rig(mission, u)
+      const p: Person = (setupOf(mission, u.id).fixed && this.place.stands?.(u)) || new Rig(mission, u)
       this.people.set(u.id, p)
       this.place.root.add(p.group)
     }
@@ -203,8 +203,9 @@ export class BoardView {
         t.renderOrder = 1
         this.place.root.add(t); this.tiles.set(k, t)
       }
+      // Over any water, which would dull it.
       // A hint is drawn over whatever stands in front of it: the tile that wins is often behind the machine.
-      t.material.depthTest = kind !== 'hint'; t.renderOrder = kind === 'hint' ? 4 : 1
+      t.material.depthTest = kind !== 'hint'; t.renderOrder = kind === 'hint' ? 4 : 3
       t.material.map = this.marks.get(kind)!; t.material.opacity = 1; t.material.needsUpdate = true
       t.userData['kind'] = kind; t.visible = true
     }
@@ -233,7 +234,8 @@ export class BoardView {
     for (const u of state.units) {
       const p = this.person(u.id)
       p.group.position.copy(spot(this.mission, at(u)))
-      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'; p.pinned = u.pinned
+      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'; p.pinned = u.pinned; p.marked = u.marked > state.time
+      if (p instanceof Gate) p.health(u.hp.core / setupOf(this.mission, u.id).hp.core)
       if (p instanceof Rig) p.belongs(sideOf(state, u.id), u.held)
       p.broken.clear()
       for (const part of ['left', 'right', 'legs'] as const) if (u.hp[part] <= 0) p.broken.add(part)
@@ -243,7 +245,8 @@ export class BoardView {
       if (p instanceof Machine) { p.barrel.visible = true; if (!p.broken.has('right')) { p.barrel.position.set(-0.08, 1.02, -0.34); p.barrel.rotation.set(0, 0, 0) } }
       p.refresh()
     }
-    for (const c of this.mission.cover) this.place.crates.get(c.id)!.visible = state.cover.some((k) => k.id === c.id)
+    for (const c of state.cover) if (!this.place.crates.has(c.id)) this.place.wall(c.id, c.at)
+    for (const [id, g] of this.place.crates) g.visible = state.cover.some((k) => k.id === id)
     this.place.sync(state)
     for (const { id, at } of this.place.elsewhere?.(state) ?? []) { const p = this.person(id); if (at) p.group.position.copy(at); else p.fade(0) }
   }
@@ -357,7 +360,7 @@ export class BoardView {
 
   // --- The cannon
 
-  heat(level: number) { const m = this.people.get('machine'); if (m instanceof Machine) m.heatTo = level }
+  heat(level: number) { for (const c of this.mission.counts) { const p = this.person(c.unit); if (p instanceof Machine || p instanceof Rig) p.heatTo = level } }
   /** The arm comes off: it drops, bounces once, and lies there. */
   async armFalls(id: string) {
     const m = this.person(id)
@@ -367,6 +370,61 @@ export class BoardView {
     this.shake(0.7)
     await this.clock.tween(220, (t) => { barrel.position.y = 0.16 + Math.sin(t * Math.PI) * 0.12; barrel.rotation.z = 0.1 * (1 - t) }, linear)
   }
+  /** A big attack down a line: it draws breath, and then the whole line's lit. */
+  async beam(id: string, tiles: readonly Tile[]) {
+    const p = this.person(id), last = tiles.at(-1)
+    if (!last) return
+    await this.clock.tween(480, (t) => { if (p instanceof Rig) p.heatTo = 1 + t }, linear)
+    const from = p.group.position.clone().add(new Vector3(0, 0.8, 0)), to = spot(this.mission, last).add(new Vector3(0, 0.5, 0)), mid = from.clone().add(to).multiplyScalar(0.5)
+    const m = new Mesh(new BoxGeometry(0.5, 0.5, from.distanceTo(to)), new MeshBasicMaterial({ color: new Color('#ffe2a0').multiplyScalar(2.4), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+    m.position.copy(mid); m.lookAt(to); this.place.root.add(m)
+    p.tint(1); this.shake(1); this.clock.freeze(90)
+    for (const t of tiles) for (let i = 0; i < 4; i += 1) this.bit(spot(this.mission, t).add(new Vector3(0, 0.3, 0)), '#ffb14d', 0.8, new Vector3(Math.cos(i * 2.4) * 1.6, 1.4 + i * 0.4, Math.sin(i * 2.4) * 1.6), 0.6, 8)
+    await this.clock.tween(420, (t) => { m.scale.set(1 - t, 1 - t, 1); m.material.opacity = 1 - t; p.tint(1 - t) }, out)
+    p.tint(0)
+    m.removeFromParent(); m.geometry.dispose(); m.material.dispose()
+    if (p instanceof Rig) p.heatTo = 0
+  }
+  /** Off the ground, over everything, and down where she says. */
+  async leapTo(id: string, tile: Tile) {
+    const p = this.person(id), a = p.group.position.clone(), b = spot(this.mission, tile)
+    p.pose = 'step-a'; this.streak(id)
+    await this.clock.tween(460, (t) => { p.group.position.lerpVectors(a, b, t); p.group.position.y += Math.sin(t * Math.PI) * 2.6 }, linear)
+    p.group.position.copy(b); p.pose = 'aim'; this.shake(0.8); this.clock.freeze(50)
+  }
+  /** Two of them change places in a blink. */
+  async trade(a: string, b: string) {
+    const p = this.person(a).group.position, q = this.person(b).group.position, from = p.clone(), to = q.clone()
+    this.streak(a); this.streak(b)
+    await this.clock.tween(260, (t) => { p.lerpVectors(from, to, t); q.lerpVectors(to, from, t) }, smooth)
+    p.copy(to); q.copy(from); this.streak(a); this.streak(b)
+  }
+  /** Light over some tiles: a field, or a row about to be hit. */
+  wash(tiles: readonly Tile[], colour: string) { for (const t of tiles) { const f = this.card(this.flare, colour, 1.5, spot(this.mission, t).add(new Vector3(0, 0.3, 0))); void this.clock.tween(700, (k) => { f.material.opacity = 0.8 * (1 - k); f.scale.setScalar(0.7 + k * 0.6) }).then(() => this.gone(f)) } }
+  /** A wall comes up out of the floor. */
+  async walls(state: State) {
+    for (const c of state.cover) if (!this.place.crates.has(c.id)) { const g = this.place.wall(c.id, c.at), y = g.position.y; await this.clock.tween(260, (t) => { g.position.y = y - 0.8 * (1 - t) }, out); this.shake(0.3) }
+  }
+  /** A shell goes up from her back and comes down over there. */
+  async shell(id: string, at: Tile, tiles: readonly Tile[]) {
+    const a = this.person(id).group.position.clone().add(new Vector3(0, 1.3, 0)), b = spot(this.mission, at), m = this.card(this.flare, '#ffcf7a', 0.7, a)
+    await this.clock.tween(620, (t) => { m.position.lerpVectors(a, b, t); m.position.y += Math.sin(t * Math.PI) * 3.2; m.quaternion.copy(this.stage.camera.quaternion) }, linear)
+    this.gone(m); this.shake(0.9); this.clock.freeze(60)
+    for (const t of tiles) { const f = this.card(this.flare, '#ffb14d', 1.7, spot(this.mission, t).add(new Vector3(0, 0.35, 0))); void this.clock.tween(320, (k) => { f.material.opacity = 1 - k; f.scale.setScalar(0.6 + k) }).then(() => this.gone(f)); for (let i = 0; i < 5; i += 1) this.bit(spot(this.mission, t), '#ffb14d', 0.8, new Vector3(Math.cos(i * 2.4) * 1.5, 1.8, Math.sin(i * 2.4) * 1.5), 0.5, 8) }
+    await this.clock.wait(140)
+  }
+  /** Shoved: she slides with her heels down, drops if there's a drop, and stops dead if somebody's there. */
+  async shove(id: string, path: readonly Tile[], into: string | null) {
+    const p = this.person(id)
+    p.pose = 'hit'
+    for (let i = 1; i < path.length; i += 1) { const a = spot(this.mission, path[i - 1]!), b = spot(this.mission, path[i]!); await this.clock.tween(130, (t) => { p.group.position.lerpVectors(a, b, t); p.group.position.y = a.y + (b.y - a.y) * t * t }, linear); if (b.y < a.y) this.shake(0.6) }
+    if (into) { const at = p.group.position.clone(), to = at.clone().lerp(this.person(into).group.position, 0.35); this.shake(0.5); await this.clock.tween(180, (t) => p.group.position.lerpVectors(at, to, Math.sin(t * Math.PI)), linear); p.group.position.copy(at) }
+    p.pose = 'stand'
+  }
+  /** She's had enough: she backs off and is gone. */
+  async leaves(id: string) { const p = this.person(id), a = p.group.position.clone(); await this.clock.tween(620, (t) => { p.group.position.x = a.x + t * 1.6; p.group.position.y = a.y + t * t * 1.2; p.fade(1 - t) }, smooth) }
+  changes(change: string) { return this.place.changes?.(this, change) ?? Promise.resolve() }
+  uses(what: string) { return this.place.uses?.(this, what) ?? Promise.resolve() }
   /** How a count lands, and how the fight ends, are the place's own. */
   blow(sounds: Sounds) { return this.place.blow?.(this, sounds) ?? Promise.resolve() }
   ends(ending: Ending, sounds: Sounds) { return this.place.ends?.(this, ending, sounds) ?? Promise.resolve() }

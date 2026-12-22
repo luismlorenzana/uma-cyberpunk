@@ -23,6 +23,34 @@ export const JOINERS = 2
 export const CHARGED_COST = 1
 /** How far a lunge goes past where she could walk. */
 export const LUNGE = 2
+/** How far each one pushes, and what it costs her: to the Legs for each level she falls, and to both when she's stopped by
+ * somebody. */
+export const PUSH = { blast: 1, launch: 2 } as const
+export const FALL = 6
+export const BUMP = 4
+/** Live water, to the Core, and how long it lasts. A crane's load, to the Core of whoever's under it. */
+export const SHOCK = 6
+export const LIVE_FOR = 100
+export const LOAD = 14
+/** What each job costs, and how far it reaches. */
+export const JOB_COST = { wall: 1, shell: 1, jam: 1, mend: 1, raise: 2 } as const
+export const WALL_HP = 10
+export const SHELL = { power: 6, range: [3, 6], shots: 3 } as const
+/** A Deck jams, and throws a switch, from this far off. */
+export const DECK_REACH = 4
+export const MEND = 10
+/** Of her Core, when she's helped up. */
+export const RAISE_SHARE = 0.25
+/** Signatures: what one costs, how far each shape reaches, and what each twist is worth. */
+export const SIGN_COST = 3
+export const SIGN_REACH = { line: 6, leap: 5, swap: 5, mark: 5, field: 3 } as const
+export const SIGN_POWER = { line: 18, leap: 20, arms: 9 } as const
+export const MARK_SHARE = 1.5
+export const MARK_FOR = 100
+export const SIGN_DELAY = 50
+export const SIGN_MEND = 10
+/** How much later "Hold that thought" makes a big attack. */
+export const THOUGHT = 100
 /** Opening a Collar takes this much, so somebody has to have saved it. */
 export const OPEN_COST = 2
 /** How soon a freed woman gets her first turn. */
@@ -34,6 +62,8 @@ export const ARMS: Readonly<Record<ArmId, Arm>> = {
   rifle: { weapon: { power: 10, range: [2, 4], pattern: 'one', charged: 'pin' } },
   'machine-gun': { weapon: { power: 5, range: [1, 3], pattern: 'all', charged: 'hose' } },
   blade: { weapon: { power: 14, range: [1, 1], pattern: 'one', charged: 'lunge' } },
+  scattergun: { weapon: { power: 8, range: [1, 2], pattern: 'two', charged: 'blast' } },
+  maul: { weapon: { power: 12, range: [1, 1], pattern: 'one', charged: 'launch', only: ['legs', 'core'] } },
   /** What a dockhand's work rig lifts crates with. */
   loader: { weapon: { power: 9, range: [1, 1], pattern: 'one' } },
   shield: { shield: true },

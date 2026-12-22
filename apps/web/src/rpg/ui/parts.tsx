@@ -1,9 +1,9 @@
-import { CHARGE_MAX, isGuest, OPEN_COST, setupOf, showing, sideOf, unitOf, upcoming, type Charged, type Forecast, type Option, type Part, type State } from '@cyber/rpg'
-import { useMemo } from 'react'
+import { CHARGE_MAX, isGuest, MEND, OPEN_COST, RAISE_SHARE, setupOf, showing, sideOf, unitOf, upcoming, WALL_HP, type Forecast, type Job, type Option, type Part, type State } from '@cyber/rpg'
+import { useMemo, type ReactNode } from 'react'
 import { faceUrl } from '../board/pixels'
 import { seatOf } from '../cast'
 import type { Line } from '../staging'
-import { CHARGED, fromName, nameOf, partName } from '../words'
+import { fromName, JOB, nameOf, PART, partName } from '../words'
 import { Doll } from './doll'
 
 const faces = new Map<string, string>()
@@ -13,13 +13,13 @@ export function Face({ id }: { id: string }) {
 }
 
 /** Who's next, with the big attack between them. */
-export function Strip({ state, length, cancelled, count }: { state: State; length: number; cancelled: boolean; count: string }) {
-  const next = upcoming(state, length + 4), cut = next.findIndex((n) => n.kind === 'count')
+export function Strip({ state, length, cancelled, cards = {} }: { state: State; length: number; cancelled: boolean; cards?: Readonly<Record<string, string>> | undefined }) {
+  const next = upcoming(state, length + 30), cut = next.findIndex((n) => n.kind === 'count')
   // The count is always on show, even when it's further off than the strip is long.
   const shown = cut >= length ? [...next.slice(0, length - 1), next[cut]!] : next.slice(0, length)
   return <ol className="rg-strip" aria-label="Turn order">
-    {shown.map((n, i) => n.kind === 'count'
-      ? <li key="count" className="rg-chip" data-count data-off={cancelled || undefined} aria-label={count}>{cut >= length && <i className="rg-gap" />}<b>{count}</b></li>
+    {shown.map((n, i) => n.kind !== 'unit'
+      ? <li key={n.id} className="rg-chip" data-count={n.kind} data-off={(cancelled && n.kind === 'count') || undefined} aria-label={cards[n.id]}>{cut >= length && n.kind === 'count' && <i className="rg-gap" />}<b>{cards[n.id]}</b></li>
       : <li key={`${n.id}${n.at}`} className="rg-chip" data-side={sideOf(state, n.id)} data-held={unitOf(state, n.id).held || undefined} data-now={i === 0 || undefined} aria-label={nameOf(n.id)}><Face id={n.id} /></li>)}
   </ol>
 }
@@ -32,41 +32,40 @@ export function Pips({ n, coming = 0, spend = 0, of = CHARGE_MAX }: { n: number;
 }
 
 /** Whoever's turn it is. */
-export function Card({ state, id, holding }: { state: State; id: string; holding: boolean }) {
+export function Card({ state, id, holding, harm, children }: { children?: ReactNode; state: State; id: string; holding: boolean; /** What an answer to her strike would do to her: drawn on her own rig. */ harm?: Forecast['answer'] | undefined }) {
   const u = unitOf(state, id), guest = isGuest(state, id)
-  return <div className="rg-card">
+  return <div className="rg-card" data-hurt={!!harm || undefined}>
     <Face id={id} />
     <div><b>{nameOf(id)}</b><span className="rg-charge">{guest ? 'Get her to the way out' : <>Charge <Pips n={u.charge} coming={holding ? 1 : 0} /></>}</span></div>
-    <Doll mission={state.mission} id={id} hp={u.hp} small />
+    <Doll mission={state.mission} id={id} hp={u.hp} small changes={harm?.parts ?? []} />
+    {children}
   </div>
 }
 
+/** An answer under this, that breaks nothing, is a price worth paying more often than not. */
+const LIGHT = 8
 /** What the strike will do. It isn't a guess: it's the turn itself, played ahead (RG3). */
-export function Preview({ state, option, cast, held, can, onAim, onHold, onCharge }: {
-  state: State; option: Option; cast: Forecast; held: readonly string[]
-  /** The charged move she could spend on this, and whether she has a choice: a lunge is how she got there. */
-  can: { move: Charged; free: boolean } | null
-  onAim: (part: Part) => void; onHold: (id: string) => void; onCharge: () => void
-}) {
+export function Preview({ state, option, cast, held, onAim, onHold, other }: { /** The same strike with her other arm. */ other?: (() => void) | undefined; state: State; option: Option; cast: Forecast; held: readonly string[]; onAim: (part: Part) => void; onHold: (id: string) => void }) {
   const m = state.mission, target = unitOf(state, option.target), fixed = !!setupOf(m, option.target).fixed
   const main = cast.parts[0], dull = cast.parts.some((p) => p.dull)
   const could = [...new Set([...cast.joins, ...held])], sum = (all: readonly { was: number; now: number }[]) => all.reduce((n, p) => n + p.was - p.now, 0)
-  return <section className="rg-preview" data-dull={dull || undefined} data-wins={cast.wins || undefined} aria-label="What this strike does">
-    <header>{fromName(m, option.target, cast.from)}</header>
+  return <section className="rg-preview" data-answered={!!cast.answer || undefined} data-dull={dull || undefined} data-wins={cast.wins || undefined} aria-label="What this strike does">
+    <header>{fromName(m, option.target, cast.from)}{other && <button type="button" className="rg-arm" aria-label={`${partName(m, state.acting!, option.arm)}: change arms`} onClick={other}>⇄ {PART[setupOf(m, state.acting!).arms[option.arm]!]!.name}</button>}</header>
     <Doll mission={m} id={option.target} hp={target.hp} changes={cast.parts} aim={showing(target, option.from)} onAim={onAim} />
+    {cast.answer && <p className="rg-answer" data-kneels={cast.answer.kneels || undefined} data-light={(sum(cast.answer.parts) < LIGHT && !cast.answer.breaks.length) || undefined}><span>She answers</span><b>−{sum(cast.answer.parts)}</b>
+      <small>{cast.answer.kneels ? `${nameOf(state.acting!)} would kneel` : cast.answer.breaks.length ? `${nameOf(state.acting!)}’s ${cast.answer.breaks.map((p) => partName(m, state.acting!, p).toLowerCase()).join(' and ')} ${cast.answer.breaks.length > 1 || cast.answer.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `to ${nameOf(state.acting!)}`}</small></p>}
     <ul>
-      {can && <li><button type="button" className="rg-join" data-charge aria-pressed={!!cast.charged} disabled={!can.free} onClick={onCharge}><span>{CHARGED[can.move].name}<Pips n={1} of={1} /></span><small>{CHARGED[can.move].does}</small></button></li>}
       {cast.covers && <li data-tone="dull">{nameOf(cast.covers.unit)} steps in: −{sum(cast.covers.parts)}</li>}
       {main && <li data-tone={cast.breaks.length ? 'break' : dull ? 'dull' : undefined}>
-        {cast.kneels ? 'She kneels' : cast.breaks.length ? `${partName(m, option.target, cast.breaks[0]!)} ${cast.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `${partName(m, option.target, main.part)} ${main.was} → ${main.now}`}
+        {cast.kneels ? 'She kneels' : cast.breaks.length ? `${partName(m, option.target, cast.breaks[0]!)} ${cast.breaks[0] === 'legs' ? 'break' : 'breaks'}` : `${partName(m, option.target, main.part)} ${main.was} → ${main.now}`}{dull ? `, halved by ${cast.behind ? `the ${cast.behind}` : fixed ? 'its plate' : 'her shield'}` : ''}
       </li>}
       {(option.from === 'left' || option.from === 'right') && target.hp[option.from] <= 0 && <li data-tone="soft">That side of her Core is open</li>}
       {cast.also && <li>{nameOf(cast.also.unit)} too: −{sum(cast.also.parts)}{cast.also.kneels ? ', and she kneels' : cast.also.breaks.length ? `, ${partName(m, cast.also.unit, cast.also.breaks[0]!).toLowerCase()} breaks` : ''}</li>}
+      {cast.pushes && <li>{cast.pushes.tiles ? `Shoved ${cast.pushes.tiles === 1 ? 'a tile' : `${cast.pushes.tiles} tiles`}${cast.pushes.fell ? ', off the ledge' : ''}` : 'Nowhere to shove her'}{cast.pushes.into ? ` into the ${nameOf(cast.pushes.into).toLowerCase()}` : ''}</li>}
+      {cast.spares && <li data-tone="break">The cannon would miss the gate</li>}
       {target.held && <li data-tone="soft">{cast.from === 'back' && unitOf(state, state.acting!).charge < OPEN_COST ? 'Opening her Collar takes two Charge' : 'Her Core is never a target'}</li>}
-      {dull && <li data-tone="dull">{cast.behind ? 'What she’s behind' : fixed ? 'Its plate' : 'Her shield'} halves it</li>}
-      {could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <li key={id}><button type="button" className="rg-join" aria-pressed={!held.includes(id)} onClick={() => onHold(id)}>{nameOf(id)} {held.includes(id) ? 'holds' : `joins −${n}`}</button></li> })}
-      {cast.answer ? <li data-tone="warn">She answers: you take {sum(cast.answer.parts)}</li>
-        : !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
+      {could.length > 0 && <li className="rg-joins">{could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <button key={id} type="button" className="rg-join" aria-pressed={!held.includes(id)} aria-label={`${nameOf(id)} ${held.includes(id) ? 'holds her Charge' : `joins, ${n} more`}`} onClick={() => onHold(id)}><Face id={id} /><span>{held.includes(id) ? 'holds' : `joins −${n}`}</span></button> })}</li>}
+      {!cast.answer && !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
       {cast.cancels && <li data-tone="break">The cannon stops</li>}
     </ul>
   </section>
@@ -82,5 +81,23 @@ export function Opening({ whom, charge }: { whom: string; charge: number }) {
     <header>Right behind her</header>
     <div className="rg-opening"><Face id={whom} /><i /></div>
     <ul><li data-tone="break">Her Collar opens</li><li><Pips n={charge} spend={OPEN_COST} /></li><li data-tone="soft">Then she’s yours to walk out, and they’ll all want her back</li></ul>
+  </section>
+}
+
+/** What her job would do, before she does it: whose part, or whoever's under it. */
+export function JobPanel({ state, job, hits, onPart }: { state: State; job: Job; hits: readonly { unit: string; amount: number; kneels: boolean }[]; onPart: (part: Part) => void }) {
+  const m = state.mission, on = 'unit' in job ? unitOf(state, job.unit) : null, most = on && setupOf(m, on.id).hp
+  return <section className="rg-preview" aria-label="What this does">
+    <header>{JOB[job.kind].name}{on ? ` · ${nameOf(on.id)}` : ''}</header>
+    {on && job.kind === 'mend' && <Doll mission={m} id={on.id} hp={on.hp} aim={(Object.keys(on.hp) as Part[]).filter((p) => on.hp[p] < most![p])} onAim={onPart} worn={job.part} />}
+    <ul>
+      {on && job.kind === 'mend' && <li data-tone="break">{partName(m, on.id, job.part)} {on.hp[job.part]} → {Math.min(most![job.part], on.hp[job.part] + MEND)}</li>}
+      {on && job.kind === 'mend' && on.hp[job.part] === 0 && <li>It works again</li>}
+      {on && job.kind === 'raise' && <li data-tone="break">She stands, Core at {Math.ceil(most!.core * RAISE_SHARE)}</li>}
+      {on && job.kind === 'jam' && <li data-tone="break">Her Charge spills: {on.charge}</li>}
+      {job.kind === 'wall' && <li>Halves what crosses it, for {WALL_HP}</li>}
+      {job.kind === 'shell' && !hits.length && <li data-tone="soft">Nobody’s under it</li>}
+      {job.kind === 'shell' && hits.map((h) => <li key={h.unit} data-tone={sideOf(state, h.unit) === 'crew' ? 'dull' : undefined}>{nameOf(h.unit)} −{h.amount}{h.kneels ? ', and she kneels' : ''}</li>)}
+    </ul>
   </section>
 }

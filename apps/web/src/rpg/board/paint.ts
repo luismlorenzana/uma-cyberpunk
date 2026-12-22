@@ -79,7 +79,7 @@ export const skyline = (seed: number) => painted(512, 128, (r) => {
   for (const x of [120, 366]) { r(x, 34, 3, 84, '#1f2f47'); r(x + 22, 34, 3, 84, '#1f2f47'); r(x - 34, 32, 84, 3, '#2a3d59'); r(x - 30, 35, 1, 30, '#2a3d59'); r(x - 36, 64, 13, 8, '#a8553c'); r(x + 10, 30, 2, 2, '#ff5a4d') }
 })
 /** What a tile's overlay looks like, drawn once a kind and tinted by nothing. */
-export const MARK_KINDS = ['reach', 'front', 'side', 'back', 'here', 'danger', 'hint', 'open', 'exit'] as const
+export const MARK_KINDS = ['reach', 'front', 'side', 'back', 'here', 'danger', 'hint', 'open', 'exit', 'use'] as const
 export type Mark = (typeof MARK_KINDS)[number]
 const MARKS: Record<Mark, [edge: string, fill: string]> = {
   reach: ['rgba(120,220,240,.42)', 'rgba(70,190,220,.15)'],
@@ -93,6 +93,8 @@ const MARKS: Record<Mark, [edge: string, fill: string]> = {
   /** Where a Collar opens from, and the way out. */
   open: ['rgba(255,255,255,1)', 'rgba(141,255,184,.5)'],
   exit: ['rgba(141,255,184,1)', 'rgba(141,255,184,.22)'],
+  /** Beside something she could set off. */
+  use: ['rgba(214,180,255,1)', 'rgba(199,155,255,.34)'],
 }
 export const mark = (kind: Mark) => painted(32, 32, (r, g) => {
   const [edge, fill] = MARKS[kind]
@@ -112,4 +114,14 @@ export const glow = (colour: string) => painted(64, 64, (_, g) => {
 export const chevron = (hot: boolean) => painted(32, 32, (_, g) => {
   g.strokeStyle = hot ? 'rgba(255,96,80,1)' : 'rgba(255,96,80,.5)'; g.lineWidth = hot ? 5 : 3; g.lineJoin = 'miter'
   for (const x of hot ? [7, 17] : [12]) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x + 8, 16); g.lineTo(x, 24); g.stroke() }
+})
+/** Current running over water: forked lines, and nothing between them. */
+export const arcs = () => painted(256, 160, (_, g) => {
+  const roll = stream(77)
+  for (let n = 0; n < 16; n += 1) {
+    let x = roll() * 256, y = roll() * 160
+    g.strokeStyle = n % 3 ? 'rgba(199,155,255,.8)' : 'rgba(255,255,255,1)'; g.lineWidth = n % 3 ? 1.5 : 2.5; g.beginPath(); g.moveTo(x, y)
+    for (let i = 0; i < 7; i += 1) { x += (roll() - 0.5) * 44; y += (roll() - 0.5) * 26; g.lineTo(x, y) }
+    g.stroke()
+  }
 })

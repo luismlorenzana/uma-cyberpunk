@@ -1,5 +1,5 @@
 import { ARMS, LAME_MOVE, LONG_FROM, LUNGE } from './tuning'
-import { at, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
+import { at, braced, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, State, Tile, Weapon } from './types'
 
 export interface Step { to: Tile; path: readonly Tile[] }
@@ -8,7 +8,7 @@ export interface Step { to: Tile; path: readonly Tile[] }
 export function reachable(s: State, id: string): Step[] {
   const u = unitOf(s, id), setup = setupOf(s.mission, id)
   const start: Step = { to: at(u), path: [at(u)] }
-  if (setup.fixed || u.pinned) return [start]
+  if (setup.fixed || u.pinned || braced(s, id)) return [start]
   if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
   const move = lame ? LAME_MOVE : setup.move, climb = lame ? 0 : setup.climb
@@ -70,8 +70,10 @@ export function lunges(s: State, id: string): Step[] {
 
 export function weaponOf(s: State, id: string, arm: ArmSide): Weapon | null {
   const u = unitOf(s, id), held = setupOf(s.mission, id).arms[arm]
+  const setup = setupOf(s.mission, id), w = held && ARMS[held].weapon
   // A freed woman has put down whatever they made her carry.
-  return held && u.hp[arm] > 0 && (u.held || !setupOf(s.mission, id).collar) ? ARMS[held].weapon ?? null : null
+  if (!w || u.hp[arm] <= 0 || (!u.held && setup.collar)) return null
+  return setup.reach && w.range[1] > 1 ? { ...w, range: [w.range[0], w.range[1] + setup.reach] } : w
 }
 export const armedWith = (s: State, id: string): ArmSide[] => (['right', 'left'] as const).filter((a) => weaponOf(s, id, a))
 
@@ -87,7 +89,7 @@ export function reaches(s: State, w: Weapon, from: Tile, to: Tile): boolean {
 export function coverBetween(s: State, from: Tile, to: Tile): string | null {
   if (distance(from, to) <= 1 || heightAt(s.mission, from) - heightAt(s.mission, to) >= 2) return null
   for (const c of s.cover) {
-    const tile = s.mission.cover.find((k) => k.id === c.id)!.at
+    const tile = c.at
     if (distance(tile, to) !== 1) continue
     const dx = to[0] - from[0], dz = to[1] - from[1], length = Math.hypot(dx, dz)
     const along = ((tile[0] - from[0]) * dx + (tile[1] - from[1]) * dz) / length

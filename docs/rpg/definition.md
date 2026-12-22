@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, being built.** The first two fights, The last lift and Shift change, play from start to finish
-> (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> **Status: 21 December 2026, being built.** Three fights play from start to finish: The last lift, Shift change and The dry
+> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -353,6 +353,53 @@ behind anyone in the way, theirs or yours. Her Core can't be your target, and no
 Those wins took 15 of your turns on average, and an 11-turn one has about 40 seconds of animation in it. The rest is
 you thinking, so 3 to 4 minutes is my estimate, not a measurement: nobody has timed a person yet.
 
+### The third: The dry lock
+
+A hauler against the quay with its gate down, and half a port trying to get aboard. All five of yours, and for the first time
+you're close enough to be heard.
+
+| | |
+|---|---|
+| **The board** | 11 × 7. A quay on two levels along the back and the left, and the empty bottom of the lock. The gate is on the left |
+| **You want** | The gate still standing after five rounds, when the hauler leaves |
+| **You lose** | If the gate comes down, or all five of yours do |
+| **The Lieutenant** | A cannon arm, aimed straight down the lock at the gate. It fires late in round three, and one hit is enough |
+| **What changes** | In round three the water gate opens. The lock floods, and three boarders land behind you, beside the gate |
+| **The ground** | A crane with a load over their lane, and a cable over the water. Each works once, for one Charge |
+
+**There are four ways to beat the cannon, and that's the lesson:**
+
+| | |
+|---|---|
+| **Break the arm** | From her cannon side. It takes 18 |
+| **Shove her** | While she's aiming she doesn't walk or turn. A maul or a scattergun moves her off the row, and the line goes with her |
+| **Say something** | "Hold that thought" buys a round. You've two Orders, and using both on it still isn't enough |
+| **Drive her off** | At half her Core she breaks off and leaves, and takes the shot with her |
+
+**What's new, exactly:**
+
+| Rule | |
+|---|---|
+| **Pushing** | A blast is one tile and a launch is two, straight away from whoever did it. Off a ledge is 6 to the Legs a level. Into somebody is 4 to both. A wall or a step up stops her |
+| **A shot down a line** | Hits everyone on it at once, theirs and yours |
+| **Orders** | Two, free, given with any of your turns. The strip shows what one would do, and you can take it back until she moves |
+| **The cable** | 6 to the Core of everyone in the water, then of anyone who steps in it for a round. That includes yours |
+| **The crane** | 14 to the Core of whoever's under it. Wherever nobody was, the load stays and closes the lane |
+
+**Tests play it, as they do the others:**
+
+| Someone who… | |
+|---|---|
+| Only waits, or only runs at the Lieutenant, or fights whoever's nearest | Loses |
+| Only gives Orders | Loses |
+| Taps at random | Won 1 of 160 |
+| Makes a good choice 17 turns in 20 | Won 58 of 80, before taking any turn back |
+| The same, and says "Hold that thought" in time | Won 60 of 80 |
+| Looks ahead | Wins, in 24 of your turns |
+
+That's with everybody in the rig she comes in, and it's the three in four I want from a careful player on Standard (section
+14). Rewinds and hints aren't in those numbers. About 25 turns should be 8 to 10 minutes. That's an estimate.
+
 **Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
 keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
 she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays behind.
@@ -436,6 +483,33 @@ she moves:
 | **Medium** | Up to 85% | – | – |
 | **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
 
+**What's in the slice now.** Five slots: the Chip waits for job ranks. She carries 15, and each part's weight is on its card.
+
+| Slot | Parts, with their weight |
+|---|---|
+| **Arms** | Blade 2 · rifle, machine gun, scattergun, shield 3 · maul 4 |
+| **Core** | Light 2 (24) · frame 3 (30) · reactor 4 (22, and a Charge) · plated 5 (40). In brackets, what it takes |
+| **Legs** | Walkers 2 · runners 2 · hovers 3 · anchors 4 |
+| **Back** | Thruster, Deck, Med 2 · Bulwark 3 · Launcher 4 |
+
+There's only so many of each. Give somebody a part that's on somebody else and they swap. The runners from Shift change and
+the arms you leave whole turn up on the shelf.
+
+**What the unit on her back does in a fight:**
+
+| Back unit | Job | Charge |
+|---|---|---|
+| **Bulwark** | Puts a wall on a tile beside her. It halves what crosses it, for 10 | 1 |
+| **Thruster** | Climbs or drops three levels in a step | – |
+| **Launcher** | Three shells a mission: Core and Legs, on five tiles, over anything, yours too | 1 |
+| **Deck** | Spills a foe's Charge from four tiles off, and throws switches from there | 1 |
+| **Med** | Mends 10 on a part of whoever's beside her, even a broken one; or stands somebody up at a quarter | 1, or 2 |
+
+**No rig is the answer.** I had the game's own player fight the dry lock 200 times in each of 21 set-ups, making a good
+choice three turns in four. They won between 61% and 79% of the time, and 68% as they come. All light Cores won most, but
+left 1.7 of the five kneeling instead of 1; a shield on Paper Static did as well without that. Two hundred fights can still
+be off by six points or so.
+
 **Three swaps, three different Heroines:**
 
 | Same woman, one part | Before | After |
@@ -477,6 +551,29 @@ their turns back. "Swap, then shelter" trades places with someone in trouble and
 | Shapes | Twists |
 |---|---|
 | Line · cone · ring around her · leap · throw · swap places · pull · push · mark · field | Harder on arms · harder on Legs · ignores shield and cover · spills Charge · burns · soaks · she acts sooner · they act later · leaves cover · mends a crewmate |
+
+**Playable now:** five of each, so 25 signatures, and a test plays every one. The other five shapes and five twists arrive
+with the first Heroine who needs one.
+
+| Shape | What it does | | Twist | What it adds |
+|---|---|---|---|---|
+| **Line** | 18 to everyone in a row of six tiles | | **They act later** | Half a round later |
+| **Leap** | Lands beside a foe up to five tiles off, over anything, for 20 | | **Harder on arms** | Half as much again if it hits an arm. The other shapes: 9 to each arm |
+| **Swap** | Changes places with a crewmate up to five tiles off | | **Shelter** | Leaves a wall between them and the nearest foe |
+| **Mark** | One foe takes half as much again from everyone, for a round | | **Spills Charge** | Empties theirs, so they can't answer |
+| **Field** | Everyone in nine tiles, centred up to three away | | **Mends** | 10 on every damaged part |
+
+- It takes the whole turn, but she can move first. All three pips go, so she can't answer until she's charged again.
+- A twist with nobody to land on lands on whoever's beside her, or beside whoever she did it with. So a Swap that spills
+  Charge empties the foes at both ends, and no pair is a dud.
+- **Its button is a band over her card,** with her name for it, and it's only there when she's full. Tapping it lights who it
+  can reach. The panel says what will happen to whom, from the turn itself, like every forecast.
+- **Then its moment:** one second of her across the whole screen, in her colour. Nothing else in a fight does that.
+
+**Are they worth three Charge?** For somebody who thinks ahead, yes: over 48 fights at the dry lock, that player won 92% with
+them and 77% without, with half as many of the crew kneeling. For a player who only looks at this turn it's 69% either way,
+because three small moves are worth about as much. That's the trade I want. Those players hardly ever choose Last call or Got
+your number, and never try Behind me, so what those three are worth is for a person to say.
 
 **Habits,** four of each kind:
 
@@ -729,13 +826,14 @@ any build, so the live app can't reach it.
 
 | Piece | What it is |
 |---|---|
-| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends* |
+| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends*. Their own names for them: Behind me, Falling star, Last call, Got your number, Breathing room |
 | **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
-| **The dry lock** (standard) | Hold a hauler's gate while it fills with people. Two levels, a crane, a pipe and a cable. In round three the water gate opens behind you. A Lieutenant with a cannon arm |
+| **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
-| **The Hangar** | All five, a dozen parts, three rigs worth arguing about |
+| **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
+| **Signatures** · **playable** | The dry lock's five each have theirs, at three Charge, with its moment |
 
 **Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
 lazy squad and the rushing squad both lose, on every board; a turn is three taps or
@@ -790,6 +888,20 @@ finish by hand, twice, and enjoyed the second time.
 | **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |
 | **RG32** | One arm at a bench before a mission is the whole Hangar until the ship arrives |
 | **RG33** | No music or sound for now, behind one switch. Every moment has to read without it |
+| **RG34** | An Order goes with a turn, so it can be taken back until she moves, and the strip shows what it would do |
+| **RG35** | A shot down a line holds its aim: she doesn't walk or turn. A push takes the line with her, and it hits whoever's on it |
+| **RG36** | A push hurts the Legs: 6 a level, 4 for a bump. Once those are gone, it's the Core |
+| **RG37** | Each thing on the board can be set off once, from beside it, for one Charge. It doesn't care whose side you're on |
+| **RG38** | Signatures come after the Hangar, in a step of their own |
+| **RG39** | If she'll answer, that's the first thing the forecast says and the biggest, and the harm is drawn on your own rig. A charged move is a button beside Strike |
+| **RG40** | Five slots to start: the Chip waits for job ranks |
+| **RG41** | She carries 15. Up to 9 is light, up to 12 is medium, more is heavy |
+| **RG42** | There's only so many of each part. Taking one that's on somebody else is a swap, and nobody's left unable to fight |
+| **RG43** | A job costs Charge and takes the turn. It's a button on her own card, so Strike stays where it is |
+| **RG44** | Five shapes and five twists to start. The rest come with the first Heroine who needs one |
+| **RG45** | A signature takes all three Charge and the whole turn, after moving |
+| **RG46** | No pair is a dud: a twist with nobody to land on lands on whoever's beside them |
+| **RG47** | Its button is only there when she's full, over her card, with her own name for it |
 
 ### Four calls of taste
 

@@ -81,7 +81,7 @@ export function buildPlatform(m: Mission): Place {
   let free = false
 
   return {
-    root, crates,
+    root, crates, wall: b.wall,
     light: { sky: ['#07060f', '#171230', '#39285a', '#7a4a63'], fog: { colour: '#1c1830', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#c3b8ff' } },
     live(t) {
       cold.l.intensity = 9 * (Math.sin(t * 23) > 0.96 ? 0.4 : 1); warm.l.intensity = 10 + Math.sin(t * 5) * 0.3
