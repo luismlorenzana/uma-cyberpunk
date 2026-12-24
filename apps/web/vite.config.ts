@@ -34,7 +34,7 @@ function chunkModules(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const privateRelease = mode === 'development' && existsSync(resolve(process.cwd(),
-    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-cyberpunk/edition/selected.json'))
+    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/game-releases', 'uma-cyberpunk/edition/selected.json'))
   const combatReview = mode === 'development' ? process.env.CYBER_COMBAT_SPRITE_REVIEW : undefined
   // A production build without the Firebase web config would run signed out and every API call would get a 401
   // (uma-rpg D42). Fail the build instead: apps/web/.env.production is committed.

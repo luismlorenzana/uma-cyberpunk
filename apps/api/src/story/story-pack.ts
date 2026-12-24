@@ -70,7 +70,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   const editionPrefix = env.CYBER_EDITION_PACK_PREFIX?.replace(/^\/+|\/+$/g, '')
   const editionBucket = env.CYBER_EDITION_PACK_BUCKET ? new BucketFileSource(env.CYBER_EDITION_PACK_BUCKET) : null
   const archive = resolve(cwd, env.UMA_PLATFORM_GAME_RELEASES ??
-    '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-cyberpunk')
+    '../../../uma-platform/content/authoring/game-releases', 'uma-cyberpunk')
   const localMedia = !campaignBucket && !env.CAMPAIGN_PACK_DIR && env.NODE_ENV !== 'production' && existsSync(resolve(archive, CYBER_BASE_POINTER))
     ? new DirectoryFileSource(archive) : null
   const campaignSource: FileSource = localMedia
