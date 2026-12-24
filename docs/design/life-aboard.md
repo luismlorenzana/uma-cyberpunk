@@ -17,7 +17,7 @@
 ## The short answer
 
 - **You are the Captain** (TC55). The player names the captain and picks their pronouns; the captain is never drawn:
-  the camera is the captain, as Blue Archive's Sensei is never seen. The captain commands from the Bridge and never
+  the camera is the captain. The captain commands from the Bridge and never
   stands on the grid. In battle the captain gives **Orders**, a few once-a-battle moves that grow with the ship and
   with the crew's trust.
 - **Bonds with every Uma** (TC56, TC57): ranks 1 to 10, raised by visits, gifts, talks, duties she enjoys and fighting
@@ -26,14 +26,14 @@
   top of each path is the same strength with a different meaning, *the power of friendship* and *the power of love*.
 - **Bonds fight** (TC58, TC59). Each bond rank adds a small, reactive perk in battle, and rank 10 unlocks her
   **Resonance**: once a battle, on one Uma, the captain calls her name. Between Umas, **partners** who fight side by side build a
-  pair bond (XCOM 2's soldier bonds) that ends in a **duo technique**.
+  pair bond that ends in a **duo technique**.
 - **Quarters** (TC60, TC61). Every Uma gets a cabin on the Quarters deck, decorated slot by slot with furniture in six
   styles. Her **Comfort** helps her shake off Strain and makes the captain's visits count more. A **visit** is a short
   scene: talk, a gift, decorating together, or an invitation to one of the ship's spots.
 - **The ship becomes a game** (TC62–TC66). Decks of module slots on one screen, rooms with three levels, a **Lab** that
   researches the ship, the rigs and new Orders. **Install everything, power a few:** before each sortie the player powers
   the battle systems this map needs within the reactor's pips. The ship fights through **ship support** Orders (an
-  orbital strike, a sweep, a barrier, a drone), Valkyria Chronicles 4's model, with no separate ship-battle mode; a
+  orbital strike, a sweep, a barrier, a drone), with no separate ship-battle mode; a
   finale's **readiness** shows which systems matter; later, **boarding missions** play on your own decks.
 - **Duties** (TC67, TC68). Each room has posts; an Uma's band in the post's stat sets how well she does it, by
   thresholds; her running style sets how she settles in. Posts produce once a **watch**, and a watch passes with each
@@ -88,9 +88,9 @@ the eight factions and freeing heroines (TC26, TC37, TC38), Strain (TC27), the s
 
 | Question | The call | Why |
 |---|---|---|
-| Who | The ship's captain, who commands the squads, keeps the ship and looks after every Uma aboard | The owner's direction; the role Sakura Wars' captain and Blue Archive's Sensei play |
+| Who | The ship's captain, who commands the squads, keeps the ship and looks after every Uma aboard | The owner's direction |
 | Name and pronouns | Typed at a new game (default "Captain"); pronouns **they** by default, or she or he; changeable aboard. Spoken lines say "Captain" | Every Uma is open to every captain; nothing gates on either, and no scene branches on it |
-| Seen | **Never drawn.** The camera is the captain: the Bridge chair from behind, a hand on a console at most. No portrait, no voice | No character art to make (TC12), no face to dislike, and the Sensei model is proven |
+| Seen | **Never drawn.** The camera is the captain: the Bridge chair from behind, a hand on a console at most. No portrait, no voice | No character art to make (TC12), no face to dislike |
 | Speaks | Short choices at key lines, two or three options in tone (warm, steady, wry), never a morality meter | Keeps scenes quick on a phone; the Call (TC35) holds the big choices |
 | In battle | On the Bridge, never on the grid: gives **Orders** (TC59) | The squad fights; the captain supports, as the owner put it |
 | Backstory | The story session's: why this captain, why this ship, what they lost or seek | Hooks only; the brief leaves it open |
@@ -114,46 +114,31 @@ profile and her cabin door.
 | 5 | Her perk II | — |
 | 6 | Her third bond scene | The story's second act |
 | 7 | Her perk III | — |
-| 8 | Her fourth bond scene, where **she** signals what she hopes for, and the player chooses **Trust** or **Heart** (below); her perk IV, Endure | The story's third act |
+| 8 | Her fourth bond scene, where **she** signals what she hopes for, with choices from the accepted Story route; her perk IV, Endure | The story's third act |
 | 9 | Her perk V | — |
-| 10 | Her last bond scene, her **Resonance** (TC58) and her epilogue card | The story's last act |
+| 10 | Her last bond scene and her **Resonance** (TC58) | The story's last act |
 
 - **Rapport** fills each rank: a visit's talk (more when the topic is one she likes), a gift (more for a favourite), a
   duty she enjoys (a little a watch), a battle she fought in (a little, more when she was covered, joined a Crossfire or
   an Order helped her), a reply to her message after a battle (one tap), and choices in her bond scenes. The numbers are
   tuned so a favourite reaches rank 10 by the end of the story with modest attention.
 - **Catch-up:** an Uma below the crew's median rank gains rapport twice as fast, so a late recruit is never a chore.
-- **Gates** tie the upper ranks to the story's acts (Fire Emblem's support caps, Persona's story locks), so nothing can
+- **Gates** tie the upper ranks to the story's acts, so nothing can
   be rushed and every rank lands at a moment the story can use.
 - **Never lost, never missed:** rapport never decays, a missed visit costs nothing, no Uma is jealous of another, and a
   rank's scene waits until the player wants it (its rank's reward isn't held behind it) and replays from the Log.
-- **After a battle, she messages** (Blue Archive's MomoTalk, Star Rail's phone): a line about the fight, and a one-tap
+- **After a battle, she messages**: a line about the fight, and a one-tap
   reply for a little rapport. Cheap contact for a crew of a hundred.
 
-**The two paths at rank 8** (Persona's rank-9 choice, Fire Emblem's platonic S-supports, Dragon Age II's equal
-rewards), without their pressure:
+**Personal scenes at rank 8**
 
 - **She makes the first move.** Her rank-8 scene is hers: she says what she hopes for, and only then does the player
   choose. It answers the captain's power over the crew: nobody is courted from above.
-- **A global setting, Romance: Ask or Friends only,** set at a new game and changeable aboard. With Friends only, every
-  rank-8 scene is written toward Trust.
-
-| | **Trust** | **Heart** |
-|---|---|---|
-| What it is | Friendship: a partner in arms, a confidante | Romance, light and warm: dates, a confession at rank 10 |
-| Who | Any Uma | Any Uma, for any captain |
-| Exclusive? | No | No: Heart with several is allowed, and nobody minds |
-| Power | Identical to Heart | Identical to Trust |
-| Top perk | **Resolve**, the power of friendship | **Devotion**, the power of love |
-| Changeable | Trust can become Heart later, in a later bond scene | Heart can step back to Trust, kindly, once |
-| The end | An epilogue card with her | An epilogue card with her |
-
-**At the end:** every Uma at rank 10 gets her own epilogue card (Fire Emblem's paired endings). An optional last
-question, "who stands beside you", may name one of them or nobody, and locks nothing before it.
+- The current Story route determines whether to offer courtship. The Captain can decline without a reduction in combat strength.
 
 **Tone** (TC72): adults, as every Uma in this game is (the art category is the Combat Adult one); warm, teasing,
 sincere, never explicit: confessions, dates, hands held, a kiss implied or faded out; no touch minigames, no bath or
-peeping gags (Sakura Wars' and Fire Emblem Fates' most criticized scenes); mutual and consent-forward; no
+peeping gags; mutual and consent-forward; no
 gifts-for-affection grind, no jealousy, and an Uma's worth in battle never depends on romancing her.
 
 ### 3.2 Bond scenes (TC57)
@@ -169,8 +154,7 @@ ranks 2, 4, 6, 8 and 10.
 | Any other crew Uma | Small talk from her tastes and tags; a scene set the story session can add later | The game, from tags (§4.4) |
 
 **Between scenes she still talks:** systemic lines drawn from her cabin, her Strain, the last battle, her post and her
-last gift, so a hundred Umas feel alive without five hundred written scenes. **A personal operation** (Mass Effect 2's
-loyalty missions) can gate a lead's rank 4: an operation (TC70) or a mission about her, if the story writes one.
+last gift, so a hundred Umas feel alive without five hundred written scenes. **A personal operation** can gate a lead's rank 4: an operation (TC70) or a mission about her, if the story writes one.
 
 Bond scenes use the scene player as it is (TC36) plus two new steps: **a captain's choice** (two or three tones, with
 rapport) and **the path choice** at rank 8. They replay from the Log.
@@ -185,20 +169,18 @@ to be romanced or courted to be useful:
 | 3 | **Ready:** she starts each battle with +1 Charge | Her Charge at the start |
 | 5 | **Answer:** when an ally next to her suffers a Rig Break, she gains 1 Charge | A cue on Rig Break |
 | 7 | **Sure:** her chance skills +5% | The skill chance |
-| 8 | **Endure:** once a battle, a hit that would break her Core leaves it at 1 (Persona's Endure; Guts' Hold on for anyone) | Rig Break |
+| 8 | **Endure:** once a battle, a hit that would break her Core leaves it at 1 | Rig Break |
 | 9 | **Steadfast:** her Cover costs no Charge once a battle | Cover's cost |
 | 10 | **Resonance:** Resolve (Trust) or Devotion (Heart), below | A captain's Order on her |
 
-Every perk is small, reactive or once a battle (Persona's Follow Up and Endure, Azur Lane's and Blue Archive's small
-stat steps): her kit is whole without any of them, and no bond is required to win.
+Every perk is small, reactive or once a battle: her kit is whole without any of them, and no bond is required to win.
 
 **Resonance** (the power of friendship and the power of love): the captain's Order **Call her name**, once a battle
 and on one Uma only, however many are at rank 10 (so a squad of rank-10s doesn't stack). She takes her next turn at
-once with full Charge, and her attack that turn draws a Crossfire from every Linked ally in reach (XCOM 2's Dual Strike,
-Chrono Trigger's techs). It plays a short cut-in in her colour: **Resolve** reads as "I've got you", **Devotion** as
+once with full Charge, and her attack that turn draws a Crossfire from every Linked ally in reach. It plays a short cut-in in her colour: **Resolve** reads as "I've got you", **Devotion** as
 "for you". Same numbers, different meaning.
 
-**Between Umas: partners** (TC58 too; XCOM 2: War of the Chosen's soldier bonds, Chrono Trigger's dual techs):
+**Between Umas: partners** (TC58):
 - Two Umas who fight in the same battle, or share a duty post, build **camaraderie**, faster after a shared moment (one
   covers the other from a Rig Break, a Medic reboots her). At a threshold the player can make them **partners**: one
   partner per Uma at a time, so the pairs stay readable. The bonds come out of play, not scripts.
@@ -243,8 +225,7 @@ slots** and a window:
 
 She appears in her **Quarters look** here, as its approved full-body image over the diorama, and at her post in her **pilot suit**, as its bust on the post's card. These contexts use illustrations and portraits; combat figures follow the [current sprite brief](combat-sprites-request.md).
 
-Slots, not free placement: quick on a phone (Blue Archive's café and Azur Lane's dorm show free placement is a chore at
-this size), and every item can be drawn once at one size.
+Slots, not free placement: quick on a phone, and every item can be drawn once at one size.
 
 ### 4.2 Decor and Comfort (TC61)
 
@@ -254,16 +235,16 @@ she loves talking about (tags, §4.4).
 
 - **Comfort** = each item's comfort, +2 for each item in her favourite style, −1 for each in the one she dislikes, and
   +2 for a full **set** (six items of one line), shown as five lights on her cabin door. Six slots means only her best
-  items count: clutter never pays (Genshin's flaw).
+  items count: clutter never pays.
 - **Her tastes are discovered,** not listed: her first gift, her first decorating choice and her talks reveal her
-  favourite and disliked styles on her profile. A few Umas are contrarians, as Spiritfarer's Elena hates improvements.
+  favourite and disliked styles on her profile. A resident can prefer a simpler cabin.
 - **Comfort 3 or more:** when she rests through a mission, she sheds 1 Strain even below 3 (TC27 otherwise clears it
   only when she sits out at 3). **Comfort 5:** resting clears all her Strain.
 - **A visit** in a cabin at Comfort 4 or 5 earns half again as much rapport.
 - **Shared spaces** (the Galley, the Observation Deck) give the whole crew a small rest bonus; her cabin adds hers.
 - **Never required:** one-tap **theme kits** furnish a cabin in her favourite style from the stock, so a hundred cabins
   are never a chore, and no bond rank ever waits on decorating.
-- **Requests:** now and then a visit ends with her asking for something (Spiritfarer's requests): a plant, a lamp, a
+- **Requests:** now and then a visit ends with her asking for something: a plant, a lamp, a
   poster from a world; granting it pays rapport and fills a slot.
 - **Items** come from the Store, the worlds' markets, salvage, the Workshop (TC62), the Garden's plants, and bond scenes
   (keepsakes). They're ours, so Claude draws them in code as uma-art pixel items (uma-platform P126, P147); no character
@@ -276,7 +257,7 @@ minutes in all:
 
 | Choice | What happens |
 |---|---|
-| **Talk** | Three topics; one she loves gives full rapport and any other half (NIKKE's advise, with no fail state); a few lines in her voice (her tags, or her written small talk) |
+| **Talk** | Three topics; one she loves gives full rapport and any other half; a few lines in her voice (her tags, or her written small talk) |
 | **Gift** | One item a visit; her favourite kind gives the most |
 | **Decorate** | She picks an item from the ship's stock for a slot, and says why; Comfort changes on the spot |
 | **Invite** (rank 4+) | An outing to a spot: the Observation Deck, the Galley, the Garden, the Sim Pod, or a world's market on shore leave; a short scene with a bonus rapport |
@@ -299,21 +280,19 @@ work from day one and the story only has to write the ones it cares about.
 
 **TC62, the ship is built.** The cutaway (CY10) becomes a hull of **decks**, each a row of **module slots**.
 
-- **One screen:** the ship is a side cross-section of its decks, XCOM 2's Avenger and Suikoden IV's decks, where a tap
-  opens a room. No walking hub (Three Houses' and Engage's most cited chore).
+- **One screen:** the ship is a side cross-section of its decks, where a tap
+  opens a room. No walking hub.
 - The ship starts with **two decks of four slots**. A new deck comes at a story **refit** (a shipyard world) or by
-  research, up to four decks of six. Rooms open as leads come aboard (TC49, Suikoden's castle) and are fitted with
+  research, up to four decks of six. Rooms open as leads come aboard (TC49) and are fitted with
   credits, **Alloy** (from salvage and dismantled parts) and **Data**, over one to three **watches** (TC67).
 - A **module** is a room, one or two slots wide, with **levels 1 to 3**; each level visibly changes its art. Each room
-  has duty **posts** (§6) and does more at each level. **No upkeep:** nothing costs credits to keep (BattleTech's and
-  Starsector's bills would quietly bring back the clock TC50 rejected).
-- **Power: install everything, power a few** (FTL, XCOM 2, Starfield, Valkyria Chronicles 4). The rooms aboard (cabins,
+  has duty **posts** (§6) and does more at each level. **No upkeep:** nothing costs credits to keep (TC50).
+- **Power: install everything, power a few**. The rooms aboard (cabins,
   the Galley, the Lab…) simply run. Engineering's **reactor** has a few **pips**, and the ship's **battle systems**
   (the Battery, Sensors, the Shield Projector, the Drone Bay, the Engines) cost one to three pips each. **Before each
   sortie** the player powers the systems this battle needs within the reactor's pips: sensors for a fogged map, the
   shield for a siege. The reactor grows by research. One number, chosen per battle.
-- **No trap modules:** every room and system has a situation where it's the best pick (XCOM 2's Workshop and early
-  Laboratory are the warning).
+- **No trap modules:** every room and system has a situation where it's the best pick.
 
 The rooms (the seven from TC42 stay; eight rooms and five battle systems join):
 
@@ -347,7 +326,7 @@ The **battle systems**, each one slot and one to three pips when powered for a s
 
 ### 5.2 Research (TC63)
 
-**TC63, the Lab.** XCOM 2's research, small: one project at a time, each a few watches, paid in Data.
+**TC63, the Lab.** One project at a time, each a few watches, paid in Data.
 
 | Branch | Projects (first pass) |
 |---|---|
@@ -361,15 +340,13 @@ The **battle systems**, each one slot and one to three pips when powered for a s
 ### 5.3 The ship in battle (TC64)
 
 **TC64, the ship supports the squad without a second battle mode.** Ship battles stay deferred (TC16): a real-time or
-second tactical mode would double the work and split the game. Valkyria Chronicles 4's **Ship Orders** (its land
-cruiser's radar, cannon fire, repair and rescue calls, capped per battle and grown by research) are the closest model,
-and XCOM 2's Avenger the second:
+second tactical mode would double the work and split the game. Powered ship systems contribute the following support Orders.
 - **Ship support Orders** (TC59) from the powered battle systems (§5.1): the orbital strike, the sweep, the barrier, the
   drone; once a battle each, stronger at the system's level and with a matching Uma on its post. The **Hangar** adds a
   **reinforcement** Order at level 3: a resting Uma drops in. The bench's support call (TC27) stays separate.
 - **Duty boosts:** a skilled pilot, a cook's meal, a medic in the Med Bay each show up as a small, named effect at the
   battle's start, listed on the deploy screen.
-- **Readiness** (Mass Effect 2's finale, without its deaths): before a big battle, the star map shows which systems and
+- **Readiness**: before a big battle, the star map shows which systems and
   rooms matter, and each one missing adds one harsh condition to the map (fog without Sensors, a hull breach hazard
   without the Shield Projector, no reinforcements without the Hangar's level 3). Shown in advance; never permadeath.
 
@@ -382,7 +359,7 @@ Defending the ship you built is the payoff of building it. A Phase 6 addition, o
 ### 5.5 Travel (TC66)
 
 **TC66, a jump is a watch, and may bring an event.** Travel stays a tap with no fuel and no clock (TC50).
-- Each jump passes a watch (TC67) and may draw one **event card** (FTL's beacons, Sunless Skies' storylets): a one-tap
+- Each jump passes a watch (TC67) and may draw one **event card**: a one-tap
   choice resolved by who's on duty (a good pilot avoids the ion storm), paying Alloy, Data, a Lead, an item or rapport.
   Never a forced fight; skippable; written by the story session as pools per region if it wants them, with a small
   generic pool from the game.
@@ -417,8 +394,7 @@ jumps. Each post produces its output once a watch:
 The battle systems' posts (Navigator on Sensors, Engineer on the Shield Projector, Mechanic on the Drone Bay, Pilot on
 the Engines) are the same people as the rooms' posts: an Uma holds one post at a time.
 
-**Aptitude, by thresholds, not sums** (Fallout Shelter's legible stat-keyed rooms, Star Traders' capped pools, so no
-spreadsheets): in the post's stat, **band 3** does the job, **band 4 or 5** adds its extra effect, **band 2 or less**
+**Aptitude, by thresholds, not sums**: in the post's stat, **band 3** does the job, **band 4 or 5** adds its extra effect, **band 2 or less**
 works at half. A matching **role** adds one named perk, not a multiplier. Her liked duty adds a little rapport each
 watch. The result shows before she's assigned.
 
@@ -431,16 +407,14 @@ watch. The result shows before she's assigned.
 | Late Surger | A bonus after two watches in a row at the same post |
 | End Closer | Output grows each watch at the same post, to a cap |
 
-**Post mastery:** each watch at a post adds to her mastery there (Uma Musume's training facilities level with use; FTL's
-crew learn by doing), up to three stars, each a small extra.
+**Post mastery:** each watch at a post adds to her mastery there, up to three stars, each a small extra.
 
 **Station chiefs** (Skies of Arcadia's crew perks): an Uma the story tags as a room's chief brings a unique perk to its
 post. Optional story data; without it, nobody is a chief.
 
 ### 6.2 What it asks of the player (TC68)
 
-**TC68, duties never become chores** (Arknights' and the gacha bases' lesson, inverted for a single-player game; every
-automation those games added after launch is here from the start):
+**TC68, duties never become chores**:
 - **Duties persist** until changed. **Auto-assign** fills every post with the best fits among those not deployed, and
   suggests Umas resting at Strain 3 for the Med Bay and the Observation Deck; **presets** keep two arrangements.
 - **One ship-log card** on arrival lists what every post made; it's applied at once. Nothing to collect, nothing
@@ -448,8 +422,7 @@ automation those games added after launch is here from the start):
 - **Nothing decays:** an empty post produces nothing, and that's all. No morale meter on duty: Strain (TC27) stays the
   one fatigue, and duties don't add to it. An Uma resting at Strain 3 can still stand duty, so the bench has a purpose.
 - **A soft cost to deploying:** an Uma deployed in a battle works her post at half for that watch (a Pace Chaser at
-  full). Between no decision at all (Genshin's expeditions) and a hard lock that steals the squad (Girls' Frontline's
-  logistics).
+  full).
 - **No real time,** no timers, no daily logins: watches advance only as the player plays.
 - **No failure rolls** on duty, ever: output is deterministic.
 - **Duty partners:** two Umas on the same room's posts build camaraderie (TC58), so friendships form off the grid too.
@@ -473,7 +446,7 @@ faction standing, sometimes a crew Uma or a Lead).
 - Send a squad; it resolves on its return with a short report: success by the squad's power against the danger, with
   its cohesion and its partners helping.
 - **Never catastrophic:** a failed operation pays less and adds Strain; nobody is lost.
-- This is where "squads and factions" plays out at scale (Mass Effect's war assets, XCOM's covert operations), without
+- This is where "squads and factions" plays out at scale, without
   more battles to play by hand.
 
 ### 7.3 Faction standing (TC71)
@@ -481,7 +454,7 @@ faction standing, sometimes a crew Uma or a Lead).
 **TC71, factions, and the story's spine.**
 - Each faction has a **standing** with the ship, from hostile to allied, moved by the story, by operations and by which
   heroines are freed. Standing opens operations, Store stock and guests.
-- **Readiness** (Mass Effect 3's war assets, as one visible meter): faction standing, operations won and the ship's
+- **Readiness**: faction standing, operations won and the ship's
   systems add up to the fleet's readiness for the finale, shown on the Bridge, so everything the crew did on the way
   arrives at the end.
 - **The story's spine is one big plot told through the factions and the ship's journey.** This amends TC8 and TC51:
@@ -758,7 +731,7 @@ sealed-helmet variant is ChatGPT's.
 | # | Call | Section |
 |---|---|---|
 | TC55 | *(new D20)* The player is the ship's captain: named, pronouns picked, never drawn; commands from the Bridge; short tone choices | [2](#2-the-captain-tc55) |
-| TC56 | *(new D20)* Bonds 1–10 with every Uma from visits, gifts, talks, messages, liked duties and battles; catch-up below the median; upper ranks gated by the story's acts; no decay, nothing missable; at rank 8 she speaks first, then Trust or Heart, open with all, non-exclusive, equal in power; a Romance setting; an epilogue card at rank 10 | [3.1](#31-the-captain-and-each-uma-tc56) |
+| TC56 | *(new D20)* Bonds 1–10 with every Uma from visits, gifts, talks, messages, liked duties and battles; catch-up below the median; upper ranks gated by the story's acts; no decay, nothing missable; personal choices follow the accepted Story route; at rank 8 she speaks first | [3.1](#31-the-captain-and-each-uma-tc56) |
 | TC57 | *(new D20)* Bond scenes at ranks 2, 4, 6, 8, 10 carry the personal stories; leads get all five, featured crew three, the rest small talk from tags; systemic lines between scenes | [3.2](#32-bond-scenes-tc57) |
 | TC58 | *(new D20)* Bonds in battle: small, reactive perks at ranks 3, 5, 7, 8 (Endure) and 9; Resonance at 10, one Uma a battle (Resolve or Devotion, same numbers); partners between Umas from play, one each, three levels ending in a duo technique | [3.3](#33-bonds-in-battle-tc58) |
 | TC59 | *(new D20, amends TC44)* The captain's Orders replace Overrides: once-a-battle moves from the Bridge, more with its level; Call her name; ship support | [3.4](#34-the-captains-orders-tc59) |
@@ -766,7 +739,7 @@ sealed-helmet variant is ChatGPT's.
 | TC61 | *(new D20)* Six styles, comfort per item, sets, her tastes discovered; Comfort sheds Strain and boosts visits; theme kits; requests; visits of a minute or so: talk, gift, decorate, invite; tastes tagged by the story or derived | [4.2](#42-decor-and-comfort-tc61) |
 | TC62 | *(new D20, amends TC42 and TC49)* The ship is built on one screen: decks of module slots, rooms with three levels and posts, no upkeep; install everything, power a few battle systems per sortie; eight new rooms and five battle systems | [5.1](#51-decks-and-modules-tc62) |
 | TC63 | *(new D20)* The Lab: one project at a time in four branches (Ship, Rigs, Tactics, Quarters), paid in Data | [5.2](#52-research-tc63) |
-| TC64 | *(new D20; amended D34 by TC75)* The ship in battle through ship support Orders (Valkyria Chronicles 4's model) and duty boosts; readiness before a finale; ship battles come with TC75 | [5.3](#53-the-ship-in-battle-tc64) |
+| TC64 | *(new D20; amended D34 by TC75)* The ship in battle through ship support Orders and duty boosts; readiness before a finale; ship battles come with TC75 | [5.3](#53-the-ship-in-battle-tc64) |
 | TC65 | *(new D20; amended D34 by TC76)* Boarding missions on the player's own decks, in Phase 6; boarding enemy ships comes with TC76 | [5.4](#54-boarding-missions-tc65) |
 | TC66 | *(new D20, amends TC50)* A jump passes a watch and may draw one event card, resolved by who's on duty; regions open by the ship's capability; still no fuel or clock | [5.5](#55-travel-tc66) |
 | TC67 | *(new D20)* Duties: posts produce once a watch (a mission or a jump, never real time); aptitude by band thresholds; running style sets how she settles in; post mastery; station chiefs | [6.1](#61-posts-and-watches-tc67) |

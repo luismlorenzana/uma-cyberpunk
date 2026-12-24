@@ -308,7 +308,7 @@ can take these as the rooms' story; any can move.
   one or two to a world, and scrapped the ship.
 - **What the Blackout did:** trimmed their memories down to a dream of running under a sun they've never seen.
 - **Now:** they're adults, grown on different worlds into different lives, and they don't know about each other. That's
-  why the Homestretch finds its leads one world at a time, *Octopath Traveler*'s way.
+  why the Homestretch finds its leads one world at a time.
 - **What they share:** the dream, a pull toward the ship they can't explain, and a way of running they never learned.
 - The crew is Umas only (SB3).
 
@@ -438,7 +438,7 @@ terrain is the game's to choose; the world only says what's there.
 
 ## 10. The truth, in layers (WD1–WD3, WD8)
 
-The game is still a mystery the player assembles, *13 Sentinels*' way: each act opens on a flash-forward (WD17) and
+The game is still a mystery the player assembles: each act opens on a flash-forward (WD17) and
 peels back one layer.
 
 | Layer | What the crew believes | What's true | Revealed |
@@ -492,17 +492,16 @@ What moves each faction is below. Standing is shown on the Bridge (TC71).
 - **The ending:** when the siphons shut, every licensed core goes dark at once, and the freed lend their own light
   (WD24).
 
-**WD50, six franchises, not eight** *(new D36)*. NIKKE and Punishing: Gray Raven leave the story: the owner won't use
-them as boss factions. Their roles move:
+**WD50, six factions** *(new D36)*. The two earlier boss factions were retired. Their roles move:
 - **The Authority Garrison** takes the Muster's place: the Authority's own machines on every world, fighting with cover
   and volley (§11.1).
 - **The Collar** goes to the Armada's treaty bloc. The treaty's command codes ride its feed, broadcast from the
   flagship's command core, and when the Authority cuts that feed in Act IV, the Collar falls (§11.3).
 - **The Dimmed** take the Hollow Ring: heroines of every faction the Blackout has taken completely, spreading its mark
   like an infection (§11.7).
-- **The two franchises' units** stay on the Ranker's boards; the story doesn't cast them.
+- **The unused units** stay on the Ranker's boards; the story doesn't cast them.
 
-### 11.1 The Authority Garrison (no franchise; new D36)
+### 11.1 The Authority Garrison (D36)
 
 | | |
 |---|---|
@@ -516,7 +515,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | Nothing: the Garrison has no heroines |
 | **Mechanic** | Cover and volley |
 
-### 11.2 The Neon Commission (Zenless Zone Zero)
+### 11.2 The Neon Commission
 
 | | |
 |---|---|
@@ -530,7 +529,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | A job she won't take again; the first guests |
 | **Mechanic** | Stagger |
 
-### 11.3 The Tideline Armada (Azur Lane)
+### 11.3 The Tideline Armada
 
 | | |
 |---|---|
@@ -544,7 +543,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | A ship that sails for the Homestretch's flag |
 | **Mechanic** | Artillery |
 
-### 11.4 The Sevenfold Envoys (Genshin Impact)
+### 11.4 The Sevenfold Envoys
 
 | | |
 |---|---|
@@ -558,7 +557,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | An oath sworn again, to the right voice |
 | **Mechanic** | Reactions |
 
-### 11.5 The Starward Contractors (Honkai: Star Rail)
+### 11.5 The Starward Contractors
 
 | | |
 |---|---|
@@ -572,7 +571,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | A contract torn up |
 | **Mechanic** | Typed shields and time |
 
-### 11.6 The Lantern Wardens and the Tolling (Wuthering Waves)
+### 11.6 The Lantern Wardens and the Tolling
 
 | | |
 |---|---|
@@ -600,7 +599,7 @@ them as boss factions. Their roles move:
 | **Freeing a heroine means** | A colour coming back |
 | **Mechanic** | Infection: their hits spread the Blackout's mark to a part |
 
-### 11.8 The Ember Bastion and the Crowned (Honkai Impact 3rd)
+### 11.8 The Ember Bastion and the Crowned
 
 | | |
 |---|---|
@@ -651,8 +650,7 @@ them as boss factions. Their roles move:
   - no gore, and nobody dies on screen;
   - an Uma is never maimed;
   - every Uma is an adult (SB15).
-- **WD21, kept:** every name is ours. No term from *13 Sentinels*, *Star Guardian*, *Front Mission*, *Triangle Strategy*
-  or any franchise. This page's names: the Circuit, the Lanes, the Ring, Tidewell and the Moorings, Verdance and the
+- **WD21, kept:** Use names authored for Uma Cyberpunk. This page's names: the Circuit, the Lanes, the Ring, Tidewell and the Moorings, Verdance and the
   Terraces, Anvil and the Slipways, Gale and Highfall, Hush and the Vaults, the Hollow Ring, Brink and the Last Oasis, the
   Homestretch, the Steward, the Track, the Gatechildren, the Laurel and the Laurel Guard, Gatebreak, Long Shot, Photo
   Finish and Dark Horse.
@@ -697,7 +695,7 @@ is the owner's own note; the game decides the rules and when.
 | WD13 | Kept | Who's behind whom |
 | WD14 | Amended | Faction hardware, plus each faction's ships (WD44) |
 | WD15 | Amended | Five acts across eight worlds (WD47) |
-| WD16 | Kept | The crew's arc takes Star Guardian's four era shapes |
+| WD16 | Kept | The crew's arc spans four periods |
 | WD17 | Kept | Each act opens on a flash-forward to its own climax |
 | WD18 | Kept | Seeding and Anomalies, now also in the ship's interfaces |
 | WD19 | Amended | One genre lens a world; every recruitment arc ends with the lead aboard |
@@ -736,4 +734,4 @@ is the owner's own note; the game decides the rules and when.
 | WD47 | Five acts across eight worlds, one layer each |
 | WD48 | Five story requests for the game: ship battles, boarding, maintenance, walkable cities, the Track |
 | WD49 | *(new D35)* The Standard: one licensed Frame skeleton for every army; crossing drift; paint is identity (faction base and trim, her accent, rank by helmet and marks, her light or her Hold); the crew's cores the only unlicensed ones |
-| WD50 | *(new D36)* Six franchises, not eight: NIKKE and Punishing: Gray Raven leave; the Authority Garrison, the treaty bloc's Collar and the Dimmed take their places |
+| WD50 | *(new D36)* Six factions remain. The Authority Garrison, the treaty bloc's Collar and the Dimmed take the previous opponents' roles |

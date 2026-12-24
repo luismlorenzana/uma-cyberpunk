@@ -2,7 +2,7 @@ import { parseComposition } from './composition'
 import { COMMAND_ORDERS, COMMAND_STATIONS, type CommandOrder, type CommandStation } from '../ship/command'
 import { COMMAND_EFFECT_KEYS, type CommandEffectKey, type CommandActorArt, type CommandCinematics } from '../ship/command-cinema'
 import type { CampaignBook } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import { P } from './parse'
 
 export function parseCommandCinematics(value: unknown, book: Pick<CampaignBook, 'assets' | 'commands' | 'scenes' | 'story'>): CommandCinematics {

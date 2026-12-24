@@ -2,7 +2,7 @@
   "name": "uma-cyberpunk",
   "private": true,
   "version": "0.1.0",
-  "description": "Personal sci-fi tactics RPG, inspired by Umamusume: monorepo (web + api + domain).",
+  "description": "Personal sci-fi tactics RPG with web, API, and domain packages.",
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22"
@@ -18,8 +18,6 @@
     "api": "pnpm --filter @cyber/api dev",
     "docs:update": "UPDATE_DOCS=1 pnpm --filter @cyber/battle exec vitest run src/docs.test.ts && UPDATE_DOCS=1 pnpm --filter @cyber/domain exec vitest run src/crew/docs.test.ts src/cabins/docs.test.ts src/ship/docs.test.ts && node scripts/manual-pages.mjs",
     "sim": "tsx scripts/sim/battle.ts",
-    "story:check": "tsx scripts/story/check.ts",
-    "story:pack": "tsx scripts/story/pack.ts",
     "campaign": "tsx scripts/story/campaign.ts",
     "campaign:edition": "tsx scripts/story/edition.ts",
     "campaign:edition:hosted": "tsx scripts/story/hosted-edition.ts",

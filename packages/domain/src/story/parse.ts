@@ -56,6 +56,8 @@ function needsKeys(p: P, v: unknown, path: string, max = 6): string[] {
 /** A line's longest text (TC36's short beats). */
 export const LINE_MAX = 160
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+// Edition relationship flags and scenes can add a prefix and suffix to a full canon soul ID.
+const SOUL_SLUG = /^(?=[a-z0-9-]{1,128}$)(?:[a-z0-9][a-z0-9-]*-)?soul-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:-[a-z0-9-]+)?$/
 type Obj = Record<string, unknown>
 
 export const CAPTAIN_OPTION_TEXT_LIMIT = 80
@@ -75,7 +77,7 @@ export class P {
     if (!Array.isArray(v) || v.length > max) this.fail(path, `expected a list of up to ${max}`)
     return v.map((x, i) => each(x, `${path}[${i}]`))
   }
-  slug(v: unknown, path: string): string { if (typeof v !== 'string' || !SLUG.test(v)) this.fail(path, 'expected a lowercase slug'); return v }
+  slug(v: unknown, path: string): string { if (typeof v !== 'string' || (!SLUG.test(v) && !SOUL_SLUG.test(v))) this.fail(path, 'expected a lowercase slug'); return v }
   outfit(v: unknown, path: string): number { if (!Number.isSafeInteger(v) || (v as number) < 1) this.fail(path, 'expected an outfit id'); return v as number }
   int(v: unknown, path: string, min: number, max: number): number { if (!Number.isSafeInteger(v) || (v as number) < min || (v as number) > max) this.fail(path, `expected a whole number ${min}–${max}`); return v as number }
   text(v: unknown, path: string, max = LINE_MAX): string { if (typeof v !== 'string' || v.trim().length === 0 || v.length > max) this.fail(path, `expected text of ${max} characters at most`); return v }
@@ -256,8 +258,9 @@ export function parseWorld(value: unknown, file = 'world'): World {
 
 export function parseCasting(value: unknown, file = 'casting.json'): Casting {
   const p = new P(file)
-  const o = p.object(value, 'casting', ['schemaVersion', 'leads', 'crewOrder', 'roles', 'bondGates', 'tastes', 'chiefs', 'squads', 'standing', 'heroines', 'minor', 'labels', 'layer'], ['schemaVersion', 'leads'])
+  const o = p.object(value, 'casting', ['schemaVersion', 'leads', 'crewOrder', 'roles', 'bondGates', 'tastes', 'chiefs', 'squads', 'standing', 'heroines', 'minor', 'labels', 'layer', 'rosterRevision'], ['schemaVersion', 'leads'])
   p.version(o)
+  if (o.rosterRevision !== undefined) p.int(o.rosterRevision, 'casting.rosterRevision', 1, Number.MAX_SAFE_INTEGER)
   const casting: Casting = {
     schemaVersion: 1,
     leads: p.list(o.leads, 'leads', (l, lp) => {

@@ -61,9 +61,8 @@ receives current consumer notes; seated/bed/operating poses and expressions reta
 The native strike also extends the existing private shared-family export request from nine to ten
 reusable cutouts. Its game publication is complete independently of a shared Platform atlas/gallery.
 
-Equipment and battle-figure authoring briefs already live in the sibling Character Art handoff at
-`content/cyberpunk-four-pillars/`: CY58 covers canonical weapons, every equippable part, icons and
-palette adaptations; CY59 covers armored crew/action sheets; CY60 covers actual enemy figures;
+Equipment and battle-figure authoring follows the [current campaign art contract](../design/campaign-art-delivery.md).
+CY58 covers canonical weapons, equipment and icons. CY59 covers armored crew and actions. CY60 covers enemy figures.
 CY62 covers signature splashes. CY57 supplies the executable grip/mount/facing/depth/mask format before
 bulk attachment exports. CY63 supplies the actual encounter cast, equipment meaning and action staging.
 

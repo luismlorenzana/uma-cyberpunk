@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { EDITION_RELATIONSHIP_KINDS, editionChapterScenes, parseChapter, walkSteps, type EditionCatalog,
+import { EDITION_RELATIONSHIP_KINDS, editionAllowsCourtship, editionChapterScenes, parseChapter, walkSteps, type EditionCatalog,
   type EditionRelationshipActivity, type EditionRelationships, type EditionStanding, type Step, type StoryPack } from '../../packages/domain/src/index'
 import { P } from '../../packages/domain/src/story/parse'
 
@@ -43,7 +43,7 @@ export function readEditionRelationships(file: string, storyRevision: string, ca
       const kind = entry.kind as EditionRelationshipActivity['kind']
       const threshold = p.int(entry.threshold, at + '.threshold', 0, 10000)
       if (!id.startsWith('ne-social-') || ids.has(id) || !EDITION_RELATIONSHIP_KINDS.includes(kind) ||
-        (kind !== 'talk' && seen.has(kind)) || (seat.romance === 'friend-only' && (kind === 'romance' || kind === 'true-love'))) {
+        (kind !== 'talk' && seen.has(kind)) || (!editionAllowsCourtship(seat.romance) && (kind === 'romance' || kind === 'true-love'))) {
         return p.fail(id, 'invalid, duplicate or ineligible relationship activity')
       }
       const accept = kind === 'talk' ? undefined : id + '-accepted'
@@ -52,7 +52,7 @@ export function readEditionRelationships(file: string, storyRevision: string, ca
       const standing = entry.standing as EditionStanding | undefined
       if ((watch !== undefined && watch !== 'free' && watch !== 'night') ||
         (standing !== undefined && (!standings.includes(standing) || kind !== 'talk' ||
-          (seat.romance === 'friend-only' && (standing === 'romance' || standing === 'true-love'))))) return p.fail(id, 'invalid context')
+          (!editionAllowsCourtship(seat.romance) && (standing === 'romance' || standing === 'true-love'))))) return p.fail(id, 'invalid context')
       const ports = entry.ports === undefined ? undefined : p.list(entry.ports, at + '.ports', (value, path) => {
         const world = p.slug(value, path)
         if (!catalog.parties.some(party => party.world === world)) return p.fail(path, 'unknown home port')
