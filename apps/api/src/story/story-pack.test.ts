@@ -3,7 +3,7 @@ import { CAMPAIGN_ARCHIVE_REQUEST, CAMPAIGN_FILE_PATH, campaignArchiveRequest, c
   EDITION_ARCHIVE_REQUEST, EDITION_ART_PATH, EDITION_POINTER } from '@cyber/domain'
 import { safePackPath } from '@luismlorenzana/uma-server/content'
 import { describe, expect, it } from 'vitest'
-import { contentSource, LOOKS_ALLOW, STORY_ALLOW, storyPackModule } from './story-pack'
+import { CONTENT_ALLOW, contentSource, LOOKS_ALLOW, STORY_ALLOW, storyPackModule } from './story-pack'
 
 describe('the story pack route', () => {
   it('serves the index and hash-named story files only', () => {
@@ -13,7 +13,11 @@ describe('the story pack route', () => {
     expect(safePackPath('story/casting.json', STORY_ALLOW)).toBeNull()
     expect(safePackPath('traveler-keys/index.json', STORY_ALLOW)).toBeNull()
   })
-  it('reads the folder locally and a bucket only when one is named', () => {
+  it('keeps the retired four-act pack paths outside the active content allowlist', () => {
+    expect(safePackPath('story.json', CONTENT_ALLOW)).toBeNull()
+    expect(safePackPath('story/chapters-w1-ch1.0123abcd.json', CONTENT_ALLOW)).toBeNull()
+  })
+  it('builds the content module without a legacy story pack', () => {
     expect(storyPackModule({}, '/repo/apps/api')).toBeDefined()
     expect(storyPackModule({ STORY_BUCKET: '' }, '/repo/apps/api')).toBeDefined()
   })

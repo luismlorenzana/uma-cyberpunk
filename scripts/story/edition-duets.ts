@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { editionRosterShape, isEditionChapter, walkSteps, type EditionCatalog, type EditionChapterPlan, type StoryPack } from '../../packages/domain/src/index'
+import { editionAllowsCourtship, editionRosterShape, isEditionChapter, walkSteps, type EditionCatalog, type EditionChapterPlan, type StoryPack } from '../../packages/domain/src/index'
 
 interface DuetRow {
   id: string
@@ -41,7 +41,7 @@ export function readEditionVisitPlan(source: unknown, catalog: EditionCatalog, a
       throw new Error(`${row?.chapter}: invalid frozen visit placement`)
     }
     const pair = [...row.members].sort().join(':')
-    if (allPairs.has(pair) || excluded.has(row.id) !== row.members.some(member => seats.get(member)?.romance === 'friend-only')) {
+    if (allPairs.has(pair) || excluded.has(row.id) !== row.members.some(member => !editionAllowsCourtship(seats.get(member)?.romance))) {
       throw new Error(`${row.chapter}: duplicate or incorrectly excluded visit`)
     }
     allPairs.add(pair)
@@ -72,7 +72,7 @@ export function readEditionDuets(file: string, catalog: EditionCatalog, book: St
   for (const row of register.pairs) {
     const validPair = typeof row.id === 'string' && /^[a-z0-9][a-z0-9-]{0,54}$/.test(row.id) &&
       Array.isArray(row.members) && row.members.length === 2 && row.members[0] !== row.members[1] &&
-      row.members.every(id => seats.has(id) && seats.get(id)?.romance !== 'friend-only')
+      row.members.every(id => seats.has(id) && editionAllowsCourtship(seats.get(id)?.romance))
     if (!validPair || ids.has(row.id) || !isEditionChapter(row.chapter) || plans.has(row.chapter) || visits.has(row.chapter) ||
       !/^[a-f0-9]{64}$/.test(row.chapterSha256) || row.chapterSha256 !== pins[`stories/chapters/${row.chapter}.json`]) throw new Error('Two-Uma register has a duplicate, unknown or unpinned visit.')
     const chapter = book.chapters[row.chapter]

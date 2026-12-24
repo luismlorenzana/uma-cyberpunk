@@ -68,6 +68,7 @@ export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.jso
 export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
 export const EDITION_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
+export const EDITION_CANON_BOARDS = ['group-1', 'group-2', 'group-4', 'group-3', 'group-5'] as const
 export const EDITION_ACT_I = ['strike', 'collared', 'lieutenant'] as const
 export const EDITION_LABELS = {
   home: 'Home', errand: 'Errand', reunion: 'Reunion',
@@ -80,9 +81,14 @@ export const EDITION_LABELS = {
 } as const
 
 export type EditionKind = keyof typeof EDITION_LABELS
-export type EditionBoard = typeof EDITION_BOARDS[number] | 'group-1' | 'group-2' | 'group-3' | 'group-4' | 'group-5'
+export type EditionBoard = typeof EDITION_BOARDS[number] | typeof EDITION_CANON_BOARDS[number]
 
-export type EditionRomance = 'yes' | 'friend-only' | 'adult-canon'
+export type EditionRomance = 'yes' | 'ineligible' | 'adult-canon'
+
+/** The first edition omitted the field. Current packs use explicit courtship eligibility. */
+export function editionAllowsCourtship(eligibility: EditionRomance | undefined): boolean {
+  return eligibility === undefined || eligibility === 'yes' || eligibility === 'adult-canon'
+}
 
 /** Both published roster layouts remain readable so an archived chapter can reopen. */
 export function editionRosterShape(parties: number) {
@@ -264,7 +270,7 @@ export function editionNightFlag(member: string, outcome: EditionNightOutcome) {
 }
 
 export function editionNightOutcomes(seat?: Pick<EditionSeat, 'romance'>): readonly EditionNightOutcome[] {
-  return seat?.romance === 'friend-only' ? ['friend', 'declined'] : EDITION_NIGHT_OUTCOMES
+  return editionAllowsCourtship(seat?.romance) ? EDITION_NIGHT_OUTCOMES : ['friend', 'declined']
 }
 
 export function editionPartyFlag(party: number) { return `ne-p${String(party).padStart(2, '0')}-aboard` }

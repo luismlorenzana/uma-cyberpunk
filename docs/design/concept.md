@@ -4,12 +4,11 @@
 
 > **Status: 2026-11-12, revised the same day at the owner's direction (D3).** The first concept (D1) set a tactics RPG
 > on a neon orbital ring with heroines from other worlds. The owner then set five directions:
-> 1. **a spinoff that uses Uma Musume's characters only,** like uma-quest and uma-farm;
-> 2. **lore and story** from *13 Sentinels: Aegis Rim* and League of Legends' *Star Guardian*;
-> 3. **gameplay** mainly from the *Front Mission* games, with the characters fighting in combat accessories instead of
->    robots;
-> 4. **the HD-2D look and the in-game build-out** from *Triangle Strategy*;
-> 5. **the other franchises on the platform as the enemy factions and the overall enemies,** tied to the plot.
+> 1. **use the shared original Heroine roster**, like Farm and Quest;
+> 2. **lore and story** built around the mystery, the crew and their shared mission;
+> 3. **gameplay** built around tactical movement, breakable rig parts, and combat accessories;
+> 4. **the HD-2D look and the in-game build-out** use fixed HD-2D boards, visible terrain and a compact phone interface;
+> 5. **use the authored enemy powers and roster**, tied to the plot.
 >
 > Seven research passes ran in parallel ([references.md](references.md)), and this page is rebuilt on them. The calls
 > keep their ids: **TC1–TC16 stay, thirteen of them amended** (TC2–TC10, TC12, TC13, TC15, TC16 say "amended D3"), and
@@ -20,8 +19,8 @@
 > **Revised again the same day (D4).** The owner split the work and widened the world:
 > - **The story has its own session.** It authors the world and the story from [the story brief](story-brief.md); this
 >   page keeps the game. [world.md](world.md) is now that session's first-pass input, not adopted calls.
-> - **The world is interplanetary.** The Ring from D3 becomes the first world. Each lead Uma has her own chapters, as
->   in *Octopath Traveler*: her **Chapter 1** plays on her home world, and finishing it brings her aboard **the ship**,
+> - **The world is interplanetary.** The Ring from D3 becomes the first world. Each lead has her own chapters.
+>   Her **Chapter 1** plays on her home world, and finishing it brings her aboard **the ship**,
 >   the squad's hub and stronghold. The ship then travels to other worlds, where other leads join through their own
 >   Chapter 1.
 > - **The build starts with the app and the combat testing.** [The build plan](build-plan.md) maps what's reused from
@@ -48,22 +47,21 @@
 
 ## The short answer
 
-- **Front Mission's rigs on Triangle Strategy's boards.** A squad of four Umas, plus a guest, fights turn-based battles
+- **Breakable rigs on tactical boards.** A squad of four Umas, plus a guest, fights turn-based battles
   of about ten minutes on small HD-2D grid maps with height, on the owner's iPhone in landscape (TC1, TC2).
-- **The Umas fight in combat rigs built from accessories,** in place of Front Mission's robots: a **Core**, **two arms**
+- **The Umas fight in combat rigs built from accessories,** with six named parts: a **Core**, **two arms**
   and **Legs** that each take damage and break, plus a **Back unit** and a **Visor**. A broken arm drops its weapon,
   broken legs pin her down, a broken Core is a **Rig Break**: she's out of the battle, never hurt (TC17, TC25).
-- **Speed decides who moves next** on a timeline, as in Triangle Strategy. One small resource, **Charge**, pays for
+- **Speed decides who moves next** on a timeline. One small resource, **Charge**, pays for
   skills and also for counters and joining an ally's attack, so spending it all leaves an Uma open (TC3, TC20, TC21).
 - **The setting is interplanetary (D4).** A ship carries the squad between worlds. The first world is D3's neon city
-  on an orbital ring. Each lead Uma has her own chapters, *Octopath Traveler*'s way: her **Chapter 1** plays on her
+  on an orbital ring. Each lead Uma has her own chapters, with one recruitment chapter on her home world: her **Chapter 1** plays on her
   home world, and finishing it brings her aboard. The world, its mystery and its story are written by the story
-  session from [the story brief](story-brief.md), in 13 Sentinels' and Star Guardian's spirit (TC6, TC51, TC53).
-- **The enemies are the eight franchises** on the platform's boards (Azur Lane, Genshin Impact, Wuthering Waves,
-  Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd, Punishing: Gray Raven and NIKKE), as eight factions with
+  session from [the story brief](story-brief.md), using the crew's own histories and the shared mystery (TC6, TC51, TC53).
+- **The early design organized enemies into eight groups** on the platform's boards (the original eight-board plan), as eight factions with
   original names, one new mechanic each. Every enemy character is a heroine, and a beaten heroine is **freed**, never
   killed; some join (TC7, TC37, TC38, TC26).
-- **Between battles, the ship** works like Triangle Strategy's Encampment: a Hangar for rig parts, a Sim Pod, the Log
+- **Between battles, the ship** holds the systems players use between fights: a Hangar for rig parts, a Sim Pod, the Log
   of the mystery, the Bridge's star map, and **the Call**, where the crew votes on the big choices. It grows a room
   as each lead comes aboard (TC42, TC49, TC50, TC34, TC35).
 - **Life aboard (D20):** the player is **the captain**, never drawn, who gives Orders from the Bridge; **bonds** with
@@ -83,12 +81,12 @@
 
 | Direction | Where it's answered | The heart of it |
 |---|---|---|
-| Uma Musume's characters only, like uma-quest and uma-farm | §3, TC4, TC5, TC45, TC46 | The Ranker's 100 Umas by outfit; no racing, but her stats, her authored role and her running style as Stride; she dreams of a track she can't remember (WD8) |
-| Lore from 13 Sentinels and Star Guardian | [the story brief](story-brief.md), [world.md](world.md) (first pass), §5, TC32–TC36, TC39–TC41 | The story session writes it; the game gives it flash-forwards, gates, Leads, the Log and the Call, a suit-up and a rival squad |
-| Front Mission's gameplay, characters in accessories | §4, TC17–TC28 | The rig of breakable parts, Capacity, the weapon bands, damage types, counters and links, skills from parts, the side-view cut-in, Rig Break and Jack-Out |
-| Triangle Strategy's HD-2D look and build-out | §4.11, §6, §7, TC10, TC23, TC24, TC29, TC35, TC42, TC50 | The diorama on uma-stage, Charge and Crossfire, terrain states, the forecast card, the Call, the ship's rooms and its Sim Pod, the world maps |
+| Shared original Heroine roster | §3, TC4, TC5, TC45, TC46 | The canon defines her identity. Her authored role and Stride belong to Cyberpunk |
+| A mystery told through the crew | [the story brief](story-brief.md), [world.md](world.md) (first pass), §5, TC32–TC36, TC39–TC41 | The story session writes it; the game gives it flash-forwards, gates, Leads, the Log and the Call, a suit-up and a rival squad |
+| Part-based rig combat | §4, TC17–TC28 | The rig of breakable parts, Capacity, the weapon bands, damage types, counters and links, skills from parts, the side-view cut-in, Rig Break and Jack-Out |
+| Readable HD-2D boards and progression | §4.11, §6, §7, TC10, TC23, TC24, TC29, TC35, TC42, TC50 | The diorama on uma-stage, Charge and Crossfire, terrain states, the forecast card, the Call, the ship's rooms and its Sim Pod, the world maps |
 | The franchises as enemy factions tied to the plot | §3, TC7, TC37, TC38, [world.md §5](world.md#5-the-eight-factions-wd10wd14) | Eight factions with a mechanic each, built by the game; who they are, where and why is the story session's (TC53) |
-| **D4:** the story in its own session; an interplanetary world; each Uma's Chapter 1, then the ship as hub, *Octopath Traveler*'s way | §2, §5, §6, TC49–TC53, [the story brief](story-brief.md) | Lead Umas join through their own Chapter 1 on their own world; the ship grows a room for each; the game and the story meet at a content contract |
+| **D4:** the story in its own session; an interplanetary world; each Uma's Chapter 1, then the ship as hub | §2, §5, §6, TC49–TC53, [the story brief](story-brief.md) | Lead Umas join through their own Chapter 1 on their own world; the ship grows a room for each; the game and the story meet at a content contract |
 | **D4:** start with the app buildout and the combat testing, reusing uma-platform's HD-2D engine | §7, §9, TC54, [the build plan](build-plan.md) | uma-stage's parts and uma-quest's patterns; a rules package, a sandbox and a simulator before the content |
 
 ## 1. The game in one page
@@ -133,11 +131,10 @@ interplanetary one.
 |---|---|---|---|
 | **Umas** | The Ranker's Playable Umas: 100 outfits in ten batches, sisters included (uma-platform P131, P139) | The crew: lead Umas join through their own Chapter 1, the rest through the leads' chapters (TC45, TC51) | Read by outfit id from master data, never in git |
 | **A rival squad** | The Ranker's Uma NPCs board | Rivals, then allies, if the story keeps them (TC40, WD6) | Same |
-| **Enemy heroines** | The seven boss boards (Bosses), Key enemies (Keys) and Regular enemies (Regulars, all of NIKKE included) | Eight factions (TC37); freed when beaten; some join as guests (TC26, TC47) | Read by board id through the platform, never in git |
+| **Enemy heroines** | The seven boss boards (Bosses), Key enemies (Keys) and Regular enemies (Regulars) | Eight factions (TC37); freed when beaten; some join as guests (TC26, TC47) | Read by board id through the platform, never in git |
 | **Faction hardware** | This game | Each faction's machines, the Authority's drones and turrets (WD14) | Original art, in uma-art |
 
-- **TC7 (amended D3).** Eight franchises, not seven: NIKKE joins, as the regular-enemy board's thread (the Steel
-  Muster). Who plays which part is private (`content/`).
+- **TC7 (amended D3).** The first enemy plan used eight groups, including the Steel Muster. Who plays which part is private (`content/`).
 - **TC38, the enemy ranks.** Every enemy character is a heroine. A battle's encounter is **slots filled from pools of
   board ids**, as uma-quest does it (its SP43): Regulars by job, at most one Key and at most one Boss, all from the
   mission's factions, plus the faction's hardware. The owner's ranking orders who appears first; tiers are authoring
@@ -197,7 +194,7 @@ interplanetary one.
   | Joining an ally's attack (Crossfire) or taking a hit for one (Cover) | 1 |
   | **Wait** (end the turn without acting) | +1 more, and her next turn comes sooner |
 
-  Front Mission's best decision survives without its arithmetic: spend Charge on your turn, and you can't counter or
+  Charge creates a choice between acting now and defending later: spend Charge on your turn, and you can't counter or
   support on theirs.
 
 ### 4.3 The stats (TC4)
@@ -219,7 +216,7 @@ tunes them against the cast.
 
 ### 4.4 The rig (TC17, TC18)
 
-**TC17, the rig.** The Umas fight in a combat rig built from accessories, in place of Front Mission's robots. Four
+**TC17, the rig.** The Umas fight in a combat rig built from accessories, with damage tracked separately per part. Four
 parts take damage and break; two are slots that can't be hit.
 
 ```text
@@ -284,8 +281,8 @@ A Vanguard's rig, as an example:
   comes from her front or side. Long and Tech attacks are never countered. An attack from behind gets past both her
   shield and her counter.
 - **Crossfire.** When an Uma attacks, up to two allies join with a free basic attack, each paying 1 Charge, if they
-  have their **link on** and either stand on the far side of the target (Triangle Strategy's pincer) or have a Short or
-  Long weapon in range with a line of fire (Front Mission's link). Enemies do it too.
+  have their **link on** and either stand on the far side of the target or have a Short or
+  Long weapon in range with a line of fire. Enemies do it too.
 - **Cover.** An adjacent ally with a shield takes a hit for 1 Charge.
 - Each Uma has one **link toggle;** nothing to buy or set up.
 
@@ -357,11 +354,11 @@ costs credits. A lost battle keeps its XP, and Retry is always offered.
 **TC27, Strain.** Each mission adds 1 Strain to every Uma who fought; at 3 she sits the next one out, which clears it.
 The bench still earns half XP, and once a battle the squad can call a **bench support** from a resting Uma's role (a
 scan, a supply drop, a drone strike). Overdrive skills add Strain too (WD3). It replaces permadeath and pushes the cast
-to rotate, as 13 Sentinels' fatigue did.
+to rotate.
 
 ### 4.11 On screen (TC28, TC29)
 
-**TC28, the cut-in.** Every attack can cut to a side view of the two fighters, Front Mission's duel. The Uma's adult
+**TC28, the cut-in.** Every attack can cut to a side view of the two fighters. The Uma's adult
 art faces left and the enemy's right, as the platform's combat keys are drawn, so no mirroring. Three speeds:
 - **Full** the first time for each weapon and skill, and always for bosses;
 - **Quick:** a one-second bust and the part-damage numbers;
@@ -411,12 +408,12 @@ Part damage always shows on the map too, on a paper doll that pops above the tar
   - **Story missions** move a chapter. **Side jobs** are repeatable missions on a world's map, for credits and parts,
     led by any Uma (D3's contracts).
   - Worlds ship as content waves (TC15). How many worlds, leads and chapters is the story session's (TC53).
-- **TC51 (new D4), lead Umas and their chapters,** *Octopath Traveler*'s structure, with its sequel's fixes
-  ([the story brief §5](story-brief.md#5-what-octopath-traveler-teaches-sb5)):
+- **TC51 (new D4), lead Umas and their chapters,** recruitment arcs that lead into the shared plot
+  ([the story brief §5](story-brief.md#5-connecting-the-leads-sb5)):
   - Each lead Uma has her own chapters. **Her Chapter 1 plays on her home world** and ends with her coming aboard,
     at the squad's level, never level 1.
-  - **The first Chapter 1 opens the game** on the first world. Whether the player picks a starter, as Octopath does, is
-    the story session's call; the game supports both. Octopath locks its starter in the party; this game doesn't,
+  - **The first Chapter 1 opens the game** on the first world. Whether the player picks a starter, is
+    the story session's call; the game supports both. The starter remains a flexible squad member,
     because Strain rotates the cast (TC27).
   - **She's fixed in her own chapters;** the player picks the other three and the guest.
   - **Chapter 1s stay short** (one or two battles) and never run back to back: the ship's route puts a later chapter
@@ -426,12 +423,12 @@ Part damage always shows on the map too, on a paper doll that pops above the tar
     objectives other than "beat the boss".
   - **The crew is in the cutscenes.** Each scene has one to three short **interjection slots,** filled by whichever
     leads are in the squad, with a fallback line, and each chapter ends with a **debrief aboard,** replayable from the
-    Log. Octopath's most cited flaw was leads absent from each other's stories.
+    Log. Give leads roles in one another's stories.
   - **Crossed paths:** a chapter can name two leads, both fixed. Every lead appears in at least two. **One main thread**
     runs through the ship's own chapters, ties the leads' stories together, and ends in a **signposted finale** whose
     conditions are listed, with the whole crew in it (two squads in turn).
   - Her **signature** (TC22) unlocks at the end of her last chapter.
-- **TC52 (new D4), talents,** Octopath's path actions, kept small. Each lead brings one talent, used on a world's map,
+- **TC52 (new D4), talents,** short actions on the world map. Each lead brings one talent, used on a world's map,
   never in battle. The game defines six, so with more than six leads some share one; the story session gives each lead
   hers:
 
@@ -444,7 +441,7 @@ Part damage always shows on the map too, on a paper doll that pops above the tar
   | **Duel** | Challenges a named rival to a one-on-one on a 6 × 6 map, for a rare part |
   | **Mend** | Clears one Uma's Strain, once a world visit |
 
-- **TC32 (amended D4), story tools.** 13 Sentinels' devices stay, as features the story can use, no longer a fixed act
+- **TC32 (amended D4), story tools.** The story tools remain available as the plot needs them, no longer a fixed act
   shape: a **flash-forward** (any mission can fix its squad and loadouts and play ahead of its chapter), and **gates**
   (a chapter can wait on another chapter, a mission or a File, and says so). D3's Operations-and-Routes acts are
   dropped as a fixed form.
@@ -459,7 +456,7 @@ Part damage always shows on the map too, on a paper doll that pops above the tar
     player has seen, open until explained.
   - **Every lock names its key** on the world's map: which chapter, mission or File opens it.
   - **Freed heroines** open their File and a short log from their side.
-- **TC35, the Call** (Triangle Strategy's vote, without hidden numbers).
+- **TC35, the Call** (a vote with visible choices).
   - At a big choice, the crew votes with tokens. Before the vote, one try to persuade each voter, with arguments that
     unlock through **Intel scenes** (a diorama with four to six hotspots, about three minutes) and the matching
     conviction.
@@ -480,13 +477,13 @@ screens where they fit. There's no gacha: Umas join through the story (TC45), gu
 and parts through salvage and the market.
 
 **TC49 (new D4), the ship grows with its crew.** It starts with the rooms the first chapter needs. Each lead who comes
-aboard opens a room or upgrades one, as Triangle Strategy's Encampment grows. The room plan is the game's; which lead
+aboard opens a room or upgrades one. The room plan is the game's; which lead
 opens which is the story session's.
 
 **TC50 (new D4), the Bridge and the star map.**
 - The Bridge shows the known worlds as a **star map.** Travel is a tap and a short jump scene, with no fuel and no
   clock.
-- A world opens on a **node map** of its locations, Triangle Strategy's world map: chapters, side jobs, the market and
+- A world opens on a **node map** of its locations showing its routes: chapters, side jobs, the market and
   waiting scenes, each with its danger level and any lock's key.
 - A world never closes. Side jobs and the Sim Pod keep every visited world useful.
 
@@ -494,7 +491,7 @@ opens which is the story session's.
 story moments. D3's double life (a hideout behind a front business) is the story session's to keep, perhaps for the
 first world only (WD7).
 
-**TC42 (amended D4), the rooms** (Triangle Strategy's Encampment, aboard a ship):
+**TC42 (amended D4), the rooms** aboard the ship:
 
 | Room | What it does | Opens |
 |---|---|---|
@@ -518,7 +515,7 @@ first world only (WD7).
 - **Role rank** 1–5 for each role she plays, each rank opening a job skill.
 - **Licences:** at levels 10 and 20, a licence (bought with Rep) raises her Charge cap to 4, then 5.
 - **Rep** comes from back hits, Crossfires, freeing heroines and bonus goals, and is kept on a loss.
-- **Overrides** (Triangle Strategy's Quietus): a squad pool that refills each battle; each Override works once a battle.
+- **Overrides**: a squad pool that refills each battle; each Override works once a battle.
   The first three: a sure hit, freeze one enemy's clock for a turn, reboot a broken rig from anywhere.
 
 ## 7. How it's built (TC10, TC11, TC14, TC48, TC54)
@@ -526,7 +523,7 @@ first world only (WD7).
 The full plan, with every reused part and the packets, is [the build plan](build-plan.md).
 
 **TC10 (amended D4), the battle view.** An HD-2D diorama on `@luismlorenzana/uma-stage` (**0.3.0**, uma-platform P142,
-P145, P146), in Triangle Strategy's look:
+P145, P146), with a fixed camera and layered terrain:
 - **A game-owned battle scene built from the stage's parts,** as uma-quest's fights already are. The stage's two
   finished scenes don't fit a grid: `StageEngine` is uma-quest's field (a leader, four followers, a follow camera) and
   `BandStage` is uma-farm's (a farm design, a vertical pan), and both keep their three.js scene private. The parts do
@@ -537,7 +534,7 @@ P145, P146), in Triangle Strategy's look:
   tile's top, the range overlays as one merged mesh on the tile tops, a two-axis pan, the facing wedge, the timeline and
   the cut-in (copying uma-quest's `FightStage`, on the borrowed renderer). Lasting UI is DOM over the canvas.
 - **A fixed camera:** orthographic, pitched 35°, one texel per device pixel, **no rotation in v1** (rotation was
-  Triangle Strategy's biggest cost, and the stage builds south faces only). A tile is about 43 × 24 pt on a 3× iPhone in
+  avoiding the work of four camera views, and the stage builds south faces only). A tile is about 43 × 24 pt on a 3× iPhone in
   landscape, so about 20 tiles fit across and 16 deep: a flat 14 × 14 board fits, and a board with height pans.
   Anything between the camera and the acting or target unit fades. Terrain rises toward the back of a map so heights
   hide little.
@@ -616,14 +613,14 @@ art only (enemies included) and Claude draws everything else in code. Nothing he
 The rig itself shows on the cut-in keys, on the paper doll and as her colour on the map; the chibi sets stay as they
 are.
 
-**TC41, visual identity** (Star Guardian's colour coding, made cheap):
+**TC41, visual identity** (distinct colours and silhouettes):
 - **One hue per Uma** on a shared graphite-and-white rig base: a three-tone ramp and one glow colour, carried into her
   timeline icon, move tint, damage numbers and suit-up.
 - **A glyph per faction** and per world, and the squad's own.
 - **Corruption is a palette swap:** one shared ramp and a one-pixel scanline flicker, no extra art; freeing swaps it back
   mid-fight.
 - **Sparkle:** small cross glints in her hue and neon trails on moves; the bloom does the rest.
-- **A companion drone** per Uma, 8–12 px with a two-frame bob, standing in for Star Guardian's familiars.
+- **A companion drone** per Uma, 8–12 px with a two-frame bob.
 - **Busts** swap from a plain frame to a neon frame once she's suited up.
 
 **TC13 (amended D4), the story.** The story session writes it (TC53). Its world doc is in git, original and nameless,
@@ -668,10 +665,10 @@ game. Phase 2 starts as soon as CY1 is in, beside the cloud. D20 adds Phase 4, l
 | TC4 | *(amended D3)* The five Uma stats at 5★ become five bands; each does one job in combat and one on the rig; levelling is this game's own | [4.3](#43-the-stats-tc4) |
 | TC5 | *(amended D3)* Five roles as jobs, each with a signature Back unit; the default from an authored per-Uma tag, running style as the fallback; swapped aboard the ship | [4.8](#48-roles-tc5) |
 | TC6 | *(amended D4)* Interplanetary: worlds reached by the ship, each with its maps, factions and a lead's Chapter 1; the first world is D3's Ring; the story session writes the world | [2](#2-the-world-tc6-tc31) |
-| TC7 | *(amended D3)* Umas are the squad; heroines from eight franchises (NIKKE added) are the enemy factions; none of it in git | [3](#3-the-cast-and-the-crossover-tc7-tc38-tc40-tc45tc47) |
+| TC7 | *(amended D3)* Umas are the squad; the initial eight factions fill the enemy roles; none of it in git | [3](#3-the-cast-and-the-crossover-tc7-tc38-tc40-tc45tc47) |
 | TC8 | *(amended D4, D20)* Worlds, chapters and missions; the spine becomes one big plot through the factions (TC71); a chapter is a lead's short arc of two to four battles; side jobs repeat on a world's map | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
 | TC9 | *(amended D4)* The ship is the hub and the squad's stronghold, on uma-kit's shell; no gacha | [6](#6-the-ship-and-progression-tc9-tc39-tc42tc44-tc49-tc50) |
-| TC10 | *(amended D4)* Battles are an HD-2D diorama in Triangle Strategy's look, a game-owned scene from uma-stage 0.3.0's parts at a fixed 35°, night and neon, rendered only when something moves; proved by CY7; the fallback is a Phaser 4 isometric board | [7](#7-how-its-built-tc10-tc11-tc14-tc48-tc54) |
+| TC10 | *(amended D4)* Battles are an HD-2D diorama with a fixed camera and layered terrain, a game-owned scene from uma-stage 0.3.0's parts at a fixed 35°, night and neon, rendered only when something moves; proved by CY7; the fallback is a Phaser 4 isometric board | [7](#7-how-its-built-tc10-tc11-tc14-tc48-tc54) |
 | TC11 | uma-rpg's stack and the six platform packages; the cloud in the `uma-rpg` project with every piece its own, created on the owner's go | [7](#7-how-its-built-tc10-tc11-tc14-tc48-tc54) |
 | TC12 | *(amended D4)* Art by kind with stand-ins first: chibi sets and renders for the Umas, the Ranker's images as standees for the heroines, Combat Adult keys and enemies from ChatGPT, map kits and marks drawn in code by Claude (P147) | [8](#8-art-and-story-tc12-tc13-tc41-tc53) |
 | TC13 | *(amended D4)* The story session writes the story; its world doc is in git, nameless; casting, chapters and dialogue are private; read and judged in the local Story Sandbox (D17) | [8](#8-art-and-story-tc12-tc13-tc41-tc53) |
@@ -690,7 +687,7 @@ game. Phase 2 starts as soon as CY1 is in, beside the cloud. D20 adds Phase 4, l
 | TC26 | Heroines are freed, never killed: break her Anchor or Collar, or Jack-Out; only those freed that way join as guests and leave their parts whole | [4.10](#410-rig-break-freeing-and-strain-tc25tc27) |
 | TC27 | Strain: three missions in a row bench an Uma for one; the bench earns half XP and gives one support call a battle | [4.10](#410-rig-break-freeing-and-strain-tc25tc27) |
 | TC28 | The side-view cut-in at three speeds (Full, Quick, Off), with part damage always on the map | [4.11](#411-on-screen-tc28-tc29) |
-| TC29 | The phone UX: two-tap move with undo, the forecast card, Triangle Strategy's range colours, the timeline, one-thumb commands, an autosave after every action | [4.11](#411-on-screen-tc28-tc29) |
+| TC29 | The phone UX: two-tap move with undo, the forecast card, distinct move and attack colours, the timeline, one-thumb commands, an autosave after every action | [4.11](#411-on-screen-tc28-tc29) |
 | TC30 | Ten-minute guard rails: at most eight enemies and 14 × 14 tiles, fast enemy turns, no idle AI, no objective that needs every Uma | [4.1](#41-the-board-tc2-tc30) |
 | TC31 | *(amended D4)* world.md (WD1–WD24) is the story session's first pass, its single-city structure superseded | [2](#2-the-world-tc6-tc31) |
 | TC32 | *(amended D4)* Story tools, not a fixed shape: flash-forwards with fixed squads, and gates that wait on a chapter, mission or File | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
@@ -712,8 +709,8 @@ game. Phase 2 starts as soon as CY1 is in, beside the cloud. D20 adds Phase 4, l
 | TC48 | *(amended D4)* CY7 files the stage requests it shows are needed, one at a time: tunable bloom and tilt-shift, glowing frames, a tactics kit kind, a saver tier; heights 0–3, zoom, rain and overlays only if needed | [7](#7-how-its-built-tc10-tc11-tc14-tc48-tc54) |
 | TC49 | *(new D4, amended D20)* The ship grows with its crew and is built from modules (TC62): each lead who comes aboard opens or upgrades a room | [6](#6-the-ship-and-progression-tc9-tc39-tc42tc44-tc49-tc50) |
 | TC50 | *(new D4, amended D20)* The Bridge's star map of worlds, travel with no fuel or clock, a jump a watch with maybe one event (TC66); each world a node map of locations with danger levels and named keys; no world closes | [6](#6-the-ship-and-progression-tc9-tc39-tc42tc44-tc49-tc50) |
-| TC51 | *(new D4, amended D20)* Lead Umas, Octopath's way, now as recruitment arcs on the plot's spine (TC71): her Chapter 1 on her home world brings her aboard at the squad's level; fixed in her chapters; short Chapter 1s never back to back; interjection slots and debriefs; crossed paths; a main thread and a signposted finale | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
-| TC52 | *(new D4)* Talents, Octopath's path actions kept small: six (Scout, Bargain, Hack, Recruit, Duel, Mend), one per lead (leads may share), used on a world's map | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
+| TC51 | *(new D4, amended D20)* Lead Umas, now as recruitment arcs on the plot's spine (TC71): her Chapter 1 on her home world brings her aboard at the squad's level; fixed in her chapters; short Chapter 1s never back to back; interjection slots and debriefs; crossed paths; a main thread and a signposted finale | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
+| TC52 | *(new D4)* Talents, short world-map actions: six (Scout, Bargain, Hack, Recruit, Duel, Mend), one per lead (leads may share), used on a world's map | [5](#5-the-story-and-the-loop-tc8-tc32tc36-tc51-tc52) |
 | TC53 | *(new D4)* A separate story session writes the world and the story from the story brief; the two meet at a content contract checked by a validator; story requests go in the handoff | [8](#8-art-and-story-tc12-tc13-tc41-tc53) |
 | TC54 | *(new D4)* Combat testing three ways: a pure seeded rules package with golden replays, a sandbox on the phone with scenario files, a headless simulator with one tuning table | [7](#7-how-its-built-tc10-tc11-tc14-tc48-tc54) |
 | TC55 | *(new D20)* The player is the ship's captain: named, pronouns picked, never drawn; commands from the Bridge | [life-aboard §2](life-aboard.md#2-the-captain-tc55) |

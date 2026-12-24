@@ -109,8 +109,8 @@ it('uses one authored personal-night outcome and keeps it after a reload', () =>
   expect(finished.flags).toEqual([friend])
 })
 
-it('records a friend-only night for the party evening without recording romance', () => {
-  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', romance: 'friend-only', flags: [] } satisfies EditionChapterPlan
+it('counts an eligible visit toward the party evening without granting courtship', () => {
+  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', romance: 'ineligible', flags: [] } satisfies EditionChapterPlan
   const scene = { ...chapter, id: visit.id }
   const run = { chapter: visit.id, release: 'fixture', index: 0, flags: {}, victories: [] }
   const starting = { ...freshEdition(), runs: { [run.chapter]: run } }

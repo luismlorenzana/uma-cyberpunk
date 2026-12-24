@@ -34,7 +34,7 @@ Farm game reference is commit `31eb88b5aedcbf87564b5d38cfad18a7464ed4a0`. Farm A
 1. First Days Aboard and Meet the Captain establish the relationship. Complete the personal bond and reach the existing rank 1 threshold of 30 to keep the first night accessible early in Act II. The first visit offers whatever the scene and roster eligibility allow.
 2. The calendar shows today's availability, future bookings, pause and resume, and the consequence before skipping a reservation. The current Night allowance is two brief check-ins or one longer visit. Tune additional short conversations in Free separately so the Captain can rotate through the roster without competing with every night's appointment.
 3. Shipboard context changes greetings and activity options. Talks, optional gifts and visits provide visible progress. Relationship points can bank at a full bar. One first-clear, authored milestone crosses the bar. Settle the scene once. Disclose what gets spent before a visit, and keep the chosen record across reload.
-4. The friendship path can advance to an equally useful high-trust bond. Romance requires an authored mutual decision. True Love requires a separate authored commitment after shared history. A friend-only record has no romantic route or duo eligibility. Adult-canon follows the authored eligibility of the registered persona. A decline changes only the outcome of the relevant invitation.
+4. A high-trust bond can advance through ordinary visits. Romance requires authored eligibility and a mutual decision. True Love requires a separate authored commitment after shared history. Duets require approval for both participants. Adult-canon follows the authored eligibility of the registered persona. A decline changes only the outcome of the relevant invitation.
 5. The Crew Book records route status and the next scene or calendar action. Memories replay the exact choice branch with costumes and cuts pinned to the release where played. A history replay never sets flags or consumes time. Use release and step/option IDs to protect replay as newer chapters land.
 
 Design the first playtest around a focused relationship, rotation through one ten-person crew, and steady coverage at 200 seats. Avoid a per-crew daily upkeep quota or a single favorite becoming the efficient choice for every outing. Gifts and favorite topics should reward discovery once the authoring set exists. No new spouse, wedding or date requirement is assumed for night access.
@@ -66,7 +66,7 @@ Sync one edition save envelope. Keep the 40-party reset from GH6. For a pre-spli
 
 ### Calendar proof
 
-Using the local GH6 fixture, Chrome at 667 × 375 and 844 × 390 opened the Crew Book, found a friend-only resident, showed their rapport and next rank, and booked a night. An Engineering tick preserved the booking. Advancing the Captain’s calendar preserved Engineering state. Moving to a specific night and back, rebooking a missed night and reloading all preserved the intended date. This leaves the owned installed release on its current campaign.
+Using the local GH6 fixture, Chrome at 667 × 375 and 844 × 390 opened the Crew Book, opened a resident profile, showed their rapport and next rank, and booked a night. An Engineering tick preserved the booking. Advancing the Captain’s calendar preserved Engineering state. Moving to a specific night and back, rebooking a missed night and reloading all preserved the intended date. This leaves the owned installed release on its current campaign.
 
 ## Current Story integration
 

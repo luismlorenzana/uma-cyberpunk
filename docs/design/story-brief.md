@@ -20,10 +20,9 @@
   (SB4) and at one content contract (SB8).
 - **The owner's direction:** an interplanetary world; D3's neon city on an orbital ring becomes the first world and
   its Chapter 1; the Umas join **the ship**, the hub and stronghold, once their Chapter 1 ends; the ship travels to
-  other worlds and picks up other Umas on their own Chapter 1, *Octopath Traveler*'s way (SB2).
-- **Fixed:** the crew is Umas only; every enemy character is a heroine from the eight franchises on the platform's
-  boards, and she's freed, never killed; the battle's rules are the game's; names are ours, and casting and dialogue
-  never go in git (SB3).
+  other worlds and picks up other Umas on their own Chapter 1 (SB2).
+- **Fixed:** the crew comes from Uma canon. Enemy roles belong to Cyberpunk, and a defeated heroine can be freed.
+  Casting and dialogue stay in private content (SB3).
 - **Free:** the worlds, the mystery and its layers, the leads and their chapters, the ship and why it travels, where
   each faction is and why, the rival squad, the ending (SB7).
 - **Start from** the first pass, [world.md](world.md) (WD1–WD24), and [the references](references.md). Most of it
@@ -44,10 +43,8 @@
 
 ## 2. The owner's direction (SB2)
 
-In the owner's words (D4): an "interplanetary type world, where maybe the whole system you described is only Chapter 1
-for every Uma and then after finishing that they join into 'the spaceship' which would act as the hub or stronghold,
-then, when traveling to other worlds there would be other Umas to pickup on their own Chapter 1, a little like the
-Octopath Traveler approach".
+In D4, the owner proposed interplanetary travel, with the ship as a home and stronghold. Each lead completes her
+first chapter on her home world before joining the crew.
 
 What the game builds from it:
 - **Interplanetary.** Worlds are separate settings, reached by the ship.
@@ -55,12 +52,9 @@ What the game builds from it:
   owner calls that whole system Chapter 1.
 - **Every lead Uma has a Chapter 1 on her own world.** Finishing it brings her aboard.
 - **The ship is the hub and stronghold:** the rooms between battles, the Bridge's star map and the crew's home.
-- **The ship travels and picks up leads,** each on her own Chapter 1, as Octopath's travelers are met in their home
-  towns.
+- **The ship travels and meets leads** in the places their first chapters establish.
 
-D3's directions still hold: Uma Musume's characters only; lore and story in the spirit of *13 Sentinels: Aegis Rim*
-and League of Legends' *Star Guardian*; gameplay from *Front Mission*; the look from *Triangle Strategy*; and the other
-franchises as the enemy factions, tied to the plot.
+The crew comes from the shared original Heroine roster. The enemy powers and their story roles are authored for Cyberpunk.
 
 ## 3. What's fixed (SB3)
 
@@ -69,10 +63,7 @@ These come from the owner, the platform or the battle. Changing one is the owner
 1. **The crew is Umas only:** the Ranker's 100 Playable Umas, keyed by outfit id (a sister shares her base Uma's
    character id), and the Uma NPCs board for rivals and Uma NPCs. They never race; they can remember or dream of it.
    Minor original characters (a ship's AI, a broker, a world's officials) are fine; named heroes are Umas.
-2. **Every enemy character is a heroine** from the platform's Boss, Key and Regular boards for the eight franchises
-   (Azur Lane, Genshin Impact, Wuthering Waves, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd, Punishing:
-   Gray Raven and NIKKE). They fight as eight factions with original names. Each faction also fields original machines.
-   The franchises' own monsters stay out.
+2. **Enemy characters and factions are authored for Uma Cyberpunk.** Each faction may field its own machines.
 3. **A heroine is freed, never killed.** Her **Hold** decides how: an **Anchor** (a corruption grafted on her rig,
    broken in battle), a **Collar** (someone else's control, broken in battle), or **None** (deceived or hired: win, and
    the story brings her over). A Netrunner can also **Jack-Out** an Anchor or a Collar. Each heroine's Hold is yours to
@@ -85,10 +76,9 @@ These come from the owner, the platform or the battle. Changing one is the owner
    reactions, artillery, typed shields and time, Remnants and overload, infection, phases). You decide where and why a
    faction appears and may rename it, but **at most two new mechanics in one world,** so the battle teaches one idea at
    a time.
-7. **Names are ours.** No term from the four reference works, and no franchise's own term for a person, place or
-   mechanic. **The franchises' own worlds stay off the star map:** the worlds are ours, and the factions come to them.
-   Visiting a franchise's world would mean retelling it, in its names.
-8. **Privacy.** Docs in git name no character: no Uma, no heroine, nothing from a franchise beyond its title. Who plays
+7. **Develop Cyberpunk names, places and mechanics from Uma canon.** Follow the
+   [original authoring rule](http://127.0.0.1:4327/heroines.html#original-art-and-story).
+8. **Privacy.** Keep all casting and dialogue private. Who plays
    which part, the chapters and every line live in the ignored `content/` (CLAUDE.md;
    `scripts/check-private-content.test.mjs` runs in CI). Check `git status` before every commit.
 
@@ -121,34 +111,9 @@ the game needs from you.
 | **Roles** (TC5) | Five jobs: Vanguard, Striker, Gunner, Netrunner, Medic | Each Uma's default role, as an authored tag (private) |
 | **Side jobs** (TC8) | Repeatable missions on a world's map | Optional flavour lines per world |
 
-## 5. What *Octopath Traveler* teaches (SB5)
+## 5. Connecting the leads (SB5)
 
-The owner named Octopath as the model. A research pass on both games and their reception (sources below) gives the
-facts and seven lessons. The game already builds for each lesson (TC51); the story decides how to use it.
-
-**How Octopath works:**
-
-| | *Octopath Traveler* (2018) | *Octopath Traveler II* (2023) |
-|---|---|---|
-| **The start** | Pick one of eight travelers; she stays in the party until her last chapter | The same |
-| **Recruiting** | Visit her home town; play her Chapter 1 now, or later at a tavern | The same; a skipped recruit joins low and as a stranger |
-| **Chapters** | Four each, 32 in all | Three to five each, some with branches |
-| **Gating** | Each chapter's flag on the map shows a level, about ten levels apart; each area shows a danger level | The same |
-| **Party** | Four, swapped at taverns; the bench earns nothing, blamed for grinding | The same |
-| **Path actions** | One per traveler, in noble and rogue pairs (Inquire or Scrutinize, Purchase or Steal…) | A day action and a night action each |
-| **Connecting the stories** | Optional two-person banter skits after story scenes; chapter cutscenes show only the lead | **Crossed Paths:** four fixed pairs, two parts each; banter replayable |
-| **The finale** | Hidden behind obscure side stories; all eight fight in two teams of four | Signposted: unlocks after all stories and Crossed Paths; the whole cast in its scenes |
-| **Travel** | On foot, fast travel to visited towns | Ferries, and a ship bought late for the open sea |
-
-**What players and critics said:** the first game's stories were "strictly siloed", every chapter ran the same shape
-(town, path action, dungeon, boss), nothing explained why the eight travelled together, and the true ending needed a
-guide. Its defenders liked the focus on one hero at a time. The sequel's director said Crossed Paths came straight from
-players asking for "dialogue between protagonists beyond travel banter", and that each story was rebuilt to feel like a
-different RPG. Reviews called the signposted finale a big improvement, but still wanted more connection: each traveler
-pairs only once, and other characters ignore the party in cutscenes.
-
-**Seven lessons for this game:**
-1. **The ship is the reason to travel together,** which Octopath's first game lacked. Give each lead a part to play
+1. **The ship gives the crew a reason to travel together.** Give each lead a part to play
    aboard (the room she opens, TC49).
 2. **Write the crew into every scene, cheaply:** one to three short interjection slots per scene, each filled by a lead
    who's in the squad, with a fallback line; and a short debrief aboard after each chapter, replayable from the Log.
@@ -162,18 +127,6 @@ pairs only once, and other characters ignore the party in cutscenes.
 7. **Signpost the finale from the start:** seed the shared threat in every lead's chapters, list its conditions, and
    bring the whole crew into it (two squads in turn).
 
-Sources: [Kotaku on the structure](https://kotaku.com/how-octopath-travelers-structure-actually-works-1827478495) ·
-[Famitsu interview, via Nintendo Everything](https://nintendoeverything.com/octopath-traveler-ii-devs-on-having-the-protagonists-interact/) ·
-[Push Square interview](https://www.pushsquare.com/features/interview-octopath-traveler-2-devs-on-series-goals-the-first-game-skipping-playstation-and-more) ·
-[Siliconera on travel banter](https://www.siliconera.com/octopath-travelers-travel-banter-offers-socialization-without-losing-focus/) ·
-[RPG Site review](https://www.rpgsite.net/review/7465-octopath-traveler-review) ·
-[Shacknews review of II](https://shacknews.com/article/134209/octopath-traveler-2-review-score) ·
-[Engadget review of II](https://www.engadget.com/octopath-traveler-2-review-eight-different-stories-but-not-enough-connection-090045893.html) ·
-[RPG Site on Crossed Paths](https://www.rpgsite.net/feature/13837-octopath-traveler-ii-crossed-paths-guide) ·
-[Game8 story list](https://game8.co/games/Octopath-Traveler-2/archives/404331) ·
-[Gameranx on the ship](https://gameranx.com/features/id/449065/article/octopath-traveler-2-how-to-unlock-the-ship-overworld-travel-guide/).
-The first game's chapter levels come from player reports, not an official table.
-
 ## 6. The first pass, carried across worlds (SB6)
 
 [world.md](world.md) was written for one city over five acts. The owner's frame widens it. What carries, as the game
@@ -184,7 +137,7 @@ session sees it; every row is yours to keep, change or drop:
 | **The Ring and its six layers** (WD4) | The first world, whole | Keep: it's the owner's "Chapter 1" |
 | **The Tithe:** the Ring runs on light siphoned from other worlds (WD1) | The ship visits the very worlds being drained | A strong main thread: each world shows the Tithe's cost first-hand |
 | **The Gates** (WD5) | How the ship travels, or what it hunts | Decide early: it sets the Bridge's look |
-| **The Blackout,** a hunger that eats memory (WD2) | A threat that spans worlds | Keeps 13 Sentinels' memory theme across chapters |
+| **The Blackout,** a hunger that eats memory (WD2) | A threat that spans worlds | Connects the memory threat across chapters |
 | **The cores,** the rigs' stolen power (WD3) | Every lead's rig runs on one | A shared secret that ties the leads |
 | **The Umas came through the first Gate** and dream of a sunlit track (WD8) | Leads on many worlds who share one dream | A spine: a lost world the crew is looking for |
 | **The Hideout and the double life** (WD7) | The first world only, or gone | The ship replaces it as the hub |
@@ -193,7 +146,7 @@ session sees it; every row is yours to keep, change or drop:
 | **The Holds** (WD9) | Unchanged | Fixed by the battle (SB3) |
 | **Five acts and their order** (WD15, WD16) | Replaced by worlds and chapters | Keep the difficulty order: one or two new mechanics a world |
 | **Flash-forwards and seeding** (WD17, WD18) | Tools, not a fixed shape | Keep the seeding rule: three seeds a layer, an Anomaly a world |
-| **Route lenses** (WD19) | A genre per lead, as each Octopath traveler has one | Keep |
+| **Route lenses** (WD19) | A distinct tone and dramatic problem for each lead | Keep |
 | **Tone, names, the ending** (WD20, WD21, WD24) | Unchanged in spirit | Yours |
 
 ## 7. The questions you answer (SB7)
@@ -203,11 +156,11 @@ Each has the game session's default, so nothing waits on an answer:
 | # | Question | The game's default |
 |---|---|---|
 | 1 | How many worlds, and in what order? | The first wave is the first world and one more, so Phase 4 proves a pickup; about eight in all |
-| 2 | How many leads, and which? | Eight, one per world, Octopath's count; every other Uma is crew |
+| 2 | How many leads, and which? | Eight, one per world; every other Uma is crew |
 | 3 | A fixed opening, or a starter the player picks? | Fixed for the first wave; a pick later, if the worlds allow it |
 | 4 | How many chapters per lead? | Four, Chapter 1 included, plus the main thread |
 | 5 | What's the ship, whose is it, and why does it travel? | Yours |
-| 6 | What's the mystery, and how does it come out across worlds? | Yours, in layers, 13 Sentinels' way |
+| 6 | What's the mystery, and how does it come out across worlds? | The story session reveals the mystery in layers |
 | 7 | Where is each faction, why, and in what order? | At most two new mechanics a world |
 | 8 | Each heroine's Hold, and who joins as a guest? | Private |
 | 9 | Is there a rival squad, and where? | Yours |
@@ -352,10 +305,10 @@ Read CLAUDE.md, docs/design/story-brief.md and docs/design/story-brief-life-aboa
 | # | Call | Section |
 |---|---|---|
 | SB1 | The story session owns the world and the story; the game session owns the game; they meet at the hooks and the content contract | [1](#1-who-owns-what-sb1) |
-| SB2 | The owner's direction: interplanetary; the Ring is the first world and its Chapter 1; each lead's Chapter 1 brings her aboard the ship, the hub; *Octopath Traveler*'s pickups | [2](#2-the-owners-direction-sb2) |
-| SB3 | Fixed: Umas only as the crew; heroines from the eight franchises as enemies, freed never killed, by their Hold; Rig Break; the shape of play; one mechanic a faction, two new at most a world; names ours, franchise worlds off the map; privacy | [3](#3-whats-fixed-sb3) |
+| SB2 | The owner's direction: interplanetary; the Ring is the first world and its Chapter 1; each lead's Chapter 1 brings her aboard the ship, the hub | [2](#2-the-owners-direction-sb2) |
+| SB3 | Fixed: Umas only as the crew; Uma-authored enemies, freed through their battle and story roles; Rig Break; the shape of play; one mechanic a faction, two new at most a world; Uma names and worlds; privacy | [3](#3-whats-fixed-sb3) |
 | SB4 | The hooks the game builds, and what each needs from the story | [4](#4-the-hooks-the-game-builds-sb4) |
-| SB5 | What *Octopath Traveler* teaches | [5](#5-what-octopath-traveler-teaches-sb5) |
+| SB5 | Connecting the leads | [5](#5-connecting-the-leads-sb5) |
 | SB6 | The first pass carried across worlds | [6](#6-the-first-pass-carried-across-worlds-sb6) |
 | SB7 | Twelve questions for the story session, each with the game's default | [7](#7-the-questions-you-answer-sb7) |
 | SB8 | The content contract | [8](#8-the-content-contract-sb8) |

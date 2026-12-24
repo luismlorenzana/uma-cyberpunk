@@ -90,6 +90,22 @@ describe('the parser names the path of every error', () => {
     expect(pathOf(() => parseCasting({ schemaVersion: 1, leads: [], roles: { '1001': 'pilot' } }, 'casting.json'))).toBe('casting.json: roles["1001"]')
     expect(parseCasting({ schemaVersion: 1, leads: [], roles: { '1001': 'medic' } }).roles).toEqual({ '1001': 'medic' })
   })
+  it('accepts relationship flags built from a full soul ID and retains the ordinary slug limit', () => {
+    const source = chapter()
+    const flag = 'ne-social-soul-00000000-0000-4000-8000-000000000052-true-love-accepted'
+    expect(flag.length).toBeGreaterThan(64)
+    source.scenes[0]!.steps[0] = { flag }
+    expect(parseChapter(source).scenes[0]?.steps[0]).toEqual({ kind: 'flag', flag, set: true })
+    for (const invalid of ['x'.repeat(65), flag.replace('-4000-', '-0000-'), flag + '-extra'.repeat(12)]) {
+      source.scenes[0]!.steps[0] = { flag: invalid }
+      expect(pathOf(() => parseChapter(source, 'c'))).toBe('c: scenes[0].steps[0].flag')
+    }
+  })
+  it('reads casting with canon roster metadata and keeps validating its revision', () => {
+    const source = { schemaVersion: 1, leads: [], rosterRevision: 2 }
+    expect(parseCasting(source)).toEqual(parseCasting({ schemaVersion: 1, leads: [] }))
+    expect(pathOf(() => parseCasting({ ...source, rosterRevision: '2' }, 'casting.json'))).toBe('casting.json: casting.rosterRevision')
+  })
   it('collects every file’s errors, and a file’s id must be its name', () => {
     const files = { ...STAND_IN_FILES, 'worlds/sw9.json': { schemaVersion: 1, id: 'sw1', locations: [], factions: [] } }
     const r = parsePack(files)

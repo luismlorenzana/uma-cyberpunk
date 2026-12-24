@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { editionArchive, editionChapterScenes, editionNightFlag, parseEditionRelease, parsePack, walkSteps,
+import { editionAllowsCourtship, editionArchive, editionChapterScenes, editionNightFlag, parseEditionRelease, parsePack, walkSteps,
   type Chapter, type EditionCatalog, type EditionContinuity, type EditionRelationships, type StoryPack } from '../../packages/domain/src/index'
 import { editionDigest } from './edition-source'
 
@@ -8,13 +8,13 @@ type Book = { catalog: EditionCatalog; story: StoryPack }
 
 function identity({ catalog, story }: Book, omitExpanded?: ReadonlySet<string>) {
   const chapters = new Map(catalog.chapters.map(row => [row.id, row.kind === 'night' && row.member && omitExpanded?.has(row.member)
-    ? { ...row, romance: undefined } : row]))
+    ? { ...row, romance: undefined } : editionAllowsCourtship(row.romance) ? row : { ...row, romance: 'ineligible' as const }]))
   const social = Object.entries(catalog.relationships?.profiles ?? {}).flatMap(([seat, rows]) =>
     rows.map(({ title: _, ...row }) => [row.chapter, { seat, ...row }] as const))
   const routes = new Map(social)
   const partitions = {
     parties: catalog.parties.map(({ name: _, place: _place, seats, ...party }) => ({ ...party, seats: seats.map(
-      ({ name: _name, tastes: _tastes, ...seat }) => omitExpanded?.has(seat.id) ? { ...seat, romance: undefined } : seat) })),
+      ({ name: _name, tastes: _tastes, ...seat }) => omitExpanded?.has(seat.id) ? { ...seat, romance: undefined } : editionAllowsCourtship(seat.romance) ? seat : { ...seat, romance: 'ineligible' as const }) })),
     pairs: catalog.pairs,
     enemies: catalog.enemies.map(({ name: _, ...enemy }) => enemy),
     finaleOpponent: catalog.finaleOpponent?.slug,
@@ -75,7 +75,7 @@ export function proveEditionCompatibility(prior: Book, next: Book) {
     const nextSeats = new Map(next.catalog.parties.flatMap(party => party.seats.map(seat => [seat.id, seat.romance] as const)))
     for (const id of expanded) {
       const eligibility = nextSeats.get(id)
-      if (priorSeats.get(id) !== 'friend-only' || (eligibility !== 'yes' && eligibility !== 'adult-canon')) {
+      if (editionAllowsCourtship(priorSeats.get(id)) || (eligibility !== 'yes' && eligibility !== 'adult-canon')) {
         throw new Error('Invalid Story-approved route expansion: ' + id)
       }
     }

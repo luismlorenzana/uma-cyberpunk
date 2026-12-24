@@ -24,7 +24,7 @@ import { storyPackModule } from './story/story-pack'
       dir: resolve(process.cwd(), process.env.MASTER_DIR ?? '../../../uma-platform/content/release'),
     }),
     SaveModule,
-    // The story's private pack at /api/content/… (CY9): STORY_DIR locally, the stand-in in production until Phase 4.
+    // Campaign and Edition releases share the owner-guarded content route with standard looks.
     storyPackModule(),
   ],
   controllers: [HealthController],

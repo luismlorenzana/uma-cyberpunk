@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { editionChapterScenes, parseChapter, walkSteps, type EditionCatalog, type EditionChapterPlan, type StoryPack } from '../../packages/domain/src/index'
+import { editionAllowsCourtship, editionChapterScenes, parseChapter, walkSteps, type EditionCatalog, type EditionChapterPlan, type StoryPack } from '../../packages/domain/src/index'
 import { P } from '../../packages/domain/src/story/parse'
 import { editionDigest } from './edition-source'
 
@@ -43,7 +43,7 @@ export function readEditionPersonalEndings(uc43Handback: string, relationshipFil
     const prerequisite = catalog.chapters.find(plan => plan.id === after)
     if (!seat || completedSeats.has(seat.id) || !id.startsWith('ne-') || book.chapters[id] || resolveFlag === deferFlag || usedFlags.has(resolveFlag) || usedFlags.has(deferFlag) ||
         catalog.chapters.some(plan => plan.id === id) || prerequisite?.act !== 'IV' || prerequisite.prism || prerequisite.ending ||
-        !book.chapters[after] || standing !== 'true-love' || seat.romance === 'friend-only' ||
+        !book.chapters[after] || standing !== 'true-love' || !editionAllowsCourtship(seat.romance) ||
         !catalog.relationships?.profiles[seat.id]?.some(activity => activity.kind === standing && activity.chapter === milestone && activity.accept === milestoneFlag)) {
       return p.fail(at, 'invalid seat, relationship milestone, chapter, Act IV prerequisite or completion flag')
     }

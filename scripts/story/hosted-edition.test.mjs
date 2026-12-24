@@ -413,8 +413,8 @@ test('UC43 acceptance binds the recorded reviewer to the pinned relationship app
   const accepted = '2026-12-19'
   const packet = 'packets/UC43'
   const digest = body => createHash('sha256').update(body).digest('hex')
-  const friends = Array.from({ length: 10 }, (_, i) => ({ seat: 'invented-' + i, night: 'ne-night-invented-' + i }))
-  const sync = JSON.stringify({ schemaVersion: 1, pins: { storyRevision: '1'.repeat(64) }, dates: [], friends })
+  const courtshipRoutes = [{ seat: 'invented-seat', night: 'ne-night-invented-seat' }]
+  const sync = JSON.stringify({ schemaVersion: 2, pins: { storyRevision: '1'.repeat(64) }, dates: [], courtshipRoutes })
   const duets = JSON.stringify({})
   const dates = JSON.stringify({})
   const perks = JSON.stringify({})
@@ -430,12 +430,16 @@ test('UC43 acceptance binds the recorded reviewer to the pinned relationship app
       relationships: { register: 'relationships/register.json', sha256: digest(register),
         dates: 'relationships/dates.json', datesSha256: digest(dates), perks: 'relationships/perks.json', perksSha256: digest(perks) },
       visits: { register: 'registers/approved-duets.json', sha256: digest(duets), total: 480 },
-      nights: { formerFriendsHeart: friends.map(row => row.night) },
+      nights: { courtship: courtshipRoutes.map(row => row.night) },
     }
     await f.write('register.json', register)
     await f.write('receipt.json', JSON.stringify(receipt))
     const handbackSha = digest(JSON.stringify(receipt))
     assert.equal(read().pins['relationships/uc43-handback.json'], handbackSha)
+    assert.deepEqual(read().expanded, courtshipRoutes)
+    await f.write('receipt.json', JSON.stringify({ ...receipt, nights: { courtship: ['unrelated-night'] } }))
+    assert.throws(read, /does not match the frozen date and route plan/)
+    await f.write('receipt.json', JSON.stringify(receipt))
     const daily = { schemaVersion: 1, accepted, by: reviewer, uc43Sha256: handbackSha, datesSha256: digest(dates), dates: ['ne-date-invented-1'] }
     await f.write('daily-dates.json', JSON.stringify(daily))
     assert.deepEqual(read().dailyDates, daily.dates)
