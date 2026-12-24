@@ -4,7 +4,7 @@ import { COMMAND_STATIONS, type CommandStation } from '../ship/command'
 import type { CampaignQuest } from './campaign'
 import type { CampaignRecruit } from './campaign-recruits'
 import { P } from './parse'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import type { Scene, StoryPack } from './types'
 
 export function parseCampaignSectors(value: unknown, quests: ReadonlyMap<string, CampaignQuest>, recruits: readonly CampaignRecruit[],

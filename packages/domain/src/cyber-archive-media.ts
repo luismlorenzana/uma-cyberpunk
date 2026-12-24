@@ -1,6 +1,6 @@
 import { CYBER_BASE_SLOTS, cyberBaseSlot, parseCyberBaseSelection, retiredCyberBaseLook, type CyberBaseActor, type CyberBaseArt, type CyberBaseFile, type CyberBaseSelection, type CyberBaseSlot } from './cyberpunk-base-art'
 import { CAMPAIGN_RELEASE_PATH, type CampaignBook, type CampaignRelease, type CampaignReleaseFile } from './story/campaign'
-import { walkSteps } from './story/check'
+import { walkSteps } from './story/steps'
 import type { Speaker } from './story/types'
 import { EDITION_ARCHIVE, type EditionArtFile, type EditionCatalog, type EditionRelease } from './story/edition'
 

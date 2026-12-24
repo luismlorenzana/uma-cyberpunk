@@ -1,4 +1,4 @@
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import type { CampaignBook } from './campaign'
 import type { P } from './parse'
 

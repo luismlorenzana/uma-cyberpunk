@@ -4,7 +4,10 @@
 // notes (counts). It builds Uma Story's `checks.json` (uma-platform P141) less the files' hashes, which the script adds.
 import { isEditionChapter } from './edition'
 import { CAPABILITY_NAME, SYSTEM_IDS } from '../ship/modules'
+import { walkSteps } from './steps'
 import type { Chapter, Layer, Scene, Step, StoryPack } from './types'
+
+export { walkSteps }
 
 export interface Finding { level: 'error' | 'todo' | 'note'; file: string; where: string; message: string }
 
@@ -16,17 +19,6 @@ export interface ChecksReport {
   findings: Finding[]
   layers: Record<string, Layer>
   counts: Record<string, Record<string, string[]>>
-}
-
-/** Every step, nested choices and branches included, with its path. */
-export function* walkSteps(steps: readonly Step[], path: string): Generator<{ step: Step; path: string }> {
-  for (const [i, step] of steps.entries()) {
-    const p = `${path}[${i}]`
-    yield { step, path: p }
-    if (step.kind === 'choice') for (const [j, o] of step.options.entries()) yield* walkSteps(o.then, `${p}.choice[${j}].then`)
-    if (step.kind === 'captain') for (const [j, o] of step.options.entries()) yield* walkSteps(o.then, `${p}.captain[${j}].then`)
-    if (step.kind === 'path') { yield* walkSteps(step.trust, `${p}.path.trust`); yield* walkSteps(step.heart, `${p}.path.heart`) }
-  }
 }
 
 /** A scene's likely length in seconds: four seconds a line and a second for every fifteen characters. */

@@ -2,7 +2,7 @@ import type { CampaignHome, CampaignPair, PairMember, PairRoom, SharedEvening } 
 import { SHIP_PROVISIONS_PER_NIGHT, type SupplyNetwork } from '../campaign-supply'
 import type { CommandEncounter } from '../ship/command'
 import type { CampaignQuest } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import { P } from './parse'
 import type { Scene, StoryPack } from './types'
 
