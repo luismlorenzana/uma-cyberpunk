@@ -9,7 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 async function main() {
   const { values } = parseArgs({ options: { check: { type: 'boolean' }, offline: { type: 'boolean' } } })
   const platform = resolve(process.env.UMA_PLATFORM ?? resolve(root, '../uma-platform'))
-  const source = pathToFileURL(resolve(platform, 'scripts/ranker/import-canon-book.mjs')).href
+  const source = pathToFileURL(resolve(platform, 'scripts/roster/import-canon-book.mjs')).href
   const { importCanonBook } = await import(source)
   console.log(JSON.stringify(await importCanonBook({ world: 'uma-cyberpunk', platform, content: process.env.UMA_CYBER_STORIES ? resolve(process.env.UMA_CYBER_STORIES, '..') : undefined, check: values.check })))
 }
