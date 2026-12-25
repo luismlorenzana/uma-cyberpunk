@@ -14,7 +14,7 @@ export const CYBER_BASE_SLOTS = [
 ] as const
 
 export const CYBER_BASE_POINTER = 'campaign/base-art.json'
-export const CYBER_BASE_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
+export const CYBER_BASE_BOARDS = ['uma', 'gen', 'group-4', 'group-3', 'group-5'] as const
 export type CyberBaseBoard = typeof CYBER_BASE_BOARDS[number]
 export type CyberCanonBoard = 'group-1' | 'group-2' | 'group-3' | 'group-4' | 'group-5'
 export type CyberBaseSlot = typeof CYBER_BASE_SLOTS[number]['id']

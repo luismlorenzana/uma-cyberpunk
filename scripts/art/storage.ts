@@ -16,11 +16,11 @@ export const COMBAT_SPRITE_PREFIX = 'art/universes/cyberpunk/combat-sprites/'
 export const ORIGINAL_ART_PREFIX = 'art/universes/cyberpunk/originals/'
 export const SOURCE_PREFIXES = ['art/universes/cyberpunk/', 'enemy-art/cyberpunk/'] as const
 // Published art is filed by the five groups. The four older folder names are readable until those copies are cleared.
-const standardBase = /^character-art\/uma-cyberpunk\/(?:(?:uma|gen|hsr|wuwa|zzz)\/base-art\/board-index\.json|(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/base-art\/index\.json|(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.(?:png|webp))$/
+const standardBase = /^character-art\/uma-cyberpunk\/(?:(?:uma|gen|group-[1-5])\/base-art\/board-index\.json|(?:uma|gen|group-[1-5]|human|elf|devil|angel)\/base-art\/index\.json|(?:uma|gen|group-[1-5]|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.(?:png|webp))$/
 const SOURCE_LAYOUT = 'character-art/uma-cyberpunk/source-layout.json'
 const sourceKey = /^(?:(?:art\/universes\/cyberpunk\/(?:images|profiles|portraits\/(?:bases|faces))|enemy-art\/cyberpunk\/images)\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))|art\/universes\/cyberpunk\/scene-splashes\/images\/([a-f0-9]{64}\.png))$/
-const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
-const sceneTarget = /^character-art\/uma-cyberpunk\/(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/splash-art\/images\/([a-f0-9]{64}\.png)$/
+const targetKey = /^character-art\/uma-cyberpunk\/(?:uma|gen|group-[1-5]|human|elf|devil|angel)\/(?:base-art|splash-art|expressions|duos|weapons|sprites)\/images\/([a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.(?:png|webp))$/
+const sceneTarget = /^character-art\/uma-cyberpunk\/(?:uma|gen|group-[1-5]|human|elf|devil|angel)\/splash-art\/images\/([a-f0-9]{64}\.png)$/
 interface SourceRelocation { from: string; to: string; sha256: string; bytes: number }
 
 function readSourceLayout(bytes: Buffer) {

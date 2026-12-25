@@ -9,7 +9,7 @@ import type { Mission } from './types'
 const roles = ['vanguard', 'striker', 'gunner', 'netrunner', 'medic'] as const
 const party: EditionParty = { number: 1, system: 'system', world: 'world', wave: 1, pair: 'sisters', sister: 2, leader: 'unit-3',
   seats: roles.map((role, i) => ({ id: `unit-${i}`, name: `Seat ${i + 1}`, speaker: i + 1000, role,
-    board: (['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const)[i]!, job: 'engineer' })) }
+    board: (['uma', 'gen', 'group-4', 'group-3', 'group-5'] as const)[i]!, job: 'engineer' })) }
 const catalog: EditionCatalog = {
   schemaVersion: 1, partyRevision: 1, canonRevision: 1, parties: [party],
   pairs: [{ id: 'sisters', system: 'system', parties: [1, 2], seats: [], aboard: 'ne-board', flags: [editionPartyFlag(1), editionPartyFlag(2)] }],
