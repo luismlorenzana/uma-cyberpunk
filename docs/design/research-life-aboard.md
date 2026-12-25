@@ -1,6 +1,6 @@
 # Life aboard design notes
 
-Use the [Campaign Edition design](campaign-edition.md) and the [current Uma authoring rule](http://127.0.0.1:4327/heroines.html#original-art-and-story).
+Use the [Campaign Edition design](campaign-edition.md) and the [current Uma authoring rule](http://127.0.0.1:4328/#/heroines/original-art-and-story).
 
 ## The short answer
 

@@ -9,9 +9,9 @@ uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as 
 3. [Game manual](docs/game/README.md) for rules and screens already built. Use the [archive](docs/handoff/archive/README.md) for old release evidence.
 4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
 5. For Story or Art, use the [authoring contract](docs/design/campaign-art-delivery.md), [art direction](docs/design/art-direction.md) and the active authoring packet.
-6. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
-   link to `../uma-story-authoring/content/cyberpunk/`, with a copy of the canon pages in `canon/` beside it (their
-   home is uma-platform's `docs/canon`). Never commit or copy from it. The map of the whole workspace is uma-platform's
+6. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
+   this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
+   how to read it. Never commit or copy from either. The map of the whole workspace is uma-platform's
    `docs/ecosystem/README.md`.
 
 ## Hard rules

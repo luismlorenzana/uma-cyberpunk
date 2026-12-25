@@ -27,7 +27,7 @@ A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Sc
 | [Ranked production roadmap](docs/handoff/four-act-roadmap.md) | Development, Story, Art and release history for the installed ranked book |
 | [Systems plan](docs/technical/four-act-campaign.md) | Graph, eligibility, ship context, ten-unit battles and fresh save |
 | [Authoring and delivery contract](docs/design/campaign-art-delivery.md) | Coverage, assets, Story, review and publishing |
-| [Earlier design and code foundations](docs/design/concept.md) | Historical design and numbered calls |
+| [Earlier design](docs/design/concept.md) | Retired: it points to the story canon and the live design |
 | [Visual style](docs/design/art-direction.md) | Approved art treatment and references |
 | [docs/decisions.md](docs/decisions.md) | The decision log, from D1 |
 | [docs/game/](docs/game/README.md) | The manual of the game as built, from CY3 |
