@@ -92,7 +92,7 @@ flowchart LR
 | **Operation** | 18 to 25 minutes, with a stop between parts | A bridge approach and one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens |
 
 - **Every action saves.** Close the app mid-turn and come back to the same turn.
-- **No fight costs a day** (UC32), and no rig waits days for repairs. Between missions every limb mends free. A broken Core
+- **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free. A broken Core
   costs a little money, never more than the mission paid.
 - **Where damage matters is inside an Operation:** at the stop you choose one of three: mend two parts, stand someone up, or
   start the next part with full Charge.
@@ -227,7 +227,7 @@ tap one to see how far she reaches and whom she'd go for.
 ## 5. The first five minutes
 
 A new game has to give you a fight you could have lost by minute five, against a foe you can see
-([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md)). A normal mission
+([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)). A normal mission
 is far too long for that. So the first one is **six turns, a little over two minutes**, two of yours against two of theirs.
 Someone who stands still and holds comes round sooner, so waiting all the way gets eight turns before the cannon fires. That's
 intended: it loses all the same.
@@ -609,7 +609,7 @@ day, and her job ranks start at a floor that rises with the acts. Nobody grinds 
 | **4** | Can't be flanked if she didn't move | Moves two after a break | More from height | Two tiles further | Gives a Charge |
 | **5** | **Not today:** takes a crewmate's Rig Break on herself | **Drop in:** lands behind anyone she can see | **Call it:** any part, from any side | **Blackout:** no foe answers for a round | **Field bay:** mends whoever ends beside her |
 
-Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it (UC55).
+Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it.
 
 ## 11. What a bond does here
 
@@ -625,7 +625,7 @@ above 75, the same in all three games. This is what each does in a battle, once 
 
 **Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
-mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it (UC34).
+mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it.
 
 **What we hand back** is the contract's `BattleReport`. A moment says what kind it was, who did it (`by`) and for `whom` or
 against which `foe`; never a line. Life turns them into scenes:
@@ -692,7 +692,7 @@ one never kills anyone: you turn back, or land the hard way.
 
 ## 14. Losing, difficulty and never dying
 
-- **Nobody dies** (UC11). At Core 0 she kneels. A Medic or an Order can stand her up; after two rounds the ship lifts her out,
+- **Nobody dies**. At Core 0 she kneels. A Medic or an Order can stand her up; after two rounds the ship lifts her out,
   and she's at dinner.
 - **Rewind.** The game replays exactly, so you can go back to the start of any of your turns. This is the net under "no
   dice": a mistake is a thing you learn from, not twenty minutes gone.
@@ -806,7 +806,7 @@ app can't vibrate, so the freeze and the sound carry the weight.
 | | Keep | Change | Drop |
 |---|---|---|---|
 | **Engine** | The seed, replays and frozen inputs. Clocks. Maps and heights. Line of fire. Spreading terrain. The AI's scorer. Forecast and result from the same functions | Attacks (side decides part), Charge (always something to spend it on), Crossfire (one rule), objectives, the turn's taps | Hit chance, crits, chance skills, Aim at −25% |
-| **Rig** | Four parts, Capacity against load, Rig Break, Hold on | Nine slots to six; an arm is its weapon; weight sets speed | Coats and resistances: weaknesses are the Farm's and Quest's (UC23) |
+| **Rig** | Four parts, Capacity against load, Rig Break, Hold on | Nine slots to six; an arm is its weapon; weight sets speed | Coats and resistances: weaknesses are the Farm's and Quest's |
 | **Extras** | Cover, bond perks, Orders, pair moves, salvage | Orders become your main voice in a fight | Items, meals, cohesion, strain, bench calls, laser ranks, fire modes, the link toggle |
 | **Ship** | Four stations, power, protecting something, cutters | Rounds with shown plans and parts to break | Allocating by drop-down, drills, fuel and provisions as a gate |
 | **Canon's words** | Rig, Core, Charge, Crossfire, Cover, Tech, Collar, Rig Break, Resonance, Morale, the five Back units | – | – |

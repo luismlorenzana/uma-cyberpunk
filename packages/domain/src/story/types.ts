@@ -17,7 +17,7 @@ export const LAYERS: readonly Layer[] = ['placeholder', 'skeleton', 'bible', 'sc
 
 export type Step =
   | { kind: 'line'; speaker: Speaker; text: string }
-  /** An interjection slot (TC51): a line for each lead who might be in the squad, keyed by outfit id, and a fallback. */
+  /** An interjection slot: a line for each lead who might be in the squad, keyed by outfit id, and a fallback. */
   | { kind: 'slot'; lines: Record<string, string>; fallback: string }
   | { kind: 'narrate'; text: string }
   | { kind: 'thought'; speaker: Speaker; text: string }
@@ -41,9 +41,9 @@ export type Step =
   | { kind: 'call'; call: string }
   /** Plays a mission of the same chapter. */
   | { kind: 'battle'; mission: string }
-  /** The captain's choice (CY13, TC55): two or three lines in a tone, each with the rapport it earns. */
+  /** The captain's choice (CY13): two or three lines in a tone, each with the rapport it earns. */
   | { kind: 'captain'; options: CaptainOption[] }
-  /** Trust or Heart (CY13, TC56): only in a bond scene at rank 8 (or 10, to change it), after she says what she hopes for. */
+  /** Trust or Heart (CY13): only in a bond scene at rank 8 (or 10, to change it), after she says what she hopes for. */
   | { kind: 'path'; trust: Step[]; heart: Step[] }
 export type StepKind = Step['kind']
 /** The steps that change the save as they play: the story state, the crew, the ship. */
@@ -56,7 +56,7 @@ export type Tone = 'warm' | 'steady' | 'wry'
 export const TONES: readonly Tone[] = ['warm', 'steady', 'wry']
 export interface CaptainOption { tone: Tone; text: string; rapport: number; then: Step[] }
 
-/** A bond scene (CY13, TC57): at a rank, in her cabin or a ship spot. */
+/** A bond scene (CY13): at a rank, in her cabin or a ship spot. */
 export interface BondScene { rank: number; place: string; steps: Step[]; look?: Look }
 /** Her bond scenes, `bonds/<outfit>.json`, and her epilogue card once she reaches rank 10. */
 export interface BondFile {
@@ -69,7 +69,7 @@ export type Trigger = { arrive: string } | { after: string } | { talk: string }
 
 export interface CastMember { outfit?: number; heroine?: string; minor?: string }
 
-/** `look` (D24, LK2): the outfit the scene shows, when it isn't the place's (a world is Street, the ship Quarters or the Pilot suit). */
+/** `look` (LK2): the outfit the scene shows, when it isn't the place's (a world is Street, the ship Quarters or the Pilot suit). */
 export interface Scene { id: string; place: string; trigger: Trigger; cast: CastMember[]; steps: Step[]; look?: Look }
 
 export type MissionObjective = 'defeat-all' | 'defeat-leader' | 'free-leader' | 'reach' | 'hold' | 'escort' | 'hack'
@@ -86,7 +86,7 @@ export interface Mission {
   /** What the map looks like, for the game session to build. */
   brief: string
   enemies: EnemySlot[]
-  /** A flash-forward's fixed squad (TC32), or null. */
+  /** A flash-forward's fixed squad, or null. */
   fixedSquad: number[] | null
   side: { kind: string; gives: string }[]
   /** The scenario the game built for it (the game's, in scenarios/). */
@@ -127,7 +127,7 @@ export interface Casting {
   leads: Lead[]
   /** The order the squad's interjection slots prefer, by outfit id. */
   crewOrder: number[]
-  /** Each Uma's authored role (TC5), by outfit id; one untagged falls back to her running style (CY11). */
+  /** Each Uma's authored role, by outfit id; one untagged falls back to her running style (CY11). */
   roles?: Record<string, Role>
   /** The keys bond ranks 4, 6, 8 and 10 wait on (CY13), in the `needs` syntax; a rank not named is open. */
   bondGates?: Record<string, string>

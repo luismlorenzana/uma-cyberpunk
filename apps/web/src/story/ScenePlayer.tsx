@@ -5,7 +5,7 @@ import type { SocialImage } from '../content/social-art'
 import { backdropFrame, playClosingBackdrop, type SceneBackdropCue } from './backdrop-cues'
 import { lookFor, placeLookContext, type Look, type LookContext } from '@cyber/domain'
 import { LookPortrait } from '../looks/looks'
-// The scene player (CY9, TC36): a text box with the speaker's name and bust over the place's backdrop. A tap moves on; an
+// The scene player (CY9): a text box with the speaker's name and bust over the place's backdrop. A tap moves on; an
 // interjection slot plays the first squad lead's line; choices are one-tap buttons, a Lead marked as one; a Call shows the
 // voters' arguments. **Auto** moves on by the line's length, **Skip** passes to the next choice or the end, **Log** shows
 // the scene so far. Busts: master data's by outfit id once the album is wired (CY11); stand-in cards now. CY13: the

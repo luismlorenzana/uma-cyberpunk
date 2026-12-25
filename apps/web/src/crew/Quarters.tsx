@@ -1,4 +1,4 @@
-// The Quarters deck (CY11, CY14, TC42, TC60): a door for each Uma aboard (her face, her bond rank, her cabin's Comfort, a
+// The Quarters deck (CY11, CY14): a door for each Uma aboard (her face, her bond rank, her cabin's Comfort, a
 // badge when her bond scene waits or she's asked for something), the squads (CY18), who rests next mission, and a door
 // that opens her cabin.
 import { comfortOf, privateCabins, STRAIN_REST } from '@cyber/domain'

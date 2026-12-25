@@ -1,7 +1,7 @@
-// Bonds (CY13, TC56): the captain and each Uma, rank 1 to 10, raised by rapport. Upper ranks wait on keys the story names
+// Bonds (CY13): the captain and each Uma, rank 1 to 10, raised by rapport. Upper ranks wait on keys the story names
 // (`casting.json`'s `bondGates`), and rapport keeps filling past a closed gate, so the rank lands the moment it opens.
 // Nothing decays and nothing is missable: a ready bond scene waits until the player opens it. At rank 8 she says what
-// she hopes for and the player picks Trust or Heart, equal in power (TC58 plays the perks in battle, CY17).
+// she hopes for and the player picks Trust or Heart, equal in power (plays the perks in battle, CY17).
 export type BondPath = 'trust' | 'heart'
 export const BOND_PATHS: readonly BondPath[] = ['trust', 'heart']
 
@@ -15,7 +15,7 @@ export interface Bond {
 }
 
 export const BOND_MAX = 10
-/** Every bond number in one table (D22); tuned with the rest of life aboard. */
+/** Every bond number in one table; tuned with the rest of life aboard. */
 export const BOND_TUNING = {
   /** Rapport to reach each rank from the one below. */
   toRank: { 2: 100, 3: 150, 4: 200, 5: 250, 6: 300, 7: 350, 8: 400, 9: 450, 10: 500 } as Record<number, number>,
@@ -63,7 +63,7 @@ export function median(values: readonly number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2
 }
 
-/** The catch-up (TC56): an Uma below the crew's median rank earns double, so a late recruit is never a chore. */
+/** The catch-up: an Uma below the crew's median rank earns double, so a late recruit is never a chore. */
 export const catchUpFactor = (rank: number, crewRanks: readonly number[]): number => (rank < median(crewRanks) ? BOND_TUNING.catchUp : 1)
 
 /** The bond scene ready to play: the lowest written rank she has reached and not seen, or null. */
@@ -74,7 +74,7 @@ export function readyScene(bond: Bond, written: readonly number[]): number | nul
 export const seeBondScene = (bond: Bond, rank: number): Bond => (bond.seen.includes(rank) ? bond : { ...bond, seen: [...bond.seen, rank].sort((a, b) => a - b) })
 export const choosePath = (bond: Bond, path: BondPath): Bond => ({ ...bond, path })
 
-/** The perks a bond rank brings in battle (TC58; played by rules version 3, CY17), for her profile. */
+/** The perks a bond rank brings in battle (played by rules version 3, CY17), for her profile. */
 export const BOND_PERKS: readonly { rank: number; id: string; name: string; does: string }[] = [
   { rank: 3, id: 'ready', name: 'Ready', does: 'Starts each battle with +1 Charge' },
   { rank: 5, id: 'answer', name: 'Answer', does: 'Gains 1 Charge when an ally next to her suffers a Rig Break' },

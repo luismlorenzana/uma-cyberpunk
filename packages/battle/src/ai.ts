@@ -1,4 +1,4 @@
-// The enemy AI and ally Auto (CY6, TC30): one scorer for both sides. For the unit whose turn it is, it scores candidate
+// The enemy AI and ally Auto (CY6): one scorer for both sides. For the unit whose turn it is, it scores candidate
 // turns (her reachable tiles, pruned to the best dozen plus the best tiles to strike each foe from, × every legal action
 // from each) with the same numbers the forecast shows: expected damage, the chance of a broken part or a Rig Break, the
 // counter it draws, the allies who join, the threat where she ends up, cover, height, terrain, the objective, and
@@ -337,7 +337,7 @@ export function chooseTurn(state: BattleState, unitId: string = state.active!): 
   const tie = (k: string) => roll(seed, state.turn, unitId, `ai:${k}`)
   candidates.sort((a, b) => (Math.abs(b.value - a.value) > 1e-9 ? b.value - a.value : tie(a.key) - tie(b.key)))
   let best = candidates[0]!
-  // Never idle (TC30): with nothing to do here, advance on the goal.
+  // Never idle: with nothing to do here, advance on the goal.
   if ((best.act.kind === 'wait' || best.act.kind === 'none') && c.goal) {
     const now = distance(tileOf(me), c.goal)
     const closer = candidates.filter((x) => (x.act.kind === 'wait') && distance(x.to, c.goal!) < now && !(c.ranged && c.foes.some((f) => f.x === c.goal![0] && f.y === c.goal![1]) && distance(x.to, c.goal!) < c.preferred))

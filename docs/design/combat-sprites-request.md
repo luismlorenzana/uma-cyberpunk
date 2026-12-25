@@ -2,7 +2,7 @@
 
 > **Historical source trial.** Use [CY95](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) and the compact bundle contract for current production.
 
-**Earlier 3D source study · 2026-11-20 (D77).** Use the [current compact 2D bundle contract](../technical/combat-sprite-bundles.md)
+**Earlier 3D source study · 2026-11-20.** Use the [current compact 2D bundle contract](../technical/combat-sprite-bundles.md)
 for active sprite authoring. This archived source trial built one real recruit with full adult proportions and clean
 cel shading, then export 2D sprites from the editable 3D source. CY59 owns
 the character source, CY58 equipment and CY57
@@ -29,10 +29,10 @@ Check the frozen battle loadout and legal capacity; art never substitutes anothe
 
 ## Editable source and reproducible render
 
-Use the [reusable mesh and rig foundation](../design/character-base-rig.md) (D78). Its bounded
+Use the [reusable mesh and rig foundation](../design/character-base-rig.md). Its bounded
 MPFB/Rigify study passes technical feasibility. The owner now requests the
 full armor and visual-quality pass
-(D79) on this same source, recruit and equipment. Review the complete helmet, torso, limbs, gloves,
+ on this same source, recruit and equipment. Review the complete helmet, torso, limbs, gloves,
 boots, materials and contacts against the approved reference. Preserve earlier projects and exact
 source approvals; the new model/render has its own review status.
 
@@ -138,4 +138,4 @@ and campaign integration separately. Preserve older source approvals and pinned 
 The [Dead Cells artist's workflow](https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-)
 describes reusable rigged 3D sources and sprite export. [Factorio's graphics workflow](https://www.factorio.com/blog/post/fff-146)
 describes reusable Blender render scenes and sprite post-production. These support the authoring
-method; D77 selects full proportions and clean cel rendering for our actual character design and view.
+method; selects full proportions and clean cel rendering for our actual character design and view.

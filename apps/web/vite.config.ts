@@ -36,8 +36,8 @@ export default defineConfig(({ mode }) => {
   const privateRelease = mode === 'development' && existsSync(resolve(process.cwd(),
     process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/game-releases', 'uma-cyberpunk/edition/selected.json'))
   const combatReview = mode === 'development' ? process.env.CYBER_COMBAT_SPRITE_REVIEW : undefined
-  // A production build without the Firebase web config would run signed out and every API call would get a 401
-  // (uma-rpg D42). Fail the build instead: apps/web/.env.production is committed.
+  // A production build without the Firebase web config would run signed out and every API call would get a 401.
+  // Fail the build instead: apps/web/.env.production is committed.
   if (mode === 'production') {
     const env = loadEnv(mode, process.cwd(), 'VITE_')
     const missing = ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID'].filter((k) => !env[k])
@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => {
           short_name: 'Uma Cyberpunk',
           description: 'Personal sci-fi tactics RPG',
           display: 'standalone',
-          // iOS can't lock a web app's orientation; the turned stage (CY7, TC1) draws landscape either way.
+          // iOS can't lock a web app's orientation; the turned stage (CY7) draws landscape either way.
           orientation: 'any',
           id: '/',
           scope: '/',

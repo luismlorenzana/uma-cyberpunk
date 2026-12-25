@@ -1,4 +1,4 @@
-// The Chapter 1 loop, headless (CY12, TC51, Phase 3's exit): a new game on the stand-in plays Lead A's Chapter 1 on sw1
+// The Chapter 1 loop, headless (CY12, Phase 3's exit): a new game on the stand-in plays Lead A's Chapter 1 on sw1
 // to her pickup, her room and her debrief, jumps to sw2, and plays Lead B's to hers, through the director and the scene
 // runner, every battle auto-played on fixed seeds. Every save goes through JSON and the parser, as resume would.
 import { applyBattleAction, chooseTurn, startBattle, TUNING, type BattleAction } from '@cyber/battle'
@@ -130,7 +130,7 @@ describe('the Chapter 1 loop (Phase 3’s exit)', () => {
     expect(timeline(pack, save).map((s) => s.id)).toEqual(log)
     expect(save.mission).toBeNull()
     expect(waiting(pack, save)).toBeNull()
-    // The first battle comes within two minutes of a new game (TC36).
+    // The first battle comes within two minutes of a new game.
     expect(firstBattleSeconds).toBeLessThan(120)
   })
 
@@ -142,7 +142,7 @@ describe('the Chapter 1 loop (Phase 3’s exit)', () => {
     expect(lead(save, 9000002).xp).toBeGreaterThanOrEqual(Math.floor(save.crew.filter((m) => m.outfit !== 9000002).reduce((n, m) => n + m.xp, 0) / 3) - 1)
   })
 
-  it('plays Lead A’s interjection when she’s in the squad, the fallback when not (TC51)', async () => {
+  it('plays Lead A’s interjection when she’s in the squad, the fallback when not', async () => {
     const slotIn = (lines: Awaited<ReturnType<typeof playLoop>>['lines']) => lines.filter((l) => l.scene === 'sw2-ch1-s3')[0]
     const withA = await playLoop(true)
     expect(slotIn(withA.lines)).toMatchObject({ speaker: 9000001, text: 'Not bad. The ship could use someone who keeps us standing.' })
@@ -162,7 +162,7 @@ describe('the Chapter 1 loop (Phase 3’s exit)', () => {
       ['sw2-gate', 2, expect.stringMatching(/sw1-ch1/)],
       ['sw2-yards', 2, expect.stringMatching(/sw1-ch1/)],
       ['sw2-spire', 3, expect.stringMatching(/sw2-ch1-m1/)],
-      ['sw2-storm-ridge', 4, 'Needs the storm shielding'], // CY15: a key the ship's build opens (TC66)
+      ['sw2-storm-ridge', 4, 'Needs the storm shielding'], // CY15: a key the ship's build opens
       ['sw3-relay', 2, 'Needs the drive'], // CY19: a third world the Engines reach
       ['sw3-ice', 3, 'Needs the drive'],
     ])

@@ -1,6 +1,6 @@
-// The ship's modules and the Lab's projects (CY15, TC62, TC63): every room and battle system the hull can hold, with its
-// width, its three levels' costs and watches, what each level adds, its posts (CY16) and what it opens on the map (TC66);
-// and the research table in four branches. Invented numbers in one place (D26), tuned with the rest of life aboard.
+// The ship's modules and the Lab's projects (CY15): every room and battle system the hull can hold, with its
+// width, its three levels' costs and watches, what each level adds, its posts (CY16) and what it opens on the map;
+// and the research table in four branches. Invented numbers in one place, tuned with the rest of life aboard.
 import type { RoomId } from './rooms'
 
 export type SystemId = 'battery' | 'sensors' | 'shield' | 'drones' | 'engines'
@@ -78,7 +78,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   'drive-1': 'the drive', 'drive-2': 'the level 2 drive', 'drive-3': 'the level 3 drive', storm: 'the storm shielding', sensors: 'the sensors',
 }
 
-// --- Research (TC63) ---------------------------------------------------------------------------------------------------
+// --- Research ---------------------------------------------------------------------------------------------------
 
 export type Branch = 'ship' | 'rigs' | 'tactics' | 'quarters'
 export const BRANCH_NAME: Record<Branch, string> = { ship: 'Ship', rigs: 'Rigs', tactics: 'Tactics', quarters: 'Quarters' }

@@ -60,7 +60,7 @@ describe('the Firestore save store', () => {
     expect(store.get('saves/u')).toEqual(before)
   })
 
-  it('refuses an upload older than the stored version (uma-rpg D45)', async () => {
+  it('refuses an upload older than the stored version', async () => {
     store.set('saves/u', { revision: 2, save: JSON.stringify({ version: 1, account: newSave('u', T0).account }) })
     await expect(new FirestoreSaveRepository('cyber').put('u', 2, newSave('u', T1), 0)).rejects.toBeInstanceOf(RevisionConflict)
   })

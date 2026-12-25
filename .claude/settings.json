@@ -78,7 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"",
+            "command": "node -e \"import(require('url').pathToFileURL(process.env.CLAUDE_PROJECT_DIR+'/.claude/hooks/guard.mjs')).then(m=>m.main())\"",
             "timeout": 10
           }
         ]

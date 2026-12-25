@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to fresh profile, release and device storage, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY3 (D7).** uma-cyberpunk as it runs on https://uma-cyberpunk.web.app: the pages, the save and how
+> **Status: 2026-11-12, CY3.** uma-cyberpunk as it runs on https://uma-cyberpunk.web.app: the pages, the save and how
 > it syncs, sign-in, updates, deploys and local setup. Visual page: [previews/architecture.html](previews/architecture.html).
 > There are no game rules yet; the battle rules arrive with CY4 and the board with CY7.
 
@@ -22,7 +22,7 @@ iPhone (Home Screen app)                 Firebase Hosting: uma-cyberpunk.web.app
                                                            ├─ /api/master/… ──► uma-platform's master data bucket (read only)
                                                            └─ /api/content/… ──► the story pack (Phase 4's bucket) and, under looks/,
                                                                                  uma-platform's content bucket: art/universes/cyberpunk/
-                                                                                 only, read only (D25)
+                                                                                 only, read only
 ```
 
 ## Pages
@@ -109,7 +109,7 @@ Older saves open as v8 on the device, each step pure and `account.updatedAt` unt
 - **Parsing is strict:** unknown keys and a version newer than the app are refused, so an older app never half-writes a
   newer save. Every change to the shape is a new version with its migration and tests: v2 holds the story state (CY9),
   v3 the crew, the ship, the worlds and the mission in progress (CY10).
-- **Nothing carries over** from any other game (uma-platform P4, TC14).
+- **Nothing carries over** from any other game.
 - **On the phone** (`apps/web/src/save/db.ts`): IndexedDB database `uma-cyberpunk`, one row `main` holding the save, the
   account's uid, the server revision it's based on, a dirty flag and when it last synced. Beside it, **safety copies**:
   the newest five saves this phone kept before anything replaced them (`replaced`), before a Restore (`restore`), or that
@@ -127,7 +127,7 @@ Older saves open as v8 on the device, each step pure and `account.updatedAt` unt
 
 ## How it syncs
 
-The rules are uma-rpg's (its D32, D45, D260), copied through uma-quest's hello app (cc42fd1, its D11).
+The rules are uma-rpg's, copied through uma-quest's hello app (cc42fd1).
 
 1. **Boot:** the phone's save opens at once and a sync starts behind it. A phone with no save reads the server's; with
    none there either, it starts the account (`newSave`) and uploads it as revision 1.

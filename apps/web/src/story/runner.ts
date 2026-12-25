@@ -41,7 +41,7 @@ export interface RunOptions {
   romance?: Romance
 }
 
-/** An interjection slot's line (TC51): the first lead in the squad's order who has one, else the fallback. */
+/** An interjection slot's line: the first lead in the squad's order who has one, else the fallback. */
 export function slotLine(step: Extract<Step, { kind: 'slot' }>, squad: readonly number[]): { speaker: number | null; text: string } {
   for (const id of squad) {
     const text = step.lines[String(id)]

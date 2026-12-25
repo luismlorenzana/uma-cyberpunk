@@ -1,7 +1,7 @@
-// Duties (CY16, TC67, TC68): posts in the ship's modules, each held by one Uma until changed; aptitude by band thresholds,
+// Duties (CY16): posts in the ship's modules, each held by one Uma until changed; aptitude by band thresholds,
 // a matching role's perk, her running style as tenure, mastery stars, station chiefs; one output a watch per post, all on
 // one ship-log card; auto-assign and presets so it never becomes a chore; camaraderie between Umas posted together; the
-// cook's meal for the next battle. Deterministic: no failure rolls. Every number in one table (D27).
+// cook's meal for the next battle. Deterministic: no failure rolls. Every number in one table.
 import type { Bands, Role } from '@cyber/battle'
 import type { Strategy } from '@luismlorenzana/uma-data'
 import { MODULES_BY_ID, type ModuleId } from './modules'
@@ -55,7 +55,7 @@ export const MODULE_POSTS: Partial<Record<ModuleId, readonly PostKind[]>> = {
   battery: ['gunner'], sensors: ['navigator'], shield: ['engineer'], drones: ['mechanic'], engines: ['pilot'],
 }
 
-/** Every duty number in one table (D27). */
+/** Every duty number in one table. */
 export const DUTY_TUNING = {
   half: 0.5, deployed: 0.5,
   late: { after: 2, bonus: 0.5 }, end: { step: 0.1, cap: 0.5 },
@@ -82,7 +82,7 @@ export function shipPosts(ship: Ship): (Post & { kind: PostKind })[] {
 }
 export const postKind = (p: Post): PostKind | null => MODULE_POSTS[p.module]?.[p.index] ?? null
 
-/** Aptitude (TC67) as a three-step mark: 1 works at half (band 2 or less), 2 does the job (band 3), 3 adds its extra (4–5). */
+/** Aptitude as a three-step mark: 1 works at half (band 2 or less), 2 does the job (band 3), 3 adds its extra (4–5). */
 export function aptitude(kind: PostKind, bands: Bands): 1 | 2 | 3 {
   const best = Math.max(...POSTS[kind].bands.map((b) => bands[b]))
   return best >= 4 ? 3 : best === 3 ? 2 : 1
@@ -117,7 +117,7 @@ export function likedDuty(bands: Bands): PostKind {
   return ({ speed: 'pilot', stamina: 'medic', power: 'mechanic', guts: 'trader', wit: 'archivist' } as const)[best]
 }
 
-// --- Meals (TC64's battle meals, played by CY17) ---------------------------------------------------------------------------
+// --- Meals (the battle meals, played by CY17) ---------------------------------------------------------------------------
 
 export type Meal = 'noodles' | 'stew' | 'skewers' | 'curry' | 'salad' | 'feast'
 export const MEALS: Readonly<Record<Meal, { name: string; does: string }>> = {
@@ -133,12 +133,12 @@ export function mealOf(bands: Bands): Meal {
   return ({ speed: 'noodles', stamina: 'stew', power: 'skewers', guts: 'curry', wit: 'salad' } as const)[best]
 }
 
-// --- Auto-assign (TC68) ------------------------------------------------------------------------------------------------
+// --- Auto-assign ------------------------------------------------------------------------------------------------
 
 export interface Candidate { outfit: number; bands: Bands; role: Role; mastery: Partial<Record<string, number>>; liked: PostKind | null; strain: number }
 
 /**
- * Fills every post with the best fit among those not deployed (TC68): aptitude, then mastery at that post, then her liked
+ * Fills every post with the best fit among those not deployed: aptitude, then mastery at that post, then her liked
  * duty, then the earlier outfit. An Uma at Strain 3 goes to the Med Bay or the Observation Deck first when one is open.
  * Returns outfit → post; anyone left over holds none. Deterministic.
  */
@@ -166,7 +166,7 @@ export function autoAssign(posts: readonly (Post & { kind: PostKind })[], crew: 
   return out
 }
 
-/** A module's posts that are held by more than one Uma at once: two Umas on one room's posts build camaraderie (TC58). */
+/** A module's posts that are held by more than one Uma at once: two Umas on one room's posts build camaraderie. */
 export const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`)
 export function partnersOn(held: readonly { outfit: number; post: Post }[]): string[] {
   const by = new Map<ModuleId, number[]>()

@@ -25,7 +25,7 @@ function readinessNeed(p: P, v: unknown, path: string): ReadinessNeed {
   return p.fail(path, 'expected a system, a standing or a total')
 }
 
-/** A scene's `look` (D24): one of the five, or nothing. */
+/** A scene's `look`: one of the five, or nothing. */
 function look(p: P, v: unknown, path: string): { look?: Look } {
   if (v === undefined) return {}
   if (!LOOKS.includes(v as Look)) p.fail(path, `expected one of ${LOOKS.join(', ')}`)
@@ -53,7 +53,7 @@ function needsKeys(p: P, v: unknown, path: string, max = 6): string[] {
   }, max)
 }
 
-/** A line's longest text (TC36's short beats). */
+/** A line's longest text (the short beats). */
 export const LINE_MAX = 160
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 // Edition relationship flags and scenes can add a prefix and suffix to a full canon soul ID.

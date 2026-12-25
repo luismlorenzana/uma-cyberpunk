@@ -4,11 +4,11 @@ import { parseSave, versionOf, type CampaignSaveScope, type Save, type SaveEnvel
 import { EMPTY_ENVELOPE, RevisionConflict, type SaveRepository } from './save.repository'
 
 // Production persistence in the `cyber` database (FIRESTORE_DATABASE): `saves/{uid}` = { revision, save, storedAt },
-// revision-checked inside a transaction. `save` is JSON text (uma-rpg D260: Firestore refuses a list inside a list).
+// revision-checked inside a transaction. `save` is JSON text (Firestore refuses a list inside a list).
 // `storedAt` is the server's clock for the document only; the save's own `account.updatedAt` is never touched here.
 // When a newer save version replaces a stored one, the stored document is first copied to `saveBackups/{uid}-v{n}`
-// (uma-rpg D69), so a migration can be undone by hand. An upload this server refuses waits in `saveRescues/{uid}`,
-// newest only (uma-rpg D260).
+// so a migration can be undone by hand. An upload this server refuses waits in `saveRescues/{uid}`,
+// newest only.
 const storedSave = (data: { save?: unknown } | undefined): unknown => (typeof data?.save === 'string' ? JSON.parse(data.save) as unknown : data?.save)
 const collectionsByScope = {
   legacy: { saves: 'saves', backups: 'saveBackups', rescues: 'saveRescues' },

@@ -2,10 +2,10 @@
 
 > **Built behavior.** For the planned changes to base improvements and expedition prep, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY15 (D26).** The ship is built by the player: decks of module slots, rooms and battle systems with
+> **Status: 2026-11-13, CY15.** The ship is built by the player: decks of module slots, rooms and battle systems with
 > three levels each, building over watches, a wallet that missions pay into, the reactor's pips and the battle systems
 > powered before each sortie, and the Lab's research. Duties at the rooms' posts come in CY16; the battle systems'
-> effects in battle in CY17. The design is [life-aboard.md](../design/life-aboard.md) §5 (TC62, TC63, TC66).
+> effects in battle in CY17. The design is [life-aboard.md](../design/life-aboard.md) §5.
 
 ## The short answer
 
@@ -135,7 +135,7 @@ The deploy screen's **Ship systems** panel lists the installed battle systems wi
 toggle that would go over is refused, and the choice is kept for the next sortie. The powered systems go into the
 battle's frozen input as `systems`. CY15 records and shows them; rules version 3 (CY17) plays them.
 
-## The map by capability (TC66)
+## The map by capability
 
 A world's or a location's `needs` may name `ship:drive-1`, `ship:drive-2`, `ship:drive-3` (the Engines' levels),
 `ship:storm` (the Shield Projector) or `ship:sensors` (the Sensors). A capability holds while its module runs at that

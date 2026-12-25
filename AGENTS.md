@@ -5,9 +5,9 @@ uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as 
 ## Read first
 
 1. Your GitHub issue (every task is an [issue](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives), the [full edition implementation roadmap](docs/design/edition-implementation-roadmap.md) and the [campaign edition design](docs/design/campaign-edition.md). The [edition design handbook](docs/design/previews/edition-handbook.html) has the detailed gameplay and delivery reference. A packet still being worked is quoted in its issue.
-2. For the edition, read the [edition frame](docs/technical/edition-frame.md) and [Act I integration](docs/technical/edition-wave-one.md). For the installed ranked campaign, read the [D87 design](docs/design/campaign-rework.md) and [systems plan](docs/technical/four-act-campaign.md).
+2. For the edition, read the [edition frame](docs/technical/edition-frame.md) and [Act I integration](docs/technical/edition-wave-one.md). For the installed ranked campaign, read the [four-act design](docs/design/campaign-rework.md) and [systems plan](docs/technical/four-act-campaign.md).
 3. [Game manual](docs/game/README.md) for rules and screens already built. Old release evidence was retired on 25 December 2026.
-4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
+4. Decisions, append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
 5. For Story or Art, use the [authoring contract](docs/design/campaign-art-delivery.md), [art direction](docs/design/art-direction.md) and the active authoring packet.
 6. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
    this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
@@ -26,12 +26,12 @@ uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as 
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
   `~/workspace`, and remove them after merging, preserving unfinished work.
 - **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json`,
-  `.env.production` and `apps/api/Dockerfile`. If this game joins GCP project `uma-rpg` (TC11), never touch the other
+  `.env.production` and `apps/api/Dockerfile`. If this game joins GCP project `uma-rpg`, never touch the other
   apps' pieces there.
 - **Never import from uma-rpg, uma-racer, uma-quest or uma-farm.** Shared code comes from `@luismlorenzana/*`
   packages. Code taken from a game is copied at a recorded commit, with its tests.
-- **Logs:** append decision rows and never edit old ones. A finished packet is deleted in the commit that finishes it,
-  with a Done row in the handoff README.
+- **No logs to append:** there's no decision log. A call goes into the design doc it changes, and the commit says what
+  changed and why. A finished packet is deleted in the commit that finishes it.
 
 ## Commands
 

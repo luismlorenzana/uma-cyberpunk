@@ -54,7 +54,7 @@ function Placeholder({ text }: { text?: string }) {
   return <div className="flex h-full items-center justify-center p-10 text-center text-white/60">{text}</div>
 }
 
-/** The Bridge (TC50): the star map of known worlds (a tap, a jump card, travel; no fuel, no clock), then the current
+/** The Bridge: the star map of known worlds (a tap, a jump card, travel; no fuel, no clock), then the current
  * world's node map: locked, available or cleared, each with its danger, a locked one naming its key. */
 function Bridge({ pack }: { pack: StoryPack }) {
   const { crew } = useCrew()
@@ -185,7 +185,7 @@ function LogRoom({ pack }: { pack: StoryPack }) {
         )
       })}
       {tab === 'factions' && (() => {
-        // Each faction's File (CY18, TC71): its standing with the ship, its worlds, its heroines freed.
+        // Each faction's File (CY18): its standing with the ship, its worlds, its heroines freed.
         const standing = standingNow(pack, save), freed = heroinesFreed(pack, save.worlds.missions)
         return Object.entries(standing).map(([f, v]) => {
           const heroines = pack.casting.heroines.filter((h) => h.faction === f)

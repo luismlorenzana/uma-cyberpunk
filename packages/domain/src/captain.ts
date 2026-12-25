@@ -1,6 +1,6 @@
-// The captain (CY13, TC55): the player, named at a new game, with the pronouns they pick (they by default), never drawn.
+// The captain (CY13): the player, named at a new game, with the pronouns they pick (they by default), never drawn.
 // Scene text says {captain} and {they}, {them}, {their}, {theirs}, {they're} (capitalised forms too), filled from the
-// save, so one line reads right for every captain. The Romance setting (TC56): Ask, or Friends only.
+// save, so one line reads right for every captain. The Romance setting: Ask, or Friends only.
 export type Pronouns = 'they' | 'she' | 'he'
 export const PRONOUNS: readonly Pronouns[] = ['they', 'she', 'he']
 export type Romance = 'ask' | 'friends'

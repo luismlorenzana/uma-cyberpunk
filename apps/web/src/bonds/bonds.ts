@@ -1,4 +1,4 @@
-// Bonds between the screens and the save (CY13, TC56): the story's gates, the catch-up, rapport from a battle's cues and
+// Bonds between the screens and the save (CY13): the story's gates, the catch-up, rapport from a battle's cues and
 // from replies, a bond scene's effects, the scene that's ready. Pure, tested headless; the rank rules are the domain's.
 import {
   addRapport, BOND_TUNING, catchUpFactor, choosePath, finishedChapters, keyMet, readyScene, seeBondScene, settleBond, shipCapabilities, standingNow, type BondFile, type CrewMember, type Save,

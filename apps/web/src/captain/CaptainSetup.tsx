@@ -1,4 +1,4 @@
-// The captain screen (CY13, TC55): a new game, or a save from before CY13, names the captain once: a name, pronouns (they
+// The captain screen (CY13): a new game, or a save from before CY13, names the captain once: a name, pronouns (they
 // by default) and the Romance setting. The captain is never drawn. Account changes all three later (CaptainFields).
 import { CAPTAIN_NAME_MAX, captainName, PRONOUNS, type Captain, type Pronouns, type Romance } from '@cyber/domain'
 import { useState } from 'react'

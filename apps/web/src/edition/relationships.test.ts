@@ -456,7 +456,7 @@ it('keeps accepted bookings, consumed watches and older date receipts under the 
   expect(editionPickedDateBlock(successor, adopted, dateId, datePlan.world)).toBe('')
 })
 
-describe('UC43 fixture date and readiness flow', () => {
+describe('fixture date and readiness flow', () => {
   it('shares eligibility across booking, launch and reopen, and keeps a declined branch in the old book', async () => {
     const initial = datesAt()
     expect(initial.completed).not.toContain(datePlan.needs[0])
@@ -655,7 +655,7 @@ it('keeps each booked Canon date on its saved release and shows its partner and 
   ])
 })
 
-it('keeps a legacy UC43 replay through later booked stay and Goodnight receipts', async () => {
+it('keeps a legacy replay through later booked stay and Goodnight receipts', async () => {
   const initial = { ...datesAt(), captain: { name: 'Ione', pronouns: 'she' as const }, appointments: { 'ne-other-night': 26 } }
   const source = await playDate(1)
   const original = { chapter: dateId, release: socialBook.release.release, scenes: ['010'], outcome: 'declined', declined: true as const }

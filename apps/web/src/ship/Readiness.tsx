@@ -1,4 +1,4 @@
-// The Bridge's readiness meter (CY18, TC64, TC71): the ship's readiness total for the next finale, that finale's needs
+// The Bridge's readiness meter (CY18): the ship's readiness total for the next finale, that finale's needs
 // met or not (each unmet one's harsh condition named), and each faction's standing. Folds to one chip.
 import { STANDING_NAME, SQUAD_TUNING, readinessNow, standingNow, systemsBuilt, MODULES_BY_ID, type FinaleCondition, type ReadinessNeed, type Save, type StoryPack } from '@cyber/domain'
 import { useState } from 'react'

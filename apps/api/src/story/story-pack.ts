@@ -1,6 +1,6 @@
 // The private content route (CY9, as uma-farm's F56): uma-server's `PrivatePackModule` at `/api/content/…`, where uma-kit's
 // content client reads private packs, behind the owner guard. It serves the Campaign Edition and standard looks.
-// - **the looks** (D25, LK10): the Cyberpunk universe's approved looks in Uma Character Art, at `looks/index.json` and
+// - **the looks** (LK10): the Cyberpunk universe's approved looks in Uma Character Art, at `looks/index.json` and
 //   `looks/images/<id>.<hash16>.png`. In production `LOOKS_BUCKET` (uma-platform's content bucket, read-only and only
 //   `LOOKS_PREFIX`, `art/universes/cyberpunk/`); locally `LOOKS_DIR` (the ignored `content/looks/cyberpunk/`, a mirror).
 //   With neither, 404s, and the game shows master data's busts.

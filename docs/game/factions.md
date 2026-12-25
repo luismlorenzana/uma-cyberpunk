@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to Palinode, returned lieutenants and Seraine, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY5 (D9).** Rules version 2. How heroines are freed, never killed (TC26, WD9), and the first
+> **Status: 2026-11-12, CY5.** Rules version 2. How heroines are freed, never killed (WD9), and the first
 > faction's mechanic, the Steel Muster's (WD11). Each world brings at most two new mechanics; the others arrive with
 > their worlds. The world and the cast are the story session's ([the story brief](../design/story-brief.md)); this page
 > holds the rules only.
@@ -28,7 +28,7 @@ A heroine unit has `hold: "anchor" | "collar" | "none"` in her input.
   aimed strike goes to the Hold. A covering ally takes the strike unaimed: there's no Hold on her to hit.
 - **A landed Stun or Jam** also does 10 damage to the Hold.
 - **Jack-Out** (2 Charge, adjacent, on a heroine below 30% Core): Wit against Guts.
-- **Freed:** she leaves the field (`freed` cue, so the board swaps her palette back, TC41), counts as beaten for every
+- **Freed:** she leaves the field (`freed` cue, so the board swaps her palette back), counts as beaten for every
   objective, and **all her unbroken parts are salvage**.
 - **Broken (Rig Break):** beaten, not freed; only her unbroken parts are salvage, and she won't join as a guest.
 

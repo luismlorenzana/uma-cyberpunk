@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to ten-unit Act III formations and action readability, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY8 (D12).** The rules as `@cyber/battle` plays them, **rules version 2**: CY4's core and CY5's
+> **Status: 2026-11-12, CY8.** The rules as `@cyber/battle` plays them, **rules version 2**: CY4's core and CY5's
 > roles, Tech, chance skills, items, Stride, the bench call and three more objectives, with CY6's first balance pass
 > (see [Balance](#balance)); how enemies choose is on [enemy-ai.md](enemy-ai.md). Terrain, props and terminals are
 > on [terrain.md](terrain.md); the Holds and the Steel Muster on [factions.md](factions.md). The board arrives in CY7.
@@ -275,7 +275,7 @@ arms broken.
 
 ## Stride (rules version 2)
 
-From her running style (TC46), set in the input:
+From her running style, set in the input:
 
 | Stride | +Move |
 |---|---|
@@ -304,7 +304,7 @@ or broken alike. A guest joins only when freed, so breaking her parts against ke
 
 ## Rules version 3: life aboard in battle (CY17)
 
-Rules version 3 (D28) brings the ship's life into the fight, all of it frozen into the battle's input at deploy:
+Rules version 3 brings the ship's life into the fight, all of it frozen into the battle's input at deploy:
 - each Uma's bond rank and path, and her partner when both are in the squad;
 - the captain's Orders the ship offers;
 - the powered battle systems, with their levels and their post holders' bands;
@@ -314,7 +314,7 @@ Rules version 3 (D28) brings the ship's life into the fight, all of it frozen in
 A version-2 battle replays exactly as before (a test plays one with these fields present and gets the same state).
 Missions deploy at version 3; the sandbox's scenarios stay at version 2.
 
-### Bond perks (TC58)
+### Bond perks
 
 | Rank | Perk | In play |
 |---|---|---|
@@ -325,7 +325,7 @@ Missions deploy at version 3; the sandbox's scenarios stay at version 2.
 | 9 | **Steadfast** | One free Cover a battle (no Charge) |
 | 10 | **Resonance** | The captain can call her name (an Order) |
 
-### Orders (TC59)
+### Orders
 
 A free action on a squad unit's turn, from the battle's slots: 2 at Bridge level 1, 3 at 2, 4 at 3, plus one with the Ship
 Uplink project (to 4). The **Orders** button on the battle screen shows how many are left.
@@ -342,7 +342,7 @@ Uplink project (to 4). The **Orders** button on the battle screen shows how many
 | **Drone** | The Drone Bay powered | Mends a standing ally's most damaged part by 15 |
 | **Reinforce** | Hangar level 3, someone resting | A resting Uma's drop, as the bench call, without using it |
 
-### The powered systems' passives (TC64)
+### The powered systems' passives
 
 - **The Engines:** the squad starts with a head start on the clock, so it moves first in round 1.
 - **The Shield Projector:** a shield on each squad unit at the start that absorbs 4 damage (+2 a level) before her parts.
@@ -353,7 +353,7 @@ Uplink project (to 4). The **Orders** button on the battle screen shows how many
 The cook's meal (CY16) applies to the whole squad for one battle: noodles +5% hit, stew +10% Core HP, skewers +1 melee
 damage, curry +1 Charge at the start, salad chance skills +5%, a feast +5% hit and +1 Charge.
 
-### Partners (TC58)
+### Partners
 
 | Level | Camaraderie | In play |
 |---|---|---|
@@ -424,7 +424,7 @@ The battle as the sandbox (CY8) and the missions (CY10) show it: DOM over the [b
 
 | Piece | Where | What it does |
 |---|---|---|
-| **The timeline** | Across the top | The next eight turns as chips in each side's colour, an Uma's with her face, the rest with initials; tap one to inspect her. With a forecast open, the turns after the planned one are ghosted underneath (TC3) |
+| **The timeline** | Across the top | The next eight turns as chips in each side's colour, an Uma's with her face, the rest with initials; tap one to inspect her. With a forecast open, the turns after the planned one are ghosted underneath |
 | **Two-tap move** | On the board | Her reach painted blue (safe) and magenta (inside an enemy's reach); the first tap on a tile shows her path in yellow, the second walks her there. The move stays undoable until the turn is sent |
 | **The commands arc** | Bottom right | Moving: **Act here**, **Wait**, **Dash** (a Thruster's), **Link on/off**, a **Call** for each bench role. Acting: **Attack**, **Aim at Hold** (a heroine in reach), **More** (Tech, hacks, barriers, Mend, Reboot, items), **Wait**, **Done**, **Undo**. Facing: four arrows preset toward the last target, then **Confirm** |
 | **Targets** | On the board | What she can strike from where she stands, in red; tap one for the forecast card |
@@ -488,7 +488,7 @@ Combat is tested three ways (BP5): the tests and golden replays, the sandbox (CY
 the scenarios in `scenarios/` AI against AI over many seeds (`pnpm sim all --seeds 500`, a report in the ignored
 `sim/out/`). A balance pass edits `tuning.ts` and reruns.
 
-**The first pass (CY6, D10):** Core 30 + 10 → 22 + 6 a Stamina band, arms 15 + 5 → 10 + 4, Legs 20 + 6 → 14 + 5; crit
+**The first pass (CY6):** Core 30 + 10 → 22 + 6 a Stamina band, arms 15 + 5 → 10 + 4, Legs 20 + 6 → 14 + 5; crit
 ×1.5 → ×1.4; Mend +20 → +12 Core; a Crossfire joiner fires one round. With the AI's own fixes, the report at 500 seeds a
 scenario:
 

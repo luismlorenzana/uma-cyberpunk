@@ -1,4 +1,4 @@
-// Attacks (TC19, TC21–TC23, TC25, TC26; CY4, CY5). One pure function works out a strike's numbers (hit %, crit %,
+// Attacks (CY4, CY5). One pure function works out a strike's numbers (hit %, crit %,
 // damage, Guard, where hits land), and both the resolution and the forecast call it, so the forecast card and the result
 // can't disagree. Resolution then rolls each hit with the seeded roll. Rules version 2 adds cover, Smoke, the lights and
 // pinning fire to hit %; aiming at a Hold; barrels, pipes and barriers as targets; the five chance skills; an impact hit
@@ -42,7 +42,7 @@ export interface Strike {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-/** One hit's damage (TC19, TC23), in exact integer arithmetic: power (+ Power for Melee) × facing × height × Coat × crit ×
+/** One hit's damage, in exact integer arithmetic: power (+ Power for Melee) × facing × height × Coat × crit ×
  * (100 − Guard), rounded down, at least 1. */
 export function damageOf(input: { power: number; meleeBonus: number; facing: Facing; heightDiff: number; coat: boolean; crit: boolean; guard: number }): number {
   const base = input.power + input.meleeBonus
@@ -65,7 +65,7 @@ export function weightsFor(weapon: Weapon, target: Pick<UnitState, 'hp'>, aim?: 
   return out
 }
 
-/** Can she aim? A Visor with `aim`, or (rules version 2) a Launcher (TC5). */
+/** Can she aim? A Visor with `aim`, or (rules version 2) a Launcher. */
 export function canAim(state: Pick<BattleState, 'input'>, unitId: string): boolean {
   const l = inputOf(state, unitId).loadout
   return !!l.visor.aim || (v2(state) && l.back.kind === 'launcher')
@@ -166,7 +166,7 @@ export function targetTile(state: Pick<BattleState, 'input' | 'units' | 'field'>
 
 // --- Chance skills (rules version 2) -----------------------------------------------------------------------------------
 
-/** A chance skill's % in play: its base + 5 a Wit band, capped; 0 without it (TC22). */
+/** A chance skill's % in play: its base + 5 a Wit band, capped; 0 without it. */
 export function skillChance(state: Pick<BattleState, 'input'>, unitId: string, skill: ChanceSkill): number {
   if (!v2(state)) return 0
   const input = inputOf(state, unitId)
@@ -206,7 +206,7 @@ export function timelineOrder(state: Pick<BattleState, 'input' | 'units' | 'turn
 }
 
 /** Who covers a target against an attack from `facing`: when her own shield doesn't guard it, the first adjacent ally in
- * timeline order with a whole shield arm, her link on and the Charge (TC21). */
+ * timeline order with a whole shield arm, her link on and the Charge. */
 export function coverFor(state: Pick<BattleState, 'input' | 'units' | 'turn'> & { v3?: V3State }, targetId: string, facing: Facing): string | null {
   const target = unitById(state, targetId)
   if (facing !== 'back' && guardOf(inputOf(state, targetId), target) > 0) return null
@@ -218,7 +218,7 @@ export function coverFor(state: Pick<BattleState, 'input' | 'units' | 'turn'> & 
 
 export interface Joiner { unit: string; mount: Mount; how: 'pincer' | 'link' }
 
-/** Who joins an attack from `from` on a target (TC21): up to two of the attacker's allies, in timeline order, with their
+/** Who joins an attack from `from` on a target: up to two of the attacker's allies, in timeline order, with their
  * link on and the Charge, standing on the target's far side with a Melee or Short weapon in reach (a pincer) or with a
  * Short or Long weapon in reach and a line of fire (a link). */
 export function crossfireFor(state: Pick<BattleState, 'input' | 'units' | 'turn' | 'field'> & { v3?: V3State }, attackerId: string, from: Tile, targetId: string): Joiner[] {
@@ -242,7 +242,7 @@ export function crossfireFor(state: Pick<BattleState, 'input' | 'units' | 'turn'
   return timelineOrder(state, [...found.keys()]).slice(0, resonating ? found.size : TUNING.crossfireMax).map((id) => found.get(id)!)
 }
 
-/** The counter a defender would answer with (TC21): she stands, has the Charge, isn't reloading, the attack came from her
+/** The counter a defender would answer with: she stands, has the Charge, isn't reloading, the attack came from her
  * front or side and wasn't Long, and she has a Melee or Short weapon in reach of the attacker. */
 export function counterFor(state: Pick<BattleState, 'input' | 'units' | 'field'>, defenderId: string, attackerId: string, attackerAt: Tile, landed: Facing, band: Weapon['band']): Mount | null {
   const d = unitById(state, defenderId)
@@ -262,7 +262,7 @@ export function stun(state: BattleState, target: UnitState, cues: Cue[]): void {
   cues.push({ kind: 'stunned', unit: target.id })
 }
 
-/** A heroine's Hold takes damage; at 0 she's freed (TC26). */
+/** A heroine's Hold takes damage; at 0 she's freed. */
 export function harmHold(state: BattleState, attackerId: string, target: UnitState, amount: number, cues: Cue[]): void {
   if (!target.holdHp || target.status !== 'active' || protectedCollar(state, target.id)) return
   const after = Math.max(0, target.holdHp - amount)

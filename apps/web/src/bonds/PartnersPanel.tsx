@@ -1,4 +1,4 @@
-// Partners on her profile (CY17, TC58): her camaraderie with each Uma aboard (from battles fought together and posts held
+// Partners on her profile (CY17): her camaraderie with each Uma aboard (from battles fought together and posts held
 // together), her partner and their level, and the button that makes two Umas partners once they reach 100.
 import { makePartners, PARTNER_TUNING, pairKey, partnershipOf, partnerProblem, unmakePartners, type Save } from '@cyber/domain'
 import { updateSave } from '../save/game'

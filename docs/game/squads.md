@@ -2,14 +2,14 @@
 
 > **Built behavior.** For the planned changes to the expedition roster and temporary assignments, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY18 (D31).** The crew forms named squads that grow cohesion by fighting together. A squad not
+> **Status: 2026-11-13, CY18.** The crew forms named squads that grow cohesion by fighting together. A squad not
 > deployed runs an operation and comes back after its watches with a deterministic outcome. Each faction has a standing
 > with the ship, and a finale measures the ship's readiness: each unmet need makes its battle harder, never anyone lost.
-> The design is [life-aboard.md](../design/life-aboard.md) §7 (TC69, TC70, TC71) and §5.3 (TC64).
+> The design is [life-aboard.md](../design/life-aboard.md) §7 and §5.3.
 
 ## The short answer
 
-- **Squads (TC69):** up to four, each with a name, a banner, a leader and one to four members. An Uma is in one squad
+- **Squads:** up to four, each with a name, a banner, a leader and one to four members. An Uma is in one squad
   at a time, or none. The **Quarters deck** shows a row a squad: rename it, move Umas between squads (or to a new one),
   and star a leader. The **deploy screen** picks a squad in one tap, or any four by hand.
 - **Newcomers:** the casting's canonical `squads` form when a newcomer completes them aboard. Anyone else joins the first
@@ -21,7 +21,7 @@
   - level 5 gives every member one free Cover a battle.
 
   It counts for more in operations (+3 power a level).
-- **Operations (TC70):** **Comms** offers two to four at a time on the worlds visited: the story's own and a generic
+- **Operations:** **Comms** offers two to four at a time on the worlds visited: the story's own and a generic
   table's. Send a squad and it's back after the operation's watches. A mission's end or a jump passes a watch.
 
   The outcome is deterministic, and Comms shows it before you send. The squad's power (levels, bond ranks, cohesion,
@@ -32,7 +32,7 @@
 
   Members away can't deploy, and they hold their posts at half. **Recall** brings a squad back at once with thin
   rewards. Each return writes a report on the ship-log card.
-- **Faction standing (TC71):** each faction the story names stands from −2 (Hostile) to +2 (Allied). It starts at the
+- **Faction standing:** each faction the story names stands from −2 (Hostile) to +2 (Allied). It starts at the
   story's value, or −1 (Wary) when the story doesn't give one. It moves three ways:
   - by the story's `standing` step;
   - by operations that name the faction;
@@ -40,7 +40,7 @@
 
   A `standing:<faction>:<level>` key opens a location, a chapter or an operation. The Log's **Factions** tab and the
   Bridge show every standing.
-- **Readiness (TC64):** one total on the Bridge's meter:
+- **Readiness:** one total on the Bridge's meter:
   - 2 for each level a faction stands above Hostile;
   - 3 for each operation won in full (each counts once);
   - 4 for each battle system built.
@@ -140,7 +140,7 @@ alloy, +5 data, dock-union +1.").
 
 **Recall:** at once, thin rewards, with its report on the current card.
 
-There's no free "wait" button. Watches pass at a mission's end and at a jump, as before (D31).
+There's no free "wait" button. Watches pass at a mission's end and at a jump, as before.
 
 ## Faction standing
 

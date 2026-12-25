@@ -1,4 +1,4 @@
-// The overlays a turn needs (CY8, TC29), from the battle rules: her reach (blue safe, magenta inside an enemy's reach),
+// The overlays a turn needs (CY8), from the battle rules: her reach (blue safe, magenta inside an enemy's reach),
 // what she can strike (red), and every enemy's reach for the toggle.
 import { attacksFrom, boardOf, inReach, MOUNTS, armed, reachable, type BattleState, type Reach, type Tile } from '@cyber/battle'
 

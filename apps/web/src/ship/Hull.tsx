@@ -1,4 +1,4 @@
-// The ship's decks (CY15, TC62, TC63): a side cutaway of decks of slots, each module a panel in its slot with its level
+// The ship's decks (CY15): a side cutaway of decks of slots, each module a panel in its slot with its level
 // as one to three bars and a lit edge (cyan a room, magenta a battle system), a build under way striped with its watches
 // left, an empty slot a dashed "+". A tap on a module opens its quick look (Enter, Upgrade, the Lab's Research); a tap on
 // an empty slot opens the build sheet. All drawn in code, ours.

@@ -18,7 +18,7 @@ export class SaveController {
     return this.saves.load(uid)
   }
 
-  /** 409 carries the stored envelope so the device can reconcile and retry (uma-rpg D32). */
+  /** 409 carries the stored envelope so the device can reconcile and retry. */
   @Put()
   async put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
     if (retiredSaveWritesDisabled(this.config)) throw new GoneException('This save is read-only.')
@@ -40,7 +40,7 @@ export class SaveController {
     }
   }
 
-  /** A refused upload may be the only copy of the player's progress (uma-rpg D260), so it's kept, and failing to keep it
+  /** A refused upload may be the only copy of the player's progress, so it's kept, and failing to keep it
    * never hides why. */
   private async keepRefused(uid: string, body: unknown, err: unknown): Promise<void> {
     const reason = err instanceof Error ? err.message : String(err)

@@ -1,4 +1,4 @@
-// The Hangar (CY11, TC17, TC18): her rig's eight slots and a Coat, the Capacity bar against the total Load with the +1
+// The Hangar (CY11): her rig's eight slots and a Coat, the Capacity bar against the total Load with the +1
 // Move mark at 70%, every part's numbers shown before a swap (part HP, Move, Capacity left, hit and damage), three saved
 // loadouts and "best for her role". The rules are @cyber/battle's, read through @cyber/domain's `rigStats`.
 import {

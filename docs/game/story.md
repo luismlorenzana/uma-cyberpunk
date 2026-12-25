@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to individual, duo, capital, expedition and finale gates, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY9 (D13), CY12 (D16).** Where the story session's files plug in (TC53): the format and its strict parser in
+> **Status: 2026-11-12, CY9, CY12.** Where the story session's files plug in: the format and its strict parser in
 > `packages/domain/src/story/`, `pnpm story:check` and `pnpm story:pack`, the delivery, the runner and the scene player.
 > The story itself is the story session's, written from [the story brief](../design/story-brief.md) in the ignored
 > `content/stories/`; this page holds the format only.
@@ -16,7 +16,7 @@
 - **`pnpm story:pack`** turns a clean story into hash-named files the API serves; the game falls back to an invented
   **stand-in** story when none is served (production until Phase 4's bucket).
 - **The scene player** shows a scene as busts and a text box; the story's changes go into the synced save (v2).
-- **The owner reviews the story in the Cyberpunk Story Sandbox** (`pnpm stories`, :4322; D17,
+- **The owner reviews the story in the Cyberpunk Story Sandbox** (`pnpm stories`, :4322,
   [story-sandbox.md](../design/story-sandbox.md)), which reads the same files with this same parser and check.
 
 ```mermaid
@@ -38,7 +38,7 @@ flowchart LR
 | `chapters/<id>.json` | `id`, `world`, `leads` (one, or two for crossed paths), `number` (1 is her Chapter 1), `danger`, `needs`, `scenes`, `missions`, `debrief` |
 | `log/<id>.json` | A Log File: its `lines`, each `{ text, redacted }` |
 | `calls/<id>.json` | A Call: the `question`, the `voters` (`{ outfit, argument }`) and the `branches` (`{ id, text, then }`) |
-| `bonds/<outfit>.json` | *(CY13)* Her bond scenes: `outfit` (the file's name), `scenes` (each `{ rank, place, steps }`, ranks 2, 4, 6, 8 and 10), an optional `epilogue` (her card once she reaches rank 10, 400 characters at most), and *(CY14)* `talk` (her small talk in a visit: `{ <topic>: [lines] }`, up to four lines of 160 characters a topic). A bond scene may name a `look` (D24). See [captain-and-bonds.md](captain-and-bonds.md) and [cabins.md](cabins.md) |
+| `bonds/<outfit>.json` | *(CY13)* Her bond scenes: `outfit` (the file's name), `scenes` (each `{ rank, place, steps }`, ranks 2, 4, 6, 8 and 10), an optional `epilogue` (her card once she reaches rank 10, 400 characters at most), and *(CY14)* `talk` (her small talk in a visit: `{ <topic>: [lines] }`, up to four lines of 160 characters a topic). A bond scene may name a `look`. See [captain-and-bonds.md](captain-and-bonds.md) and [cabins.md](cabins.md) |
 | `events/<region>.json` | *(CY16)* A region's jump events: `region` (the file's name) and `events`, each `{ id, title, text, choices }`; a world names its region with `region`. See [duties.md](duties.md#jump-events-tc66) |
 
 Every file has `schemaVersion: 1` and may carry a `layer` (placeholder, skeleton, bible, scripted, published); a file's
@@ -57,7 +57,7 @@ of defeat-all, defeat-leader, free-leader, reach, hold, escort or hack; `enemies
 | Step | Written as | Does |
 |---|---|---|
 | line | `{ "line": { "speaker": 1001, "text": "…" } }` | A spoken line, 160 characters at most |
-| slot | `{ "slot": { "lines": { "1002": "…" }, "fallback": "…" } }` | An interjection slot (TC51): the first lead in the squad's order who has a line says it, else the fallback is narrated |
+| slot | `{ "slot": { "lines": { "1002": "…" }, "fallback": "…" } }` | An interjection slot: the first lead in the squad's order who has a line says it, else the fallback is narrated |
 | narrate | `{ "narrate": "…" }` | Narration, 240 characters at most |
 | thought | `{ "thought": { "speaker": 1001, "text": "…" } }` | A thought, shown in brackets |
 | emote | `{ "emote": { "actor": 1001, "emote": "smile" } }` | A beat |
@@ -81,11 +81,11 @@ of defeat-all, defeat-leader, free-leader, reach, hold, escort or hack; `enemies
 | Level | Rules |
 |---|---|
 | **Error** | Every file parses: its shape, unknown keys refused, each error naming its file and path, such as `chapters/w1-ch1.json scenes[0].steps[3].slot.lines["1002"]: expected text of 160 characters at most`. Every id resolves (places on the chapter's world, triggers, missions in the chapter, Files and their lines, Calls, leads in the casting, worlds); a Chapter 1 ends with one `aboard`, her last scene's last step, and only a Chapter 1 has one; a `battle` step is its scene's last step (CY10: what follows goes in a scene triggered `after` the mission); every key in `needs` names a real chapter, mission or File, or (CY15) a known ship capability (`ship:drive-1`…`drive-3`, `ship:storm`, `ship:sensors`); a `slot` keys only leads; **bonds (CY13):** `bondGates` name real keys, a bond file's name is its outfit, its scenes sit at distinct ranks, the rank-8 scene has exactly one `path`, a `path` only at 8 or 10, no `battle`, `aboard` or `join` in a bond scene; **the captain's placeholders** anywhere are spelled `{captain}`, `{they}`, `{them}`, `{their}`, `{theirs}` or `{they're}` |
-| **Todo** | A scene likely over three minutes (four seconds a line and a second every fifteen characters; TC36); a lead in fewer than two crossed paths; a Chapter 1 with more than two battles (TC51); a lead with no bond scenes yet, a bond file for someone outside the casting, a bond scene likely over two and a half minutes (TC57) |
+| **Todo** | A scene likely over three minutes (four seconds a line and a second every fifteen characters); a lead in fewer than two crossed paths; a Chapter 1 with more than two battles; a lead with no bond scenes yet, a bond file for someone outside the casting, a bond scene likely over two and a half minutes |
 | **Note** | Counts per world, lead and layer |
 
 It writes `checks.json` beside a real story (`{ schemaVersion, book: "cyberpunk", checkedAt, files: { path: sha256 },
-findings, layers, counts }`, Uma Story's shape, uma-platform P141) and exits non-zero on any error. A file's layer, when
+findings, layers, counts }`, Uma Story's shape) and exits non-zero on any error. A file's layer, when
 it doesn't say, is inferred: a chapter with scripted steps is `scripted`, one with only missions `skeleton`; a world with
 a look or mood is a `bible`.
 
@@ -121,7 +121,7 @@ a look or mood is a `bible`.
 
 ## The Chapter 1 loop (CY12)
 
-The Octopath structure (TC51): each lead's Chapter 1 plays on her home world, and finishing it brings her aboard; the
+The Octopath structure: each lead's Chapter 1 plays on her home world, and finishing it brings her aboard; the
 ship then travels on to the next. The stand-in proves it twice, end to end, and a headless test plays it all through the
 director on fixed seeds with auto-played battles (`apps/web/src/mission/loop.test.ts`).
 
@@ -134,24 +134,24 @@ flowchart LR
 
 | Step | What happens | The rule |
 |---|---|---|
-| **A new game** | The ship goes straight to the Bridge and plays the first lead's first scene | Nothing seen and no mission: the opening (TC36). The stand-in reaches its first battle in about 45 s of reading (the check's estimate), under two minutes |
+| **A new game** | The ship goes straight to the Bridge and plays the first lead's first scene | Nothing seen and no mission: the opening. The stand-in reaches its first battle in about 45 s of reading (the check's estimate), under two minutes |
 | **Her Chapter 1** | Its scenes in order, then its battle, with her locked in the squad | A chapter's scenes play in order ([ship.md](ship.md#a-worlds-map)); the battle step ends its scene |
-| **A crew Uma joins** | `join` in a chapter's scene: Crew C in Lead A's, Crew D in Lead B's | Both kinds of arrival (TC45) |
+| **A crew Uma joins** | `join` in a chapter's scene: Crew C in Lead A's, Crew D in Lead B's | Both kinds of arrival |
 | **She comes aboard** | `aboard`, the last step of her chapter's last scene, usually the scene after its battle | She joins **at the squad's level**: the crew's average XP, or the XP of the battle she just fought, whichever is higher, so never level 1 after a fight. A `join` follows the same rule. Her room opens (`casting.json`'s `opens`, which may name any module since CY15) |
 | **A refit** | *(CY15)* `refit` (`{ "refit": true }`) | The ship gains a deck, to six ([ship-build.md](ship-build.md#the-storys-refit)) |
 | **Her debrief** | Plays on the ship as soon as her chapter's last scene ends; then it's in the Log's Timeline with the scenes, replayable | A chapter is finished when all its scenes are seen; its debrief is due once |
 | **The next world** | The Continue card says "jump to …"; the Bridge's star map shows the world her chapter opened | A world appears once a location on it has every key met |
 
-**Interjection slots** (TC51): a `slot` plays the line of the first lead in the squad who has one, by the casting's
+**Interjection slots**: a `slot` plays the line of the first lead in the squad who has one, by the casting's
 `crewOrder`, else its fallback. **Who counts as the squad:** in the scene after a battle, the squad that fought it; in a
 scene on the map or a debrief, the crew aboard. So in Lead B's chapter, Lead A speaks at the gate once she's aboard, and
 after the battle only if she was deployed (the test plays both).
 
-**Chapter 1s never run back to back** in the real game (TC51); the stand-in is too small to show it and doesn't try.
+**Chapter 1s never run back to back** in the real game; the stand-in is too small to show it and doesn't try.
 
 ## The life-aboard loop (CY19)
 
-Phase 4's exit (TC74). A headless test (`apps/web/src/mission/aboard.test.ts`) plays a new game through the stand-in on
+Phase 4's exit. A headless test (`apps/web/src/mission/aboard.test.ts`) plays a new game through the stand-in on
 fixed seeds. It plays both Chapter 1s and the finale, every battle at rules version 3 with the ship's life frozen into
 its input. Between chapters it jumps between known worlds while the builds finish.
 
@@ -181,9 +181,9 @@ its input. Between chapters it jumps between known worlds while the builds finis
 | The finale | Fog listed while the Sensors weren't built, none at the battle; readiness rose |
 | Cohesion | The Vanguard fought together three times |
 | Resume | Mid-build, mid-operation, mid-battle (the replay matches) and mid-scene (it plays again from its start) |
-| Time aboard (TC72) | At most 35 taps and about 100 s a stop at the scene check's pace, under five minutes |
+| Time aboard | At most 35 taps and about 100 s a stop at the scene check's pace, under five minutes |
 
-The battle's side is the simulator's balance pass (`pnpm sim balance`, D31): life aboard wins 20.6 points more often on
+The battle's side is the simulator's balance pass (`pnpm sim balance`): life aboard wins 20.6 points more often on
 average than a bare squad, every scenario gaining and none at 100%.
 
 ## The story state (save v2)

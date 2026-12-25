@@ -1,4 +1,4 @@
-// The battle screen (CY8, TC29): the board with the battle's DOM over it. The player's turn is two-tap move (the first tap
+// The battle screen (CY8): the board with the battle's DOM over it. The player's turn is two-tap move (the first tap
 // shows her path, the second moves her; undoable until the action commits), then an action from the commands arc, the
 // forecast card for an attack, and the facing, all sent as one turn. Enemy turns play at double speed, with Skip. Every
 // committed action is handed to `onCommit` (the sandbox's autosave); the board follows the cues, then the state.
@@ -64,7 +64,7 @@ declare global { interface Window { __sandbox?: SandboxHandle } }
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const DIRS: Dir[] = ['N', 'E', 'S', 'W']
 const ARROW: Record<Dir, string> = { N: '↑', E: '→', S: '↓', W: '←' }
-/** Each Order's words and what it takes (TC59). */
+/** Each Order's words and what it takes. */
 const ORDER: Record<OrderKind, { label: string; takes: 'none' | 'unit' | 'tile' }> = {
   sure: { label: 'Sure shot', takes: 'none' }, hold: { label: 'Hold the line', takes: 'unit' }, reboot: { label: 'Reboot', takes: 'unit' },
   resonance: { label: 'Call her name', takes: 'unit' }, strike: { label: 'Orbital strike', takes: 'tile' }, sweep: { label: 'Sweep', takes: 'none' },
@@ -109,7 +109,7 @@ export interface BattleViewProps {
   quitLabel?: string
 }
 
-/** The battle screen: its Umas' looks first (their sprite sets or faces from master data, D19, a few seconds at most),
+/** The battle screen: its Umas' looks first (their sprite sets or faces from master data, a few seconds at most),
  * then the board. Faces on the timeline, the unit card and the cut-in come through uma-kit's album art. */
 export function BattleView(props: BattleViewProps) {
   const master = useMaster()
@@ -248,7 +248,7 @@ function BattleBoard({ layout, session: first, control, debug, training, objecti
     sc.syncCombatBarriers(s.field?.barriers ?? [])
   }
 
-  /** The overlays for the phase (TC29). */
+  /** The overlays for the phase. */
   const paint = (u: Ui, s: BattleState) => {
     const sc = scene.current
     if (!sc) return

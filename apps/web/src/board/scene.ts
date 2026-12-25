@@ -1,5 +1,5 @@
 // The battle board (CY7, BP3): a game-owned scene built from uma-stage 0.3.0's parts, in the shape of its `BandStage`
-// (copied, never imported: uma-platform P2). The map's terrain from the stand-in biome kit, a night grade, the four live
+// (copied, never imported:). The map's terrain from the stand-in biome kit, a night grade, the four live
 // lights, tilt-shift and bloom unless the saver is on; Umas as sprites and enemies as standees, each on a base ring with
 // a facing wedge; the reach overlays and a cursor; picking by tile tops; a two-axis pan; the fade of high ground in front
 // of the units in focus; and a loop that renders only when something changes. three.js, loaded with the board's route.
@@ -22,19 +22,19 @@ import type { CombatLook } from './local-combat-sprites'
 
 export type Tile = readonly [x: number, z: number]
 
-/** The night over the Ring (TC6): a blue-violet sky, a cool key light, the sprites tinted toward it, the lamps on. */
+/** The night over the Ring: a blue-violet sky, a cool key light, the sprites tinted toward it, the lamps on. */
 export const NIGHT_GRADE: StageGrade = {
   sky: '#5a6cc8', ground: '#1a1030', skyLight: 1.1, sun: '#b8c8ff', sunLight: 0.8, tint: '#c9d2ff', background: '#0b0d17', lamps: 1,
 }
 
-/** The post layer (uma-stage 0.5.0's ST5, our first stage request; D18). Measured on the rendered night frame, not the
+/** The post layer (uma-stage 0.5.0's ST5, our first stage request). Measured on the rendered night frame, not the
  * nominal colours: the cyan ring reads about 0.49 luminance, the red and magenta rings and the danger overlay about
  * 0.28â€“0.30, the lamps about 0.24, and 96% of the board under 0.1. A threshold of 0.22 blooms all the neon and leaves the
  * terrain dark (the figures' cards, about 0.45, glow a little at any useful threshold, hence the modest strength). The
  * tilt-shift is softened so the board's front and back rows, where units stand, stay sharp. */
 export const BOARD_EFFECTS = { bloom: { threshold: 0.22, strength: 0.5, radius: 0.5 }, tiltShift: { strength: 0.8 } } as const satisfies EffectsOptions
 
-/** The overlay colours (TC29). */
+/** The overlay colours. */
 export const OVERLAY = {
   reach: '#3b82f6',
   danger: '#e040c8',
@@ -43,7 +43,7 @@ export const OVERLAY = {
 } as const
 export type OverlayKind = keyof typeof OVERLAY
 
-/** The terrain states' colours (TC24): drawn under the overlays. */
+/** The terrain states' colours: drawn under the overlays. */
 export const STATE_COLOUR = { wet: '#4fa3ff', oil: '#3a2a4a', fire: '#ff7a1a', smoke: '#9aa3b5', live: '#f5f070' } as const
 export type StateKind = keyof typeof STATE_COLOUR
 
@@ -99,7 +99,7 @@ interface Live {
   down: boolean
 }
 
-/** A flat ring and a facing wedge, lying on a tile (TC23, TC41). */
+/** A flat ring and a facing wedge, lying on a tile. */
 function baseRing(hue: string): { group: Group; wedge: Mesh } {
   const group = new Group()
   const ring = new Mesh(new RingGeometry(0.34, 0.42, 32), new MeshBasicMaterial({ color: hue, transparent: true, opacity: 0.9, side: DoubleSide, depthWrite: false }))
@@ -470,7 +470,7 @@ export class BoardScene {
     f.base.traverse((o) => { const m = (o as Mesh).material as MeshBasicMaterial | undefined; m?.color?.set(colour) })
   }
 
-  /** The tile states under the overlays: Wet, Oil, Fire, Smoke and Live (TC24). */
+  /** The tile states under the overlays: Wet, Oil, Fire, Smoke and Live. */
   setStates(tiles: readonly { tile: Tile; kind: StateKind }[]): void {
     if (this.states) {
       this.scene.remove(this.states)

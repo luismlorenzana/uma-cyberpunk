@@ -1,4 +1,4 @@
-// The ship's rooms (CY10, TC9, TC49): the game's list and order. Four are open from the start; three open when the lead
+// The ship's rooms (CY10): the game's list and order. Four are open from the start; three open when the lead
 // whose casting names them comes aboard. Which lead opens which is story data (`casting.json`'s `opens`).
 import type { Casting } from '../story/types'
 import { MODULE_IDS, type ModuleId } from './modules'

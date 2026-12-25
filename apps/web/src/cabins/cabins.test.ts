@@ -14,7 +14,7 @@ const views = (s: Save) => crewViews(s, pack, infoFrom(null), (o) => `Uma ${o}`)
 const viewOf = (s: Save, o: number) => views(s).find((v) => v.outfit === o)!
 const memberOf = (s: Save, o: number) => s.crew.find((m) => m.outfit === o)!
 
-describe('visits through the save (TC61)', () => {
+describe('visits through the save', () => {
   it('a loved topic pays full rapport and reveals it; three visits a watch, the fourth refused until the next', () => {
     let s = crewSave(9000001, 9000002)
     const tastes = tastesFor(pack, viewOf(s, 9000001))
@@ -109,7 +109,7 @@ describe('a mission’s close (CY14)', () => {
   })
 })
 
-// uma-art 2.29.0's cabin art (P164): every item has its icon, every furniture piece its room frame, and each piece placed
+// uma-art 2.29.0's cabin art: every item has its icon, every furniture piece its room frame, and each piece placed
 // by its mount and foot stays inside the 640 × 360 room, its foot on the floor (below the wall's line at y 250).
 describe('the cabin art', () => {
   it('has an icon for every item and a room frame with a mount and a foot for every piece of furniture', () => {

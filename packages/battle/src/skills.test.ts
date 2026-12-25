@@ -1,4 +1,4 @@
-// The five chance skills (TC22, CY5): each fires at its forecast % within two points over 2,000 seeds; one chain at
+// The five chance skills (CY5): each fires at its forecast % within two points over 2,000 seeds; one chain at
 // most. And a version-2 battle with every flag off plays exactly as version 1.
 import { describe, expect, it } from 'vitest'
 import { applyBattleAction, replayBattle, startBattle } from './battle'

@@ -2,14 +2,14 @@
 
 > **Built behavior.** For the planned changes to range, reactions and turn pacing at expedition size, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY6 (D10).** The enemy AI and ally Auto as `packages/battle/src/ai.ts` plays them: one scorer
+> **Status: 2026-11-12, CY6.** The enemy AI and ally Auto as `packages/battle/src/ai.ts` plays them: one scorer
 > for both sides. The simulator plays both sides with it; the app may offer ally Auto later.
 
 ## The short answer
 
 - **On her turn, an enemy scores every sensible turn** (where to stand, what to do there, which way to face) with the
   same numbers the forecast card shows, and takes the best.
-- **She never idles** (TC30): with nothing worth doing, she closes on the nearest foe or the objective.
+- **She never idles**: with nothing worth doing, she closes on the nearest foe or the objective.
 - **The same battle always plays the same way:** ties go to the seeded roll.
 - **A decision takes well under a millisecond** on a laptop (the phone's budget is 50 ms; CI holds it to 5 ms).
 

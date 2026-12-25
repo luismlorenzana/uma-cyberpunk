@@ -1,6 +1,6 @@
 # Approved art and visual world direction
 
-The owner approved the cel-shaded general-art set and its visual direction on 2026-11-19 (D66).
+The owner approved the cel-shaded general-art set and its visual direction on 2026-11-19.
 Use this guide for campaign environments, ships, props and visual states, together with the current
 approved character references. The [delivery contract](campaign-art-delivery.md) supplies the scene,
 ownership and integration requirements.
@@ -10,7 +10,7 @@ ownership and integration requirements.
 The shared standard is **Hardline Anime**. Characters and their surroundings should read as part of
 one illustrated world.
 
-**Battle figures (D81).** Use compact 2D art with clear armor planes, stable foot anchors
+**Battle figures.** Use compact 2D art with clear armor planes, stable foot anchors
 and readable equipped poses at the 100 CSS px review height. The [combat sprite bundle contract](../technical/combat-sprite-bundles.md)
 specifies four facings, shared body motion, equipment layers and album playback. Use the approved
 Body Armor to guide the armor, visible head and palette. Draw the assigned loadout in each complete character frame.

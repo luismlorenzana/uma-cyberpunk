@@ -1,4 +1,4 @@
-// The battle screen's pieces (CY8, TC29): the timeline, the unit card, the forecast card, the paper doll, the terrain card
+// The battle screen's pieces (CY8): the timeline, the unit card, the forecast card, the paper doll, the terrain card
 // and the cut-in. DOM over the board; each reads the battle's state and the forecast, and decides nothing.
 import { talkContact, type BattleState, type Forecast, type StrikeForecast, type TerrainCard, type UnitState } from '@cyber/battle'
 import { FaceTile, UmaBust } from '@luismlorenzana/uma-kit/album'
@@ -13,14 +13,14 @@ export const labelOf = (state: BattleState, id: string): string => {
   return unit?.label ?? (unit?.side === 'squad' ? 'Crew member' : unit?.leader ? 'Commander' : 'Enemy unit')
 }
 const initials = (label: string) => label.split(' ').map((w) => w[0]).join('').slice(0, 3)
-/** An Uma's outfit id (her face and bust come from master data, D19), or null for a stand-in, an enemy or a guest. */
+/** An Uma's outfit id (her face and bust come from master data), or null for a stand-in, an enemy or a guest. */
 export const umaOf = (state: BattleState, id: string): string | null => { const r = state.input.units.find((u) => u.id === id)?.ref; return r?.kind === 'uma' ? r.id : null }
 
 function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-lg border border-white/10 bg-[#0e1222]/90 p-2 text-[12px] text-[#e8ebf5] shadow-lg backdrop-blur ${className}`}>{children}</div>
 }
 
-/** The next eight turns (TC3); a forecast's timeline ghosted under them. */
+/** The next eight turns; a forecast's timeline ghosted under them. */
 export function Timeline({ state, ids, ghost, onInspect }: { state: BattleState; ids: string[]; ghost: string[] | null; onInspect: (id: string) => void }) {
   const chip = (id: string, i: number, faint: boolean) => {
     const u = state.units.find((x) => x.id === id)
@@ -88,7 +88,7 @@ function StrikeLine({ state, s, title }: { state: BattleState; s: StrikeForecast
   )
 }
 
-/** The forecast card (TC29): the attack, each Crossfire and the counter, Tech %, Charge, the timeline's shift. */
+/** The forecast card: the attack, each Crossfire and the counter, Tech %, Charge, the timeline's shift. */
 export function ForecastCard({ state, f, onConfirm, onCancel, children, confirmLabel = 'Confirm' }: { state: BattleState; f: Forecast; confirmLabel?: string; onConfirm: () => void; onCancel: () => void; children?: ReactNode }) {
   const charge = Object.entries(f.charge).filter(([, v]) => v !== 0)
   return (
@@ -124,7 +124,7 @@ export function ForecastCard({ state, f, onConfirm, onCancel, children, confirmL
 
 export interface Doll { key: number; unit: string; at: { x: number; y: number }; text: string; parts: Record<'core' | 'leftArm' | 'rightArm' | 'legs', [number, number]>; side: 'squad' | 'enemy' }
 
-/** The paper doll that pops above a hit unit (TC28): the damage, and her four parts. */
+/** The paper doll that pops above a hit unit: the damage, and her four parts. */
 export function PaperDoll({ d, textOnly }: { d: Doll; textOnly?: boolean }) {
   const hue = SIDE_HUE[d.side]
   const cell = (p: keyof Doll['parts']) => {
@@ -141,7 +141,7 @@ export function PaperDoll({ d, textOnly }: { d: Doll; textOnly?: boolean }) {
   )
 }
 
-/** The terrain card on a long press (TC24). */
+/** The terrain card on a long press. */
 export function TerrainPanel({ card, onClose, version }: { card: TerrainCard; onClose: () => void; version?: number }) {
   return (
     <Panel className="pointer-events-auto w-60">
@@ -164,8 +164,8 @@ export function TerrainPanel({ card, onClose, version }: { card: TerrainCard; on
 
 export interface CutInView { attacker: string; target: string; band: string; role: string; signature?: string; splash?: string; speed: CutInSpeed; numbers: string[]; key: number }
 
-/** The cut-in (TC28): a side view of the two, the Uma facing left on the right, the enemy facing right on the left, with
- * the numbers as they land. An Uma shows her bust from master data (D19); stand-ins and enemies stay cards until the
+/** The cut-in: a side view of the two, the Uma facing left on the right, the enemy facing right on the left, with
+ * the numbers as they land. An Uma shows her bust from master data; stand-ins and enemies stay cards until the
  * full-body renders and the heroines arrive. */
 export function CutIn({ state, c, npcTextOnly }: { state: BattleState; c: CutInView; npcTextOnly?: boolean }) {
   const [missingSplash, setMissingSplash] = useState(false)

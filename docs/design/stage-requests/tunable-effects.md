@@ -1,14 +1,14 @@
 # Both apps: tunable bloom and tilt-shift in uma-stage (the first stage request)
 
-> **Shipped (2026-11-13):** uma-stage 0.5.0 carries it as ST5 (uma-platform P156): `Effects` options, `effects.set(…)`
+> **Shipped (2026-11-13):** uma-stage 0.5.0 carries it as ST5: `Effects` options, `effects.set(…)`
 > and `effects.settings`, the defaults unchanged for uma-quest and uma-farm. uma-cyberpunk pins 0.5.0 and passes values
 > measured on its rendered night frame rather than the starting values below: bloom `{ threshold: 0.22, strength: 0.5,
-> radius: 0.5 }`, tilt-shift `{ strength: 0.8 }` (D18, [board.md](../../game/board.md#the-loop-and-the-saver)). The
+> radius: 0.5 }`, tilt-shift `{ strength: 0.8 }` ([board.md](../../game/board.md#the-loop-and-the-saver)). The
 > uma-platform session's finding held: at 0.45, magenta and the danger overlay never bloom.
 
-> **A "Both apps" request from uma-cyberpunk's CY7 (2026-11-12, D11)** to uma-platform, under the
+> **A "Both apps" request from uma-cyberpunk's CY7 (2026-11-12)** to uma-platform, under the
 > [change protocol](https://github.com/luismlorenzana/uma-platform/blob/main/docs/change-protocol.md). It's the first of
-> the build plan's stage requests ([BP3](../build-plan.md#3-the-hd-2d-board-on-uma-stage-bp3), TC48), filed one at a time,
+> the build plan's stage requests ([BP3](../build-plan.md#3-the-hd-2d-board-on-uma-stage-bp3)), filed one at a time,
 > each only once the board's checks prove it. An **opt-in** option on `Effects`: uma-quest's `StageEngine` and uma-farm's
 > `BandStage` pass nothing and must draw exactly as on 0.3.0.
 
@@ -18,8 +18,8 @@
   `BandStage`'s shape (`roomGeometry` and `buildWorldParts` from the stand-in biome kit, `SpriteActor`, `Standee`,
   `pickAt` over `tileQuad`, the fade's pure half, `FramePacer`), under a **night grade** (sky `#5a6cc8` at 1.1, key light
   `#b8c8ff` at 0.8, sprite tint `#c9d2ff`).
-- **Its look is neon on dark** (the concept's TC6 and TC41): cyan and magenta base rings, lamps and signs, the overlays
-  in TC29's colours. It draws the post layer through uma-stage's `Effects` unchanged, off under the battery saver.
+- **Its look is neon on dark** (the concept's look): cyan and magenta base rings, lamps and signs, the overlays
+  in the concept's neon colours. It draws the post layer through uma-stage's `Effects` unchanged, off under the battery saver.
 
 ## What broke, found building CY7
 

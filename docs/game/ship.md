@@ -2,8 +2,8 @@
 
 > **Built behavior.** For the planned changes to the Homestretch, liberated bases and expedition ships, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY10 (D14), CY12 (D16).** The hub every session starts and ends in (TC9, TC49), the Bridge's star map and a
-> world's map (TC50), with their locks and keys (TC34). Played on the stand-in story until the story session's first
+> **Status: 2026-11-12, CY10, CY12.** The hub every session starts and ends in, the Bridge's star map and a
+> world's map, with their locks and keys. Played on the stand-in story until the story session's first
 > world lands. The mission flow is on [missions.md](missions.md).
 
 ## The short answer
@@ -73,9 +73,9 @@ On the ship, top right, the first of these that applies:
 | **Next: jump to** *world* | Nothing waits here, and a chapter has opened another world | The Bridge's star map |
 
 **When the app opens:** with a mission in progress, it goes straight back to it; on a new game (nothing seen yet), it
-goes straight to the Bridge and plays the first scene (TC36, [the loop](story.md#the-chapter-1-loop-cy12)).
+goes straight to the Bridge and plays the first scene ([the loop](story.md#the-chapter-1-loop-cy12)).
 
-## Rooms opening with leads (TC49)
+## Rooms opening with leads
 
 Each lead's `casting.json` entry names the room she opens (`opens`). When her `aboard` step plays, she joins the crew
 and the room opens at once (since CY15, placed at level 1 in the first free slot, else unlocked to build: [ship-build.md](ship-build.md)); the ship's cutaway lights it, and its quick look turns from "Opens when … comes aboard" to

@@ -3,7 +3,7 @@ import { addRapport, BOND_TUNING, bondProgress, catchUpFactor, choosePath, media
 
 const open = () => true
 
-describe('bonds (TC56)', () => {
+describe('bonds', () => {
   it('lands ranks as rapport fills them, carrying the rest', () => {
     const b = addRapport(newBond(), 260, open)
     expect([b.rank, b.rapport]).toEqual([3, 10]) // 100 to rank 2, 150 to rank 3

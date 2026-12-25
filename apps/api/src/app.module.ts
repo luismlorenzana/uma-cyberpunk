@@ -7,7 +7,7 @@ import { HealthController } from './health.controller'
 import { SaveModule } from './save/save.module'
 import { storyPackModule } from './story/story-pack'
 
-// Every route sits behind the shared owner guard (uma-platform P54): a Firebase ID token for the owner's email, or the
+// Every route sits behind the shared owner guard: a Firebase ID token for the owner's email, or the
 // fixed local user with AUTH_MODE=disabled. `@Public()` opens a route (only /api/health).
 // Master data is uma-platform's private release, proxied to the signed-in owner at /api/master/… (as uma-rpg and
 // uma-quest do): MASTER_BUCKET in production, uma-platform's local release folder in dev.

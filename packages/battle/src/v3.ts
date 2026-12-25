@@ -1,4 +1,4 @@
-// Rules version 3 (CY17, TC58, TC59, TC64): the bond perks, the captain's Orders and the ship's support, the powered
+// Rules version 3 (CY17): the bond perks, the captain's Orders and the ship's support, the powered
 // systems' passives, the meals, partners and their duo technique. Everything enters the frozen input; the rules never read
 // the save. Gated by `v3`: a version-2 battle never reaches any of this.
 import { distance } from './sight'
@@ -136,7 +136,7 @@ export function freeJoin(state: Pick<BattleState, 'input' | 'v3'>, attacker: str
   return null
 }
 
-// --- Orders (TC59) ------------------------------------------------------------------------------------------------------
+// --- Orders ------------------------------------------------------------------------------------------------------
 
 const ROLES: readonly Role[] = ['vanguard', 'striker', 'gunner', 'netrunner', 'medic']
 const area = (at: Tile, r: number): Tile[] => { const out: Tile[] = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push([at[0] + dx, at[1] + dy]); return out }
@@ -247,7 +247,7 @@ export function landStrike(state: BattleState, cues: Cue[]): void {
   }
 }
 
-// --- The duo technique (TC58) ---------------------------------------------------------------------------------------------
+// --- The duo technique ---------------------------------------------------------------------------------------------
 
 export type DuoEffect = 'power' | 'stun' | 'mend' | 'charge' | 'pierce'
 /** The fifteen pairs of roles and their technique: each partner strikes; the pair adds one effect. */

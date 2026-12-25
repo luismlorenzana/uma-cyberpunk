@@ -1,5 +1,5 @@
 // The manual's desktop pages (CY4): renders each docs/game/*.md page to docs/game/previews/<page>.html in one style, with
-// Mermaid diagrams drawn in the browser, light and dark. Design docs listed in DESIGN (D20) render the same way to
+// Mermaid diagrams drawn in the browser, light and dark. Design docs listed in DESIGN render the same way to
 // docs/design/previews/; the older design pages there are hand-made. A page whose HTML carries `<!-- hand-made -->` is left
 // alone (the marker sits right after its doctype). `node scripts/manual-pages.mjs` writes them; its test fails when one is stale. No dependencies: a small
 // Markdown subset (headings, paragraphs, lists, tables, code, quotes, bold, italics, code spans and links).

@@ -1,4 +1,4 @@
-// A world's map (CY10, TC50, TC34): each location is locked, available or cleared, shows its danger, and a locked one
+// A world's map (CY10): each location is locked, available or cleared, shows its danger, and a locked one
 // names its key (a chapter, a mission or a File). A world never closes. Pure.
 import type { Scene, StoryPack, World } from '../story/types'
 import type { StoryState } from '../story/state'
@@ -12,7 +12,7 @@ export interface WorldProgress {
   missions: readonly string[]
   /** Chapters finished (every scene seen). */
   chapters: readonly string[]
-  /** The ship's capabilities (CY15, TC66): `ship:<capability>` keys. */
+  /** The ship's capabilities (CY15): `ship:<capability>` keys. */
   capabilities?: readonly string[]
   /** Each faction's standing (CY18): `standing:<faction>:<level>` keys. */
   standing?: Readonly<Record<string, number>>

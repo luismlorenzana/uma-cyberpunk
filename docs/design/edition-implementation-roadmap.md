@@ -2,7 +2,7 @@
 
 The [relationship rework](edition-relationship-rework.md) specifies the independent calendar, Crew Book, authored relationship progression and combat benefits for the re-cut.
 
-**Status on December 21, 2026.** The Campaign Edition is live with **40 parties**, on the synced book (UC43). This plan was written on December 13 for 50 parties, and the edition was re-cut to the Ranker's 40 on December 17 (re-cut record (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home)). The counts table, the scope and the acceptance matrix below give the live figures. The package notes, GH3-01 to GH3-21, are kept as written for 50 parties: read their counts through the table. Current work is the two-party release, in [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues).
+**Status on December 21, 2026.** The Campaign Edition is live with **40 parties**, on the synced book. This plan was written on December 13 for 50 parties, and the edition was re-cut to the Ranker's 40 on December 17 (re-cut record (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home)). The counts table, the scope and the acceptance matrix below give the live figures. The package notes, GH3-01 to GH3-21, are kept as written for 50 parties: read their counts through the table. Current work is the two-party release, in [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues).
 
 ## The counts, then and now
 

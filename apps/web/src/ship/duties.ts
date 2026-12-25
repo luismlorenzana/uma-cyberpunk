@@ -13,7 +13,7 @@ export function dutyInfoFrom(views: readonly CrewView[]): (outfit: number) => Du
   return (outfit) => by.get(outfit) ?? null
 }
 
-/** Auto-assign (TC68): every post filled with the best fit among those not deployed; anyone left over off duty. */
+/** Auto-assign: every post filled with the best fit among those not deployed; anyone left over off duty. */
 export function autoAssignSave(save: Save, views: readonly CrewView[], deployed: readonly number[] = []): Save {
   const eligible = new Set(save.crew.filter(canTakeOrdinaryAssignment).map(member => member.outfit))
   const picks = autoAssign(shipPosts(save.ship), views.filter(view => eligible.has(view.outfit)).map((v) => ({

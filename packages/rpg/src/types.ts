@@ -152,7 +152,7 @@ export interface Unit {
   charge: number
   /** When her next turn comes. */
   next: number
-  /** Her Core gave out. She's out of the fight, never hurt (UC11). */
+  /** Her Core gave out. She's out of the fight, never hurt. */
   kneels: boolean
   /** On the board. False for somebody still on her way, or gone. */
   here: boolean

@@ -2,8 +2,8 @@
 
 > **Built behavior.** For the planned changes to relationships across all acts and independent clearance, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY13 (D22).** The player as the ship's captain (TC55), the watch every life-aboard budget counts
-> by, and a bond with every Uma from rank 1 to 10 (TC56, TC57): rapport from battles, messages and bond scenes, the
+> **Status: 2026-11-13, CY13.** The player as the ship's captain, the watch every life-aboard budget counts
+> by, and a bond with every Uma from rank 1 to 10: rapport from battles, messages and bond scenes, the
 > story's gates, the catch-up, and the Trust or Heart choice at rank 8. Cabins and visits came with CY14 ([cabins.md](cabins.md)); the bonds' perks
 > play in battle with rules version 3 since CY17 ([battle.md](battle.md#rules-version-3-life-aboard-in-battle-cy17)), where the captain calls a rank-10 Uma's name for Resonance, and partners fight as a pair. The design is [life-aboard.md](../design/life-aboard.md).
 
@@ -33,7 +33,7 @@ flowchart LR
   rank -->|rank 8| path[She speaks first: Trust or Heart]
 ```
 
-## The captain (TC55)
+## The captain
 
 | Field | Holds | Default |
 |---|---|---|
@@ -52,7 +52,7 @@ saves it. Account's **Captain** panel changes any of the three.
 A counter on the save: +1 when a mission's results close (won or lost) and +1 on a jump from the Bridge. Messages are
 per battle; CY14's visits (three a watch, [cabins.md](cabins.md#a-visit-tc61)), CY15's builds and CY16's duties count by it. No timers, no real time.
 
-## Bonds (TC56)
+## Bonds
 
 | Rank | To reach it | Gate |
 |---|---|---|
@@ -85,7 +85,7 @@ per battle; CY14's visits (three a watch, [cabins.md](cabins.md#a-visit-tc61)), 
 **Her message:** after each battle, every Uma aboard who fought writes one line (a generic pool until the story writes
 hers), shown as **✉** on the ship. **Reply** pays +15 and reads it; a new battle replaces the unanswered ones.
 
-## Bond scenes (TC57)
+## Bond scenes
 
 A bond scene is a story file's scene at rank 2, 4, 6, 8 or 10 ([story.md](story.md#the-files)). Once she reaches a
 written rank, her roster tile shows **!** and her profile **Her rank N scene**; the lowest unplayed one comes first. It

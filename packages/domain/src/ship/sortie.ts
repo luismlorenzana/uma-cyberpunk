@@ -1,4 +1,4 @@
-// A sortie's ship (CY17, TC59, TC64): the captain's Orders the battle offers and the powered systems with their levels
+// A sortie's ship (CY17): the captain's Orders the battle offers and the powered systems with their levels
 // and their post holders' bands, for rules version 3's input. Pure: the deploy screen builds the battle from these.
 import type { Band, OrderKind, SystemInput, SystemKind } from '@cyber/battle'
 import type { PostKind } from './duties'
@@ -8,7 +8,7 @@ import { moduleLevel, type Ship } from './hull'
 export const SYSTEM_POST: Record<SystemKind, PostKind> = { battery: 'gunner', sensors: 'navigator', shield: 'engineer', drones: 'mechanic', engines: 'pilot' }
 const ORDER_OF: Partial<Record<SystemKind, OrderKind>> = { battery: 'strike', sensors: 'sweep', shield: 'barrier', drones: 'drone' }
 
-/** The Orders this sortie (TC59): 2 slots at Bridge level 1, 3 at 2, 4 at 3 (+1 with Ship Uplink, to 4); Sure shot and
+/** The Orders this sortie: 2 slots at Bridge level 1, 3 at 2, 4 at 3 (+1 with Ship Uplink, to 4); Sure shot and
  * Call her name always; Hold the line from Bridge 2; Reboot from Med Bay 2 or with Field Repairs; each powered system's
  * support; a reinforcement from Hangar 3 when someone rests. */
 export function sortieOrders(ship: Ship, bench: boolean): { slots: number; kinds: OrderKind[] } {

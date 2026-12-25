@@ -1,4 +1,4 @@
-// Comms (CY18, TC70): the operations on offer on the worlds visited (two to four), each with its world, faction,
+// Comms (CY18): the operations on offer on the worlds visited (two to four), each with its world, faction,
 // danger, watches and reward; a squad to send and the outcome it would bring back (deterministic, so shown first); the
 // squads away with the watch they're back and a recall; and this watch's reports.
 import { sendProblem, STANDING_NAME, standingNow, type Outcome, type Save, type StoryPack } from '@cyber/domain'

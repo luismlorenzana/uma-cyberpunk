@@ -1,4 +1,4 @@
-// The starter parts (CY11, TC17–TC19): about thirty parts with original names, enough for every role, standard issue
+// The starter parts (CY11): about thirty parts with original names, enough for every role, standard issue
 // aboard (the Hangar stocks every one, any number). They're this game's own, so they're in git. Shops, salvage and
 // remodels (Phase 5) add rarer parts beside them. A rig names a part per slot; `loadoutOf` turns it into the battle
 // package's loadout, whose rules (Load, Capacity, Move) stay there.
@@ -95,7 +95,7 @@ export const SLOT_NAME: Record<RigSlot, string> = {
   core: 'Core', leftArm: 'Left arm', rightArm: 'Right arm', legs: 'Legs', back: 'Back unit', visor: 'Visor', leftHand: 'Left hand', rightHand: 'Right hand', coat: 'Coat',
 }
 
-/** The role each Back unit kind signs (TC5). */
+/** The role each Back unit kind signs. */
 export const BACK_ROLE: Record<Exclude<BackKind, 'none'>, Role> = { bulwark: 'vanguard', thruster: 'striker', launcher: 'gunner', deck: 'netrunner', med: 'medic' }
 /** Each role's starter Back unit. */
 export const ROLE_BACK: Record<Role, string> = { vanguard: 'back-bulwark', striker: 'back-thruster', gunner: 'back-missiles', netrunner: 'back-deck', medic: 'back-med' }

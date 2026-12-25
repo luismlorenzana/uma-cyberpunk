@@ -1,4 +1,4 @@
-// A refused upload is kept (uma-rpg D260), a conflict carries what's stored, and nothing else is written. Invented data only.
+// A refused upload is kept, a conflict carries what's stored, and nothing else is written. Invented data only.
 import { BadRequestException, ConflictException } from '@nestjs/common'
 import { newSave, SAVE_VERSION, type Save } from '@cyber/domain'
 import { describe, expect, it, vi } from 'vitest'

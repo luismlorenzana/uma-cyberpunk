@@ -1,5 +1,5 @@
-// The cabins' items (CY14, TC61): furniture in six styles, the keepsakes and the gifts. Invented names and numbers, so
-// they're in git; the real pixel art comes from uma-platform (the furniture request, D25). A style's **line** is its five
+// The cabins' items (CY14): furniture in six styles, the keepsakes and the gifts. Invented names and numbers, so
+// they're in git; the real pixel art comes from uma-platform (the furniture request). A style's **line** is its five
 // pieces, one for each regular slot; a full line in a cabin is a **set**.
 export type Slot = 'bed' | 'desk' | 'wall' | 'floor' | 'light' | 'keepsake'
 export const SLOTS: readonly Slot[] = ['bed', 'desk', 'wall', 'floor', 'light', 'keepsake']
@@ -58,13 +58,13 @@ export const ITEMS: readonly Item[] = [...FURNITURE, ...KEEPSAKES, ...GIFTS]
 export const ITEMS_BY_ID: ReadonlyMap<string, Item> = new Map(ITEMS.map((i) => [i.id, i]))
 export const placeable = (item: Item | undefined): item is Furniture | Keepsake => !!item && item.kind !== 'gift'
 
-/** A new game's stock (TC61): two of each regular slot in Classic and Cozy, and one gift of each kind. */
+/** A new game's stock: two of each regular slot in Classic and Cozy, and one gift of each kind. */
 export const STARTER_STOCK: Readonly<Record<string, number>> = Object.fromEntries([
   ...FURNITURE.filter((f) => f.style === 'classic' || f.style === 'cozy').map((f) => [f.id, 2] as const),
   ...GIFT_KINDS.map((k) => [GIFTS.find((g) => g.gift === k)!.id, 1] as const),
 ])
 
-/** The item a won mission brings (TC61), by a fixed table over the mission's id: furniture most often, a gift or a keepsake. */
+/** The item a won mission brings, by a fixed table over the mission's id: furniture most often, a gift or a keepsake. */
 export function missionItem(missionId: string): string {
   const h = [...missionId].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 17)
   const pool = h % 5 === 0 ? KEEPSAKES : h % 3 === 0 ? GIFTS : FURNITURE

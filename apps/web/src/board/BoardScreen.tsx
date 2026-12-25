@@ -1,5 +1,5 @@
 // The board's test bench at /board (CY7): the battle board on the turned landscape stage, with thirteen stand-ins. Tap a
-// unit for her reach (TC29's colours), tap a blue or magenta tile to walk her there, drag to pan. `?debug` puts
+// unit for her reach (the colours), tap a blue or magenta tile to walk her there, drag to pan. `?debug` puts
 // `window.__board` on the page (step, pick, figures, drawCalls, fps, saver, record) and a readout of the same numbers:
 // the preview pane can't screenshot WebGL, so checks read this. `?map=flat-14` swaps the map.
 import { reachable, type BattleMap, type BattleState, type Dir } from '@cyber/battle'

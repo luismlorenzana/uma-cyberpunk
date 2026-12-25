@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The app as built</title>
-<!-- The manual's first page (docs/game/architecture.md, CY3, D7) as a desktop page. Self-contained, light and dark. No character art. -->
+<!-- The manual's first page (docs/game/architecture.md, CY3) as a desktop page. Self-contained, light and dark. No character art. -->
 <style>
   :root {
     --page: #edf1f6; --panel: #fff; --raised: #f3f6fa; --sunken: #e4eaf2;
@@ -78,7 +78,7 @@
 <body>
 <main>
   <h1>The app as built</h1>
-  <p>The manual's first page (<a href="../architecture.md">architecture.md</a>, CY3, D7): the pages, the save and how it syncs, sign-in, updates and deploys, as running on <a href="https://uma-cyberpunk.web.app">uma-cyberpunk.web.app</a>. No game rules yet: the battle rules arrive with CY4 and the board with CY7.</p> the stage arrives with Q4.</p>
+  <p>The manual's first page (<a href="../architecture.md">architecture.md</a>, CY3): the pages, the save and how it syncs, sign-in, updates and deploys, as running on <a href="https://uma-cyberpunk.web.app">uma-cyberpunk.web.app</a>. No game rules yet: the battle rules arrive with CY4 and the board with CY7.</p> the stage arrives with Q4.</p>
   <nav><a href="#pieces">The pieces</a><a href="#home">Home</a><a href="#save">The save</a><a href="#sync">How it syncs</a><a href="#rules">Production-save rules</a><a href="#deploy">Updates and deploys</a></nav>
 
   <section class="card" id="pieces">
@@ -179,7 +179,7 @@
 
   <section class="card" id="sync">
     <h2>How it syncs</h2>
-    <p>uma-rpg's rules (its D32, D45, D260), copied through uma-quest's hello app (cc42fd1). Boot opens the phone's save at once and syncs behind it; a change writes the phone, then syncs. Each round reads <code>GET /api/save</code> and decides:</p>
+    <p>uma-rpg's rules, copied through uma-quest's hello app (cc42fd1). Boot opens the phone's save at once and syncs behind it; a change writes the phone, then syncs. Each round reads <code>GET /api/save</code> and decides:</p>
     <table>
       <tr><th>Phone</th><th>Server</th><th>Step</th><th>Why</th></tr>
       <tr><td>No save</td><td>A save</td><td class="step"><span class="tag adopt">Adopt</span></td><td>A new phone opens the account's save</td></tr>

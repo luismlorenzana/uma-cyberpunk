@@ -19,7 +19,7 @@ describe('the tables', () => {
   })
 })
 
-describe('the hull (TC62)', () => {
+describe('the hull', () => {
   it('a new game: two decks of five, five rooms placed, Engineering at level 1 with 3 pips', () => {
     const s = start()
     expect(s.decks).toBe(2)
@@ -81,7 +81,7 @@ describe('the hull (TC62)', () => {
   })
 })
 
-describe('power (TC62)', () => {
+describe('power', () => {
   const withSystems = () => {
     let s = start()
     for (const id of ['battery', 'sensors'] as const) { const at = freePlace(s, id)!; s = settle(placeModule(s, RICH, id, at.deck, at.slot)!.ship) }
@@ -102,7 +102,7 @@ describe('power (TC62)', () => {
   })
 })
 
-describe('research (TC63)', () => {
+describe('research', () => {
   const withLab = () => { const s = start(), at = freePlace(s, 'lab')!; return settle(placeModule(s, RICH, 'lab', at.deck, at.slot)!.ship) }
   it('needs a Lab, one project at a time, its prerequisites and its Data', () => {
     expect(researchProblem(start(), RICH, 'medbay')).toMatch(/Lab/)

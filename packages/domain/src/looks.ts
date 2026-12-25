@@ -1,5 +1,5 @@
-// Looks (D23, D24, LK1, LK2): each Uma's six outfits, picked by where she is. The approved full-body images in Uma
-// Character Art's Cyberpunk universe are their portraits (LK10); only the combat armor gets sprites (D24). Pure.
+// Looks (LK1, LK2): each Uma's six outfits, picked by where she is. The approved full-body images in Uma
+// Character Art's Cyberpunk universe are their portraits (LK10); only the combat armor gets sprites. Pure.
 import { retiredCyberBaseLook } from './cyberpunk-base-art'
 
 export const LEGACY_WARDROBE_LOOKS = ['street', 'ship-casual', 'quarters', 'pilot', 'armor'] as const

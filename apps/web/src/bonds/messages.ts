@@ -1,4 +1,4 @@
-// Her message after a battle (CY13, TC56): one line from a small generic pool, picked from her outfit id and the watch so
+// Her message after a battle (CY13): one line from a small generic pool, picked from her outfit id and the watch so
 // it stays put, worded to read right after a win or a loss. The story can give an Uma her own lines later. Plain and
 // nameless, so in git.
 const LINES = [

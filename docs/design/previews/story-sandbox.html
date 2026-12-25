@@ -62,7 +62,7 @@
 <body>
 <p id="four-act-campaign-notice" style="padding:12px;text-align:center">Historical preview. Read the <a href="../campaign-rework.md">four-act game design</a> and <a href="https://github.com/luismlorenzana/uma-cyberpunk/issues/212">active roadmap</a>.</p>
 <main>
-  <p class="eyebrow">uma-cyberpunk · the story · D17 · built 2026-11-13</p>
+  <p class="eyebrow">uma-cyberpunk · the story · built 2026-11-13</p>
   <h1>The Cyberpunk Story Sandbox<span>.</span></h1>
   <p class="lead">A local page where you read, play and judge Uma Cyberpunk's story, beside uma-quest's and uma-farm's Story Sandboxes. It reads the story with the game's own code, so what it shows is what the game plays, and your verdicts go back to the story session.</p>
   <nav><a href="#fits">How it fits</a><a href="#pages">The pages</a><a href="#player">The player</a><a href="#calls">Calls</a><a href="#built">As built</a><a href="../story-sandbox.md">Markdown</a></nav>
@@ -114,24 +114,24 @@
     <div class="pages">
       <div><b>Story</b><p>Totals, the five deliverables (SB9) read off the files, every layer, each world with its chapters.</p></div>
       <div><b>Worlds and a world</b><p>The star map; each world's look, mood, factions, leads and its place map, with locked places and the scenes at each.</p></div>
-      <div><b>Bibles <span class="tag">D30</span></b><p>The story session's private bibles: the casting's reasons, then each world in the Circuit's order, read in full with its tables and lists, each with a verdict box.</p></div>
-      <div><b>Foes <span class="tag">D35</span></b><p>The look every foe shares, each faction's kit and variants, and every ranked unit with her face, palette and a brief for her design, filtered by variant and role.</p></div>
+      <div><b>Bibles</b><p>The story session's private bibles: the casting's reasons, then each world in the Circuit's order, read in full with its tables and lists, each with a verdict box.</p></div>
+      <div><b>Foes</b><p>The look every foe shares, each faction's kit and variants, and every ranked unit with her face, palette and a brief for her design, filtered by variant and role.</p></div>
       <div><b>Chapters and a chapter</b><p>Danger order; each scene's place, trigger, cast, reading time (over three minutes flagged) and script; battles' briefs; the debrief.</p></div>
       <div><b>Player</b><p>A scene one step at a time, below.</p></div>
       <div><b>Cast</b><p>Leads and where each comes aboard; the crew's order; heroines by faction and Hold; the Ranker's Umas by batch; every name links to her profile.</p></div>
-      <div><b>Profiles <span class="tag">D36</span></b><p>Everyone the Ranker gives the story, found by name: Uma Studio's art (figure and splash) and facts beside her casting and her foe data.</p></div>
-      <div><b>Ties <span class="tag">D37</span></b><p>Every Uma's boss: the conflict, its kind and heat, where it bites and how it can turn, filtered by faction, kind and heat.</p></div>
+      <div><b>Profiles</b><p>Everyone the Ranker gives the story, found by name: Uma Studio's art (figure and splash) and facts beside her casting and her foe data.</p></div>
+      <div><b>Ties</b><p>Every Uma's boss: the conflict, its kind and heat, where it bites and how it can turn, filtered by faction, kind and heat.</p></div>
       <div><b>Log</b><p>Each File's lines and what fills each in; every Lead, Anomaly and flag, and where.</p></div>
       <div><b>Calls</b><p>The question, the arguments, the branches, where it's held.</p></div>
       <div><b>Checks, Format, Notes</b><p><code>pnpm story:check</code>'s findings exactly; the files and fifteen step kinds; the private world notes and the world doc.</p></div>
-      <div><b>Sprites <span class="tag">D24</span></b><p>ChatGPT's combat sprite sheets as they land: each cut by the request's grid and measured, played on a night tile at the phone's size beside her approved chibi, as silhouettes, and cell by cell.</p></div>
+      <div><b>Sprites</b><p>ChatGPT's combat sprite sheets as they land: each cut by the request's grid and measured, played on a night tile at the phone's size beside her approved chibi, as silhouettes, and cell by cell.</p></div>
     </div>
   </section>
 
   <section class="card" id="player">
     <h2>The player</h2>
     <p>One step at a time: Back, Next, Auto, Restart and the arrow keys. Choices and a Call's branches are one-tap picks, and Back takes a pick back. Story changes (a Lead, a File line, an Anomaly, a flag, a join, coming aboard, a battle) show as cards. The script sits beside it with the current step marked.</p>
-    <p><b>Interjection slots are resolved by a squad you set:</b> the line plays for the first lead in the crew's order who's in the squad and has one (TC51), else the fallback, so you hear who would speak.</p>
+    <p><b>Interjection slots are resolved by a squad you set:</b> the line plays for the first lead in the crew's order who's in the squad and has one, else the fallback, so you hear who would speak.</p>
   </section>
 
   <section class="card" id="calls">
@@ -142,18 +142,18 @@
         <tr><td class="id">SX1</td><td><b>A local page in this repo,</b> <code>tools/story-sandbox/</code>, <code>pnpm stories</code> at 127.0.0.1:4322; loopback only; code in git with no names</td></tr>
         <tr><td class="id">SX2</td><td><b>The game's own code reads the story:</b> its parser, check and stand-in, imported in place; a file that doesn't parse is an error, and the rest still shows</td></tr>
         <tr><td class="id">SX3</td><td><b>The stand-in until the first file;</b> verdicts are refused on it</td></tr>
-        <tr><td class="id">SX4</td><td><b>Sixteen pages</b> (D24 added Sprites, D30 Bibles, D35 Foes, D36 Profiles, D37 Ties), as above</td></tr>
+        <tr><td class="id">SX4</td><td><b>Sixteen pages</b> (added Sprites, Bibles, Foes, Profiles and Ties), as above</td></tr>
         <tr><td class="id">SX5</td><td><b>The player:</b> picks that can be taken back, story changes as cards, interjection slots resolved by a squad you set</td></tr>
         <tr><td class="id">SX6</td><td><b>Verdicts</b> on any item, to <code>content/stories/reviews.json</code>, in the siblings' shape; the story session reads it before each next layer</td></tr>
         <tr><td class="id">SX7</td><td><b>The cast pack:</b> names and faces by id, private, built by <code>pnpm stories:import-cast</code> from the Ranker's plan and uma-quest's pictures; nothing downloaded</td></tr>
         <tr><td class="id">SX8</td><td><b>Lengths with the game's own measure:</b> reading time by <code>sceneSeconds</code>, words per scene and chapter</td></tr>
         <tr><td class="id">SX9</td><td><b>Safety, as the siblings':</b> loopback, a same-origin policy, pictures only when the pack lists them, one write</td></tr>
-        <tr><td class="id">SX10</td><td><b>Local first</b> (uma-platform P150): no Uma Story book; this replaces the brief's "read it in the game"</td></tr>
-        <tr><td class="id">SX11</td><td><b>The Sprites page</b> (D24): read-only, for the gates of the combat sprite request; sheets served only by the request's file names; it judges geometry, the owner judges the art</td></tr>
-        <tr><td class="id">SX12</td><td><b>The Bibles page</b> (D30): read-only, from <code>content/stories/bibles/</code>; a small Markdown reader that draws tables and lists as DOM nodes, never HTML; a verdict per bible</td></tr>
-        <tr><td class="id">SX13</td><td><b>The Foes page</b> (D35): read-only, from <code>content/stories/foes/</code>; colours painted only from six-digit hexes; verdicts on a faction and on a unit</td></tr>
-        <tr><td class="id">SX14</td><td><b>Profiles</b> (D36): read-only from the cast pack; every name links to one; a dropped franchise marked, never hidden</td></tr>
-        <tr><td class="id">SX15</td><td><b>Ties</b> (D37): read-only from <code>content/stories/ties.json</code>, checked for its shape; shown on profiles and foe pages too</td></tr>
+        <tr><td class="id">SX10</td><td><b>Local first</b>: no Uma Story book; this replaces the brief's "read it in the game"</td></tr>
+        <tr><td class="id">SX11</td><td><b>The Sprites page</b>: read-only, for the gates of the combat sprite request; sheets served only by the request's file names; it judges geometry, the owner judges the art</td></tr>
+        <tr><td class="id">SX12</td><td><b>The Bibles page</b>: read-only, from <code>content/stories/bibles/</code>; a small Markdown reader that draws tables and lists as DOM nodes, never HTML; a verdict per bible</td></tr>
+        <tr><td class="id">SX13</td><td><b>The Foes page</b>: read-only, from <code>content/stories/foes/</code>; colours painted only from six-digit hexes; verdicts on a faction and on a unit</td></tr>
+        <tr><td class="id">SX14</td><td><b>Profiles</b>: read-only from the cast pack; every name links to one; a dropped franchise marked, never hidden</td></tr>
+        <tr><td class="id">SX15</td><td><b>Ties</b>: read-only from <code>content/stories/ties.json</code>, checked for its shape; shown on profiles and foe pages too</td></tr>
       </tbody>
     </table></div>
   </section>
