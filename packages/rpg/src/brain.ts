@@ -1,11 +1,12 @@
 // How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
 // neither knows a number the player can't see.
-import { at, behind, distance, fromSide, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
-import { OPEN_COST } from './tuning'
+import { aimedAt, at, behind, distance, fromSide, isGuest, isLive, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { signs } from './sign'
+import { OPEN_COST, SIGN_COST } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
-import { chargedStrikes, openings, strikes, type Option } from './options'
-import { showing, shielded } from './strike'
-import { play, take } from './turn'
+import { chargedStrikes, jobs, openings, strikes, throws, type Option } from './options'
+import { aimable, blowFrom, closest, showing, shielded } from './strike'
+import { jobsOf, play, take } from './turn'
 import type { Cue, Part, State, Tile, Turn } from './types'
 
 const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
@@ -14,6 +15,12 @@ const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Pa
 function harm(s: State, cues: readonly Cue[], side: string): number {
   let worth = 0
   for (const c of cues) {
+    // What a job is worth: a Charge spilled, a part mended, somebody back on her feet.
+    if (c.kind === 'charge' && c.why === 'spilled' && cues.some((k) => k.kind === 'sign' || (k.kind === 'job' && k.job.kind === 'jam'))) worth += (sideOf(s, c.unit) !== side ? 1 : -1) * 2.5 * unitOf(s, c.unit).charge
+    if (c.kind === 'mend') worth += 0.5 * (c.now - c.was) + (c.was === 0 ? 6 : 0)
+    if (c.kind === 'rise') worth += 16
+    if (c.kind === 'later') worth += 5
+    if (c.kind === 'marked') worth += 7
     if (c.kind !== 'hit' && c.kind !== 'break') continue
     // Harm to somebody in a Collar gains nobody anything but her weapon, and she'll need her Legs.
     if (unitOf(s, c.target).held) {
@@ -33,22 +40,24 @@ export function foeTurn(s: State): Turn {
   if (unitOf(s, id).held) return marchedTurn(s, id)
   // Once she's free, she's who they want.
   const freed = s.units.find((u) => isGuest(s, u.id))
+  // And whatever you're keeping safe is what they came for.
+  const kept = s.mission.goal.kind === 'hold' ? s.mission.goal.unit : null
   const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
   const post = ward && (close ? behind(ward) : at(ward))
   const stay = (to: Tile) => (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
   let best: { turn: Turn; worth: number } | null = null
   const weigh = (turn: Turn, worth: number) => { if (!best || worth > best.worth + 1e-9) best = { turn, worth } }
   for (const o of strikes(s, id)) {
-    const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'one' ? o.parts : [undefined]
+    const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts
     for (const part of picks) {
       const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
-      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : 1) + stay(o.to) - 0.01 * o.path.length)
+      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : 1) + stay(o.to) - 0.01 * o.path.length)
     }
   }
   if (best) return (best as { turn: Turn }).turn
   // Nothing to strike with, or nobody in reach: get in someone's way.
-  const crew = freed ? [freed] : standing(s).filter((u) => sideOf(s, u.id) !== side)
-  for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length)
+  const crew = freed ? [freed] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side)
+  for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length - (step.path.some((t) => isLive(s, t)) ? 4 : 0))
   return best!.turn
 }
 
@@ -62,7 +71,14 @@ function marchedTurn(s: State, id: string): Turn {
   return { unit: id, to, ...(inTheWay && arm ? { strike: { target: inTheWay.id, arm } } : { face }) }
 }
 
-const goalCount = (s: State) => { const { goal } = s.mission; return goal.kind === 'cancel' ? s.mission.counts.find((c) => c.id === goal.count) : undefined }
+/** The big attack that would lose it: the one to stop, or the one aimed at what you're keeping. */
+function goalCount(s: State) {
+  const { goal, counts } = s.mission
+  if (goal.kind === 'cancel') return counts.find((c) => c.id === goal.count)
+  const hers = goal.kind === 'hold' ? at(unitOf(s, goal.unit)) : null
+  const c = hers && s.counts.find((k) => aimedAt(s, k.id).some((t) => same(t, hers)))
+  return c ? counts.find((k) => k.id === c.id) : undefined
+}
 /** Where she'd stand to hit what the mission is about, past any shield. */
 function goodGround(s: State, id: string): Tile[] {
   const goal = goalCount(s)
@@ -100,11 +116,28 @@ function hope(s: State): number {
   return best + 2.5 * Math.ceil((route.length - 1 - here) / march) + (her.pinned ? 2.5 : 0)
 }
 
+/** What the big attacks would do to yours if they landed on where everyone stands. */
+function threat(s: State): number {
+  return s.counts.reduce((sum, c) => {
+    const { power = 0 } = s.mission.counts.find((k) => k.id === c.id)!
+    if (!power) return sum
+    const tiles = aimedAt(s, c.id)
+    return standing(s).reduce((n, u) => (sideOf(s, u.id) === 'crew' && tiles.some((t) => same(t, at(u))) ? n + Math.min(power, u.hp.core) * 0.7 : n), sum)
+  }, 0)
+}
+
 /** What a turn is worth to the crew: for hints, and for playing the crew in tests. Not shown to the player as a number. */
 export function worthOf(s: State, turn: Turn): number {
   const { state, cues } = take(s, turn)
   if (state.over) return state.over.won ? 1000 : -1000
   if (s.mission.goal.kind === 'rescue') return harm(s, cues, 'crew') + hope(state) - hope(s)
+  if (s.mission.goal.kind === 'hold') {
+    const foes = standing(state).filter((u) => sideOf(state, u.id) === 'foe'), me = unitOf(state, turn.unit)
+    // Wearing down the part that's going to fire counts for more, because it's the only thing on the board with a clock on it.
+    const wear = s.counts.reduce((n, c) => { const k = s.mission.counts.find((x) => x.id === c.id)!; return n + unitOf(s, k.unit).hp[k.part] - unitOf(state, k.unit).hp[k.part] }, 0)
+    const ground = goodGround(state, turn.unit), far = ground.length ? Math.min(...ground.map((t) => distance(t, at(me)))) : 0
+    return harm(s, cues, 'crew') + threat(s) - threat(state) + 0.8 * wear - 0.9 * far - (foes.length ? 0.4 * Math.min(...foes.map((f) => distance(at(f), at(me)))) : 0)
+  }
   const goal = goalCount(s)
   const onGoal = goal ? unitOf(s, goal.unit).hp[goal.part] - unitOf(state, goal.unit).hp[goal.part] : 0
   const ground = goodGround(s, turn.unit)
@@ -116,13 +149,52 @@ export function worthOf(s: State, turn: Turn): number {
 export function turnsOf(s: State): Turn[] {
   const id = s.acting!
   const holds = reachable(s, id).map((p): Turn => ({ unit: id, to: p.to }))
-  const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'one' ? o.parts : [undefined])
+  const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts)
     .map((part): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }) } }))
-  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...holds]
+  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
+}
+/** Her job, from wherever it does something: a shell on somebody, a jam, a mend. A wall is left to the player, because what
+ * it's worth is what doesn't happen next. */
+function jobTurns(s: State, id: string): Turn[] {
+  const does = jobsOf(s, id)
+  if (!does.length || does.some((k) => k === 'wall')) return []
+  const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
+  return reachable(s, id).flatMap((p) => jobs(s, id, p.to).filter((j) => j.kind !== 'shell' || foes.some((f) => same(at(f), j.at))).map((job): Turn => ({ unit: id, to: p.to, job })))
+}
+/** Her signature, from where she is, and a line from anywhere she can walk to. A swap is left to the player: what it's worth
+ * is who's in trouble. */
+function signTurns(s: State, id: string): Turn[] {
+  const shape = setupOf(s.mission, id).signature?.shape
+  if (!shape || shape === 'swap' || unitOf(s, id).charge < SIGN_COST) return []
+  const from = shape === 'line' ? reachable(s, id).map((p) => p.to) : [at(unitOf(s, id))]
+  return from.flatMap((to) => signs(s, id, to).map((aim): Turn => ({ unit: id, to, sign: aim })))
+}
+/** With ten on the board there are hundreds of turns, and playing each one takes too long to look ahead. So the strikes are
+ * first sized up by their own numbers, and only the likely ones are played. */
+const LIKELY = 16
+function likelyTurns(s: State): Turn[] {
+  const all = turnsOf(s)
+  if (s.mission.goal.kind !== 'hold' || all.length <= LIKELY * 2) return all
+  const guess = (t: Turn): number => {
+    if (t.job) return t.job.kind === 'raise' ? 30 : t.job.kind === 'mend' ? 5 + (unitOf(s, t.job.unit).hp[t.job.part] === 0 ? 8 : 0) : t.job.kind === 'jam' ? 3 * unitOf(s, t.job.unit).charge : 10
+    if (!t.strike) return 0
+    const { target, arm, part } = t.strike, u = unitOf(s, target), w = weaponOf(s, t.unit, arm)!, blow = blowFrom(s, w, t.to, u, 'strike')
+    const parts = w.pattern === 'all' ? aimable(w, showing(u, blow.from)) : [part ?? closest(u, aimable(w, showing(u, blow.from)))]
+    const sum = parts.reduce((n, p) => n + Math.min(blow.amount, u.hp[p]) + (u.hp[p] <= blow.amount ? BREAK_WORTH[p] + 4 : 0), 0)
+    return sum + (t.strike.charged ? 1 : 0) - (u.charge && blow.from !== 'back' ? 3 : 0)
+  }
+  const ground = goodGround(s, s.acting!)
+  const near = (t: Turn) => (ground.length ? Math.min(...ground.map((k) => distance(k, t.to))) : 0) + 0.3 * Math.min(...standing(s).filter((u) => sideOf(s, u.id) === 'foe').map((f) => distance(at(f), t.to)), 99)
+  const work = all.filter((t) => t.job).map((t) => [t, guess(t) - 0.1 * distance(t.to, at(unitOf(s, t.unit)))] as const).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  // Signatures are few and each is worth playing out, but a field has a lot of tiles that touch the same people.
+  const big = all.filter((t) => t.sign), some = big.filter((_, i) => i % Math.ceil(big.length / 14 || 1) === 0)
+  const hits = all.filter((t) => t.strike).map((t) => [t, guess(t)] as const).sort((a, b) => b[1] - a[1]).slice(0, LIKELY)
+  const holds = all.filter((t) => !t.strike && !t.use && !t.job && !t.sign).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
+  return [...hits, ...work, ...holds].map(([t]) => t).concat(some, all.filter((t) => t.use))
 }
 /** The best turn there is, going only by what this turn does. */
 export function advice(s: State): { turn: Turn; worth: number } {
-  return turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
+  return likelyTurns(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
 }
 
 /** Whether it can still be won from here, going by `advice` to the end, and in how many of the crew's turns. */
@@ -139,7 +211,7 @@ export function outlook(from: State): { won: boolean; turns: number; down: numbe
  * most of them standing, then soonest. Looks to the end, so ask for
  * it when a hint is due and not on every tap. */
 export function wayOut(s: State): { turn: Turn; won: boolean } {
-  const likely = turnsOf(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 20)
+  const likely = likelyTurns(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 20)
   let best: { turn: Turn; won: boolean; turns: number; down: number } | null = null
   for (const [i, { turn }] of likely.entries()) {
     // The likeliest few, and the rest only while none of them wins: saying it's lost when it isn't is the worse mistake.

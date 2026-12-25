@@ -1649,6 +1649,9 @@ packages:
       '@nestjs/core': ^11.2.4
       firebase-admin: ^13.10.0
       rxjs: ^7.8.2
+    peerDependenciesMeta:
+      '@google-cloud/storage':
+        optional: true
 
   '@luismlorenzana/uma-stage@0.10.0':
     resolution: {integrity: sha512-k6Irw7hfadi75pnqw7rdFw5mh5CVBpmEjzvrZreC/P6Gj74kXX4LFcpGAK0jmIKuC6fvrZR55F4EcZIwMtuEpA==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-stage/0.10.0/4851fed8ac72d5d01bde74aee369a336dbbfc4e5}
@@ -6343,11 +6346,12 @@ snapshots:
 
   '@luismlorenzana/uma-server@0.3.1(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.10)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)':
     dependencies:
-      '@google-cloud/storage': 7.22.0
       '@nestjs/common': 11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 11.2.10(@nestjs/common@11.2.10(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.10)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       firebase-admin: 13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2)
       rxjs: 7.8.2
+    optionalDependencies:
+      '@google-cloud/storage': 7.22.0
 
   '@luismlorenzana/uma-stage@0.10.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-kit@0.19.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-work@0.1.0)(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(phaser@4.2.1)(react-dom@19.3.1(react@19.3.1))(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)(three@0.187.0)':
     optionalDependencies:

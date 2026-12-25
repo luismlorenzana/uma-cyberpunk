@@ -33,7 +33,7 @@ import { storyPackModule } from './story/story-pack'
         : { file: resolve(process.cwd(), `${process.env.LOCAL_SAVE_FILE ?? '.data/save.json'}.next`) },
     }),
     SaveModule,
-    // The story's private pack at /api/content/… (CY9): STORY_DIR locally, the stand-in in production until Phase 4.
+    // Campaign and Edition releases share the owner-guarded content route with standard looks.
     storyPackModule(),
   ],
   controllers: [HealthController],

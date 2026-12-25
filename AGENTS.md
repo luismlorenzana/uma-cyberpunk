@@ -1,8 +1,6 @@
 # AGENTS.md — guide for AI coding agents
 
-uma-cyberpunk is a personal, never-distributed sci-fi tactics RPG inspired by *Umamusume: Pretty Derby*, with guest
-heroines from other mobile RPG franchises, played on the owner's iPhone as a Home Screen web app, in landscape. Read
-this before changing anything.
+uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as a landscape Home Screen app. Read this before changing anything.
 
 ## Read first
 
@@ -11,14 +9,14 @@ this before changing anything.
 3. [Game manual](docs/game/README.md) for rules and screens already built. Use the [archive](docs/handoff/archive/README.md) for old release evidence.
 4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
 5. For Story or Art, use the [authoring contract](docs/design/campaign-art-delivery.md), [art direction](docs/design/art-direction.md) and the active authoring packet.
-6. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
-   link to `../uma-story-authoring/content/cyberpunk/`, with a copy of the canon pages in `canon/` beside it (their
-   home is uma-platform's `docs/canon`). Never commit or copy from it. The map of the whole workspace is uma-platform's
+6. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
+   this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
+   how to read it. Never commit or copy from either. The map of the whole workspace is uma-platform's
    `docs/ecosystem/README.md`.
 
 ## Hard rules
 
-- **Original-game content never goes in git.** That covers the Uma Musume franchise and every crossover franchise alike.
+- **Original-game content never goes in git.**
   - Master data comes from uma-platform's private release, and test fixtures from `@luismlorenzana/uma-data/testing`.
   - Guest rosters, names, art and stories live in the ignored `content/` folder and private buckets only.
   - Screenshots showing original art stay local.
@@ -50,10 +48,8 @@ Node 22+ and pnpm 10. The `@luismlorenzana/*` packages come from GitHub Packages
 | `pnpm web` | The web app on :5214, `/api` proxied to :8121 |
 | `pnpm sim all --seeds 500` | The battle simulator: every scenario in `scenarios/`, AI against AI; the report goes to the ignored `sim/out/` (`--compare <report.json>` for a before-and-after) |
 | `pnpm docs:update` | Rewrites the manual's live tables and its desktop pages |
-| `pnpm story:check` | Validates `../uma-story-authoring/content/cyberpunk/stories/` (or the stand-in), prints the findings, writes `checks.json` beside a real story |
-| `pnpm start` in `uma-story-authoring` | The [Cyberpunk book](http://127.0.0.1:4322/cyberpunk/) in the shared Story Sandbox. Drafts and verdicts live in its ignored `content/cyberpunk/stories/`. |
-| `pnpm stories:import-cast` | Builds the sandbox's private cast pack (names and faces by id) from the Ranker's plan and uma-quest's pictures |
-| `pnpm story:pack` | Packs a clean story into the ignored `content/story-release/`, which the API serves locally |
+| `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer. The book is in the story home, `../uma-story/books/cyberpunk/book/` (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json`. |
+| `pnpm stories:import-cast` | Installs the neutral canon handoff for the current edition |
 
 The preview pane starts both from `.claude/launch.json` (`cyber-api`, `cyber-web`). To try the guard locally, run the
 built API with `ALLOWED_EMAIL` set and no `AUTH_MODE`.

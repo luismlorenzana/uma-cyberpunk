@@ -31,12 +31,27 @@ it('reunites sisters only after both missions and commits both flags once', () =
   expect(advanceEditionChapter(boarded, all, chapter, plan)).toBe(boarded)
 })
 
+it('keeps a retired personal ending unavailable for new play', () => {
+  const retired: EditionChapterPlan = { ...plan, id: 'ne-retired-ending', kind: 'personal-ending',
+    act: 'IV', stage: 'ne4', member: 'seat-one', ending: { standing: 'trusted', title: 'The dock', defer: 'ending-deferred' } }
+  const loaded = { ...edition, story: { ...edition.story, chapters: { ...edition.story.chapters, [retired.id]: { ...chapter, id: retired.id } } } }
+  const progress = { ...freshEdition(), completed: retired.needs }
+  expect(editionChapterBlock(loaded, progress, retired)).toBe('This personal ending is unavailable.')
+  expect(beginEditionChapter(loaded, progress, retired)).toBeUndefined()
+})
+
 it('keeps frame and authored progress apart and resumes from a pinned release', () => {
   const ready = { ...freshEdition(), completed: plan.needs }
   const run = beginEditionChapter(edition, ready, plan)!
   const next = { ...edition, release: { ...edition.release, release: 'next-fixture' } }
   expect(beginEditionChapter(next, { ...ready, runs: { [plan.id]: run } }, plan)?.release).toBe('fixture')
   expect(editionSaveKey(edition)).not.toBe(editionSaveKey({ ...edition, release: { ...edition.release, frame: false } }))
+})
+
+it('opens soul editions in a fresh device and cloud slot', () => {
+  const selected = { ...edition, release: { ...edition.release, release: 'soul-edition-r2-fixture', frame: false } }
+  expect(editionSaveKey(selected, true)).toBe('cyber.edition.canon.v1.1.souls-1.authored')
+  expect(editionSaveKey(selected, true)).not.toBe(editionSaveKey({ ...selected, release: { ...selected.release, release: 'fixture' } }, true))
 })
 
 it('hydrates the GH1 device save without replacing paused battles or recorded chapters', () => {
@@ -94,8 +109,8 @@ it('uses one authored personal-night outcome and keeps it after a reload', () =>
   expect(finished.flags).toEqual([friend])
 })
 
-it('records a friend-only night for the party evening without recording romance', () => {
-  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', romance: 'friend-only', flags: [] } satisfies EditionChapterPlan
+it('counts an eligible visit toward the party evening without granting courtship', () => {
+  const visit = { ...plan, id: 'ne-night-fixture', kind: 'night', member: 'seat-one', romance: 'ineligible', flags: [] } satisfies EditionChapterPlan
   const scene = { ...chapter, id: visit.id }
   const run = { chapter: visit.id, release: 'fixture', index: 0, flags: {}, victories: [] }
   const starting = { ...freshEdition(), runs: { [run.chapter]: run } }

@@ -1,6 +1,6 @@
 import { startSupply, type SupplyNetwork } from '../campaign-supply'
 import type { CampaignQuest } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import type { P } from './parse'
 import type { Scene, StoryPack } from './types'
 

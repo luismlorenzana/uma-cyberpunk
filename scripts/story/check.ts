@@ -1,7 +1,5 @@
-// `pnpm story:check` (CY9): validates content/stories/ with the game's own parser and cross-file rules, prints the
-// findings, writes content/stories/checks.json in Uma Story's shape (book "cyberpunk"), and exits non-zero on any error.
-// With no story there yet, it checks the stand-in and says so.
-//   pnpm story:check [--dir <folder>]
+// Four-act compatibility checker for an explicitly selected fixture.
+// Use campaign:edition check for current Campaign Edition authoring.
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -25,7 +23,9 @@ export function runCheck(dir: string, now = new Date().toISOString()): { report:
 
 function main(): void {
   const at = process.argv.indexOf('--dir')
-  const dir = resolve(at >= 0 ? process.argv[at + 1]! : (process.env.UMA_CYBER_STORIES ?? join(import.meta.dirname, '../../../uma-story-authoring/content/cyberpunk/stories')))
+  const input = at >= 0 ? process.argv[at + 1] : undefined
+  if (!input) throw new Error('The legacy Cyberpunk story is retired. An explicit --dir is required for compatibility checks.')
+  const dir = resolve(input)
   const { report, standIn, errors } = runCheck(dir)
   if (standIn) console.log(`No story in ${dir} yet: checking the stand-in.`)
   for (const f of report.findings) console.log(`${f.level.padEnd(5)} ${f.file}${f.where ? ` ${f.where}` : ''}: ${f.message}`)

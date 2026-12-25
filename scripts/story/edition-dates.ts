@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { EDITION_PERK_TIERS, parseChapter, walkSteps, type EditionCatalog, type EditionChapterPlan,
+import { EDITION_PERK_TIERS, editionAllowsCourtship, parseChapter, walkSteps, type EditionCatalog, type EditionChapterPlan,
   type EditionDate, type EditionSocial, type StoryPack } from '../../packages/domain/src/index'
 import { P } from '../../packages/domain/src/story/parse'
 import { editionDigest } from './edition-source'
@@ -45,7 +45,7 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
     accepted?: string; by?: string; packet?: string; sync?: string; syncSha256?: string
     relationships?: { register: string; sha256: string; dates: string; datesSha256: string; perks: string; perksSha256: string }
     visits?: { register: string; sha256: string; total: number }
-    nights?: { formerFriendsHeart?: string[] }; prism?: unknown
+    nights?: { courtship?: string[] }; prism?: unknown
   }
   const rel = receipt?.relationships
   if (!/^\d{4}-\d{2}-\d{2}$/.test(receipt?.accepted ?? '') || typeof receipt.by !== 'string' || !receipt.by.trim() || receipt.packet !== 'packets/UC43' ||
@@ -64,11 +64,15 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
   }
   pinned(duets, receipt.visits.sha256)
   const sync = json(pinned(resolve(registers, 'sync.json'), receipt.syncSha256)) as {
-    schemaVersion?: number; pins?: { storyRevision?: string; register?: string }; dates?: DatePlacement[]; friends?: { seat: string; night: string }[]; prism?: unknown
+    schemaVersion?: number; pins?: { storyRevision?: string; register?: string }; dates?: DatePlacement[]; courtshipRoutes?: { seat: string; night: string }[]; prism?: unknown
   }
-  if (sync.schemaVersion !== 1 || !/^[a-f0-9]{64}$/.test(sync.pins?.storyRevision ?? '') || !Array.isArray(sync.dates) || !Array.isArray(sync.friends) ||
-      !Array.isArray(receipt.nights?.formerFriendsHeart) || sync.friends.length !== 10 ||
-      sync.friends.some(row => !receipt.nights!.formerFriendsHeart!.includes(row.night))) {
+  if (sync.schemaVersion !== 2 || !/^[a-f0-9]{64}$/.test(sync.pins?.storyRevision ?? '') || !Array.isArray(sync.dates) ||
+      !Array.isArray(sync.courtshipRoutes) || !Array.isArray(receipt.nights?.courtship)) {
+    throw new Error('Expected a reviewed courtship route register')
+  }
+  const approvedNights = new Set(receipt.nights.courtship)
+  if (approvedNights.size !== receipt.nights.courtship.length || approvedNights.size !== sync.courtshipRoutes.length ||
+      sync.courtshipRoutes.some(row => !row || typeof row.seat !== 'string' || typeof row.night !== 'string' || !approvedNights.delete(row.night))) {
     throw new Error('UC43 handback does not match the frozen date and route plan')
   }
   const dates = pinned(datesPath, rel.datesSha256)
@@ -82,7 +86,7 @@ export function readEditionUc43(receiptPath: string | undefined, relationshipFil
       !Array.isArray(dailyReceipt.dates) || !dailyReceipt.dates.length)) {
     throw new Error('Expected approved daily dates pinned to the accepted UC43 handback and date register')
   }
-  return { root, dates: json(dates), dailyDates: dailyReceipt?.dates, perks: json(perks), placement: sync.dates, expanded: sync.friends, prism: { plan: sync.prism, receipt: receipt.prism }, priorStoryRevision: sync.pins!.storyRevision!,
+  return { root, dates: json(dates), dailyDates: dailyReceipt?.dates, perks: json(perks), placement: sync.dates, expanded: sync.courtshipRoutes, prism: { plan: sync.prism, receipt: receipt.prism }, priorStoryRevision: sync.pins!.storyRevision!,
     priorRelationshipSha256: sync.pins?.register,
     pins: { 'relationships/uc43-handback.json': receiptSha256,
       ...(amendment ? { 'relationships/uc43-relationship-options.json': amendment.sha256 } : {}),
@@ -103,7 +107,7 @@ export function bindEditionDates(source: NonNullable<ReturnType<typeof readEditi
   const expandedSeats = source.expanded.map(row => {
     const seat = seats.get(row.seat)
     const night = catalog.chapters.find(plan => plan.id === row.night)
-    if (!seat || seat.romance === 'friend-only' || night?.kind !== 'night' || night.member !== seat.id) return p.fail(row.seat, 'invalid expanded route')
+    if (!seat || !editionAllowsCourtship(seat.romance) || night?.kind !== 'night' || night.member !== seat.id) return p.fail(row.seat, 'invalid expanded route')
     return seat.id
   })
   if (new Set(expandedSeats).size !== expandedSeats.length) throw new Error('Duplicate expanded route')
@@ -121,7 +125,7 @@ export function bindEditionDates(source: NonNullable<ReturnType<typeof readEditi
     const accept = id + '-ember'
     const milestone = seat && catalog.relationships?.profiles[seat.id]?.find(row => row.kind === stage)
     const title = p.text(row.title, at + '.title', 80)
-    if (!seat || seat.romance === 'friend-only' || id !== 'ne-date-' + seat.id + '-' + number || seen.has(id) ||
+    if (!seat || !editionAllowsCourtship(seat.romance) || id !== 'ne-date-' + seat.id + '-' + number || seen.has(id) ||
         Object.hasOwn(files, 'chapters/' + id + '.json') || titles.has(title) || !milestone?.accept ||
         !place || place.seat !== seat.id || place.n !== number || place.stage !== stage || place.watch !== watch ||
         !place.worlds.includes(world) || !story.worlds[world] || row.stage !== stage || row.watch !== watch ||

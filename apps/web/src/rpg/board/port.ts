@@ -56,7 +56,7 @@ export function buildPort(m: Mission): Place {
   const pink = new PointLight('#ff5f9e', 8, 7, 1.6); pink.position.set(2.6, 3, -(d - 1) / 2 - 2.6); root.add(pink)
 
   return {
-    root, crates,
+    root, crates, wall: b.wall, stands: (u) => new Machine(u),
     live(t) {
       const flick = Math.sin(t * 31) > 0.93 && Math.sin(t * 2.1) > 0.4 ? 0.35 : 1
       cold.l.intensity = 9 * flick; cold.halo.opacity = 0.5 * flick

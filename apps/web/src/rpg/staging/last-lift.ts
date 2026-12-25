@@ -48,7 +48,7 @@ export const LAST_LIFT: Staging = {
   },
   tension(s) { const count = s.counts[0]; return !count ? 0 : 0.25 + 0.75 * Math.min(1, s.time / (s.mission.counts.find((c) => c.id === count.id)!.at * 0.85)) },
   hums: true,
-  count: 'Fires',
+  cards: { cannon: 'Fires' },
   won: { title: 'The lift’s moving.', text: 'Four people get to go home. Nobody on the channel says anything for a second.' },
   last: { line: 'won', button: 'Answer her' },
   lost: () => ({ title: 'The lift drops a floor, and holds.', text: 'Nobody’s hurt.' }),

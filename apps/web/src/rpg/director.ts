@@ -1,13 +1,13 @@
 // Plays what the rules say happened, cue by cue, on the board and in the ears. It never decides anything: skip it, and the
 // fight is the same (docs/rpg/definition.md §15, The hit).
-import { distance, setupOf, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
+import { distance, fieldTiles, lineTiles, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rpg'
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'
-import { CHARGED, FOUND, partName } from './words'
+import { CHARGED, FOUND, JOB, partName } from './words'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
-export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void }
+export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void; /** Her signature: a second of her, over everything. */ cut(id: string): void }
 
 const HIT_SOUND: Record<Part, SoundName> = { core: 'hit.core', left: 'hit.arm', right: 'hit.arm', legs: 'hit.legs' }
 
@@ -37,6 +37,52 @@ export class Director {
         this.heat(after)
         if (sideOf(before, c.unit) === 'crew') sounds.play('turn.yours')
         else await clock.wait(180)
+      } else if (c.kind === 'order') {
+        const on = c.order.kind === 'go-now' ? c.order.unit : m.counts.find((k) => c.order.kind === 'hold-that-thought' && k.id === c.order.count)!.unit
+        view.flareUp(on, c.order.kind === 'go-now' ? '#8dffb8' : '#ffd666'); call(on, c.order.kind === 'go-now' ? 'Go now' : 'Not yet')
+        await clock.wait(520)
+      } else if (c.kind === 'push') {
+        if (c.path.length > 1 || c.into) await view.shove(c.unit, c.path, c.into)
+        if (c.fell) call(c.unit, 'Falls')
+      } else if (c.kind === 'change') {
+        await leave()
+        await view.changes(c.change)
+      } else if (c.kind === 'use') await view.uses(c.what)
+      else if (c.kind === 'job') {
+        view.flareUp(c.unit, '#ffd666'); call(c.unit, JOB[c.job.kind].name)
+        await clock.wait(260)
+        if (c.job.kind === 'wall') await view.walls(after)
+        else if (c.job.kind === 'shell') await view.shell(c.unit, c.job.at, shellTiles(after, c.job.at))
+        else if (c.job.kind === 'jam') { view.impact(c.job.unit, 'core', '#c79bff', 1.6); call(c.job.unit, 'Jammed') }
+      } else if (c.kind === 'sign') {
+        const { aim } = c, from = at(unitOf(before, c.unit)), here = cues.reduce((t, k) => (k.kind === 'move' && k.unit === c.unit ? k.path.at(-1)! : t), from)
+        sounds.play('radio.open')
+        this.page.cut(c.unit)
+        await clock.wait(1050)
+        view.flareUp(c.unit, '#ffd666')
+        if (aim.kind === 'line') { const row = lineTiles(before, here, aim.dir); view.pose(c.unit, 'aim'); view.wash(row, '#bdf6ff'); await clock.wait(160); await view.beam(c.unit, row) }
+        else if (aim.kind === 'leap') await view.leapTo(c.unit, aim.at)
+        else if (aim.kind === 'swap') await view.trade(c.unit, aim.unit)
+        else if (aim.kind === 'field') { view.wash(fieldTiles(before, aim.at), '#8dffb8'); await clock.wait(360) }
+        else view.impact(aim.unit, 'core', '#c79bff', 2.2)
+      } else if (c.kind === 'marked') {
+        view.person(c.unit).marked = true; call(c.unit, 'Marked')
+        await clock.wait(380)
+      } else if (c.kind === 'later') {
+        call(c.unit, 'Later')
+        await clock.wait(200)
+      } else if (c.kind === 'walled') await view.walls(after)
+      else if (c.kind === 'mend') {
+        if (c.now > 0) view.person(c.unit).broken.delete(c.part)
+        view.flareUp(c.unit, '#8dffb8'); call(c.unit, `${partName(m, c.unit, c.part)} +${c.now - c.was}`)
+        await clock.wait(420)
+      } else if (c.kind === 'rise') {
+        view.flareUp(c.unit, '#8dffb8'); view.person(c.unit).kneels = false; call(c.unit, 'Up she gets')
+        await clock.wait(520)
+      } else if (c.kind === 'leave') {
+        call(c.unit, 'Breaks off')
+        await clock.wait(200)
+        await view.leaves(c.unit)
       } else if (c.kind === 'arrive') {
         await view.arrive(c.unit, c.at, () => sounds.play('step.heavy'))
         await clock.wait(160)
@@ -131,7 +177,8 @@ export class Director {
         await clock.wait(250)
       } else if (c.kind === 'blow') {
         await leave()
-        await view.blow(sounds)
+        const shot = m.counts.find((k) => k.id === c.count)!
+        if (shot.line) { sounds.play('foe.blow'); await view.beam(shot.unit, c.tiles) } else await view.blow(sounds)
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
         this.page.clear()

@@ -2,12 +2,14 @@
 // rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
 import { isGuest, sideOf } from './board'
 import { foeTurn } from './brain'
+import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT } from './missions/last-lift'
 import { SHIFT_CHANGE } from './missions/shift-change'
+import { rigged, unfit } from './rig'
 import { begin, play, type Took } from './turn'
-import { RpgError, type Kit, type Mission, type State, type Turn } from './types'
+import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
-export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE }
+export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK }
 
 export interface Fight {
   mission: string
@@ -44,11 +46,19 @@ export function playTurn(fight: Fight, turn: Turn): { fight: Fight; played: Play
   return { fight: { ...fight, turns: [...fight.turns, turn], state: played.at(-1)!.state }, played }
 }
 
+/** Her setup with what she was given: a whole rig from the Hangar, or just an arm from a bench. */
+function outfit(u: UnitSetup, given: Kit[string] | undefined): UnitSetup {
+  if (!u.rig) return given ? { ...u, arms: { left: given.left ?? u.arms.left, right: given.right ?? u.arms.right } } : u
+  const rig = { ...u.rig, ...given }, why = unfit(rig)
+  if (why) throw new RpgError(`${u.id}: ${why}`)
+  return rigged(u, rig)
+}
+
 export function prepare(mission: string, seed: number, kit: Kit = {}): Fight {
   const plain = MISSIONS[mission]
   if (!plain) throw new RpgError(`There’s no mission called ${mission}.`)
-  for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id)) throw new RpgError(`${id} has no bench before ${mission}.`)
-  const m: Mission = { ...plain, units: plain.units.map((u) => (kit[u.id] ? { ...u, arms: { ...u.arms, ...kit[u.id] } } : u)) }
+  for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)
+  const m: Mission = { ...plain, units: plain.units.map((u) => outfit(u, kit[u.id])) }
   const { state } = begin(m, seed)
   return { mission, seed, kit, turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }

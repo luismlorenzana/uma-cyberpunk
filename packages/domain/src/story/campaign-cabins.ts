@@ -1,6 +1,6 @@
 import { CABIN_STAGES, type CabinEvening, type CabinNight } from '../campaign-cabins'
 import type { CampaignBook } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import { P } from './parse'
 import { campaignSpeaker } from './campaign-allies'
 

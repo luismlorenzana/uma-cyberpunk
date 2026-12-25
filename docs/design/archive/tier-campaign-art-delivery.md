@@ -118,7 +118,7 @@ planetary service context and gate; moving the illustration must not move the of
 port in the simulation. Story revises physical references to make the staging coherent.
 
 Chat followed by staying is one evening. Both leave and stay resolve that reserved evening once.
-Overnight eligibility is authored and mutual; no romance choice becomes a combat or campaign gate.
+Overnight eligibility is authored and mutual. Combat and campaign progression depend on their own objectives.
 Completed pre-update visits must not replay costs or force a new relationship decision. An unavailable
 officer is not physically shown aboard because a generic cabin asset exists.
 

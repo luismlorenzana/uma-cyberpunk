@@ -1,5 +1,5 @@
 import type { CampaignQuest } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import type { FourActCampaign } from './four-act'
 import type { P } from './parse'
 import type { Scene } from './types'

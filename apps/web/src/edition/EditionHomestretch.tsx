@@ -277,7 +277,7 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
   return <section className="edition-resident" aria-label={bookView ? 'Relationship profile' : quarterView ? 'Resident profile' : 'Crew profile'}>
     <CyberBaseBust file={standard?.outfits.spring} className="size-16 rounded-md"
       fallback={<EditionAvatar file={loaded.catalog.looks?.[seat.id]?.street} initials={editionInitials(seat.name)} />} />
-    <h2>{seat.name}</h2>
+    <h2 data-canon-id={seat.canonId}>{seat.name}</h2>{seat.keywords && <p>{seat.keywords.join(' · ')}</p>}
     <p>{editionPartyTitle(party)} · {scenePlaceName(party.system)}{seat.id === party.leader ? ' · Leader star' : ''}</p>
     <dl>
       {!bookView && <><div><dt>Combat class</dt><dd><label className="sr-only" htmlFor="edition-resident-class">Combat class for {seat.name}</label>
@@ -286,7 +286,6 @@ function ResidentProfile({ row, loaded, progress, vacancies, quarterView, bookVi
         </select></dd></div>
       <div><dt>Ground progression</dt><dd>Level {level} · {xp} XP{CAMPAIGN_XP_THRESHOLDS[level] !== undefined ? ` · next ${CAMPAIGN_XP_THRESHOLDS[level]} XP` : ''}</dd></div></>}
       <div><dt>Captain rapport</dt><dd>Rank {editionRapportRank(rapport)} · {rapport} rapport</dd></div>
-      {seat.romance === 'friend-only' && <div><dt>Relationship</dt><dd>Friendship</dd></div>}
       {(quarterView || bookView) && seat.tastes && <div><dt>Favourites</dt><dd>{GIFT_NAME[seat.tastes.gift]} · {seat.tastes.topics.map(topic => TOPIC_NAME[topic]).join(' and ')}</dd></div>}
       {bookView && nextRapport !== undefined && <div><dt>Next rank</dt><dd>{nextRapport - rapport} rapport to go</dd></div>}
       {!bookView && <div><dt>Ship job</dt><dd>{POSTS[seat.job].name} · {progress.bridgeDrills?.[seat.id] ?? 0} bridge drills</dd></div>}

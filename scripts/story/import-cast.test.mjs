@@ -5,21 +5,21 @@ import { castFromPlan, picturesFrom, picturesFromRanker, profilesFrom } from './
 
 test('the Ranker’s own pictures fill in what a heroine lacks: face, art and splash, keeping uma-quest’s', () => {
   const cast = castFromPlan(planForRanker())
-  picturesFrom({ characters: [{ role: 'boss', id: 'al-two', images: { face: 'images/al-two-face.png' } }] }, cast)
+  picturesFrom({ characters: [{ role: 'boss', id: 'guest-two', images: { face: 'images/guest-two-face.png' } }] }, cast)
   const copies = picturesFromRanker([
-    { id: 'al-one', images: { face: 'assets/cast/al-one-face.ab12.webp', art: 'assets/cast/al-one-art.cd34.webp', splash: 'assets/cast/al-one-splash.ef56.webp' } },
-    { id: 'al-two', images: { face: 'assets/cast/al-two-face.0000.webp', art: 'assets/cast/al-two-art.1111.webp' } },
-    { id: 'al-three', images: { face: '../outside/al-three-face.webp', art: 'assets/cast/al-three-art.gif' } },
+    { id: 'guest-one', images: { face: 'assets/cast/guest-one-face.ab12.webp', art: 'assets/cast/guest-one-art.cd34.webp', splash: 'assets/cast/guest-one-splash.ef56.webp' } },
+    { id: 'guest-two', images: { face: 'assets/cast/guest-two-face.0000.webp', art: 'assets/cast/guest-two-art.1111.webp' } },
+    { id: 'guest-three', images: { face: '../outside/guest-three-face.webp', art: 'assets/cast/guest-three-art.gif' } },
   ], cast)
   assert.deepEqual(copies, [
-    { from: 'assets/cast/al-one-face.ab12.webp', to: 'images/al-one-face.webp' },
-    { from: 'assets/cast/al-one-art.cd34.webp', to: 'images/al-one-art.webp' },
-    { from: 'assets/cast/al-one-splash.ef56.webp', to: 'images/al-one-splash.webp' },
-    { from: 'assets/cast/al-two-art.1111.webp', to: 'images/al-two-art.webp' },
+    { from: 'assets/cast/guest-one-face.ab12.webp', to: 'images/guest-one-face.webp' },
+    { from: 'assets/cast/guest-one-art.cd34.webp', to: 'images/guest-one-art.webp' },
+    { from: 'assets/cast/guest-one-splash.ef56.webp', to: 'images/guest-one-splash.webp' },
+    { from: 'assets/cast/guest-two-art.1111.webp', to: 'images/guest-two-art.webp' },
   ])
   assert.deepEqual(cast.heroines.map((x) => x.images ?? null), [
-    { face: 'images/al-one-face.webp', art: 'images/al-one-art.webp', splash: 'images/al-one-splash.webp' },
-    { face: 'images/al-two-face.png', art: 'images/al-two-art.webp' },
+    { face: 'images/guest-one-face.webp', art: 'images/guest-one-art.webp', splash: 'images/guest-one-splash.webp' },
+    { face: 'images/guest-two-face.png', art: 'images/guest-two-art.webp' },
     null,
   ])
   assert.deepEqual(picturesFromRanker(null, castFromPlan(planForRanker())), [])
@@ -33,7 +33,7 @@ test('profile facts: a sister’s own profile, uma-quest’s tags by identity wi
       vocabularies: { classes: [{ id: 'ranger', name: 'Ranger' }], personalities: [{ id: 'quiet', name: 'Quiet' }], storyTypes: [] },
       umas: { 9000001: { class: { id: 'ranger', why: 'A' }, personality: { id: 'quiet', why: 'B' } }, s900000102: { story: { id: 'fate', why: 'C' } } },
     },
-    units: [{ id: 'al-one', details: ['5★', 'Flame'] }, { id: 'al-two', sourceTier: 'regular' }],
+    units: [{ id: 'guest-one', details: ['5★', 'Flame'] }, { id: 'guest-two', sourceTier: 'regular' }],
   }, cast)
   assert.equal(found, 4)
   assert.deepEqual(cast.umas[0].about, { tags: { class: { id: 'ranger', name: 'Ranger', why: 'A' }, personality: { id: 'quiet', name: 'Quiet', why: 'B' } } })
@@ -49,9 +49,9 @@ function planForRanker() {
 
 const rankings = { franchiseRankings: [
   { id: 'gen', tiers: [{ tier: 'T1', slots: [
-    { spot: 1, pick: { id: 'al-one', name: 'Guest One', franchise: 'alpha' } },
-    { spot: 2, pick: { id: 'al-two', name: 'Guest Two', franchise: 'alpha' } }, { spot: 3, pick: null }] }] },
-  { id: 'zzz', tiers: [{ tier: 'T5', slots: [{ spot: 1, pick: { id: 'al-three', name: 'Guest Three', franchise: 'beta' } }] }] },
+    { spot: 1, pick: { id: 'guest-one', name: 'Guest One', franchise: 'alpha' } },
+    { spot: 2, pick: { id: 'guest-two', name: 'Guest Two', franchise: 'alpha' } }, { spot: 3, pick: null }] }] },
+  { id: 'group-5', tiers: [{ tier: 'T5', slots: [{ spot: 1, pick: { id: 'guest-three', name: 'Guest Three', franchise: 'beta' } }] }] },
 ] }
 
 const plan = {
@@ -91,8 +91,8 @@ test('the cast comes from the Ranker: its batches and the NPCs by outfit, everyo
     [900000102, 'Runner One’s sister', 2, true, 'umas'],
     [900000301, 'Rival Three', null, false, 'npcs'],
   ])
-  assert.deepEqual(cast.heroines.map((x) => [x.id, x.board]), [['al-one', 'gen'], ['al-two', 'gen'], ['al-three', 'zzz']])
-  assert.deepEqual([cast.ranker.boardRevision, cast.ranker.profilesRevision, cast.ranker.franchiseRankings.map((b) => b.id)], [337, 6, ['gen', 'zzz']])
+  assert.deepEqual(cast.heroines.map((x) => [x.id, x.board]), [['guest-one', 'gen'], ['guest-two', 'gen'], ['guest-three', 'group-5']])
+  assert.deepEqual([cast.ranker.boardRevision, cast.ranker.profilesRevision, cast.ranker.franchiseRankings.map((b) => b.id)], [337, 6, ['gen', 'group-5']])
   assert.throws(() => castFromPlan({ kind: 'tier-board' }), /Ranker’s plan/)
 })
 
@@ -101,10 +101,10 @@ test('pictures come from uma-quest’s pack only for the very outfit, and for th
   const questPack = { characters: [
     { role: 'hero', id: '9000001', outfit: { id: 900000101 }, images: { face: 'images/9000001-face.png', art: 'images/9000001-art.png' } },
     { role: 'hero', id: '9000003', outfit: { id: 900000399 }, images: { face: 'images/9000003-face.png' } },
-    { role: 'boss', id: 'al-two', images: { face: 'images/al-two-face.png' } },
+    { role: 'boss', id: 'guest-two', images: { face: 'images/guest-two-face.png' } },
   ] }
   assert.equal(picturesFrom(questPack, cast), 2)
   assert.deepEqual(cast.umas.map((u) => u.images?.face ?? null), ['images/9000001-face.png', null, null])
-  assert.deepEqual(cast.heroines.map((x) => x.images?.face ?? null), [null, 'images/al-two-face.png', null])
+  assert.deepEqual(cast.heroines.map((x) => x.images?.face ?? null), [null, 'images/guest-two-face.png', null])
   assert.equal(picturesFrom(null, castFromPlan(plan)), 0)
 })

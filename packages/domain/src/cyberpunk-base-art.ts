@@ -14,13 +14,14 @@ export const CYBER_BASE_SLOTS = [
 ] as const
 
 export const CYBER_BASE_POINTER = 'campaign/base-art.json'
-export const CYBER_BASE_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
+export const CYBER_BASE_BOARDS = ['uma', 'gen', 'group-4', 'group-3', 'group-5'] as const
 export type CyberBaseBoard = typeof CYBER_BASE_BOARDS[number]
+export type CyberCanonBoard = 'group-1' | 'group-2' | 'group-3' | 'group-4' | 'group-5'
 export type CyberBaseSlot = typeof CYBER_BASE_SLOTS[number]['id']
 export interface CyberBaseFile { path: string; sha256: string; bytes: number; width: number; height: number }
 export interface CyberBaseActor {
   actorId: string
-  board: CyberBaseBoard
+  board: CyberBaseBoard | CyberCanonBoard
   edition?: string
   ranked?: number | string
   outfits: Partial<Record<CyberBaseSlot, CyberBaseFile>>
@@ -64,7 +65,7 @@ export function parseCyberBaseArt(value: unknown): CyberBaseArt {
   }
   const actorIds = new Set<string>(), edition = new Set<string>(), ranked = new Set<string | number>()
   for (const row of art.actors) {
-    if (!row || typeof row.actorId !== 'string' || !slug.test(row.actorId) || !CYBER_BASE_BOARDS.includes(row.board) || actorIds.has(row.actorId) ||
+    if (!row || typeof row.actorId !== 'string' || !slug.test(row.actorId) || !/^group-[1-5]$/.test(row.board) && !(CYBER_BASE_BOARDS as readonly string[]).includes(row.board) || actorIds.has(row.actorId) ||
         row.edition !== undefined && (typeof row.edition !== 'string' || !slug.test(row.edition) || edition.has(row.edition)) ||
         row.ranked !== undefined && (typeof row.ranked === 'number' ? !positive(row.ranked) : typeof row.ranked !== 'string' || !slug.test(row.ranked)) ||
         row.ranked !== undefined && ranked.has(row.ranked) || row.edition === undefined && row.ranked === undefined ||

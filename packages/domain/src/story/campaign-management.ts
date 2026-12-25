@@ -2,7 +2,7 @@ import { LOCATION_STATES, MANAGEMENT_EVENTS, type CampaignManagement, type Manag
 import { PARTS_BY_ID } from '../crew/parts'
 import { MODULE_IDS, type ModuleId } from '../ship/modules'
 import type { CampaignBook } from './campaign'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import { P } from './parse'
 
 /** Locations and receipts describe existing actions. Their dialogue cannot grant state or start a mission. */

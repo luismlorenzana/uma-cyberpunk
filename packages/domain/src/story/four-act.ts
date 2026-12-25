@@ -1,5 +1,5 @@
 import { SHIP_CARGO_MAX } from '../campaign-supply'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import type { P } from './parse'
 import type { CampaignBook, CampaignQuest } from './campaign'
 

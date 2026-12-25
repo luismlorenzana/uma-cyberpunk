@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import {
-  EDITION_ACT_I, EDITION_BOARDS, EDITION_LABELS, deriveTastes, editionPartyFlag, editionRosterShape, isEditionChapter, ROLES, STAND_IN_BANDS, type EditionRomance, type PostKind,
+  EDITION_ACT_I, EDITION_BOARDS, EDITION_CANON_BOARDS, EDITION_LABELS, deriveTastes, editionPartyFlag, editionRosterShape, isEditionChapter, ROLES, STAND_IN_BANDS, type EditionRomance, type PostKind,
   type EditionCatalog, type EditionChapterPlan, type EditionEnemy, type EditionKind, type EditionParty, type EditionSeat, type StoryPack,
 } from '../../packages/domain/src/index'
 import { P } from '../../packages/domain/src/story/parse'
@@ -26,6 +26,9 @@ const job: Record<Role, PostKind> = { vanguard: 'engineer', striker: 'mechanic',
 function readParties(value: unknown, book: StoryPack, shape: Shape): EditionParty[] {
   const all = list(value, 'parties', 50)
   const recut = shape.waves === 4
+  const firstMembers = list(all[0]?.members, 'parties[0].members', 5)
+  const boards = firstMembers.some(member => member.board === EDITION_CANON_BOARDS[0]) ? EDITION_CANON_BOARDS : EDITION_BOARDS
+  const leadBoard = boards[0]
   const seats = new Set<string>()
   const outfits = new Map(book.casting.leads.map(lead => [lead.outfit, lead.world]))
   const heroines = new Set(book.casting.heroines.map(heroine => heroine.board))
@@ -47,25 +50,25 @@ function readParties(value: unknown, book: StoryPack, shape: Shape): EditionPart
     const leader = slug(entry.leader, at)
     const members = list(entry.members, at, 5)
     check(members.length === 5, at, 'expected five seats')
-    const outfit = members.find(member => member.board === 'uma')?.outfit
+    const outfit = members.find(member => member.board === leadBoard)?.outfit
     const firstRole = book.casting.roles?.[String(outfit)] ?? ROLES[(number - 1) % ROLES.length]!
     const remaining = ROLES.filter(role => role !== firstRole)
-    const partySeats = EDITION_BOARDS.map((board, j): EditionSeat => {
+    const partySeats = boards.map((board, j): EditionSeat => {
       const member = members.find(candidate => candidate.board === board)
       if (!member) return p.fail(at, `missing ${board} seat`)
       const id = slug(member.id, at)
       const speaker = member.kind === 'outfit' ? integer(member.outfit, at) : id
       check(!seats.has(id) && id === String(speaker), at, 'duplicate or inconsistent seat identity')
       seats.add(id)
-      check(typeof speaker === 'number' ? board === 'uma' && outfits.get(speaker) === world
-        : (board !== 'uma' || recut) && member.kind === 'heroine' && heroines.has(id), at, 'seat is absent from the edition casting')
+      check(typeof speaker === 'number' ? board === leadBoard && outfits.get(speaker) === world
+        : (board !== leadBoard || recut) && member.kind === 'heroine' && heroines.has(id), at, 'seat is absent from the edition casting')
       check(member.leader === (id === leader), at, 'seat star does not match the party star')
-      const role = board === 'uma' ? firstRole : remaining[j - 1]!
+      const role = board === leadBoard ? firstRole : remaining[j - 1]!
       const name = book.casting.labels?.[id] ?? p.text(member.storyName, at, 80)
       const seat = { id, board, speaker, name, role, job: job[role] }
       if (!recut) return seat
       const romance = member.romance as EditionRomance
-      check(['yes', 'friend-only', 'adult-canon'].includes(romance), id, 'missing or invalid romance eligibility')
+      check(['yes', 'ineligible', 'adult-canon'].includes(romance), id, 'missing or invalid romance eligibility')
       const seed = typeof speaker === 'number' ? speaker : createHash('sha256').update(id).digest().readUInt32BE(0)
       const tastes = book.casting.tastes?.[id] ?? deriveTastes(seed, null, role, STAND_IN_BANDS)
       return { ...seat, romance, tastes }

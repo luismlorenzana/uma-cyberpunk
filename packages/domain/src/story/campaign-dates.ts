@@ -1,5 +1,5 @@
 import { BOND_TUNING } from '../crew/bonds'
-import { walkSteps } from './check'
+import { walkSteps } from './steps'
 import { P } from './parse'
 import { campaignSpeaker, type CampaignAlly } from './campaign-allies'
 import type { Scene, Step, StoryPack } from './types'

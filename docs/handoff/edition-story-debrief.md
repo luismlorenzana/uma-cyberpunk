@@ -64,7 +64,7 @@ Game built the re-cut against Ranker party revision **575** and canon revision *
 | --- | --- |
 | Roster | 200 playable seats across 40 parties, five systems, four waves and 20 sister pairs. Eight parties use all-string casting. Chapter lookup uses the party's own numeric outfit, then its sister's, then the first numeric outfit in the system. |
 | Operations | 172 ground scenarios compile. Capitals and Queen nodes field eight local Leaders. Sister-pair expeditions and the finale use ten. The catalog stages 75 active enemy slots and excludes 15 reserve slots. |
-| Relationships | 200 personal nights and 40 party evenings. All 10 friend-only seats can record friendship or a decline and count toward their party evening. The frozen duet register yields 410 visits and 70 exclusions, with 257 retained and 153 new visit placements. |
+| Relationships | 200 personal nights and 40 party evenings. Completed visits count toward their party evening. The fixture checked authored eligibility and the ability to decline. The frozen duet register yields 410 visits and 70 exclusions, with 257 retained and 153 new visit placements. |
 | Bridge | 14 sorties, 78 test cues, 28 chapter consumers. The game anchor template matches Story's sortie, placement, chapter, scene and step for all 28. Chapter hashes and the bridge pin await Story's final re-pin. |
 | Saves | The re-cut starts fresh in `cyber.edition.v1.575.1664.authored`. Backup requests use the same revision scope. The GH5 backup remains readable; the fixture uses its own development key. |
 
@@ -76,8 +76,8 @@ The game assigned one starting seat to each of the five classes in every party. 
 - **Frozen input SHA-256.** Parties `9824ee80aed1b603174001a494e8811f6ab649c440f77516bf9023cd35ab07ac`, plan `11a8a0b83b12e44520f935c284d9ff76bdb36dd6b0e96019d346a8e52719514c`, duets `b1f2ce74f703d91cf7d83d8c2d32049bb3d46c2bf161fa76c48a9121f9e3a084` and enemies `aeb8976d81dd798a8137f42bbb32cd7dd412efb640c4692479d27d0fbb7442bd`.
 - **GH6 local fixture.** Story-shaped fixture SHA-256 `be4bc57d980e1e3fd366a79bcf97d90b41befcbfb0bad2c002884937af9a44b9`, bridge fixture SHA-256 `7112de8a396ba3fae0ffd2e816a14400e2779bea00fa44c175bd0eb8b9845b47`, scenario SHA-256 `0448940db94ab48e13f9c725dfdb5a05a31d9c0672d17194688e32e18538c707`. The 1,550 fixture chapters packed in 40 pages and the build opened the selected local release.
 - **Actual re-cut Story.** The regenerated draft bridge pin is `bcbb4976e6139b00d1cc3f8be7c8914da52a1193b0ad8a9978368b9c47104467` from the Phase A snapshot. Final approval and receipt comparison belong to Phase B. There were no accepted re-cut NE4 or NE5 receipts at this check.
-- **Browser.** Chrome at 667 × 375 and 844 × 390 with touch enabled. Checked all five system menus and 40 party entries, completed an outfit-less party's Home branch, and verified deferral, both friend-only outcomes and reload. The browser used fixture content. Installed iPhone acceptance belongs to Phase B.
-- **Automated.** Workspace lint and tests passed. Focused checks covered an eight-seat capital board, retained ten-seat expedition rules, friend-only outcome enforcement and separate owner backup slots.
+- **Browser.** Chrome at 667 × 375 and 844 × 390 with touch enabled. Checked all five system menus and 40 party entries, completed an outfit-less party's Home branch, and verified deferral, visit outcomes and eligibility and reload. The browser used fixture content. Installed iPhone acceptance belongs to Phase B.
+- **Automated.** Workspace lint and tests passed. Focused checks covered an eight-seat capital board, retained ten-seat expedition rules, authored eligibility enforcement and separate owner backup slots.
 
 ### Draft Story issues
 
@@ -86,13 +86,13 @@ The first import stopped at the reunion line below. A separate read-only parse i
 | Chapter | Step | Finding |
 | --- | --- | --- |
 | `ne-p01-reunion` | `scenes[1].steps[4].line.text` | Line exceeds the 160-character parser limit. |
-| `ne-night-p01-hsr` | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
-| `ne-night-p01-wuwa` | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
-| `ne-p01-hsr-bond` | `scenes[0].steps[1].captain[0].tone` | Captain tone outside the supported set. |
+| Party 1 night scene, group-4 | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
+| Party 1 night scene, group-3 | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
+| Party 1 bond scene, group-4 | `scenes[0].steps[1].captain[0].tone` | Captain tone outside the supported set. |
 | `ne-p01-ship` | `scenes[3].steps[1].captain[0].tone` | Captain tone outside the supported set. |
-| `ne-p01-wuwa-bond` | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
+| Party 1 bond scene, group-3 | `scenes[0].steps[2].captain[0].tone` | Captain tone outside the supported set. |
 
-Phase B begins when `newEdition.status` starts with `Re-cut ACCEPTED`. Check the 1,140 base chapter files, 200 nights, 40 evenings, 410 visits, 14 sorties and every delivery hash against Story's NE4 and NE5 receipts. Then pack and select the hosted release through the checked edition workflow and verify the fresh save and friend-only outcomes in the installed game.
+Phase B begins when `newEdition.status` starts with `Re-cut ACCEPTED`. Check the 1,140 base chapter files, 200 nights, 40 evenings, 410 visits, 14 sorties and every delivery hash against Story's NE4 and NE5 receipts. Then pack and select the hosted release through the checked edition workflow and verify the fresh save and recorded visit outcomes in the installed game.
 
 ## December 17, 2026 · GH7 RL1 scaffold verification
 
@@ -114,7 +114,7 @@ Game rebuilt the old relationship fixture on all 980 scaffold activity IDs. It c
 ### Verification
 
 - Chapter-triggered contextual talks now take precedence after their prerequisite, with the portable talk available before it. A decline or defer frees the milestone's reserved social action that watch and leaves consent unset.
-- In touch-enabled Chrome at 667 × 375 and 844 × 390, the eight trace families passed on the local scaffold fixture. Played contextual and portable talks, Deep Trust for a friend-only seat, a declined Romance milestone followed by later acceptance, True Love after a night, a completed stay and morning, a declined night with no rest, a party evening, and a duet with two separate agreements. Verified pause and reload, read-only memory replay, an eight-Leader bridge win followed by ground deployment, and separate rest consumption. Operations did not advance the Captain's calendar.
+- In touch-enabled Chrome at 667 × 375 and 844 × 390, the eight trace families passed on the local scaffold fixture. Played contextual and portable talks, an authored Deep Trust milestone, a declined Romance milestone followed by later acceptance, True Love after a night, a completed stay and morning, a declined night with no rest, a party evening, and a duet with two separate agreements. Verified pause and reload, read-only memory replay, an eight-Leader bridge win followed by ground deployment, and separate rest consumption. Operations did not advance the Captain's calendar.
 - Automated preparation and replay covered all 172 ground boards at five, eight and ten seats and all 14 bridge sorties. A fixture save with 1,870 memory receipts fit the existing backup limit. Workspace lint and the sequential CI test suite passed.
 - The importer now requires the current relationship pin for personal-night and supplemental scene art when the relationship register is included. Existing Story and relationship pins both have to match. The hosted presentation will be re-pinned after Story approval.
 

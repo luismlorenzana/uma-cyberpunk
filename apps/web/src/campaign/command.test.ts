@@ -21,9 +21,9 @@ const ready = (): Save => ({ ...newSave('captain', '2026-11-17T19:00:00Z'), crew
 
 describe('campaign ship command', () => {
   it('keeps a released Ally’s board identity in a frozen command and its save replay', () => {
-    const aboard = { ...ready(), crew: [{ ...newMember(outf), heroine: 'gi-10000052' }] }
+    const aboard = { ...ready(), crew: [{ ...newMember(outf), heroine: 'soul-00000000-0000-4000-8000-000000000052' }] }
     const assigned = assignOfficer(aboard, 'pilot', outf)
-    const speaker = { speaker: 'gi-10000052', name: 'Raiden Shogun' }
+    const speaker = { speaker: 'soul-00000000-0000-4000-8000-000000000052', name: 'Tess Vale' }
     const deployed = launchCommand(assigned, stock, encounter, { ashore: new Set(), relay: 0,
       cast: { crew: {}, objective: 'Shuttle', present: [speaker] } })
     const restored = parseSave(JSON.parse(JSON.stringify(deployed)))

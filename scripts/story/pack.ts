@@ -1,6 +1,5 @@
-// `pnpm story:pack` (CY9, as uma-farm's release.mjs): the checked story as hash-named files and a `story.json` index in
-// the ignored content/story-release/, which the API serves at /api/content/… from STORY_DIR. Refuses a story with errors.
-//   pnpm story:pack [--dir <folder>] [--out <folder>]
+// Four-act compatibility packer for an explicit source and output.
+// Use campaign:edition pack for current Campaign Edition delivery.
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -32,7 +31,8 @@ export function pack(dir: string, out: string, now = new Date().toISOString()): 
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const at = (f: string) => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : undefined }
-  const root = join(import.meta.dirname, '../..')
-  const index = pack(resolve(at('--dir') ?? process.env.UMA_CYBER_STORIES ?? join(root, '../uma-story-authoring/content/cyberpunk/stories')), resolve(at('--out') ?? join(root, 'content/story-release')))
-  console.log(`Packed ${index.files.length} files into content/story-release/ (story.json and story/*).`)
+  const dir = at('--dir'), out = at('--out')
+  if (!dir || !out) throw new Error('The legacy Cyberpunk story is retired. Explicit --dir and --out are required for compatibility checks.')
+  const index = pack(resolve(dir), resolve(out))
+  console.log(`Packed ${index.files.length} compatibility files.`)
 }

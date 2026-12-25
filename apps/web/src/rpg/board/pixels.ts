@@ -62,6 +62,21 @@ export function drawFigure(g: CanvasRenderingContext2D, f: Figure) {
     } else if (id === 'blade') {
       if (side && aim) { r(x, y - 1, 22, 4, '#e6faff'); r(x + 2, y + 2, 21, 1, glow); r(x + 21, y, 2, 2, '#fff'); plate(x - 4, y - 3, 5, 8, '#3a4656') }
       else { const up = aim || back ? 20 : 3; r(x + 1, y - up, 4, 21, '#e6faff'); r(x + 4, y - up, 1, 21, glow); r(x + 2, y - up - (up > 9 ? 2 : -21), 2, 2, '#fff'); plate(x - 1, up > 9 ? y - 1 : y - 5, 8, 4, '#3a4656') }
+    } else if (id === 'scattergun') {
+      // Short, wide and double-barrelled.
+      if (side) { if (aim) { plate(x - 3, y - 3, 12, 4, '#4a4152'); plate(x - 3, y + 1, 12, 4, '#4a4152'); r(x + 7, y - 2, 2, 2, glow); r(x + 7, y + 2, 2, 2, glow) } else { plate(x - 2, y - 4, 4, 13, '#4a4152'); plate(x + 2, y - 4, 4, 13, '#4a4152'); r(x - 1, y + 7, 2, 2, glow); r(x + 3, y + 7, 2, 2, glow) } }
+      else { const up = back && aim ? 16 : aim ? 6 : 3; plate(x - 2, y - up, 5, 12, '#4a4152'); plate(x + 3, y - up, 5, 12, '#4a4152'); r(x - 1, back && aim ? y - up : y - up + 10, 3, 2, glow); r(x + 4, back && aim ? y - up : y - up + 10, 3, 2, glow) }
+    } else if (id === 'maul') {
+      // A hydraulic hammer on a long haft.
+      if (side && aim) { r(x - 2, y, 17, 3, '#8a96a3'); plate(x + 12, y - 7, 8, 16, '#56657a'); r(x + 18, y - 6, 2, 14, glow) }
+      else { const up = aim || back ? 20 : 2; r(x + 2, y - up, 3, 22, '#8a96a3'); plate(x - 3, up > 9 ? y - up - 3 : y + 12, 13, 8, '#56657a'); r(x - 2, up > 9 ? y - up - 3 : y + 18, 11, 2, glow) }
+    } else if (id === 'cannon') {
+      // The whole forearm is the barrel.
+      if (side) { const low = aim ? 0 : 5; plate(x - 4, y - 6 + low, 22, 11, '#6b4a1c'); r(x + 14, y - 5 + low, 4, 9, '#ffae3d'); r(x + 2, y - 6 + low, 2, 11, '#c98f2b'); r(x + 8, y - 6 + low, 2, 11, '#c98f2b') }
+      else { plate(x - 3, y - 6, 13, 16, '#6b4a1c'); r(x - 1, y + 6, 9, 4, '#ffae3d'); r(x - 3, y, 13, 2, '#c98f2b') }
+    } else if (id === 'plate') {
+      if (side) { plate(x + 2, y - 15, 5, 24, '#a9b9c9'); r(x + 6, y - 12, 1, 18, '#e6f0f8') }
+      else { plate(x - 2, y - 15, 12, 24, '#a9b9c9'); r(x, y - 12, 8, 2, '#e6f0f8') }
     } else if (id === 'loader') {
       // Two forks and a clamp: made for crates.
       if (side) { const low = aim ? 0 : 8; plate(x - 3, y - 4 + low, 8, 10, '#c98f2b'); r(x + 5, y - 3 + low, 13, 2, STEEL); r(x + 5, y + 4 + low, 13, 2, STEEL); r(x + 17, y - 3 + low, 2, 2, '#fff2c0'); r(x + 17, y + 4 + low, 2, 2, '#fff2c0') }
