@@ -25,14 +25,17 @@
 
 ## Story canon
 
-- The three Uma books share one story canon. Its home is `docs/canon` in the private uma-platform repo (UC59), kept by the
-  **Uma Story Canon** session. The books stay in the sibling `uma-story-authoring` checkout: private, git-ignored there,
-  never committed here. This game's book has its own session (Uma Cyberpunk Story).
-- Locally, `content/story-authoring/` links to this game's story folder, `../uma-story-authoring/content/cyberpunk/`
-  (UC51). It holds `README.md` and `BOOK.json` (every path), `CANON.md` (what the book and this game's code still
-  carry from the canon), `canon/index.html` (the canon pages, live at http://127.0.0.1:4327) and the book.
-- Read `content/story-authoring/CANON.md` before working on a story-facing system (combat, calendar, dates, romance,
-  roster labels). Cite canon calls by id (UC1–UC59); never copy canon or story text into this repo.
+- The three Uma games share one creative canon, in the private sibling workspace `../uma-canon` (not a git repo), kept
+  by the **Uma Story Canon** session: the shared pages in `pages/`, and this game's own canon in `games/cyberpunk/`. Each
+  page says how things are now; there's no decision log and no numbered calls. Read it in the canon viewer:
+  `node tools/canon-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4328. If `../uma-canon` is missing or stale, `node tools/canon-viewer/sync.mjs pull` in uma-platform brings it from its
+  bucket. Signed in anywhere: https://uma-platform.web.app/canon.
+- The books stay in the sibling `uma-story-authoring` checkout: private, git-ignored there, never committed here. This
+  game's book has its own session (Uma Cyberpunk Story).
+- Locally, `content/story-authoring/` links to this game's story folder, `../uma-story-authoring/content/cyberpunk/`. It
+  holds `README.md` and `BOOK.json` (every path), `CANON.md` (where the canon is and how to read it) and the book.
+- Read Cyberpunk's own canon before working on a story-facing system (combat, calendar, dates, romance, roster labels).
+  Cite a canon page by its path, such as `games/cyberpunk/power.md`; never copy canon or story text into this repo.
 - The map of every repo, path, session and release route is uma-platform's `docs/ecosystem`: locally,
   `../uma-platform/docs/ecosystem/README.md`.
 
