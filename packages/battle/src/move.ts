@@ -1,4 +1,4 @@
-// Movement (TC17, TC23; CY4, CY5): Move points from the rig, one level up or down a step, broken Legs move 1 and stay
+// Movement (CY4, CY5): Move points from the rig, one level up or down a step, broken Legs move 1 and stay
 // level, entering a tile next to an enemy ends the move, and a unit passes its own side but never the other. Rules
 // version 2 adds the Thruster (two levels a step; Dash: +2 Move and no zones of control), Stride's Move, and turrets
 // that never move.
@@ -18,7 +18,7 @@ export interface Reach {
 const key = (x: number, y: number) => y * 64 + x
 const onBoard = (u: UnitState) => u.status === 'active' || u.status === 'down'
 
-/** Stride's Move this turn (TC46), rules version 2. */
+/** Stride's Move this turn, rules version 2. */
 export function strideMove(state: Pick<BattleState, 'input' | 'units'>, u: UnitState): number {
   if (state.input.rulesVersion < 2) return 0
   const stride = inputOf(state, u.id).stride

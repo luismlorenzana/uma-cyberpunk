@@ -1,5 +1,5 @@
 // The board's test bench (CY7): a battle on a test map with thirteen stand-ins (four Umas as sprites, a guest and eight
-// enemies as standees), and the reach overlays worked out by the battle rules themselves (TC29's colours).
+// enemies as standees), and the reach overlays worked out by the battle rules themselves (the colours).
 import { createBattle, inReach, reachable, boardOf, type BattleInput, type BattleMap, type BattleState, type Loadout, type UnitInput, type Weapon } from '@cyber/battle'
 import type { OverlayKind, Tile } from './scene'
 

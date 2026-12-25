@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to ten-member layout, touch selection and iPhone performance, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY7 (D11), the post layer tuned (D18).** The battle board as `apps/web/src/board/` draws it, on
+> **Status: 2026-11-13, CY7, the post layer tuned.** The battle board as `apps/web/src/board/` draws it, on
 > uma-stage 0.5.0's parts, and its test bench at `/board`. The sandbox (CY8) plays battles on it. The kit is uma-stage's stand-in forest under a night
 > grade until the first world's kit (Phase 4).
 
@@ -12,7 +12,7 @@
   `roomGeometry` (never through `parseRoomDesign`, which stops at level 2). Solid tiles are walls.
 - **Umas are sprites, enemies and guests are standees,** each on a **base ring** in her side's colour with a **facing
   wedge** pointing the way she faces.
-- **The overlays** paint tile tops in TC29's colours. A tap picks a tile; a drag pans; the camera never turns or zooms.
+- **The overlays** paint tile tops in the colours. A tap picks a tile; a drag pans; the camera never turns or zooms.
 - **It draws only when something changes,** and the battery saver drops it to 30 fps with no post effects.
 
 ```mermaid
@@ -40,7 +40,7 @@ and on-screen display size are separate.
 |---|---|
 | **Terrain** | The map's tiles at their heights (0–3), risers between levels, walls for solid tiles, from the stand-in biome kit |
 | **The light** | A night grade: a blue-violet sky light, a cool key light from the top front-left, the sprites tinted toward it, a dark navy behind the board; the four live lights go to the kit's lamps nearest the view's middle |
-| **An Uma** | Her **sprite set from master data** (`outfit-sprites`, the authored chibis) when the release has one, walking with her four facings; else a standee with **her face** (`outfit-faces`); a stand-in sprite only when the release can't be read (D19, `apps/web/src/board/looks.ts`) |
+| **An Uma** | Her **sprite set from master data** (`outfit-sprites`, the authored chibis) when the release has one, walking with her four facings; else a standee with **her face** (`outfit-faces`); a stand-in sprite only when the release can't be read (`apps/web/src/board/looks.ts`) |
 | **A stand-in squad unit** | A stand-in sprite set (the first four), as on the bench |
 | **An enemy, a guest** | A standee: a face card on a base (stand-in faces until the heroines, Phase 4) |
 | **The base ring** | A flat ring under each unit: **cyan** the squad, **green** a guest, **red** an enemy |
@@ -65,7 +65,7 @@ One merged mesh over the tile tops, rebuilt when the set changes:
   the finger, as the stage's picking does everywhere.
 - **A drag** pans on both axes, clamped to the board's edges; the camera snaps to the pixel grid, so the art stays crisp.
 - **No rotation and no zoom:** the camera is uma-stage's, pitched 35°, 128 texels a tile. A tile is about 24 pt deep on
-  a 3× phone held sideways, just under the 44 pt rule, which is why the sandbox moves in two taps (TC29).
+  a 3× phone held sideways, just under the 44 pt rule, which is why the sandbox moves in two taps.
 - **On an upright phone** the stage is turned (uma-stage's `TurnedStage`), and touches go through `toStage`.
 
 ## The fade
@@ -79,7 +79,7 @@ never fades for her.
 - **Render on change:** a tap, a pan, a walk, a fade or a resize wakes the loop; it sleeps three frames after the last
   change. A hidden page draws nothing.
 - **The battery saver** (on by default on phones, `initialSaver()`): 30 fps through `FramePacer`, and no tilt-shift or
-  bloom. With it off, uma-stage's `Effects` draws both with the board's own values (`BOARD_EFFECTS`, D18), which the
+  bloom. With it off, uma-stage's `Effects` draws both with the board's own values (`BOARD_EFFECTS`), which the
   first stage request made possible:
 
   | Pass | Value | uma-stage's default | Why |
@@ -120,7 +120,7 @@ Filed one at a time, each only once the checks prove it ([BP3](../design/build-p
 
 | # | Request | State |
 |---|---|---|
-| 1 | [Tunable bloom and tilt-shift](../design/stage-requests/tunable-effects.md): bloom's threshold of 0.86 means no neon colour ever blooms (the squad's cyan is 0.587) | **Shipped** in uma-stage 0.5.0 (ST5, P156); pinned, with the values above (D18) |
+| 1 | [Tunable bloom and tilt-shift](../design/stage-requests/tunable-effects.md): bloom's threshold of 0.86 means no neon colour ever blooms (the squad's cyan is 0.587) | **Shipped** in uma-stage 0.5.0 (ST5); pinned, with the values above |
 | 2 | Glowing kit frames | Queued: filed when the first world's kit (Phase 4) needs lit signs and windows |
 | 3 | A tactics kit kind cached by kit id | Queued |
 | 4 | A lighter saver tier | Queued |

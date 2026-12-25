@@ -339,7 +339,7 @@ export class BoardView {
     const m = this.card(this.flare, colour, size, this.person(target).group.position.clone().add(this.person(target).part(part, this.stage.camera)))
     void this.clock.tween(130, (t) => { m.material.opacity = 0.85 * (1 - t) ** 2; m.scale.setScalar(0.7 + t * 0.6) }, linear).then(() => this.gone(m))
   }
-  /** One of the Choir's own comes apart into light (UC11), and what you left whole stays on the tile. */
+  /** One of the Choir's own comes apart into light, and what you left whole stays on the tile. */
   async light(id: string, leaves: boolean) {
     const p = this.person(id), at = p.group.position.clone()
     for (let i = 0; i < 34; i += 1) this.bit(at.clone().add(new Vector3(Math.sin(i * 2.4) * 0.3, 0.2 + (i % 9) * 0.12, Math.cos(i * 2.4) * 0.15)), i % 3 ? '#ffe9c4' : '#ff9f8a', 0.6 + (i % 4) * 0.2, new Vector3(Math.sin(i * 1.7) * 0.25, 0.9 + (i % 6) * 0.22, 0), 1.1 + (i % 5) * 0.16, -0.5)

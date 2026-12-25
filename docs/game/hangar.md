@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to the early issued fits and expedition role families, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY11 (D15).** Where each Uma's rig is built (TC17, TC18): eight slots and a Coat, the Capacity
+> **Status: 2026-11-12, CY11.** Where each Uma's rig is built: eight slots and a Coat, the Capacity
 > bar against the total Load, every part's numbers before a swap, three saved loadouts, and "best for her role". The
 > rules are the battle package's; the Hangar reads Load, Capacity and Move from it and never recomputes them.
 
@@ -11,7 +11,7 @@
 The **Laser rifle** uses both hands and fires three pulses at 1–3 tiles. It keeps the `hand-rifle`
 part ID and pierce damage; Long weapons remain Back-mounted. Older worn/preset rifle combinations
 stow incompatible off-hand gear. Inventory and campaign progress remain, and an in-progress battle
-finishes with its original frozen loadout (D73).
+finishes with its original frozen loadout.
 
 - **Eight slots and a Coat:** Core, Left arm, Right arm, Legs, Back unit, Visor, Left hand, Right hand, and the Coat.
 - **Capacity** is 10 + 2 a Power band, plus the Core's and the Back unit's bonus. Over it, she can't deploy, and the

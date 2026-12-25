@@ -1,6 +1,6 @@
 import type { Save, SaveEnvelope } from '@cyber/domain'
 
-/** A stale write: the stored revision moved on. Carries what's stored so the client can reconcile (uma-rpg D32). */
+/** A stale write: the stored revision moved on. Carries what's stored so the client can reconcile. */
 export class RevisionConflict extends Error {
   readonly current: SaveEnvelope
   constructor(current: SaveEnvelope) {
@@ -16,10 +16,10 @@ export interface SaveRepository {
   load(uid: string): Promise<SaveEnvelope>
   /**
    * Stores `save` as `baseRevision + 1` when the stored revision equals `baseRevision` and the client's version isn't
-   * older than the stored one (uma-rpg D45); otherwise RevisionConflict with what's stored.
+   * older than the stored one; otherwise RevisionConflict with what's stored.
    */
   put(uid: string, baseRevision: number, save: Save, sentVersion: number): Promise<SaveEnvelope>
-  /** Keeps an upload this server refused, as sent, in place of the one kept before (uma-rpg D260): the device may hold
+  /** Keeps an upload this server refused, as sent, in place of the one kept before: the device may hold
    * the only copy. */
   rescue(uid: string, upload: unknown, reason: string): Promise<void>
 }

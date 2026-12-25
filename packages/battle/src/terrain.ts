@@ -1,4 +1,4 @@
-// Terrain (TC24, CY5): the board as it stands now (lifts, doors, barriers, props), the five tile states with their
+// Terrain (CY5): the board as it stands now (lifts, doors, barriers, props), the five tile states with their
 // spread, timers and damage, and the terrain card. A version-1 battle has no field: its board is its map.
 import { heightAt, inBounds, isSolid, tileAt } from './map'
 import { TUNING } from './tuning'
@@ -198,7 +198,7 @@ export interface TerrainCard {
   effects: string[]
 }
 
-/** A tile's terrain card, for the board's long press (TC24). */
+/** A tile's terrain card, for the board's long press. */
 export function terrainCard(state: Pick<BattleState, 'input' | 'field' | 'time'>, tile: Tile): TerrainCard {
   const [x, y] = tile
   const map = state.input.map

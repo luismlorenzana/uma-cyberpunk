@@ -1,6 +1,6 @@
-// A watch's duties (CY16, TC67): every held post makes its output, all of it applied at once and listed on one ship-log
+// A watch's duties (CY16): every held post makes its output, all of it applied at once and listed on one ship-log
 // card; mastery grows, Umas posted together build camaraderie, a liked duty pays a little rapport. And the jump's event
-// card (TC66): one in three jumps, a short choice resolved by who holds a named post. Pure and deterministic.
+// card: one in three jumps, a short choice resolved by who holds a named post. Pure and deterministic.
 import { canTakeOrdinaryAssignment } from '../crew/crew'
 import type { OpReport } from '../crew/operations'
 import type { Bands, Role } from '@cyber/battle'
@@ -117,7 +117,7 @@ export function assignPost(save: Save, outfit: number, post: Post | null): Save 
   }) }
 }
 
-// --- Jump events (TC66) ------------------------------------------------------------------------------------------------
+// --- Jump events ------------------------------------------------------------------------------------------------
 
 export interface Reward { credits?: number; alloy?: number; data?: number; item?: string; rapport?: number; lead?: string }
 export interface EventChoice { text: string; check?: { post: PostKind; band: keyof Bands; at: number }; pass: Reward; fail?: Reward; passText: string; failText?: string }
@@ -162,7 +162,7 @@ export const GENERIC_EVENTS: readonly ShipEvent[] = [
     { text: 'Let them rest', pass: { rapport: 5 }, passText: 'An easy hour, everyone together.' }] },
 ]
 
-/** Whether a jump draws an event, and which (TC66): one jump in three by a fixed hash over the watch and the world. */
+/** Whether a jump draws an event, and which: one jump in three by a fixed hash over the watch and the world. */
 export function drawEvent(watch: number, world: string, pool: readonly ShipEvent[]): ShipEvent | null {
   if (pool.length === 0) return null
   const h = [...`${world}:${watch}`].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 11)

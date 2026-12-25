@@ -1,7 +1,7 @@
-// The ship (CY10, CY15, TC9, TC49, TC62): the hub every session starts and ends in. A side cutaway of the decks the player
+// The ship (CY10, CY15): the hub every session starts and ends in. A side cutaway of the decks the player
 // builds (`Hull.tsx`): a tap on a module opens its quick look (Enter, Upgrade, Research), a tap on an empty slot the build
 // sheet; the wallet and the reactor's pips sit in the header. A Continue card says what's waiting. Landscape, on the turned stage. When the app opens with a mission in progress, it
-// goes straight back to it (resume anywhere); a new game goes straight to its first scene (CY12, TC36); a finished
+// goes straight back to it (resume anywhere); a new game goes straight to its first scene (CY12); a finished
 // chapter's debrief plays here, aboard.
 import { fillCaptain } from '@cyber/domain'
 import { TurnedStage } from '@luismlorenzana/uma-stage'
@@ -41,7 +41,7 @@ function Ship() {
     if (Object.keys(save.worlds.known).length === 0 && pack.casting.leads[0]) { void updateSave((s) => ensureWorld(s, pack)); return }
     // Bonds whose story gate opened since land now (CY13).
     if (settleBonds(save, pack) !== save) { void updateSave((s) => settleBonds(s, pack)); return }
-    // A new game names the captain before anything plays (TC55).
+    // A new game names the captain before anything plays.
     if (!save.captain.named) return
     if (!resumedThisLoad) {
       resumedThisLoad = true

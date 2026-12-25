@@ -21,7 +21,7 @@ const A = 9000001, B = 9000002, C = 9000003, D = 9000004
 const progress = (s: Save) => ({ missions: s.worlds.missions, chapters: [] as string[] })
 const sq = (id: string, members: number[], cohesion = 0): Squad => ({ id, name: id, banner: 'cyan', leader: members[0]!, members, cohesion })
 
-describe('squads (TC69)', () => {
+describe('squads', () => {
   it('levels cohesion at 2, 5, 9, 14 and 20 battles', () => {
     expect([0, 1, 2, 4, 5, 9, 14, 19, 20, 99].map(cohesionLevel)).toEqual([0, 0, 1, 1, 2, 3, 4, 4, 5, 5])
   })
@@ -78,7 +78,7 @@ describe('squads (TC69)', () => {
   })
 })
 
-describe('operations (TC70)', () => {
+describe('operations', () => {
   it('gives each world two to four generic operations; only the raid names the world’s faction, and it costs standing', () => {
     for (const w of ['sw1', 'sw2', 'x', 'yy', 'zzz']) {
       const ops = genericOperations(w, 2, 'steel-muster')
@@ -155,7 +155,7 @@ describe('operations (TC70)', () => {
   })
 })
 
-describe('standing and readiness (TC71, TC64)', () => {
+describe('standing and readiness', () => {
   it('knows every faction; starts at the story’s value, −1 for one it doesn’t name', () => {
     expect(factionsOf(pack)).toEqual(['dock-union', 'steel-muster'])
     const s = newSave('u', T0)

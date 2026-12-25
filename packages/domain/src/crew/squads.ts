@@ -1,14 +1,14 @@
-// Squads, operations, faction standing and readiness (CY18, TC69–TC71, TC64). Squads are named groups of the crew that
+// Squads, operations, faction standing and readiness (CY18). Squads are named groups of the crew that
 // grow cohesion by fighting together; a squad not deployed can run an operation on the star map, back after its watches
 // with a deterministic outcome; each faction has a standing with the ship; and a finale measures the ship's readiness.
-// Pure. Never anyone lost, never permadeath, no real-time timers. Every number in one table (D31).
+// Pure. Never anyone lost, never permadeath, no real-time timers. Every number in one table.
 
 export interface Squad { id: string; name: string; banner: string; leader: number; members: number[]; cohesion: number }
 export interface Operation { id: string; world: string; title: string; faction: string | null; danger: number; watches: number; reward: { credits: number; alloy: number; data: number; standing: number } }
 export interface OperationRun { id: string; squad: string; back: number }
 export type Outcome = 'full' | 'partial' | 'thin'
 
-/** Every CY18 number in one table (D31). */
+/** Every CY18 number in one table. */
 export const SQUAD_TUNING = {
   maxSquads: 4, maxMembers: 4,
   /** Battles fought together (three or more members deployed) for cohesion levels 1–5. */
@@ -102,7 +102,7 @@ export function cohesionAfter(squads: readonly Squad[], deployed: readonly numbe
   return squads.map((s) => (s.members.filter((m) => deployed.includes(m)).length >= 3 ? { ...s, cohesion: s.cohesion + 1 } : s))
 }
 
-// --- Operations (TC70) ---------------------------------------------------------------------------------------------------
+// --- Operations ---------------------------------------------------------------------------------------------------
 
 const hash = (s: string): number => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 
@@ -149,7 +149,7 @@ export function outcomePay(op: Operation, outcome: Outcome): { credits: number; 
 export const awayMembers = (runs: readonly OperationRun[], squads: readonly Squad[]): number[] =>
   runs.flatMap((r) => squads.find((s) => s.id === r.squad)?.members ?? [])
 
-// --- Standing (TC71) and readiness (TC64) ---------------------------------------------------------------------------------
+// --- Standing and readiness ---------------------------------------------------------------------------------
 
 export const clampStanding = (n: number): number => Math.max(SQUAD_TUNING.standing.min, Math.min(SQUAD_TUNING.standing.max, n))
 export const STANDING_NAME: Record<string, string> = { '-2': 'Hostile', '-1': 'Wary', '0': 'Neutral', '1': 'Friendly', '2': 'Allied' }

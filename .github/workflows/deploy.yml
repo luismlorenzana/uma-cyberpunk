@@ -29,7 +29,7 @@ env:
   HOSTING_URL: https://${{ vars.HOSTING_SITE || 'uma-cyberpunk' }}.web.app
   FIRESTORE_DATABASE: ${{ vars.FIRESTORE_DATABASE || 'cyber' }}
   MASTER_BUCKET: ${{ vars.MASTER_BUCKET || 'uma-platform-master-data' }}
-  # The Cyberpunk universe's approved looks (D25): uma-platform's content bucket, read-only, its art/universes/cyberpunk/ only.
+  # The Cyberpunk universe's approved looks: uma-platform's content bucket, read-only, its art/universes/cyberpunk/ only.
   LOOKS_BUCKET: ${{ vars.LOOKS_BUCKET || 'uma-platform-content' }}
   CAMPAIGN_PACK_BUCKET: uma-platform-content
   CAMPAIGN_PACK_PREFIX: campaign/cyberpunk
@@ -60,7 +60,7 @@ jobs:
         run: pnpm lint
 
       - name: Run tests
-        # One package at a time, as in uma-rpg: parallel Vitest suites starve the two-core runner (uma-rpg D256).
+        # One package at a time, as in uma-rpg: parallel Vitest suites starve the two-core runner.
         run: pnpm test:ci
 
       - name: Build production artifacts

@@ -1,11 +1,11 @@
-// Partners (CY17, TC58): two Umas whose camaraderie (from battles fought together and posts held together) reaches 100
+// Partners (CY17): two Umas whose camaraderie (from battles fought together and posts held together) reaches 100
 // can be made partners, one partner each; the pair levels up at 250 and, with the Tactics project, 500. In battle a level-1
 // pair joins each other's attacks free once, level 2 covers free once, level 3 has a duo technique (rules version 3).
 import { pairKey } from '../ship/duties'
 
 export interface Partnership { a: number; b: number; level: 1 | 2 | 3 }
 
-/** Every partner number in one table (D28). */
+/** Every partner number in one table. */
 export const PARTNER_TUNING = {
   /** Camaraderie for levels 1, 2 and 3. */
   at: [100, 250, 500] as const,

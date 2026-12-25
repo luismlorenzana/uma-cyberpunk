@@ -1,4 +1,4 @@
-// The initial JS budget (the platform's 180 KB rule, copied from uma-rpg's check, H16/D56). It measures the HTML entry and
+// The initial JS budget (the platform's 180 KB rule, copied from uma-rpg's check, H16). It measures the HTML entry and
 // its static imports, not the largest asset: scenes and big libraries load on demand and are listed in LAZY_MODULES once
 // they exist, so they can never render in the initial JS.
 import { readFile } from 'node:fs/promises'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 export const MAIN_JS_BUDGET = 180_000
-/** Modules that must load on demand: three.js and uma-stage's world and sprites (TC10), the board (CY7) and the battle
+/** Modules that must load on demand: three.js and uma-stage's world and sprites, the board (CY7) and the battle
  * rules (CY4), which load with the board's routes. uma-stage's small helpers (`markStageRequested`) may stay in. */
 export const LAZY_MODULES = [
   'three/build/three.core.js',

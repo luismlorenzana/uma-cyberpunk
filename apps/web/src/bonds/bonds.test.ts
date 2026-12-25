@@ -14,7 +14,7 @@ const T0 = '2026-11-13T00:00:00.000Z'
 const crewSave = (...outfits: number[]): Save => ({ ...newSave('u', T0), crew: outfits.map(newMember) })
 const bondOf = (s: Save, o: number) => s.crew.find((m) => m.outfit === o)!.bond
 
-describe('bonds with the story (TC56)', () => {
+describe('bonds with the story', () => {
   it('waits at rank 3 until the story opens rank 4, then lands it with the rapport kept', () => {
     let s = giveRapport(crewSave(9000001), pack, 9000001, 600)
     expect(gateOpenFor(pack, s)(4)).toBe(false) // rank 4 waits on chapter:sw1-ch1

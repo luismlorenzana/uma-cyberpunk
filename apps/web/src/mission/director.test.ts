@@ -89,7 +89,7 @@ describe('the director', () => {
     expect(cantDeploy({ ...tired, crew: [{ ...newMember(9000001), strain: 3 }] }, 9000001, [9000001], null)).toBeNull()
     expect(cantDeploy(save, 9000002, [], 'Load 21 is over Capacity 16')).toBe('Load 21 is over Capacity 16: fix her rig in the Hangar')
   })
-  it('gives the squad its XP and a Strain at the results, the bench half and a rest (TC27), win or lose', () => {
+  it('gives the squad its XP and a Strain at the results, the bench half and a rest, win or lose', () => {
     let save = { ...newSave('u', T0), crew: [newMember(9000001), { ...newMember(9000002), strain: 3 }] }
     const input = { units: [{ side: 'enemy' }, { side: 'enemy' }, { side: 'squad' }] }
     expect(rewards(input as never, true)).toEqual({ xp: 120, credits: 100, salvage: 2 })

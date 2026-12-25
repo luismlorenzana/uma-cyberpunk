@@ -1,4 +1,4 @@
-// The forecast card (TC29, CY4, CY5). It never resolves the attack on a copy, since the seed would leak the real rolls:
+// The forecast card (CY4, CY5). It never resolves the attack on a copy, since the seed would leak the real rolls:
 // it calls the resolution's own pure functions (the strike's numbers, Cover, Crossfire and counter eligibility, the Tech
 // chance, the chance skills) and returns chances and ranges, so the card and the result can't disagree.
 import { blastTargets, counterFor, coverFor, crossfireFor, objectStrikeOf, skillChance, strikeOf, tileOf, unitById, type Strike } from './attack'

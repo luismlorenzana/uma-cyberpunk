@@ -1,4 +1,4 @@
-// Cabins (CY14, TC60, TC61): every Uma's cabin with six slots, her tastes (from the story, else derived), Comfort, and
+// Cabins (CY14): every Uma's cabin with six slots, her tastes (from the story, else derived), Comfort, and
 // the visit: talk, a gift, decorating together, an invitation out. Pure; the screens and the save call these.
 import type { Bands, Role } from '@cyber/battle'
 import type { Strategy } from '@luismlorenzana/uma-data'
@@ -23,7 +23,7 @@ const STRATEGY_TOPIC: Record<Strategy, Topic> = { front: 'racing', pace: 'traini
 const BAND_TOPIC: Record<keyof Bands, Topic> = { speed: 'racing', stamina: 'nature', power: 'food', guts: 'crew', wit: 'tech' }
 
 /**
- * Her tastes when the story writes none (TC61): a fixed table over what the game knows of her, so the same Uma always
+ * Her tastes when the story writes none: a fixed table over what the game knows of her, so the same Uma always
  * derives the same tastes. Her running style picks the favourite style, nudged by her role; the disliked style is its
  * opposite. Her role picks the gift kind (a keepsake for one in six, by her id). Her running style and her best band pick
  * the two topics. An Uma with no known running style derives everything from her id.
@@ -46,7 +46,7 @@ export const tastesOf = (written: Tastes | undefined, outfit: number, style: Str
 
 // --- The cabin ---------------------------------------------------------------------------------------------------------
 
-/** Every Comfort number in one table (D25). */
+/** Every Comfort number in one table. */
 export const COMFORT_TUNING = {
   favourite: 2, disliked: -1, set: 2,
   /** The points each light needs: five lights in all. */
@@ -59,7 +59,7 @@ export const COMFORT_TUNING = {
 
 export interface Comfort { points: number; lights: number; set: Style | null }
 
-/** Her cabin's Comfort (TC61): each item's comfort, +2 each in her favourite style, −1 each in the one she dislikes, +2 for
+/** Her cabin's Comfort: each item's comfort, +2 each in her favourite style, −1 each in the one she dislikes, +2 for
  * a full line of one style; five lights by the thresholds. */
 export function comfortOf(cabin: Cabin, tastes: Tastes): Comfort {
   let points = 0
@@ -80,7 +80,7 @@ export function comfortOf(cabin: Cabin, tastes: Tastes): Comfort {
   return { points, lights: COMFORT_TUNING.lights.filter((t) => points >= t).length, set }
 }
 
-/** Strain after resting through a mission (TC61 on TC27): Comfort 5 clears it; Comfort 3 sheds 1 even below 3; Strain 3
+/** Strain after resting through a mission: Comfort 5 clears it; Comfort 3 sheds 1 even below 3; Strain 3
  * always clears. */
 export function restedStrain(strain: number, lights: number): number {
   if (strain >= 3 || lights >= COMFORT_TUNING.clears) return 0
@@ -104,7 +104,7 @@ export function place(cabin: Cabin, stock: Stock, slot: Slot, itemId: string | n
   return { cabin: { ...cabin, slots: { ...cabin.slots, [slot]: itemId } }, stock: next }
 }
 
-/** What she'd pick for a slot from the stock (TC61's decorate): her favourite style first, then the most comfort, never her
+/** What she'd pick for a slot from the stock (the decorate): her favourite style first, then the most comfort, never her
  * disliked style if anything else fits; null when the stock holds nothing for it. */
 export function pickFor(slot: Slot, stock: Stock, tastes: Tastes): Furniture | Keepsake | null {
   const options = [...Object.keys(stock)].map((id) => ITEMS_BY_ID.get(id)).filter((i): i is Furniture | Keepsake => placeable(i) && i.slot === slot && (stock[i.id] ?? 0) > 0)
@@ -112,7 +112,7 @@ export function pickFor(slot: Slot, stock: Stock, tastes: Tastes): Furniture | K
   return options.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0] ?? null
 }
 
-/** A theme kit (TC61): one tap furnishes every regular slot from the stock in her favourite style where the stock has it,
+/** A theme kit: one tap furnishes every regular slot from the stock in her favourite style where the stock has it,
  * keeping what's there otherwise. */
 export function themeKit(cabin: Cabin, stock: Stock, tastes: Tastes): { cabin: Cabin; stock: Stock } {
   let state = { cabin, stock }
@@ -128,7 +128,7 @@ export const reveal = (cabin: Cabin, r: Reveal): Cabin => (cabin.revealed.includ
 
 // --- Visits ------------------------------------------------------------------------------------------------------------
 
-/** Every visit number in one table (D25). */
+/** Every visit number in one table. */
 export const VISIT_TUNING = {
   perWatch: 3,
   talkLoved: 30, talkOther: 15, giftFavourite: 40, giftOther: 15, decorate: 20, decorateFavourite: 30, invite: 40, request: 30,
@@ -143,7 +143,7 @@ export interface Visits { watch: number; used: number }
 export const visitsLeft = (visits: Visits, watch: number): number => (visits.watch === watch ? Math.max(0, VISIT_TUNING.perWatch - visits.used) : VISIT_TUNING.perWatch)
 export const useVisit = (visits: Visits, watch: number): Visits => ({ watch, used: (visits.watch === watch ? visits.used : 0) + 1 })
 
-/** The three topics a talk offers (TC61): two in three visits one of them is a topic she loves, by a fixed hash. */
+/** The three topics a talk offers: two in three visits one of them is a topic she loves, by a fixed hash. */
 export function talkTopics(tastes: Tastes, outfit: number, watch: number, used: number): Topic[] {
   const seed = hash(outfit * 7 + watch * 3 + used, 9)
   const others = TOPICS.filter((t) => !tastes.topics.includes(t))

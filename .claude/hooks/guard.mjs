@@ -59,9 +59,17 @@ const GIT_FROM_CODE = new RegExp(String.raw`\b(?:exec|execSync|execFile|execFile
 const SEG = String.raw`[^\s\\/'"\x60;|&<>()*?:\[\]{},]`
 const TAIL = String.raw`(?:${SEG}+(?: ${SEG}+)*[\\/]+)*${SEG}*`
 const DRIVE_PATH = new RegExp(String.raw`(?<![A-Za-z0-9])[A-Za-z]:[\\/]+${TAIL}`, 'g')
-const UNC_PATH = new RegExp(String.raw`(?<![\w\\])\\\\[A-Za-z0-9._$-]+\\${TAIL}`, 'g')
+// A share is \\server\share: two characters at least each side, so a regex's `\\s\*` is not one.
+const UNC_PATH = new RegExp(String.raw`(?<![\w\\])\\\\[A-Za-z0-9._$-]{2,}\\${SEG}{2,}(?:[\\/]+${TAIL})?`, 'g')
 const POSIX_PATH = new RegExp(String.raw`(?<![\w.:/~$\\-])/(${SEG}+)(?:[\\/]+${TAIL})?`, 'g')
 const RELATIVE_UP = /(?:^|[\s'"=(,])((?:\.[\\/])?\.\.(?:[\\/][^\s'"`;|&<>(),*?]*)?)(?=$|[\s'"`;|&<>(),])/g
+const PATH_TOKEN = /[^\s'"`#{}()<>|;,=]*[\\/][^\s'"`#{}()<>|;,=]*/g
+// A shell variable set in the same command, so `for r in uma-farm uma-quest; do ls ../$r; done` is judged per value.
+const ASSIGN_BASH = /(^|[\n;&|]\s*)([A-Za-z_]\w*)=(?:'([^']*)'|"([^"$`]*)"|([^\s;&|'"`$()<>]+))(?=[ \t]*(?:$|[\n;&|]))/g
+const ASSIGN_PS = /(^|[\n;]\s*)\$([A-Za-z_]\w*)\s*=\s*(?:'([^']*)'|"([^"$`]*)")(?=[ \t]*(?:$|[\n;]))/g
+const FOR_BASH = /\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*?)\s*(?:;|\n)\s*do\b/g
+const FOR_PS = /\bforeach\s*\(\s*\$([A-Za-z_]\w*)\s+in\s+(@?\(?\s*(?:'[^']*'|"[^"$`]*"|[\w./\\:-]+)(?:\s*,\s*(?:'[^']*'|"[^"$`]*"|[\w./\\:-]+))*\s*\)?)\s*\)/gi
+const MAX_VARIANTS = 32
 const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1[^\n]*\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\r?\n|$)/g
 const HERE_STRING = /@(['"])\r?\n[\s\S]*?\r?\n\1@/g
 
@@ -281,9 +289,44 @@ export function makeGuard(o) {
     return null
   }
 
+  /**
+   * The command once per value of the shell variables it sets itself: plain assignments and for/foreach loops over
+   * literal words. A variable whose value isn't written in the command stays as `$name` and is judged as it is.
+   */
+  function variants(text) {
+    const fixed = new Map()
+    const keep = (name, value) => { fixed.set(name, value); return '' }
+    let t = text
+      .replace(ASSIGN_BASH, (all, pre, name, a, b, c) => pre + keep(name, a ?? b ?? c))
+      .replace(ASSIGN_PS, (all, pre, name, a, b) => pre + keep(name, a ?? b))
+    const loops = []
+    const literal = (list) => {
+      const values = (list.replace(/^@?\(|\)$/g, '').match(/'[^']*'|"[^"]*"|[^\s,]+/g) || []).map((v) => v.replace(/^(['"])([\s\S]*)\1$/, '$2'))
+      return values.length && values.every((v) => !/[$`*?(){}[\]]/.test(v)) ? values : null
+    }
+    t = t.replace(FOR_BASH, (all, name, list) => { const v = literal(list); if (!v) return all; loops.push([name, v]); return 'do' })
+    t = t.replace(FOR_PS, (all, name, list) => { const v = literal(list); if (!v) return all; loops.push([name, v]); return 'foreach (' })
+    const put = (s, name, value) => s.replace(new RegExp(String.raw`\$\{${name}\}|\$${name}(?![\w:])`, 'g'), () => value)
+    for (const [name, value] of fixed) t = put(t, name, value)
+    let out = [t]
+    for (const [name, values] of loops) {
+      const next = out.flatMap((s) => values.map((v) => put(s, name, v)))
+      if (next.length > MAX_VARIANTS) return [text]
+      out = next
+    }
+    return out
+  }
+
   function checkCommand(raw, cwd, shell, depth = 0) {
     if (typeof raw !== 'string' || !raw.trim() || depth > 3) return null
-    const text = expand(raw)
+    for (const text of variants(expand(raw))) {
+      const why = checkText(text, cwd, shell, depth)
+      if (why) return why
+    }
+    return null
+  }
+
+  function checkText(text, cwd, shell, depth) {
     for (const p of absolutePaths(text)) {
       const why = checkPath(abs(p))
       if (why) return why
@@ -318,9 +361,13 @@ export function makeGuard(o) {
         const why = checkPath(abs(m[1], here))
         if (why) return why
       }
-      if (/[\\/]/.test(w) && !/:\/\//.test(w)) {
-        const why = forbidden(w)
-        if (why) return why
+      if (/[\\/]/.test(w)) {
+        // Only the path-shaped pieces of a word: a sed script or a line of code is not a folder.
+        for (const token of w.match(PATH_TOKEN) || []) {
+          if (/:\/\//.test(token)) continue
+          const why = forbidden(token)
+          if (why) return why
+        }
       } else if (!/[\\/]/.test(w) && (PRIVATE_DIRS.has(w.toLowerCase()) || RANKER_LAST.test(w)) && here && exists(`${here}/${w}`)) {
         return forbidden(`${here}/${w}`)
       }
@@ -401,7 +448,8 @@ export function makeGuard(o) {
   }
 }
 
-function main() {
+/** Run as the hook: the tool call on stdin, a deny decision on stdout. settings.json calls this through `node -e`. */
+export function main() {
   let input
   try { input = JSON.parse(readFileSync(0, 'utf8') || '{}') } catch { return }
   try {

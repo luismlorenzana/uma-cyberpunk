@@ -1,4 +1,4 @@
-// The cabins' art (CY14): uma-art 2.29.0's pixel set (uma-platform P164): every item's 64 px icon, and the diorama's 30
+// The cabins' art (CY14): uma-art 2.29.0's pixel set: every item's 64 px icon, and the diorama's 30
 // furniture pieces placed by their `mount` and `foot`. The flat SVG stand-ins drawn in code stay as the fallback for an id
 // the atlas doesn't hold. Ours, original.
 import { DECOR_COLORS, ITEMS_BY_ID, type GiftKind, type Item, type Slot } from '@cyber/domain'

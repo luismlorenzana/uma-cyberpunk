@@ -1,4 +1,4 @@
-// Tech and the Holds (TC19, TC26, WD9; CY5, rules version 2): the Deck's Stun, Jam and Jack-Out on Wit against Guts;
+// Tech and the Holds (WD9; CY5, rules version 2): the Deck's Stun, Jam and Jack-Out on Wit against Guts;
 // hacking terminals (doors, turrets, lifts, the lights); and each enemy's fate at the end, with her salvage.
 import { harmHold, stun } from './attack'
 import { free, protectedCollar, spendCharge, tileOf, unitById } from './harm'
@@ -121,7 +121,7 @@ export function resolveHack(state: BattleState, unitId: string, terminalId: stri
 // --- Outcomes ---------------------------------------------------------------------------------------------------------
 
 /** Each enemy's fate at the end: freed (by her Hold or a Jack-Out), broken (Rig Break) or standing, with her salvage: her
- * unbroken parts, freed or broken alike (TC26). */
+ * unbroken parts, freed or broken alike. */
 export function outcomes(state: Pick<BattleState, 'input' | 'units'>): EnemyOutcome[] {
   const input = state.input.units
   return input.filter((i) => i.side === 'enemy').map((i) => {

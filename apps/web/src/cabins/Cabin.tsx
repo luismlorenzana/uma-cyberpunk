@@ -1,4 +1,4 @@
-// Her cabin (CY14, TC60, TC61): a landscape diorama with six slots and a window on the world the ship orbits, her
+// Her cabin (CY14): a landscape diorama with six slots and a window on the world the ship orbits, her
 // Quarters look standing in it (master data's bust until the look loads), and three panels: the visit, decorating, and
 // her profile with the tastes she's revealed.
 import {

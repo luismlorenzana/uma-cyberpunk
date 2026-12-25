@@ -1,6 +1,6 @@
 # Uma Cyberpunk campaign edition
 
-**Status on December 21, 2026.** The Campaign Edition is live in the installed app on the synced book (UC43): five home systems, 40 parties of five, 20 sister pairs and 200 playable Umas. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 sorties across Acts II–IV.
+**Status on December 21, 2026.** The Campaign Edition is live in the installed app on the synced book: five home systems, 40 parties of five, 20 sister pairs and 200 playable Umas. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 sorties across Acts II–IV.
 
 The edition was designed for 50 parties and re-cut to the Ranker's 40 on December 17 (re-cut record (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home)). This page gives the live counts. The handbook, audit, atlas and ship-combat pages below were written for 50 parties and keep those figures. Their rules still guide the design. Read their counts through [the counts, then and now](edition-implementation-roadmap.md#the-counts-then-and-now).
 
@@ -30,7 +30,7 @@ The edition was designed for 50 parties and re-cut to the Ranker's 40 on Decembe
 | Act III | Send each of the 20 sister pairs aboard its cutter. The ten Umas deploy together on its route and then come home. | The reveal and one Gate sortie open shared crossing. Each pair finishes both ship chapters and uses a cleared destination approach before its Reach, Herald fight and homecoming. |
 | Act IV | Resolve five Queen nodes, each with its eight local Leaders, then Concord, Hush and the soft ending at Lark. | Each node waits for its four local homecomings. For each of the two final battles the player picks one sister pair, with the first boarded pair as the default. |
 
-Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. The hostile Seraine ranks are Queen, Herald and Lieutenant (UC29). The synced book's Heralds are the Generals of the older edition pages. The edition stages 75 named enemies and holds 15 in reserve. The old recruitable Lieutenant category is retired. The starting five-class mix is a preset, and an Uma can change class between operations. Acts II–IV have 5 capital, 40 expedition and 7 finale battles. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
+Every playable seat is an Uma. Each party has five equal members and one Leader star. The star sets the narrative focus. It grants no combat bonus. The hostile Seraine ranks are Queen, Herald and Lieutenant. The synced book's Heralds are the Generals of the older edition pages. The edition stages 75 named enemies and holds 15 in reserve. The old recruitable Lieutenant category is retired. The starting five-class mix is a preset, and an Uma can change class between operations. Acts II–IV have 5 capital, 40 expedition and 7 finale battles. Their chapter slots and objectives come from Story. The game sets their boards, deployment, opponents and presentation.
 
 ## The four pillars
 
@@ -45,7 +45,7 @@ The Captain's Calendar and Operations run on separate watches. A date never move
 
 ## What comes next
 
-The current release takes the first two parties, a sister pair, from first meeting to ending (UC58).
+The current release takes the first two parties, a sister pair, from first meeting to ending.
 
 - **Endings.** One of the ten personal endings is live. The other nine are in the candidate and wait for Story acceptance.
 - **Daily dates.** The live book offers one date per heroine each week. The first two parties' daily dates are in the candidate. The app already supports them.

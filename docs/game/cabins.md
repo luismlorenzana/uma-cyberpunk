@@ -2,10 +2,10 @@
 
 > **Built behavior.** For the planned changes to rehabilitation, shared residence and expedition context, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY14 (D25).** Every Uma has a cabin with six decor slots. Furniture comes in six styles, and her
+> **Status: 2026-11-13, CY14.** Every Uma has a cabin with six decor slots. Furniture comes in six styles, and her
 > cabin's Comfort helps her shed Strain. She reveals her tastes over time, and the captain's **visit** (talk, a gift,
 > decorating together, an invitation out) is the main way rapport rises between battles. The design is
-> [life-aboard.md](../design/life-aboard.md) §4 (TC60, TC61). Berths and the Quarters module's levels come in CY15; the
+> [life-aboard.md](../design/life-aboard.md) §4. Berths and the Quarters module's levels come in CY15; the
 > Store and the Workshop (more items) in CY15 and CY16.
 
 ## The short answer
@@ -47,7 +47,7 @@ flowchart LR
   visit --> card[The result card: what she said, rapport, reveals, a request]
 ```
 
-## Comfort (TC61)
+## Comfort
 
 Comfort is the sum of her six items' comfort (1 to 3 each), with three adjustments:
 - +2 for each piece in her favourite style;
@@ -65,9 +65,9 @@ It shows as five lights:
 | 5 | 22 | Resting through a mission clears all her Strain |
 
 Her favourite line in full is 21 or 22 points (four lights, or five), and a keepsake adds up to 3. Strain 3 always clears
-on a rest (TC27), whatever the cabin.
+on a rest, whatever the cabin.
 
-## A visit (TC61)
+## A visit
 
 | Choice | Rapport | Reveals | Notes |
 |---|---|---|---|
@@ -128,8 +128,8 @@ Her small talk goes in her bond file as `talk: { <topic>: [lines] }`, up to four
 
 Each piece's comfort is in brackets.
 
-**The art** is uma-art 2.29.0's pixel set (uma-platform P164, from the
-[furniture request](../design/art-requests/cabin-furniture.md); D32):
+**The art** is uma-art 2.29.0's pixel set (from the
+[furniture request](../design/art-requests/cabin-furniture.md)):
 
 - **Every item's icon** is a 64 px frame from `cabin-icons`, scaled crisp.
 - **The diorama draws the 30 furniture pieces from `cabin-room`,** each placed by its `mount` and `foot` in the 640 × 360
@@ -158,9 +158,9 @@ A v5 save migrates on the device:
 
 ## Looks in the cabin
 
-The cabin shows her **Quarters look** (D24, LK10): the approved full-body image from Uma Character Art's Cyberpunk
+The cabin shows her **Quarters look** (LK10): the approved full-body image from Uma Character Art's Cyberpunk
 universe. cyber-api serves it to the signed-in owner at `/api/content/looks/…`:
-- **in production,** from uma-platform's content bucket, read-only and only `art/universes/cyberpunk/` (D25);
+- **in production,** from uma-platform's content bucket, read-only and only `art/universes/cyberpunk/`;
 - **locally,** from a mirror in the ignored `content/looks/`.
 
 The game matches a look to an Uma by her character's English name from master data. Without one, master data's bust

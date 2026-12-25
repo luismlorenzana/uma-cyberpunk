@@ -1,8 +1,8 @@
 import type { CommandCinemaState } from '../ship/command-cinema'
 import { NIGHT_VISIT_LIMIT, SECURE_WARD_BERTHS, STATION_DELIVERY_SLOTS, STATION_MODULES, STATION_RESERVE_MAX, STATION_ROOMS, STATION_WORK, WATCHES_PER_DAY, type StationAppointment, type StationModule, type StationState } from '../station'
-// uma-cyberpunk's save (CY3, TC11): local first in Dexie, synced through `cyber-api`. Nothing carries over from any
-// other game (P4, TC14). Copied from uma-quest's at cc42fd1 (its Q14, D11), itself from uma-rpg's at 30a322a (its D32,
-// D45, D260), cut to one account. Every change to the shape is a new version with its migration and tests: `parseSave`
+// uma-cyberpunk's save (CY3): local first in Dexie, synced through `cyber-api`. Nothing carries over from any
+// other game. Copied from uma-quest's at cc42fd1 (its Q14), itself from uma-rpg's at 30a322a,
+// cut to one account. Every change to the shape is a new version with its migration and tests: `parseSave`
 // takes any version this game ever wrote and returns the current one, and never moves `account.updatedAt`.
 
 import { MANAGEMENT_EVENTS, type CampaignManagementState, type ManagementReceipt } from '../campaign-management'
@@ -289,7 +289,7 @@ export interface SaveEnvelope {
 export interface SavePut {
   baseRevision: number
   save: Save
-  /** The API refuses a version older than what it stores (uma-rpg D45). */
+  /** The API refuses a version older than what it stores. */
   sentVersion: number
 }
 
@@ -395,7 +395,7 @@ export function touched(save: Save, now: string): Save {
   return { ...save, account: { ...save.account, updatedAt: now } }
 }
 
-/** The conflict rule (uma-rpg D32): when two devices both changed the save, the one changed last wins whole, and a tie
+/** The conflict rule: when two devices both changed the save, the one changed last wins whole, and a tie
  * keeps this device's. The loser is kept, never dropped: a safety copy on the device, or `saveRescues` on the server. */
 export function resolveConflict(local: Save, remote: Save): Save {
   return Date.parse(local.account.updatedAt) >= Date.parse(remote.account.updatedAt) ? local : remote
@@ -471,7 +471,7 @@ function parseRig(value: unknown, path: string): Rig {
     if (!part || part.slot !== SLOT_KIND[slot]) throw new SaveParseError(`${path}.${slot}`, `expected a ${SLOT_KIND[slot]} part`)
     rig[slot] = part.id
   }
-  // D73 changes the catalog rifle's grip, not the save shape. Stow incompatible issued gear;
+  // The catalog rifle's grip changed, not the save shape. Stow incompatible issued gear;
   // owned inventory is separate. Frozen mission inputs below never pass through this adapter.
   if (rig.rightHand === 'hand-rifle') rig.leftHand = null
   else if (rig.leftHand === 'hand-rifle') {

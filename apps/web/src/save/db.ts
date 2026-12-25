@@ -1,4 +1,4 @@
-// The device save (copied from uma-rpg at 30a322a, its D32 and D260): one Dexie row holding the whole save, its last
+// The device save (copied from uma-rpg at 30a322a): one Dexie row holding the whole save, its last
 // synced revision and a dirty flag. Safety copies sit beside it: a save kept on this device before anything replaced it,
 // the newest five for each account.
 import type { Dexie, Table } from 'dexie'

@@ -1,4 +1,4 @@
-// Cabins between the screens and the save (CY14, TC60, TC61): her tastes and Comfort, decorating, theme kits, and the
+// Cabins between the screens and the save (CY14): her tastes and Comfort, decorating, theme kits, and the
 // visit's four choices with their result card. Pure, tested headless; the rules are the domain's, the rapport goes
 // through the bonds' `giveRapport` (so the catch-up and the story's gates apply).
 import {
@@ -63,7 +63,7 @@ export const canInvite = (m: CrewMember): boolean => m.bond.rank >= VISIT_TUNING
 export const visitsLeftNow = (save: Save): number => visitsLeft(save.visits, save.watch)
 
 /**
- * One visit (TC61): the choice's rapport (with Comfort 4+'s half again and the catch-up), what she reveals and says, a
+ * One visit: the choice's rapport (with Comfort 4+'s half again and the catch-up), what she reveals and says, a
  * request one visit in five, and a visit used this watch. Null when no visit is left, the choice can't be made (no gift of
  * that id, no item to decorate with, an invitation before rank 4), or she isn't aboard.
  */

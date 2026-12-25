@@ -1,4 +1,4 @@
-// The game store and its sync engine (copied from uma-rpg at 30a322a, its D32 and D260, cut to save v1): the save lives
+// The game store and its sync engine (copied from uma-rpg at 30a322a, cut to save v1): the save lives
 // on the device (Dexie) and in a Zustand store; every change writes both and schedules a background sync. Play never
 // waits on the network.
 import { newSave, parseSave, touched, type Save, type StoryState } from '@cyber/domain'
@@ -61,7 +61,7 @@ export async function boot(uid: string): Promise<void> {
       return
     }
   } catch {
-    // Offline on a fresh device: start the account here; sync adopts the server's if it turns out to hold one (D11).
+    // Offline on a fresh device: start the account here; sync adopts the server's if it turns out to hold one.
   }
   if (generation !== session) return
   useGame.setState({ status: 'ready' })

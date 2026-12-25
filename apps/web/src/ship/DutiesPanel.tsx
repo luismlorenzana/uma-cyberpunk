@@ -1,4 +1,4 @@
-// The Duties overview (CY16, TC67, TC68): every post aboard with its holder, her aptitude as a three-step mark, her
+// The Duties overview (CY16): every post aboard with its holder, her aptitude as a three-step mark, her
 // tenure and mastery; a tap assigns; Auto-assign fills every post in one tap; two presets keep arrangements. Loaded on
 // demand from the ship's header.
 import { aptitude, assignPost, canTakeOrdinaryAssignment, MODULES_BY_ID, postKey, POSTS, shipPosts, stars, type Post, type Save } from '@cyber/domain'

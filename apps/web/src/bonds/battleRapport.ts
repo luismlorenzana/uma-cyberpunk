@@ -1,4 +1,4 @@
-// A battle's rapport (CY13, TC56), read from the battle's own cues: each Uma who fought, plus once each for covering an
+// A battle's rapport (CY13), read from the battle's own cues: each Uma who fought, plus once each for covering an
 // ally and joining a Crossfire. It replays the battle, so it lives beside the battle code, out of the startup bundle; the
 // mission screen hands its result to the results step (`closeResults`).
 import { replayBattle, type BattleAction, type BattleInput } from '@cyber/battle'
@@ -23,7 +23,7 @@ export function battleRapport(input: BattleInput, actions: readonly BattleAction
   return out
 }
 
-/** A battle's camaraderie (CY17, TC58), read from its cues: every pair of Umas who fought it together, and more for a
+/** A battle's camaraderie (CY17), read from its cues: every pair of Umas who fought it together, and more for a
  * pair where one covered or rebooted the other. */
 export function battleCamaraderie(input: BattleInput, actions: readonly BattleAction[]): Map<string, number> {
   const outfitOf = new Map(input.units.filter((u) => u.side === 'squad' && u.ref?.kind === 'uma').map((u) => [u.id, Number(u.ref!.id)]))

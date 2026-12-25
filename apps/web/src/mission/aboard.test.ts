@@ -1,9 +1,9 @@
-// The life-aboard loop, headless (CY19, TC74, Phase 4's exit): a new game on the stand-in plays both Chapter 1s and the
+// The life-aboard loop, headless (CY19, Phase 4's exit): a new game on the stand-in plays both Chapter 1s and the
 // storm-ridge finale through the director, every battle at rules version 3 with the ship's life frozen into its input,
 // and at every stop aboard: the log and an event card, duties by auto-assign, three visits (a talk, a gift, a
 // decoration), replies, bond scenes, a build or a project when the wallet allows, an operation when a squad is free, and
 // the systems powered. Between chapters the ship jumps between known worlds while the builds finish. Every save goes
-// through JSON and the parser, as resume would, and each stop's taps are counted against TC72's five minutes.
+// through JSON and the parser, as resume would, and each stop's taps are counted against the five minutes.
 import { applyBattleAction, chooseAction, startBattle, TUNING, type Band, type BattleAction, type BattleInput } from '@cyber/battle'
 import {
   assignPost, freePlace, FURNITURE, loadoutOf, MODULES_BY_ID, newMember, newSave, parsePack, parseSave, postKind, POSTS, readinessNow, sceneSeconds, shipCapabilities, standingNow, STAND_IN_FILES, systemsBuilt,
@@ -31,7 +31,7 @@ const T0 = '2026-11-13T12:00:00.000Z'
 const roundTrip = (s: Save): Save => parseSave(JSON.parse(JSON.stringify(s)))
 const info = infoFrom(null)
 const LEAD_A = 9000001, LEAD_B = 9000002
-/** TC72's pace: a tap is about 2.5 s (open, choose, read the card); a scene line at the scene check's pace. */
+/** The pace: a tap is about 2.5 s (open, choose, read the card); a scene line at the scene check's pace. */
 const TAP_SECONDS = 2.5
 
 interface Stop { watch: number; taps: number; seconds: number }
@@ -261,7 +261,7 @@ describe('the life-aboard loop (Phase 4’s exit)', () => {
     expect(r.conditions[0]).toEqual([])
     expect(readinessNow(pack, s)).toBeGreaterThan(r.before.readiness)
     // The battle feels it: the finale's input carries the bonds, the Orders and the powered systems (the simulator's
-    // balance pass measures what they're worth: +20.6 points on average, D31).
+    // balance pass measures what they're worth: +20.6 points on average).
     const finale = r.finaleInputs[0]!
     expect(finale.units.filter((u) => u.side === 'squad' && u.bond).length).toBeGreaterThan(0)
     expect(finale.orders?.slots).toBeGreaterThan(0)
@@ -270,7 +270,7 @@ describe('the life-aboard loop (Phase 4’s exit)', () => {
     expect(s.squads.find((q) => q.id === 'sw-vanguard')!.cohesion).toBeGreaterThanOrEqual(2)
     // Resume at every point: mid-build, mid-operation, mid-battle and mid-scene.
     expect(r.resumed).toEqual({ build: true, operation: true, battle: true, bond: true })
-    // Time aboard (TC72): every stop well under five minutes at the scene check's pace.
+    // Time aboard: every stop well under five minutes at the scene check's pace.
     for (const st of r.stops) expect(st.seconds, `the stop at watch ${st.watch}`).toBeLessThan(300)
     expect(Math.max(...r.stops.map((st) => st.taps))).toBeLessThanOrEqual(40)
     expect(s.mission).toBeNull()

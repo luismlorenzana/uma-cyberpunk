@@ -2,9 +2,9 @@
 
 > **Historical foundation.** The [four-act design](campaign-rework.md) and [active roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) govern future campaign work. Earlier calls and trials remain here as evidence.
 
-**D78 · 2026-11-20.** Start with an established human mesh, supplied skin weights and a reusable
+**2026-11-20.** Start with an established human mesh, supplied skin weights and a reusable
 control rig. Test MPFB with Rigify on the same first recruit before replacing the current source.
-Keep D77's full adult proportions, approved armor, clean cel shading and offline 2D sprite exports.
+Keep the full adult proportions, approved armor, clean cel shading and offline 2D sprite exports.
 The [first-character brief](combat-sprites-request.md) remains the campaign/export contract.
 
 ## Resources and selection
@@ -39,7 +39,7 @@ supplied weight integrity, static bend/contact checks and saved-project render r
 The implementation intake verifies the delivery hashes and records visual findings. Final body,
 armor and render approval remain pending. The owner now authorizes the
 complete single-character armor pass
-(D79), carrying source proportions and appearance review into that pass.
+, carrying source proportions and appearance review into that pass.
 
 1. Load the pinned MPFB source in an isolated Blender profile/session. Preserve prior projects,
    their hashes, source approvals and normal Blender preferences. Save the body preset, native

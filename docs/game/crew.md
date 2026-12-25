@@ -2,8 +2,8 @@
 
 > **Built behavior.** For the planned changes to open recruitment and role availability, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY11 (D15).** Who is aboard and what each Uma is in a fight: her bands from master data's 5★
-> stats (TC4), her role (TC5), her Stride (TC46), her level, and Strain (TC27). Her rig is on [hangar.md](hangar.md).
+> **Status: 2026-11-12, CY11.** Who is aboard and what each Uma is in a fight: her bands from master data's 5★
+> stats, her role, her Stride, her level, and Strain. Her rig is on [hangar.md](hangar.md).
 > Shown in the **Quarters**: a deck of cabin doors, her cabin with her profile, and who rests next mission (CY14: [cabins.md](cabins.md)).
 
 ## The short answer
@@ -18,17 +18,17 @@
 
 ```mermaid
 flowchart LR
-  md[Master data: 5★ stats, running-style grades] --> bands[Five bands, TC4]
+  md[Master data: 5★ stats, running-style grades] --> bands[Five bands]
   md --> style[Her best running style]
-  style --> stride[Stride, TC46]
-  tag[The story's role tag] --> role[Her role, TC5]
+  style --> stride[Stride]
+  tag[The story's role tag] --> role[Her role]
   style -.->|untagged| role
   aboard[Set aboard] -->|overrides| role
   role --> rig[Best for her role, or her own rig]
   bands --> rig
 ```
 
-## The bands (TC4)
+## The bands
 
 Every outfit's 5★ stats sum to 550, so only the spread differs. Each stat becomes a band from 1 to 5 (70–89, 90–109,
 110–129, 130–149, 150 and up; below 70 is still band 1), and each band does one job in combat and one on the rig. The
@@ -44,7 +44,7 @@ numbers are the battle package's ([battle.md's tuning table](battle.md#the-tunin
 
 Her profile shows each band as a bar with her own numbers beside it.
 
-## Her role (TC5)
+## Her role
 
 | Role | Plays like | Back unit | Default from running style |
 |---|---|---|---|
@@ -60,7 +60,7 @@ running style's (ties to the earlier style: Front, Pace, Late, End), else Strike
 **A change aboard:** tap a role in her profile. Her rig keeps every part but the Back unit, which becomes the new role's
 starter unless she already wears one of its kind; a rig still on "best for her role" simply follows the new role.
 
-## Stride (TC46)
+## Stride
 
 | Stride | From | Effect |
 |---|---|---|
@@ -72,12 +72,12 @@ starter unless she already wears one of its kind; a rig still on "best for her r
 ## Level and XP
 
 A mission pays XP as a plain number ([missions.md](missions.md#the-steps)): the squad takes it in full, the crew aboard
-half, and a loss keeps its XP (TC25). **A newcomer joins at the squad's level** (CY12): the crew's average XP, or the XP
+half, and a loss keeps its XP. **A newcomer joins at the squad's level** (CY12): the crew's average XP, or the XP
 of the battle she just fought, whichever is higher, so a lead never comes aboard at level 1 after her Chapter 1's fight
 ([the loop](story.md#the-chapter-1-loop-cy12)). Her level is 1 plus one for each 100 XP, up to 50: a placeholder curve until Phase
 5's economy, and levels change no numbers yet.
 
-## Strain (TC27)
+## Strain
 
 | When | Strain |
 |---|---|

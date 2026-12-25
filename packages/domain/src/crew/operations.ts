@@ -1,6 +1,6 @@
-// Operations and standing through the save (CY18, TC70, TC71): what Comms offers on the worlds visited, sending a squad
+// Operations and standing through the save (CY18): what Comms offers on the worlds visited, sending a squad
 // and recalling it, its return on a watch with a deterministic outcome and a report, each faction's standing as it
-// stands now (the story's start, the moves, heroines freed), and the readiness total. Pure (D31).
+// stands now (the story's start, the moves, heroines freed), and the readiness total. Pure.
 import { canTakeOrdinaryAssignment, levelOf, STRAIN_REST } from './crew'
 import {
   clampStanding, genericOperations, outcomeOf, outcomePay, readinessOf, squadPower, SQUAD_TUNING, type Operation, type OperationRun, type Outcome, type Squad,
@@ -138,7 +138,7 @@ export function recallSquad(pack: StoryPack, save: Save, squad: string, progress
   return resolve(pack, save, run, op, true)
 }
 
-// --- Readiness (TC64) --------------------------------------------------------------------------------------------------
+// --- Readiness --------------------------------------------------------------------------------------------------
 
 /** The battle systems built (level 1 or more). */
 export const systemsBuilt = (save: Save): SystemId[] =>

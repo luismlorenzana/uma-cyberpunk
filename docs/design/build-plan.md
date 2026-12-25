@@ -2,7 +2,7 @@
 
 > **Historical foundation.** The [four-act design](campaign-rework.md) and [active roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) govern future campaign work. Earlier calls and trials remain here as evidence.
 
-> **Status: 2026-11-12 (D4).** The owner asked for the work here to start with "the full app buildout and some of the
+> **Status: 2026-11-12.** The owner asked for the work here to start with "the full app buildout and some of the
 > combat testing side of things", and to "see what we can reuse from the uma-platform HD-2D engine and so on". This page
 > answers both: what's reused and how, the shape of the code, how the combat is tested, the app's screens, and the
 > packets in order. Two read-only audits back it: one of `uma-stage` 0.3.0, one of the sibling games' app shells, battle
@@ -10,7 +10,7 @@
 > game it builds is [the concept](concept.md); the story's side is [the story brief](story-brief.md). Visual page:
 > [previews/build-plan.html](previews/build-plan.html).
 >
-> **D20 (2026-11-13):** Phases 1–3 are built (CY1–CY12). The next phase is **life aboard** (CY13–CY19), planned in
+> **2026-11-13:** Phases 1–3 are built (CY1–CY12). The next phase is **life aboard** (CY13–CY19), planned in
 > [life-aboard.md §9](life-aboard.md#9-the-plan-tc74); it reuses this plan's shapes (the pure domain, the director, the
 > save's versioned migrations, the manual) and adds furniture and module art drawn in code in a uma-platform session.
 
@@ -55,13 +55,13 @@ content/                          ignored: the story session's files and private
 - **The web reads the packages' ESM source; the API reads a CommonJS build,** as in uma-quest. Heavy code (the board,
   three.js, the story runner) loads lazily, and the main bundle stays under **180 KB gzip** (`check-size.mjs` and its
   `LAZY_MODULES`).
-- **Ports:** API **8121**, web **5214** (D2).
+- **Ports:** API **8121**, web **5214**.
 
 ## 2. What's reused, and how (BP2)
 
 **Import** means installing the package and calling it. **Copy** means taking a sibling's file into this repo and
 owning it from then on, as uma-quest and uma-farm both copied uma-rpg's. **Pattern** means writing new code the same
-way. Games never import each other (uma-platform P2, P3).
+way. Games never import each other.
 
 ### 2.1 The foundation
 
@@ -73,7 +73,7 @@ way. Games never import each other (uma-platform P2, P3).
 | Sign-in | `uma-kit/auth` (`AuthProvider`, `idToken`); `uma-server/auth` (`AuthModule`, `@Public`, `CurrentUid`) | Import | CY3 |
 | Boot gates and the update prompt | `uma-kit/places` (`BootGates`, `UpdateNotice`, `watchAppUpdates`) | Import | CY3 |
 | The PWA: manifest, Workbox, the prompt, iOS meta tags | uma-quest's `vite.config.ts`, `index.html`, `installed-app.test.ts` | Copy | CY3 |
-| **Save sync:** Dexie with five safety copies, a revision envelope, 409 with the server's copy, rescues and backups | uma-quest's `save/` (web, domain, API); its D11 and uma-farm's D9 | Copy | CY3 |
+| **Save sync:** Dexie with five safety copies, a revision envelope, 409 with the server's copy, rescues and backups | uma-quest's `save/` (web, domain, API) and uma-farm's | Copy | CY3 |
 | Master data | `uma-data`'s release client; `uma-server/content`'s `ReleaseProxyModule` (`/api/master/…`) | Import | CY3 |
 | The app shell | `uma-kit/shell` (`AppFrame`, `AccountBar`, `BottomBar`, `PlaceMenu`, `PeekPanel`), as uma-farm wires it | Import | CY3 |
 | Icons | uma-quest's `make-icons.mjs` | Copy | CY3 |
@@ -99,7 +99,7 @@ way. Games never import each other (uma-platform P2, P3).
 | `?debug` puts the scene on `window` with a `step()`, for headless checks | uma-quest's `TestRoom` | Pattern | CY7, CY8 |
 | The cut-in: a side-view scene on the borrowed renderer, cues timed by impact and release | uma-quest's `fight/stage.ts`, `playback.ts` | Copy | CY8 |
 | The sandbox | uma-quest's `/test-room` | Pattern | CY8 |
-| **Autosave after every action, resume after iOS closes** | uma-rpg's run state (`input` + `actions[]`, `replayBattle`, `ResumeFight`), its D52 | Pattern | CY8 |
+| **Autosave after every action, resume after iOS closes** | uma-rpg's run state (`input` + `actions[]`, `replayBattle`, `ResumeFight`) | Pattern | CY8 |
 
 ### 2.3 The app
 
@@ -109,7 +109,7 @@ way. Games never import each other (uma-platform P2, P3).
 | The scene runner, headless and tested | uma-quest's `story/runner.ts` | Copy | CY9 |
 | The stand-in story in git, with invented ids | uma-farm's `story/stand-in/` | Pattern | CY9 |
 | Private delivery: hashed files and an index, served behind the owner guard | uma-farm's `pack.ts`, `release.ts`, `scripts/story/release.mjs`; `uma-server`'s `PrivatePackModule`; `uma-kit/content` | Copy, import | CY9 (local), Phase 4 (bucket) |
-| The check report | Uma Story's `checks.json` shape (uma-platform P141) | Pattern | CY9 |
+| The check report | Uma Story's `checks.json` shape | Pattern | CY9 |
 | **The ship's rooms** | uma-rpg's place registry (a lazy Peek, Page and Counter per place) on `uma-kit/shell` | Pattern, import | CY10 |
 | The star map | uma-rpg's observatory star chart (SVG, 44 pt buttons, tested geometry) | Copy | CY10 |
 | A world's node map | uma-quest's `WorldMap`; uma-rpg's region map topology and node states | Pattern | CY10 |
@@ -122,7 +122,7 @@ way. Games never import each other (uma-platform P2, P3).
 - **`StageEngine` and `BandStage`:** uma-quest's field and uma-farm's band; their scenes are private and their cameras
   don't fit a grid.
 - **`uma-kit/hub`'s `HubMap`:** a Phaser top-down town on a 16 px grid. The ship is rooms, not a walkable town.
-- **`uma-work`:** timed jobs; installed (D2) but unused until a room needs a timer.
+- **`uma-work`:** timed jobs; installed but unused until a room needs a timer.
 - **Any sibling's battle rules:** they're round-based with no grid, facing or height.
 
 ## 3. The HD-2D board on uma-stage (BP3)
@@ -174,7 +174,7 @@ hand (`pixelTexture`, then `buildWorld` with an array of pages).
 ```text
 packages/battle/src/
   types.ts        Map, Tile, Unit, Rig, Part, Loadout, Weapon, Action, Cue, Objective
-  tuning.ts       every number in one table: bands, part HP, Capacity, damage, hit, Charge (TC4, TC17–TC20)
+  tuning.ts       every number in one table: bands, part HP, Capacity, damage, hit, Charge
   rng.ts          a seeded hash: (seed, turn, actor, roll) → number; never Math.random
   battle.ts       createBattle(input) → state; applyBattleAction(state, action) → { state, cues, error }
   legal.ts        the legal actions for the unit whose turn it is
@@ -182,7 +182,7 @@ packages/battle/src/
   sight.ts        line of fire and the pincer test for Crossfire
   attack.ts       hits, parts, damage types, Coat, facing, height, counters, Crossfire, Cover
   timeline.ts     clocks filled by Speed; the next eight turns; Wait
-  forecast.ts     the resolution's own functions, as chances and ranges, never the seeded roll (TC29)
+  forecast.ts     the resolution's own functions, as chances and ranges, never the seeded roll
   terrain.ts      Wet, Oil, Fire, Live, Smoke, terminals (CY5)
   tech.ts         Stun, Jam, Jack-Out, the Holds (CY5)
   ai.ts           enemy AI and ally Auto (CY6)
@@ -231,7 +231,7 @@ A balance pass is an edit to `tuning.ts` and a rerun; the report's diff goes in 
                    ├─ Hangar: loadouts, parts      ◀───────────────────────────────────┘
                    ├─ Quarters: the crew, Strain, optional scenes
                    ├─ Log: Files, Timeline, Anomalies
-                   └─ Store, Comms, Sim Pod: locked until a lead opens them (TC49)
+                   └─ Store, Comms, Sim Pod: locked until a lead opens them
 ```
 
 - **The ship starts as a 2D cutaway** (DOM and SVG, uma-kit's shell, the rooms as places), the cheapest view that looks
@@ -279,7 +279,7 @@ The contract is in [the story brief §8](story-brief.md#8-the-content-contract-s
 | CY11 | 3 | The crew and the Hangar: roster, profiles, loadouts, parts, roles, the bench | M | CY10 |
 | CY12 | 3 | The Chapter 1 loop on the stand-in: two worlds, two pickups, rooms opening, debriefs | M | CY10, CY11 |
 
-**The working order:** number order, CY1 to CY12 (the owner, D5), so the cloud and the hello app come first and every
+**The working order:** number order, CY1 to CY12 (the owner), so the cloud and the hello app come first and every
 later packet can be checked on the phone. Phase 4's packets are written when the story session delivers its first
 world.
 
@@ -292,8 +292,8 @@ world.
 | Sprite sets live | 8 (about 112 MB GPU) | `uma-stage`'s cap |
 | Live lights | 4 | `uma-stage` |
 | Device-pixel ratio | Capped at 3 | `uma-stage` |
-| A battle | About ten minutes; at most eight enemies and 14 × 14 tiles | TC2, TC30 |
-| A new game to its first battle | Two minutes | TC36 |
+| A battle | About ten minutes; at most eight enemies and 14 × 14 tiles | The concept |
+| A new game to its first battle | Two minutes | The concept |
 | A save | Small: a battle is its input and actions | BP4 |
 
 ## 10. The calls

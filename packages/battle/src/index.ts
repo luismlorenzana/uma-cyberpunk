@@ -1,4 +1,4 @@
-// @cyber/battle: uma-cyberpunk's battle rules, a pure seeded reducer with no dependencies (TC54, BP4).
+// @cyber/battle: uma-cyberpunk's battle rules, a pure seeded reducer with no dependencies (BP4).
 export * from './types'
 export { TUNING, bandOf } from './tuning'
 export { roll, hash32 } from './rng'

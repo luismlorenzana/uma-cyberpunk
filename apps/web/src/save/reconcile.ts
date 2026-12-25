@@ -1,4 +1,4 @@
-// What one sync round should do, as a pure decision (copied from uma-rpg at 30a322a, its D32): adopt the server's save,
+// What one sync round should do, as a pure decision (copied from uma-rpg at 30a322a): adopt the server's save,
 // push this device's, or nothing.
 import { resolveConflict, type Save, type SaveEnvelope } from '@cyber/domain'
 
@@ -18,7 +18,7 @@ export function reconcile(local: LocalState, remote: SaveEnvelope): SyncStep {
   if (!remote.save) return local.save ? { kind: 'push', baseRevision: remote.revision, save: local.save } : { kind: 'none' }
   const remoteEnvelope = { revision: remote.revision, save: remote.save }
   if (!local.save) return { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: false }
-  // uma-quest's one change (its D11): a save this device made before it ever reached the server (revision 0, an account
+  // uma-quest's one change: a save this device made before it ever reached the server (revision 0, an account
   // started offline) never replaces the server's. The server's is adopted and this one kept as a safety copy.
   if (local.revision === 0) return { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: local.dirty }
   if (!local.dirty) return remote.revision > local.revision ? { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: false } : { kind: 'none' }

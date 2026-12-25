@@ -1,4 +1,4 @@
-// The mission flow at /mission (CY10, TC32, TC42): briefing → deploy → battle → results → aboard, each step held in the
+// The mission flow at /mission (CY10): briefing → deploy → battle → results → aboard, each step held in the
 // save, so after iOS closes the app it reopens where it was (a battle replays its actions to the same state). The battle
 // is CY8's screen, unchanged. Landscape, on the turned stage, loaded on demand.
 import type { Band, BattleAction, BattleInput } from '@cyber/battle'
@@ -139,7 +139,7 @@ function Mission({ layout }: { layout: StageLayout }) {
   return null
 }
 
-/** Deploy (TC32): four Umas and the guest slot, each in her own rig; a chapter's leads are locked in, a flash-forward's
+/** Deploy: four Umas and the guest slot, each in her own rig; a chapter's leads are locked in, a flash-forward's
  * whole squad is fixed. An Uma resting at Strain 3 or with a rig she can't wear can't go, and the screen says why. */
 function Deploy({ pack, squad, locked, fixed, onDeploy }: { pack: StoryPack; squad: number[]; locked: number[]; fixed: boolean; onDeploy: (squad: CrewView[], bench: CrewView[]) => void }) {
   const navigate = useNavigate()
@@ -227,7 +227,7 @@ function MissionBattle({ layout, input, actions }: { layout: StageLayout; input:
   )
 }
 
-/** The sortie's power (CY15, TC62): the installed battle systems with their pips against the reactor's; a toggle that
+/** The sortie's power (CY15): the installed battle systems with their pips against the reactor's; a toggle that
  * would go over is refused. The choice goes into the battle's frozen input as `systems` (rules version 3 plays them). */
 function PowerPanel({ save }: { save: Save }) {
   const installed = installedSystems(save.ship), pips = reactorPips(save.ship), used = pipsOf(save.ship.powered)

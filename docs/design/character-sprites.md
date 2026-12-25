@@ -2,7 +2,7 @@
 
 > **Historical foundation.** The [four-act design](campaign-rework.md) and [active roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) govern future campaign work. Earlier calls and trials remain here as evidence.
 
-**Earlier 3D source direction · 2026-11-20 (D77).** Author full-proportion editable 3D characters and equipment,
+**Earlier 3D source direction · 2026-11-20.** Author full-proportion editable 3D characters and equipment,
 then render clean cel-shaded 2D sprites. Start with the [first-character brief](combat-sprites-request.md).
 CY59 owns crew sources, CY58 equipment,
 CY60 opponents and CY57 game integration.

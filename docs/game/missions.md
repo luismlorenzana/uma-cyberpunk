@@ -2,7 +2,7 @@
 
 > **Built behavior.** For the planned changes to named personal leads, capital commits and expedition snapshots, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-12, CY10 (D14).** From a mission's briefing to the scene aboard (TC32, TC42), each step held in the
+> **Status: 2026-11-12, CY10.** From a mission's briefing to the scene aboard, each step held in the
 > save so the app reopens wherever it was. The rules between the screens and the save are the **director**
 > (`apps/web/src/mission/director.ts`), pure and tested headless.
 
@@ -32,7 +32,7 @@ stateDiagram-v2
 | Step | Shows | Then |
 |---|---|---|
 | **Briefing** | The objective, the place and its danger, the enemies known (the leader's pool, the regulars by faction and job), the side objectives, the brief | **Deploy**, or back to the ship (the mission waits) |
-| **Deploy** | Four squad slots and the guest slot, and the crew to pick from, each with her role, Load and Capacity: the chapter's leads are locked in (🔒); a flash-forward's whole squad is fixed (TC32). An Uma resting at Strain 3 or whose rig can't deploy is refused with the reason, and **Hangar** opens it with the mission waiting (CY11). Slots left empty keep the scenario's stand-ins | **Start the battle**: each Uma fights in her rig, with her bands and Stride ([hangar.md](hangar.md#deploy)). The **Ship systems** panel powers the installed battle systems within the reactor's pips; the choice goes into the battle's input (CY15, [ship-build.md](ship-build.md#power-before-a-sortie)), and so does the cook's meal, eaten (CY16, [duties.md](duties.md)) |
+| **Deploy** | Four squad slots and the guest slot, and the crew to pick from, each with her role, Load and Capacity: the chapter's leads are locked in (🔒); a flash-forward's whole squad is fixed. An Uma resting at Strain 3 or whose rig can't deploy is refused with the reason, and **Hangar** opens it with the mission waiting (CY11). Slots left empty keep the scenario's stand-ins | **Start the battle**: each Uma fights in her rig, with her bands and Stride ([hangar.md](hangar.md#deploy)). The **Ship systems** panel powers the installed battle systems within the reactor's pips; the choice goes into the battle's input (CY15, [ship-build.md](ship-build.md#power-before-a-sortie)), and so does the cook's meal, eaten (CY16, [duties.md](duties.md)) |
 | **Battle** | The battle screen ([battle.md](battle.md#the-battle-screen)) on the mission's scenario, its seed the mission's | Its end goes to the results |
 | **Results** | Won or lost; XP (a win 100 and 10 a foe, a loss 5 a foe), credits and salvage as plain numbers (the economy is Phase 5). Leaving the results, the squad takes the XP and 1 Strain, the crew aboard half the XP and a rest, shedding more in a comfortable cabin ([crew.md](crew.md#strain-tc27), [cabins.md](cabins.md#comfort-tc61)). A mission's first win also brings one item for the cabins, shown on the results (CY14). The results pay the wallet: credits, the salvage as Alloy, and Data, 5 a battle or 10 a win (CY15, [ship-build.md](ship-build.md)). The watch it ends runs every post's duty onto one ship-log card, with the squad's posts at half (CY16, [duties.md](duties.md)) | A loss: **Retry** (the same squad and battle from its start) or back to the ship (the mission ends). A win: **Continue** |
 | **Aboard** | The scene the story triggers after the mission, played by the scene player | Then the ship; the mission is done |

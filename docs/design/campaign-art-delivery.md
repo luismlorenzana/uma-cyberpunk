@@ -1,6 +1,6 @@
 # Four-act authoring and art delivery contract
 
-**Current, D87.** Use the [four-act design](campaign-rework.md), [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212), [approved art direction](art-direction.md), and the existing [Cyberpunk publishing workflow](../technical/campaign-art-publishing.md). Story, General Art, Character Art, Sprite Art and Engineering work against the same private scene, encounter and asset IDs.
+**Current.** Use the [four-act design](campaign-rework.md), [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212), [approved art direction](art-direction.md), and the existing [Cyberpunk publishing workflow](../technical/campaign-art-publishing.md). Story, General Art, Character Art, Sprite Art and Engineering work against the same private scene, encounter and asset IDs.
 
 ## Ownership
 
@@ -44,7 +44,7 @@ An actor role determines the eligible outfit and default dialogue base. Keep gen
 
 ## Pillars 2 and 3 contracts
 
-The [D94 General Art packet](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) covers reusable station geometry, module exteriors and the cutter family. Use the [CY126 Story placement rows](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) and [CY128 actor/sprite delta audit](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) to tie all new views to actual campaign state and exact authored scenes.
+The [General Art packet](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) covers reusable station geometry, module exteriors and the cutter family. Use the [CY126 Story placement rows](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) and [CY128 actor/sprite delta audit](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) to tie all new views to actual campaign state and exact authored scenes.
 
 General art follows reachable location and gameplay state. Author place keys, day/night where required, interactive prop states and upgrade/outcome visuals. Each capital, base and launch destination needs readable approach, interactable, mission and resolution staging. Use approved assets for unchanged ship room families. When a project completes or a yard is restored, visibly change the part of the scene the mission affected. Ground boards need terrain height, target selection and cover compatibility independent from decorative plates.
 

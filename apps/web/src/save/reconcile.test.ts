@@ -7,7 +7,7 @@ const T1 = '2026-11-08T12:05:00.000Z'
 const T2 = '2026-11-08T12:10:00.000Z'
 const base = newSave('u', T0)
 
-describe('one sync round (uma-rpg D32)', () => {
+describe('one sync round', () => {
   it('does nothing with nothing anywhere', () => expect(reconcile({ revision: 0, save: null, dirty: false }, { revision: 0, save: null })).toEqual({ kind: 'none' }))
 
   it("pushes this device's save to an empty server", () => {
@@ -40,7 +40,7 @@ describe('one sync round (uma-rpg D32)', () => {
     expect(reconcile({ revision: 3, save: touched(base, T1), dirty: true }, { revision: 4, save: touched(base, T2) })).toMatchObject({ kind: 'adopt', replacesUnsynced: true })
   })
 
-  it("never lets an account started offline replace the server's, even when it's newer (D11)", () => {
+  it("never lets an account started offline replace the server's, even when it's newer", () => {
     const offline = newSave('u', T2)
     expect(reconcile({ revision: 0, save: offline, dirty: true }, { revision: 5, save: base })).toEqual({ kind: 'adopt', envelope: { revision: 5, save: base }, replacesUnsynced: true })
   })

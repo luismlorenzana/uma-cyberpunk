@@ -1,6 +1,6 @@
 # Homestretch station, cutters and campaign calendar
 
-**D94 · 2026-11-26.** This design extends the [four-act campaign](campaign-rework.md) and gives the [implementation roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) its game rules. The CY127 overview draws the station from its saved room states and the same cutter kit follows real voyages. Play and balance establish costs, yields and durations.
+**2026-11-26.** This design extends the [four-act campaign](campaign-rework.md) and gives the [implementation roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) its game rules. The CY127 overview draws the station from its saved room states and the same cutter kit follows real voyages. Play and balance establish costs, yields and durations.
 
 ## What the player does
 
@@ -35,7 +35,7 @@ Expansion slots fit one compatible module family shown by the deck plan. Placeme
 | Shipyard | Commissions fleet cutters, allocates dock time, and fits or repairs persistent hulls. |
 | Jump ring | Expands the station's relocation options. Authored anchors and story events govern when it moves. |
 
-Core and two habitats yield **280 permanent berths**, allowing for up to 250 named potential residents plus headroom. A returned Lieutenant may be based on a planet, assigned to a cutter, or stationed aboard as her story allows. Room, custody, relationship, deployment and ordinary work permissions are separate. Start with secure intake and a guaranteed secure transfer or overflow placement for each valid capture. Core intake supports the first rehabilitation path while the expanded suite adds appointment capacity. A cleared Boss Ally moves to residence, and her story determines relationship availability. D87's Act II limits on Boss Ally assignments apply.
+Core and two habitats yield **280 permanent berths**, allowing for up to 250 named potential residents plus headroom. A returned Lieutenant may be based on a planet, assigned to a cutter, or stationed aboard as her story allows. Room, custody, relationship, deployment and ordinary work permissions are separate. Start with secure intake and a guaranteed secure transfer or overflow placement for each valid capture. Core intake supports the first rehabilitation path while the expanded suite adds appointment capacity. A cleared Boss Ally moves to residence, and her story determines relationship availability. The Act II limits on Boss Ally assignments apply.
 
 Essential systems use protected capacity. Shortfalls pause lower-priority work and disclose the projected consequence. Unpowering, replacing or reallocating a room with people or committed work requires an explicit safe transfer or a clear eligibility message. Crew output and storage use bounded rolls or deterministic rates, rescue supplies stay reachable, and station costs cannot create a mandatory story dead end.
 

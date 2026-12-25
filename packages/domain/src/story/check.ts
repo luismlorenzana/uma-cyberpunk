@@ -1,7 +1,7 @@
 // The story check's cross-file rules (CY9; run by `pnpm story:check`): errors (every id resolves; a Chapter 1 ends with
 // `aboard` and only a Chapter 1 has one; every key in `needs` is real; a slot keys only leads), todos (a scene likely
-// over three minutes, TC36; a lead in fewer than two crossed paths; a Chapter 1 with more than two battles, TC51) and
-// notes (counts). It builds Uma Story's `checks.json` (uma-platform P141) less the files' hashes, which the script adds.
+// over three minutes; a lead in fewer than two crossed paths; a Chapter 1 with more than two battles) and
+// notes (counts). It builds Uma Story's `checks.json` less the files' hashes, which the script adds.
 import { isEditionChapter } from './edition'
 import { CAPABILITY_NAME, SYSTEM_IDS } from '../ship/modules'
 import { walkSteps } from './steps'
@@ -98,14 +98,14 @@ export function checkPack(pack: StoryPack): Finding[] {
       if ('after' in t && !missionIds.has(t.after)) err(file, `scenes[${i}].trigger.after`, `no mission ${t.after}`)
       scan(s.steps, `scenes[${i}].steps`)
       const secs = sceneSeconds(s)
-      if (secs > 180) todo(file, `scenes[${i}]`, `likely ${Math.round(secs / 60)} minutes, over three (TC36)`)
+      if (secs > 180) todo(file, `scenes[${i}]`, `likely ${Math.round(secs / 60)} minutes, over three`)
     })
     scan(c.debrief.steps, 'debrief.steps')
     if (c.number === 1 && !isEditionChapter(c.id)) {
       const last = c.scenes[c.scenes.length - 1]
       const end = last?.steps[last.steps.length - 1]
       if (aboard !== 1 || end?.kind !== 'aboard') err(file, 'scenes', "a Chapter 1 ends with one aboard step, her last scene's last step")
-      if (battles > 2) todo(file, 'scenes', `${battles} battles: a Chapter 1 runs two at most (TC51)`)
+      if (battles > 2) todo(file, 'scenes', `${battles} battles: a Chapter 1 runs two at most`)
     } else if (aboard > 0) err(file, 'scenes', 'only a Chapter 1 has an aboard step')
   }
   for (const call of Object.values(pack.calls)) call.voters.forEach((v, i) => { if (!leads.has(v.outfit)) err(`calls/${call.id}.json`, `voters[${i}].outfit`, `${v.outfit} isn't a lead`) })
@@ -128,10 +128,10 @@ export function checkPack(pack: StoryPack): Finding[] {
         if (step.kind === 'slot') for (const k of Object.keys(step.lines)) if (!leads.has(Number(k))) err(file, `${p}.slot.lines["${k}"]`, `${k} isn't a lead`)
       }
       const secs = sceneSeconds(sc)
-      if (secs > 150) todo(file, `scenes[${i}]`, `likely ${Math.round(secs / 60)} minutes; bond scenes run one to two (TC57)`)
+      if (secs > 150) todo(file, `scenes[${i}]`, `likely ${Math.round(secs / 60)} minutes; bond scenes run one to two`)
     })
   }
-  for (const l of pack.casting.leads) if (!pack.bonds[String(l.outfit)]) todo('casting.json', `leads.${l.outfit}`, 'no bond scenes yet (TC57)')
+  for (const l of pack.casting.leads) if (!pack.bonds[String(l.outfit)]) todo('casting.json', `leads.${l.outfit}`, 'no bond scenes yet')
   // Tastes and small talk (CY14): written for an Uma aboard; a talk topic she loves is the one that pays full rapport.
   for (const k of Object.keys(pack.casting.tastes ?? {})) if (!crew.has(Number(k))) todo('casting.json', `tastes["${k}"]`, `${k} isn't a lead or in the crew order`)
   // Chiefs and jump events (CY16): a chief is aboard; a world's region has its pool; a pool belongs to a region.
@@ -161,7 +161,7 @@ export function checkPack(pack: StoryPack): Finding[] {
   for (const c of Object.values(pack.chapters)) for (const sc of [...c.scenes, { id: 'debrief', steps: c.debrief.steps }]) sc.steps.forEach((st, i) => {
     if (st.kind === 'standing' && !factions.has(st.faction)) err(`chapters/${c.id}.json`, `${sc.id}.steps[${i}].standing`, `no faction ${st.faction}`)
   })
-  // The captain's placeholders (TC55), anywhere a line is written.
+  // The captain's placeholders, anywhere a line is written.
   const placeholder = /\{([^}]*)\}/g
   const okWord = /^(captain|they|them|their|theirs|they're)$/i
   const texts: { file: string; where: string; text: string }[] = []
@@ -178,7 +178,7 @@ export function checkPack(pack: StoryPack): Finding[] {
   for (const t of texts) for (const m of t.text.matchAll(placeholder)) if (!okWord.test(m[1]!)) err(t.file, t.where, `unknown placeholder {${m[1]}}: use {captain}, {they}, {them}, {their}, {theirs} or {they're}`)
   for (const l of pack.casting.leads) {
     const crossed = Object.values(pack.chapters).filter((c) => c.leads.length === 2 && c.leads.includes(l.outfit)).length
-    if (crossed < 2) todo('casting.json', `leads.${l.outfit}`, `in ${crossed} crossed paths, fewer than two (TC51)`)
+    if (crossed < 2) todo('casting.json', `leads.${l.outfit}`, `in ${crossed} crossed paths, fewer than two`)
   }
   return out
 }

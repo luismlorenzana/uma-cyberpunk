@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { captainName, fillCaptain } from './captain'
 
-describe('the captain (TC55)', () => {
+describe('the captain', () => {
   const line = "{Captain}? {They} made it. Tell {them} {their} cabin is ready, and the choice is {theirs}. {They're} late."
   it('fills the name and each pronoun set, capitals kept', () => {
     expect(fillCaptain(line, { name: 'Rin', pronouns: 'they' })).toBe("Rin? They made it. Tell them their cabin is ready, and the choice is theirs. They're late.")

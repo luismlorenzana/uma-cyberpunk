@@ -3,7 +3,7 @@ import { shipWith } from '../ship/hull'
 import { sortieOrders, sortieSystems } from '../ship/sortie'
 import { addCamaraderie, makePartners, partnerLevelFor, partnerOfOutfit, partnerProblem, settlePartners } from './partners'
 
-describe('partners (TC58)', () => {
+describe('partners', () => {
   it('levels by camaraderie: 1 at 100, 2 at 250, 3 at 500 with the project', () => {
     expect([99, 100, 250, 500].map((c) => partnerLevelFor(c, false))).toEqual([0, 1, 2, 2])
     expect(partnerLevelFor(500, true)).toBe(3)
@@ -20,7 +20,7 @@ describe('partners (TC58)', () => {
   })
 })
 
-describe('a sortie’s ship (TC59, TC64)', () => {
+describe('a sortie’s ship', () => {
   const base = () => shipWith(['bridge', 'hangar', 'quarters', 'log', 'engineering'])
   it('two Orders at Bridge level 1, Sure shot and Call her name always; each powered system’s support', () => {
     expect(sortieOrders(base(), false)).toEqual({ slots: 2, kinds: ['sure', 'resonance'] })

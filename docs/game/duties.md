@@ -2,10 +2,10 @@
 
 > **Built behavior.** For the planned changes to Uma-only Act I and II operations policy and expedition availability, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
-> **Status: 2026-11-13, CY16 (D27).** The crew hold posts in the ship's modules. Each post makes its output once a
+> **Status: 2026-11-13, CY16.** The crew hold posts in the ship's modules. Each post makes its output once a
 > watch onto one ship-log card, applied at once. Aptitude, running style, mastery and station chiefs shape the output,
 > auto-assign and presets keep it to seconds a stop, and a jump sometimes brings an event card. The design is
-> [life-aboard.md](../design/life-aboard.md) §6 (TC67, TC68) and §5.5 (TC66).
+> [life-aboard.md](../design/life-aboard.md) §6 and §5.5.
 
 ## The short answer
 
@@ -86,7 +86,7 @@ and every watch at band 4–5.
 Shown on the ship after a watch: each holder, her post, what it made, "(half: deployed)" where it applies, and the
 wallet's gain. Everything is already applied; **Done** closes it. A jump's event card waits until the log is closed.
 
-## Jump events (TC66)
+## Jump events
 
 A jump draws an event when a fixed hash over the watch and the world says so, one time in three. The world's `region`
 names its pool (`events/<region>.json`); without one, the generic pool. A checked choice passes when the holder of its

@@ -83,7 +83,7 @@ describe('boot and sync', () => {
     expect(useGame.getState()).toMatchObject({ revision: 4, dirty: false })
   })
 
-  it("keeps an account started offline aside and adopts the server's once online (D11)", async () => {
+  it("keeps an account started offline aside and adopts the server's once online", async () => {
     server.offline = true
     await boot('u')
     await settle()

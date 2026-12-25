@@ -84,7 +84,7 @@ export function applyStep(save: Save, pack: StoryPack, step: EffectStep): Save {
 
 export const markSeen = (save: Save, scene: string): Save => ({ ...save, story: seeScene(save.story, scene) })
 
-/** The order interjection slots prefer (TC51): the casting's crew order, anyone else after, as they were. */
+/** The order interjection slots prefer: the casting's crew order, anyone else after, as they were. */
 export function squadOrder(pack: StoryPack, outfits: readonly number[]): number[] {
   const rank = (o: number) => { const i = pack.casting.crewOrder.indexOf(o); return i < 0 ? Number.MAX_SAFE_INTEGER : i }
   return [...outfits].sort((a, b) => rank(a) - rank(b))
@@ -139,7 +139,7 @@ export function passAWatch(save: Save, pack: StoryPack | null = null, ctx: Watch
 }
 
 /** A jump: the ship is at the world, which is known from now on, a watch passes (CY13), and one jump in three draws an
- * event card from the world's region's pool, else the generic one (CY16, TC66). */
+ * event card from the world's region's pool, else the generic one (CY16). */
 export function travel(save: Save, world: string, pack: StoryPack | null = null, ctx: WatchContext = {}): Save {
   const moved = passAWatch(save, pack, ctx)
   const region = pack?.worlds[world]?.region ?? null
@@ -161,8 +161,8 @@ export function reachableWorlds(save: Save, pack: StoryPack): string[] {
 
 // --- The mission -------------------------------------------------------------------------------------------------------
 
-/** The squad a mission starts with: its fixed squad (a flash-forward, TC32), else the chapter's leads, then their squads'
- * members (CY18), then the crew not resting (Strain 3, TC27) and not away on an operation, four at most. */
+/** The squad a mission starts with: its fixed squad (a flash-forward), else the chapter's leads, then their squads'
+ * members (CY18), then the crew not resting (Strain 3) and not away on an operation, four at most. */
 export function defaultSquad(save: Save, chapter: Chapter, mission: Mission): number[] {
   const restricted = new Set(save.crew.filter(member => member.expeditionOnly).map(member => member.outfit))
   if (mission.fixedSquad) return mission.fixedSquad.filter(outfit => !restricted.has(outfit))
@@ -184,7 +184,7 @@ export function cantDeploy(save: Save, outfit: number, locked: readonly number[]
 }
 
 /** A mission's rewards as plain numbers (the economy is Phase 5): a win 100 XP and 10 a foe, 50 credits and 1 salvage a
- * foe; a loss keeps 5 XP a foe (TC25). */
+ * foe; a loss keeps 5 XP a foe. */
 export function rewards(input: BattleInput | null, won: boolean): { xp: number; credits: number; salvage: number } {
   const foes = (input?.units ?? []).filter((u) => u.side === 'enemy').length
   return won ? { xp: 100 + 10 * foes, credits: 50 * foes, salvage: foes } : { xp: 5 * foes, credits: 0, salvage: 0 }
@@ -272,7 +272,7 @@ export function nextPlace(pack: StoryPack, save: Save): string | null {
   return null
 }
 
-/** A new game's opening (TC36): nothing seen yet and no mission, so the ship goes straight to the first scene. */
+/** A new game's opening: nothing seen yet and no mission, so the ship goes straight to the first scene. */
 export const opening = (pack: StoryPack, save: Save): string | null => (save.story.seen.length === 0 && !save.mission ? nextPlace(pack, save) : null)
 
 /** What the ship's Continue card says is waiting: the mission in progress, the debrief, the next scene, else a world to
@@ -292,7 +292,7 @@ export function waiting(pack: StoryPack, save: Save): { text: string; to: string
   return null
 }
 
-// --- Readiness (CY18, TC64) --------------------------------------------------------------------------------------------
+// --- Readiness (CY18) --------------------------------------------------------------------------------------------
 
 /** A finale's readiness needs, each met or not now; an unmet one adds its harsh condition to the battle. */
 export function finaleNeeds(pack: StoryPack, save: Save, mission: Mission): { need: ReadinessNeed; met: boolean }[] {

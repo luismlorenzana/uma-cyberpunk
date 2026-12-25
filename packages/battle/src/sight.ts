@@ -1,4 +1,4 @@
-// Line of fire, reach and facing (TC19, TC21, TC23; CY4). They read a Board: the map as it stands now, with CY5's lifts,
+// Line of fire, reach and facing (CY4). They read a Board: the map as it stands now, with CY5's lifts,
 // doors, barriers and Smoke.
 import type { Board } from './terrain'
 import { TUNING } from './tuning'
@@ -49,7 +49,7 @@ export function lineOfFire(board: Board, from: Tile, to: Tile): boolean {
   return true
 }
 
-/** A weapon's longest reach from a tile: Long gains range from two levels up (TC23). */
+/** A weapon's longest reach from a tile: Long gains range from two levels up. */
 export function maxRange(board: Board, weapon: Weapon, from: Tile, to: Tile): number {
   const up = board.height(from[0], from[1]) - board.height(to[0], to[1])
   const bonus = weapon.band === 'long' && up >= TUNING.longHeightBonus.levels ? TUNING.longHeightBonus.range : 0
@@ -66,7 +66,7 @@ export function inReach(board: Board, weapon: Pick<Weapon, 'band' | 'range'>, fr
   return lineOfFire(board, from, to)
 }
 
-/** The tile on the far side of a target from an attacker: where an ally stands for a pincer (TC21). */
+/** The tile on the far side of a target from an attacker: where an ally stands for a pincer. */
 export function pincerTile(target: Tile, attacker: Tile): Tile {
   const [sx, sy] = STEP[dirTo(target, attacker)]
   return [target[0] - sx, target[1] - sy]

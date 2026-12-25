@@ -315,7 +315,7 @@ async function presentationFixture(t) {
   return { ...f, placement, source, previous, candidate, standard, older, proof, catalog, pack, revisions }
 }
 
-test('UC43 presentation preflight checks exact authored cues, optional fallbacks, and protected rollback', async t => {
+test('presentation preflight checks exact authored cues, optional fallbacks, and protected rollback', async t => {
   const f = await presentationFixture(t)
   const scope = await f.candidate('art-refresh')
   const ranked = CAMPAIGN_PREFIX + campaignPreviewIndex('current')
@@ -340,7 +340,7 @@ test('UC43 presentation preflight checks exact authored cues, optional fallbacks
   assert.equal((await f.remote.read(CAMPAIGN_PREFIX + f.older.path)).bytes.length, f.older.bytes)
 })
 
-test('UC43 preflight refuses missing, stale, misrouted and tampered presentation bindings', async t => {
+test('preflight refuses missing, stale, misrouted and tampered presentation bindings', async t => {
   const f = await presentationFixture(t)
   const check = (scope) => preflightEditionPresentation(f.remote, scope, f.placement)
   const scope = await f.candidate('proposed')
@@ -392,7 +392,7 @@ test('UC43 preflight refuses missing, stale, misrouted and tampered presentation
   assert.deepEqual(await readHostedEditionSelection(f.remote), scope.previous)
 })
 
-test('UC43 preflight pins an optional authored expression and a morning cut to their actual cues', async t => {
+test('preflight pins an optional authored expression and a morning cut to their actual cues', async t => {
   const f = await presentationFixture(t)
   const rows = structuredClone(f.source)
   rows.portraits[0].expressions = [{ emote: 'smile', asset: 'expression' }]
@@ -408,7 +408,7 @@ test('UC43 preflight pins an optional authored expression and a morning cut to t
   assert(report.issues.some(row => row.consumer === 'morning' && row.reason.includes('cut address')))
 })
 
-test('UC43 acceptance binds the recorded reviewer to the pinned relationship approval', async t => {
+test('acceptance binds the recorded reviewer to the pinned relationship approval', async t => {
   const f = await fixture(t)
   const accepted = '2026-12-19'
   const packet = 'packets/UC43'
@@ -491,7 +491,7 @@ test('all five Prism chapters bind to exact Story pins outside the legacy plan',
   assert.throws(() => bindEditionPrism(misplacedEnding, catalog, story, pins), /cast or trigger/)
 })
 
-test('UC43 can carry exact predecessor-approved bridge cues only while every consumer still verifies', async t => {
+test('can carry exact predecessor-approved bridge cues only while every consumer still verifies', async t => {
   const { bindEditionBridgeDialogue } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
   const { parseChapter } = loadTs('../../packages/domain/src/story/parse.ts', import.meta.url)
   const f = await fixture(t)
@@ -524,7 +524,7 @@ test('UC43 can carry exact predecessor-approved bridge cues only while every con
   assert.throws(() => bindEditionBridgeDialogue(file, catalog(), story, pins, currentStory, approved), /Story-accepted register/)
 })
 
-test('a UC43 relationship amendment can only shorten overlength Captain option text', async t => {
+test('a relationship amendment can only shorten overlength Captain option text', async t => {
   const { readEditionRelationshipAmendment } = loadTs('./edition-relationship-amendment.ts', import.meta.url)
   const f = await fixture(t)
   const digest = body => createHash('sha256').update(body).digest('hex')
@@ -577,7 +577,7 @@ test('a UC43 relationship amendment can only shorten overlength Captain option t
   assert.throws(() => verify(), /only reviewed chapter pins may change/)
 })
 
-test('first UC43 adoption accepts a morning cue move inside an unchanged night branch', () => {
+test('first adoption accepts a morning cue move inside an unchanged night branch', () => {
   const id = 'ne-night-invented'
   const seat = 'invented-seat'
   const flag = 'ne-night-invented-seat-heart'
@@ -612,7 +612,7 @@ test('first UC43 adoption accepts a morning cue move inside an unchanged night b
   assert.throws(() => proveEditionCompatibility(prior, shiftedChoices), /chapter identity continuity differs/)
 })
 
-test('UC43 accepts declared native scenery while an older pinned book retains its approved images', async t => {
+test('accepts declared native scenery while an older pinned book retains its approved images', async t => {
   const f = await presentationFixture(t)
   const rows = structuredClone(f.source)
   rows.backgrounds = []
@@ -834,7 +834,7 @@ test('a personal ending binds an exact reviewed chapter and only its seat, Act I
   assert.throws(() => read(), /relationship milestone/)
 })
 
-test('the current UC43 archive can carry bridge approval through an additive ending release', () => {
+test('the current archive can carry bridge approval through an additive ending release', () => {
   const { editionPredecessorBridgeApproval } = loadTs('./edition-bridge-dialogue.ts', import.meta.url)
   const register = 'a'.repeat(64)
   const bridge = 'b'.repeat(64)

@@ -247,7 +247,7 @@ function startNextTurn(state: BattleState, cues: Cue[]): void {
     if (u.status !== 'active' && u.status !== 'down') continue
     if (u.status === 'down') {
       cancelSignature(u, cues)
-      // Not rebooted by the end of her next turn: she extracts (TC25).
+      // Not rebooted by the end of her next turn: she extracts.
       u.status = 'out'
       u.clock = 0
       state.turn += 1
@@ -477,7 +477,7 @@ export function applyBattleAction(state: BattleState, action: BattleAction): Act
   return { state: next, cues, error: null }
 }
 
-/** A duo technique (TC58, rules version 3): both partners strike the target from where they stand, a third harder, and
+/** A duo technique (rules version 3): both partners strike the target from where they stand, a third harder, and
  * their pair's effect lands; it takes this turn and the partner's next. */
 function duo(state: BattleState, action: DuoAction): ActionResult {
   const canStrike = (unit: string, target: string) => mountFor(state, unit, tileOf(unitById(state, unit)), target, ['melee', 'short', 'long']) !== null

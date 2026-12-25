@@ -1,4 +1,4 @@
-// The ship as a build (CY15, TC62, TC63, TC66): decks of slots, modules placed and built over watches, levels, the
+// The ship as a build (CY15): decks of slots, modules placed and built over watches, levels, the
 // reactor's pips and the battle systems powered per sortie, the Lab's one project, the capabilities the map asks for, and
 // the wallet. Pure; the save holds `Ship` and `Wallet`, the director and the screens call these. No upkeep, ever.
 import { LEVEL3_RESEARCH, MODULES, MODULES_BY_ID, PROJECTS_BY_ID, type Cost, type ModuleDef, type ModuleId, type SystemId } from './modules'
@@ -26,7 +26,7 @@ export interface Ship {
 }
 export interface Wallet { credits: number; alloy: number; data: number }
 
-/** Every hull number in one table (D26). */
+/** Every hull number in one table. */
 export const HULL_TUNING = {
   decks: 2, width: 5, maxDecks: 6, wideWidth: 6,
   /** Engineering's reactor pips by level, and one more for each Reactor project. */
@@ -115,7 +115,7 @@ export function upgradeModule(ship: Ship, wallet: Wallet, id: ModuleId): { ship:
   return { ship: { ...ship, modules: ship.modules.map((x) => (x.id === id ? { ...x, building: { level: m.level + 1, left: next.watches } } : x)) }, wallet: pay(wallet, next.cost) }
 }
 
-/** A lead's `opens` (TC49): the module unlocked, and placed and built at level 1 at once when a slot is free. */
+/** A lead's `opens`: the module unlocked, and placed and built at level 1 at once when a slot is free. */
 export function openModule(ship: Ship, id: ModuleId): Ship {
   const unlocked = ship.unlocked.includes(id) ? ship.unlocked : [...ship.unlocked, id]
   if (moduleAt(ship, id)) return { ...ship, unlocked }
@@ -160,7 +160,7 @@ function finishProject(ship: Ship, id: string): Ship {
 
 export interface WatchReport { built: { id: ModuleId; level: number }[]; researched: string[] }
 
-/** A watch passes (TC62): every build and the Lab's project move a watch on; what finishes lands. */
+/** A watch passes: every build and the Lab's project move a watch on; what finishes lands. */
 export function passWatch(ship: Ship): { ship: Ship; report: WatchReport } {
   const report: WatchReport = { built: [], researched: [] }
   let next: Ship = {
@@ -192,7 +192,7 @@ export const installedSystems = (ship: Ship): SystemId[] =>
 
 export const pipsOf = (systems: readonly SystemId[]): number => systems.reduce((n, s) => n + (def(s).pips ?? 0), 0)
 
-/** A sortie's power choice (TC62): installed systems only, within the reactor's pips; null when it's over. */
+/** A sortie's power choice: installed systems only, within the reactor's pips; null when it's over. */
 export function powerChoice(ship: Ship, systems: readonly SystemId[]): SystemId[] | null {
   const installed = installedSystems(ship)
   const chosen = [...new Set(systems)].filter((s) => installed.includes(s))
@@ -210,11 +210,11 @@ export function shipCapabilities(ship: Ship): string[] {
   return [...out].sort()
 }
 
-/** What a mission's results pay into the wallet (TC62): its credits, its salvage as Alloy, and Data. */
+/** What a mission's results pay into the wallet: its credits, its salvage as Alloy, and Data. */
 export const resultsPay = (credits: number, salvage: number, won: boolean): Wallet =>
   ({ credits, alloy: salvage, data: won ? HULL_TUNING.dataWin : HULL_TUNING.dataBattle })
 
-/** Cabins the Quarters level gives (CY14 on TC60): shared berths at 1, private for the first twenty at 2, for all at 3. */
+/** Cabins the Quarters level gives (CY14 on): shared berths at 1, private for the first twenty at 2, for all at 3. */
 export const privateCabins = (ship: Ship, crew: number): number => {
   const q = moduleLevel(ship, 'quarters')
   return q >= 3 ? crew : q === 2 ? Math.min(20, crew) : 0

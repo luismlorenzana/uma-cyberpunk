@@ -1,4 +1,4 @@
-// The crew (CY11, TC4, TC5, TC27, TC45, TC46): the one master-data adapter (5★ stats to bands, the best running style to
+// The crew (CY11): the one master-data adapter (5★ stats to bands, the best running style to
 // Stride and the fallback role), a crew member's record in the save, "best for her role", the rig's numbers for the
 // Hangar, and Strain. Every rule number comes from `@cyber/battle`; nothing here recomputes Load, Capacity or Move.
 import { bandOf, capacityOf, isLight, loadOf, maxHpOf, moveOf, TUNING, type Bands, type Loadout, type Role, type Stride, type Weapon } from '@cyber/battle'
@@ -22,30 +22,30 @@ export interface OutfitInfo { stats: Stats; strategy: Record<Strategy, AptitudeG
 const STYLES: readonly Strategy[] = ['front', 'pace', 'late', 'end']
 const GRADES: readonly AptitudeGrade[] = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G']
 export const STYLE_NAME: Record<Strategy, string> = { front: 'Front Runner', pace: 'Pace Chaser', late: 'Late Surger', end: 'End Closer' }
-/** TC46: her best running style's Stride. */
+/** Her best running style's Stride. */
 export const STYLE_STRIDE: Record<Strategy, Stride> = { front: 'break', pace: 'draft', late: 'surge', end: 'kick' }
 export const STRIDE_NAME: Record<Stride, string> = { break: 'Break', draft: 'Draft', surge: 'Surge', kick: 'Kick' }
 export const STRIDE_DOES: Record<Stride, string> = {
   break: '+1 Move on her first turn', draft: '+1 Move when she ends next to an ally', surge: '+1 Move on the turn after she Waits',
   kick: '+2 Move while her Core is at half or less',
 }
-/** TC5's fallback when the story tags no role (D15): the running style's nearest job. Medic comes only from a tag or a
+/** The fallback when the story tags no role: the running style's nearest job. Medic comes only from a tag or a
  * change aboard. */
 export const STYLE_ROLE: Record<Strategy, Role> = { front: 'striker', pace: 'vanguard', late: 'gunner', end: 'netrunner' }
 
-/** TC4's adapter: each 5★ stat to its band. */
+/** The adapter: each 5★ stat to its band. */
 export const bandsOf = (stats: Stats): Bands =>
   ({ speed: bandOf(stats.speed), stamina: bandOf(stats.stamina), power: bandOf(stats.power), guts: bandOf(stats.guts), wit: bandOf(stats.wit) })
 export const STAND_IN_BANDS: Bands = { speed: 3, stamina: 3, power: 3, guts: 3, wit: 3 }
 
-/** Her best running style: the best grade, ties to the earlier style (TC46). */
+/** Her best running style: the best grade, ties to the earlier style. */
 export function bestStyle(strategy: Record<Strategy, AptitudeGrade>): Strategy {
   let best: Strategy = 'front'
   for (const s of STYLES) if (GRADES.indexOf(strategy[s]) < GRADES.indexOf(strategy[best])) best = s
   return best
 }
 
-/** Her default role (TC5): the story's authored tag, else her running style's, else Striker. */
+/** Her default role: the story's authored tag, else her running style's, else Striker. */
 export function defaultRole(tag: Role | undefined, info: OutfitInfo | null): Role {
   if (tag) return tag
   return info ? STYLE_ROLE[bestStyle(info.strategy)] : 'striker'
@@ -70,7 +70,7 @@ export interface CrewMember {
   rig: Rig | null
   /** Up to three, named by the player. */
   presets: Preset[]
-  /** 0–3: at 3 she sits the next mission out, which clears it (TC27). */
+  /** 0–3: at 3 she sits the next mission out, which clears it. */
   strain: number
   /** Her bond with the captain (CY13). */
   bond: Bond
@@ -113,7 +113,7 @@ export function savePreset(m: CrewMember, index: number, name: string, rig: Rig)
 }
 export const wearPreset = (m: CrewMember, index: number): CrewMember => (m.presets[index] ? { ...m, rig: m.presets[index].rig } : m)
 
-/** After a mission, won or lost (TC25, TC27): who fought takes its XP and 1 Strain (3 at most); who rested takes half the
+/** After a mission, won or lost: who fought takes its XP and 1 Strain (3 at most); who rested takes half the
  * XP, and her Strain after resting: by default a rest clears Strain 3; the cabins' Comfort sheds more (CY14's
  * `restedStrain`, passed in by the caller so this module needn't know cabins). */
 export function afterMission(crew: readonly CrewMember[], squad: readonly number[], xp: number, rest: (m: CrewMember) => number = (m) => (resting(m) ? 0 : m.strain)): CrewMember[] {
@@ -205,7 +205,7 @@ const handIds = ids(partsFor('hand'))
 const twoHanded = (id: string | null) => { const p = id ? PARTS_BY_ID.get(id) : undefined; return p?.slot === 'hand' && p.item.kind === 'weapon' && !!p.item.twoHanded }
 const bestCache = new Map<string, Rig>()
 
-/** "Best for her role" in one tap (TC18): the highest-scoring rig of the parts owned (every starter part), always with her
+/** "Best for her role" in one tap: the highest-scoring rig of the parts owned (every starter part), always with her
  * role's Back unit and never over her Capacity. Deterministic: the first best in the Hangar's order. */
 export function bestRig(role: Role, bands: Bands): Rig {
   const key = `${role}:${bands.speed}${bands.stamina}${bands.power}${bands.guts}${bands.wit}`

@@ -10,18 +10,18 @@
 The game reads the story from files, the way uma-quest and uma-farm do: the format and its validator live in git, the
 content never does.
 
-> **Live since CY9 (D13).** The parser and the check are built: run **`pnpm story:check`** in this repo to validate
+> **Live since CY9.** The parser and the check are built: run **`pnpm story:check`** in this repo to validate
 > `content/stories/` (it writes `checks.json` beside your files and exits non-zero on any error). The exact format, every
 > step's syntax and every rule are in [the manual's story page](../game/story.md). What CY9 settled beyond this sketch:
 > `wait` is a number of ms; `flag` is a slug, or `{ flag, set }` to clear one; `file` is `{ file, line }`; `anomaly` is
 > `{ anomaly, open }`; `join` and `aboard` are an outfit id; `call` and `battle` are a slug; a file's `id` is its file
 > name; worlds give each location `danger`, `needs` and `links` (and optional `x`, `y` for the map); `casting.json`
 > holds `leads` (`{ outfit, world, opens?, talent? }`), `crewOrder`, `heroines` and `minor`; any file may carry a
-> `layer`; a mission may name the `scenario` the game builds for it. **Since CY11 (D15):** `casting.json` may carry
+> `layer`; a mission may name the `scenario` the game builds for it. **Since CY11:** `casting.json` may carry
 > `roles`, each Uma's authored role by outfit id (`{ "1001": "medic" }`; `vanguard`, `striker`, `gunner`, `netrunner` or
 > `medic`); an Uma untagged takes her running style's (Front Striker, Pace Vanguard, Late Gunner, End Netrunner), so tag
-> every Medic. **Since CY10 (D14):** a `battle` step is its scene's last step; what follows goes in a scene triggered
-> `after` the mission. **Since CY13 (D22):** bond scenes are live: `bonds/<outfit>.json` (scenes at ranks 2, 4, 6, 8,
+> every Medic. **Since CY10:** a `battle` step is its scene's last step; what follows goes in a scene triggered
+> `after` the mission. **Since CY13:** bond scenes are live: `bonds/<outfit>.json` (scenes at ranks 2, 4, 6, 8,
 > 10, and an `epilogue`), the `captain` step (two or three answers in a tone, with rapport) and the `path` step (Trust or
 > Heart, at rank 8), `bondGates` in the casting, and `{captain}`, `{they}`, `{them}`, `{their}`, `{theirs}`, `{they're}`
 > in any line ([the manual's captain-and-bonds page](../game/captain-and-bonds.md)). Further changes are logged and this
@@ -64,7 +64,7 @@ Names, portraits and busts come from master data at run time, so the files never
       "cast": [{ "outfit": 1001 }],
       "steps": [
         { "line": { "speaker": 1001, "text": "…" } },               // 160 characters at most
-        { "slot": { "lines": { "1002": "…", "1003": "…" }, "fallback": "…" } },  // an interjection slot (TC51)
+        { "slot": { "lines": { "1002": "…", "1003": "…" }, "fallback": "…" } },  // an interjection slot
         { "choice": [{ "text": "…", "lead": "lead-id", "then": [] }] },          // a Lead as a one-tap choice
         { "narrate": "…" }
       ]
@@ -80,11 +80,11 @@ Names, portraits and busts come from master data at run time, so the files never
         { "slot": "boss", "pool": ["board-id"] },
         { "slot": "regular", "job": "gunner", "count": 3, "faction": "steel-muster" }
       ],
-      "fixedSquad": null,                          // or outfit ids, for a flash-forward (TC32)
+      "fixedSquad": null,                          // or outfit ids, for a flash-forward
       "side": [{ "kind": "hack", "gives": "lead-id" }]
     }
   ],
-  "debrief": { "steps": [] }                       // the scene aboard after the chapter (TC51)
+  "debrief": { "steps": [] }                       // the scene aboard after the chapter
 }
 ```
 
@@ -97,7 +97,7 @@ checks are proven ones.
 **The stand-in.** Git holds an invented stand-in world and chapter with made-up ids (as uma-farm's 9000001–9000003),
 so the game runs end to end before your first file lands, and the dev server falls back to it when `content/` is empty.
 
-**Review (D17).** The owner reads, plays and judges the story in **the Cyberpunk Story Sandbox**, a local page in this
+**Review.** The owner reads, plays and judges the story in **the Cyberpunk Story Sandbox**, a local page in this
 repo ([its design](story-sandbox.md)): `pnpm stories`, then http://127.0.0.1:4322. It reads `content/stories/` with the
 game's own parser and check, so what it shows is what the game plays, and the owner's verdicts land in
 `content/stories/reviews.json`, which you read before each next layer. It's the sibling of uma-quest's and uma-farm's

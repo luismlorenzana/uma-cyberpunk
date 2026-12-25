@@ -227,7 +227,7 @@ describe('the save', () => {
   })
 })
 
-describe('the conflict rule (uma-rpg D32)', () => {
+describe('the conflict rule', () => {
   const older = newSave('u1', T0)
   const newer = touched(older, T1)
   it('keeps the save changed last, whole', () => {

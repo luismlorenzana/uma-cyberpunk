@@ -1,4 +1,4 @@
-// The timeline (TC3, CY4): each unit's clock fills at its Speed band's rate, and a turn comes when it's full. There are no
+// The timeline (CY4): each unit's clock fills at its Speed band's rate, and a turn comes when it's full. There are no
 // player and enemy phases. Ties go to the higher Speed band, then to the seeded roll. Down units keep their clocks: their
 // next turn is when they extract.
 import { roll } from './rng'

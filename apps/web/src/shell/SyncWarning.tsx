@@ -1,4 +1,4 @@
-// The warning a failed backup earns (copied from uma-farm's, itself uma-rpg's at 30a322a; its D260): once the server has
+// The warning a failed backup earns (copied from uma-farm's, itself uma-rpg's at 30a322a): once the server has
 // gone ten minutes without this device's changes, the app says so in words, on every page. It also says when a newer save
 // replaced changes here. Either opens Account, where the safety copies are.
 import { Link } from 'react-router'

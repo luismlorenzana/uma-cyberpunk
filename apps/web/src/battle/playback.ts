@@ -5,7 +5,7 @@ import type { BattleAction, BattleState, Cue } from '@cyber/battle'
 export type CutInSetting = 'auto' | 'quick' | 'off'
 export type CutInSpeed = 'full' | 'quick' | 'off'
 
-/** TC28: Full the first time each weapon (a unit's mount) is seen and always for a leader, Quick otherwise; the setting
+/** Full the first time each weapon (a unit's mount) is seen and always for a leader, Quick otherwise; the setting
  * can hold it to Quick or turn it off. */
 export function cutInSpeed(setting: CutInSetting, seen: ReadonlySet<string>, cue: Extract<Cue, { kind: 'attack' }>, state: BattleState): CutInSpeed {
   if (setting === 'off') return 'off'
@@ -38,5 +38,5 @@ export function stepMs(cue: Cue): number {
   }
 }
 
-/** Enemy turns play at double speed (TC30). */
+/** Enemy turns play at double speed. */
 export const speedOf = (side: 'squad' | 'enemy'): number => (side === 'enemy' ? 2 : 1)

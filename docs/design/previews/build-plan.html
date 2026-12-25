@@ -269,8 +269,8 @@
 
   <!-- ───────────────────────── Status ───────────────────────── -->
   <section class="card status" id="status">
-    <h2>Status <span class="tag">D4</span></h2>
-    <p><b>D20 (2026-11-13):</b> Phases 1–3 are built (CY1–CY12). The next phase is <b>life aboard</b> (CY13–CY19), planned in
+    <h2>Status</h2>
+    <p><b>2026-11-13:</b> Phases 1–3 are built (CY1–CY12). The next phase is <b>life aboard</b> (CY13–CY19), planned in
       <a href="life-aboard.html#9-the-plan-tc74">the life aboard page, §9</a>; it reuses this plan's shapes (the pure domain,
       the director, the save's versioned migrations, the manual) and adds furniture and module art drawn in code in a
       uma-platform session.</p>
@@ -342,7 +342,7 @@
         <p>The web reads the packages' ESM source; the API reads a CommonJS build, as in uma-quest. Heavy code (the board,
           three.js, the story runner) loads lazily, and the main bundle stays under <b>180 KB gzip</b>
           (<code>check-size.mjs</code> and its <code>LAZY_MODULES</code>).</p></div>
-      <div class="tile"><h3>Ports <span class="tag">D2</span></h3>
+      <div class="tile"><h3>Ports</h3>
         <div class="stats" style="margin-top:6px">
           <div class="stat"><div class="v">8121</div><div class="k">API</div></div>
           <div class="stat"><div class="v">5214</div><div class="k">Web</div></div>
@@ -362,7 +362,7 @@
         uma-platform one at a time (the change protocol; its ST rows), each with the evidence. The board's are in
         <a href="#board">§3</a>.</p></div>
     </div>
-    <div class="callout"><b>Games never import each other</b> (uma-platform P2, P3).</div>
+    <div class="callout"><b>Games never import each other</b>.</div>
 
     <h3 style="margin-top:16px">The reuse mix</h3>
     <p class="note" style="margin-top:0">Rows of §2.1–§2.3 by how they're reused. Three rows name two ways; they get their own
@@ -461,7 +461,7 @@
         <tr><td class="need">Sign-in</td><td><code>uma-kit/auth</code> (<code>AuthProvider</code>, <code>idToken</code>); <code>uma-server/auth</code> (<code>AuthModule</code>, <code>@Public</code>, <code>CurrentUid</code>)</td><td><span class="how import">Import</span></td><td><span class="cy p1">CY3</span></td></tr>
         <tr><td class="need">Boot gates and the update prompt</td><td><code>uma-kit/places</code> (<code>BootGates</code>, <code>UpdateNotice</code>, <code>watchAppUpdates</code>)</td><td><span class="how import">Import</span></td><td><span class="cy p1">CY3</span></td></tr>
         <tr><td class="need">The PWA: manifest, Workbox, the prompt, iOS meta tags</td><td>uma-quest's <code>vite.config.ts</code>, <code>index.html</code>, <code>installed-app.test.ts</code></td><td><span class="how copy">Copy</span></td><td><span class="cy p1">CY3</span></td></tr>
-        <tr><td class="need"><b>Save sync:</b> Dexie with five safety copies, a revision envelope, 409 with the server's copy, rescues and backups</td><td>uma-quest's <code>save/</code> (web, domain, API); its D11 and uma-farm's D9</td><td><span class="how copy">Copy</span></td><td><span class="cy p1">CY3</span></td></tr>
+        <tr><td class="need"><b>Save sync:</b> Dexie with five safety copies, a revision envelope, 409 with the server's copy, rescues and backups</td><td>uma-quest's <code>save/</code> (web, domain, API) and uma-farm's</td><td><span class="how copy">Copy</span></td><td><span class="cy p1">CY3</span></td></tr>
         <tr><td class="need">Master data</td><td><code>uma-data</code>'s release client; <code>uma-server/content</code>'s <code>ReleaseProxyModule</code> (<code>/api/master/…</code>)</td><td><span class="how import">Import</span></td><td><span class="cy p1">CY3</span></td></tr>
         <tr><td class="need">The app shell</td><td><code>uma-kit/shell</code> (<code>AppFrame</code>, <code>AccountBar</code>, <code>BottomBar</code>, <code>PlaceMenu</code>, <code>PeekPanel</code>), as uma-farm wires it</td><td><span class="how import">Import</span></td><td><span class="cy p1">CY3</span></td></tr>
         <tr><td class="need">Icons</td><td>uma-quest's <code>make-icons.mjs</code></td><td><span class="how copy">Copy</span></td><td><span class="cy p1">CY3</span></td></tr>
@@ -490,7 +490,7 @@
         <tr><td class="need"><code>?debug</code> puts the scene on <code>window</code> with a <code>step()</code>, for headless checks</td><td>uma-quest's <code>TestRoom</code></td><td><span class="how pattern">Pattern</span></td><td><span class="cy p2">CY7</span><span class="cy p2">CY8</span></td></tr>
         <tr><td class="need">The cut-in: a side-view scene on the borrowed renderer, cues timed by impact and release</td><td>uma-quest's <code>fight/stage.ts</code>, <code>playback.ts</code></td><td><span class="how copy">Copy</span></td><td><span class="cy p2">CY8</span></td></tr>
         <tr><td class="need">The sandbox</td><td>uma-quest's <code>/test-room</code></td><td><span class="how pattern">Pattern</span></td><td><span class="cy p2">CY8</span></td></tr>
-        <tr><td class="need"><b>Autosave after every action, resume after iOS closes</b></td><td>uma-rpg's run state (<code>input</code> + <code>actions[]</code>, <code>replayBattle</code>, <code>ResumeFight</code>), its D52</td><td><span class="how pattern">Pattern</span></td><td><span class="cy p2">CY8</span></td></tr>
+        <tr><td class="need"><b>Autosave after every action, resume after iOS closes</b></td><td>uma-rpg's run state (<code>input</code> + <code>actions[]</code>, <code>replayBattle</code>, <code>ResumeFight</code>)</td><td><span class="how pattern">Pattern</span></td><td><span class="cy p2">CY8</span></td></tr>
       </table>
     </div>
 
@@ -503,7 +503,7 @@
         <tr><td class="need">The scene runner, headless and tested</td><td>uma-quest's <code>story/runner.ts</code></td><td><span class="how copy">Copy</span></td><td><span class="cy p3">CY9</span></td></tr>
         <tr><td class="need">The stand-in story in git, with invented ids</td><td>uma-farm's <code>story/stand-in/</code></td><td><span class="how pattern">Pattern</span></td><td><span class="cy p3">CY9</span></td></tr>
         <tr><td class="need">Private delivery: hashed files and an index, served behind the owner guard</td><td>uma-farm's <code>pack.ts</code>, <code>release.ts</code>, <code>scripts/story/release.mjs</code>; <code>uma-server</code>'s <code>PrivatePackModule</code>; <code>uma-kit/content</code></td><td><span class="how copy">Copy</span><span class="how import">Import</span></td><td><span class="cy p3">CY9</span> <span class="note">(local)</span><br><span class="cy p4">Phase 4</span> <span class="note">(bucket)</span></td></tr>
-        <tr><td class="need">The check report</td><td>Uma Story's <code>checks.json</code> shape (uma-platform P141)</td><td><span class="how pattern">Pattern</span></td><td><span class="cy p3">CY9</span></td></tr>
+        <tr><td class="need">The check report</td><td>Uma Story's <code>checks.json</code> shape</td><td><span class="how pattern">Pattern</span></td><td><span class="cy p3">CY9</span></td></tr>
         <tr><td class="need"><b>The ship's rooms</b></td><td>uma-rpg's place registry (a lazy Peek, Page and Counter per place) on <code>uma-kit/shell</code></td><td><span class="how pattern">Pattern</span><span class="how import">Import</span></td><td><span class="cy p3">CY10</span></td></tr>
         <tr><td class="need">The star map</td><td>uma-rpg's observatory star chart (SVG, 44 pt buttons, tested geometry)</td><td><span class="how copy">Copy</span></td><td><span class="cy p3">CY10</span></td></tr>
         <tr><td class="need">A world's node map</td><td>uma-quest's <code>WorldMap</code>; uma-rpg's region map topology and node states</td><td><span class="how pattern">Pattern</span></td><td><span class="cy p3">CY10</span></td></tr>
@@ -518,7 +518,7 @@
     <div class="grid4">
       <div class="tile"><h3><span class="how none">Not reused</span> <code>StageEngine</code> and <code>BandStage</code></h3><p>uma-quest's field and uma-farm's band; their scenes are private and their cameras don't fit a grid.</p></div>
       <div class="tile"><h3><span class="how none">Not reused</span> <code>uma-kit/hub</code>'s <code>HubMap</code></h3><p>A Phaser top-down town on a 16 px grid. The ship is rooms, not a walkable town.</p></div>
-      <div class="tile"><h3><span class="how none">Not reused</span> <code>uma-work</code></h3><p>Timed jobs; installed (D2) but unused until a room needs a timer.</p></div>
+      <div class="tile"><h3><span class="how none">Not reused</span> <code>uma-work</code></h3><p>Timed jobs; installed but unused until a room needs a timer.</p></div>
       <div class="tile"><h3><span class="how none">Not reused</span> Any sibling's battle rules</h3><p>They're round-based with no grid, facing or height.</p></div>
     </div>
   </section>
@@ -714,7 +714,7 @@
         <path d="M414 148 C414 186 330 180 330 200" class="ln-dash" marker-end="url(#ah)"/>
         <rect x="16" y="204" width="340" height="54" rx="10" class="b-ghost"/>
         <text x="30" y="226" class="t-m">forecast.ts</text>
-        <text x="30" y="244" class="t-s">the resolution's own functions, as chances, never the roll (TC29)</text>
+        <text x="30" y="244" class="t-s">the resolution's own functions, as chances, never the roll</text>
 
         <!-- the save -->
         <text x="600" y="226" text-anchor="middle" class="t-b" style="font-weight:700">the save keeps the input + actions[]</text>
@@ -725,7 +725,7 @@
     <h3 style="margin-top:16px"><code>packages/battle/src/</code></h3>
     <div class="files">
       <div class="file"><code>types.ts</code><span>Map, Tile, Unit, Rig, Part, Loadout, Weapon, Action, Cue, Objective</span></div>
-      <div class="file"><code>tuning.ts</code><span>every number in one table: bands, part HP, Capacity, damage, hit, Charge (TC4, TC17–TC20)</span></div>
+      <div class="file"><code>tuning.ts</code><span>every number in one table: bands, part HP, Capacity, damage, hit, Charge</span></div>
       <div class="file"><code>rng.ts</code><span>a seeded hash: (seed, turn, actor, roll) → number; never <code>Math.random</code></span></div>
       <div class="file"><code>battle.ts</code><span><code>createBattle(input)</code> → state; <code>applyBattleAction(state, action)</code> → <code>{ state, cues, error }</code></span></div>
       <div class="file"><code>legal.ts</code><span>the legal actions for the unit whose turn it is</span></div>
@@ -733,7 +733,7 @@
       <div class="file"><code>sight.ts</code><span>line of fire and the pincer test for Crossfire</span></div>
       <div class="file"><code>attack.ts</code><span>hits, parts, damage types, Coat, facing, height, counters, Crossfire, Cover</span></div>
       <div class="file"><code>timeline.ts</code><span>clocks filled by Speed; the next eight turns; Wait</span></div>
-      <div class="file"><code>forecast.ts</code><span>the resolution's own functions, as chances and ranges, never the seeded roll (TC29)</span></div>
+      <div class="file"><code>forecast.ts</code><span>the resolution's own functions, as chances and ranges, never the seeded roll</span></div>
       <div class="file later"><code>terrain.ts</code><span>Wet, Oil, Fire, Live, Smoke, terminals <span class="cy p2">CY5</span></span></div>
       <div class="file later"><code>tech.ts</code><span>Stun, Jam, Jack-Out, the Holds <span class="cy p2">CY5</span></span></div>
       <div class="file later"><code>ai.ts</code><span>enemy AI and ally Auto <span class="cy p2">CY6</span></span></div>
@@ -823,7 +823,7 @@
         <rect x="200" y="376" width="200" height="60" rx="10" class="b-lock"/>
         <text x="214" y="396" class="t-h" style="font-size:13px;fill:var(--ink-soft)">Store, Comms, Sim Pod</text>
         <text x="214" y="413" class="t-s">locked until a lead opens</text>
-        <text x="214" y="428" class="t-s">them (TC49)</text>
+        <text x="214" y="428" class="t-s">them</text>
         <g transform="translate(378 384)" style="fill:none;stroke:var(--ink-faint);stroke-width:1.6">
           <rect x="0" y="7" width="14" height="10" rx="2"/><path d="M3 7V4a4 4 0 0 1 8 0v3"/>
         </g>
@@ -1052,7 +1052,7 @@
       </table>
     </div>
 
-    <h3 style="margin-top:18px">The working order: number order (the owner, D5)</h3>
+    <h3 style="margin-top:18px">The working order: number order (the owner)</h3>
     <div class="order">
       <span class="cy p1">CY1</span><i>→</i><span class="cy p1">CY2</span><i>→</i><span class="cy p1">CY3</span><i>→</i>
       <span class="cy p2">CY4</span><i>→</i><span class="cy p2">CY5</span><i>→</i><span class="cy p2">CY6</span><i>→</i>
@@ -1082,8 +1082,8 @@
         <tr><td class="need">Sprite sets live</td><td>8 (about 112 MB GPU)</td><td><code>uma-stage</code>'s cap</td></tr>
         <tr><td class="need">Live lights</td><td>4</td><td><code>uma-stage</code></td></tr>
         <tr><td class="need">Device-pixel ratio</td><td>Capped at 3</td><td><code>uma-stage</code></td></tr>
-        <tr><td class="need">A battle</td><td>About ten minutes; at most eight enemies and 14 × 14 tiles</td><td>TC2, TC30</td></tr>
-        <tr><td class="need">A new game to its first battle</td><td>Two minutes</td><td>TC36</td></tr>
+        <tr><td class="need">A battle</td><td>About ten minutes; at most eight enemies and 14 × 14 tiles</td><td>The concept</td></tr>
+        <tr><td class="need">A new game to its first battle</td><td>Two minutes</td><td>The concept</td></tr>
         <tr><td class="need">A save</td><td>Small: a battle is its input and actions</td><td>BP4</td></tr>
       </table>
     </div>

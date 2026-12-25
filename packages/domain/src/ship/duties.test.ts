@@ -10,7 +10,7 @@ const B = (o: Partial<Record<'speed' | 'stamina' | 'power' | 'guts' | 'wit', num
 const T0 = '2026-11-13T00:00:00.000Z'
 const worker = (over: Partial<Worker> = {}): Worker => ({ outfit: 1, bands: B(), role: 'striker', style: 'front', post: { module: 'log', index: 0, since: 1, mastery: 0 }, deployed: false, chief: null, liked: null, ...over })
 
-describe('posts (TC67)', () => {
+describe('posts', () => {
   it('a new game’s ship holds a post in each running room that has one', () => {
     const posts = shipPosts(shipWith(['bridge', 'hangar', 'quarters', 'log', 'engineering']))
     expect(posts.map((p) => p.kind)).toEqual(['pilot', 'archivist', 'engineer', 'mechanic'])
@@ -44,7 +44,7 @@ describe('posts (TC67)', () => {
   })
 })
 
-describe('auto-assign (TC68)', () => {
+describe('auto-assign', () => {
   const posts = shipPosts(shipWith(['bridge', 'hangar', 'quarters', 'log', 'engineering']))
   const c = (outfit: number, bands: Worker['bands'], strain = 0) => ({ outfit, bands, role: 'striker' as const, mastery: {}, liked: null, strain })
   it('fills posts with the best fits among those not deployed, deterministically', () => {
@@ -95,7 +95,7 @@ describe('a watch’s duties', () => {
   })
 })
 
-describe('jump events (TC66)', () => {
+describe('jump events', () => {
   it('one jump in three draws an event, the same for the same watch and world', () => {
     let drawn = 0
     for (let w = 0; w < 300; w++) if (drawEvent(w, 'sw1', GENERIC_EVENTS)) drawn++

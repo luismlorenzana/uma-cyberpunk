@@ -2,11 +2,11 @@
 
 > **Earlier release brief.** Reuse approved sources in the corresponding [four-act asset slot](../campaign-art-delivery.md). Current scene and encounter needs come from that release register.
 
-> **Delivered (2026-11-13):** uma-art 2.29.0 (uma-platform #86, P164) ships `cabin-icons` (all 48 items, 64 px) and
-> `cabin-room` (the 30 furniture pieces with `mount` and `foot`). uma-cyberpunk pins it and draws both (D32). The
+> **Delivered (2026-11-13):** uma-art 2.29.0 (uma-platform #86) ships `cabin-icons` (all 48 items, 64 px) and
+> `cabin-room` (the 30 furniture pieces with `mount` and `foot`). uma-cyberpunk pins it and draws both. The
 > weakest pieces, if they're ever revised: Spare Earbuds, Training Cot, Gear Bench.
 
-> **From uma-cyberpunk's CY14 (2026-11-13, D25)** to uma-platform, under the
+> **From uma-cyberpunk's CY14 (2026-11-13)** to uma-platform, under the
 > [change protocol](https://github.com/luismlorenzana/uma-platform/blob/main/docs/change-protocol.md)'s art row: the game
 > writes the packet, a uma-platform Claude session draws the pixel art in `scripts/pixel-art` and ships it in uma-art.
 > It's original prop art (no Uma, no master data), so it's in git. The game draws code-made stand-ins until the release

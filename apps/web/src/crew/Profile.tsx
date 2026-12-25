@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LookPortrait } from '../looks/looks'
-// Her profile (CY11, TC4, TC5, TC27, TC46): her bands with each band's job in combat and on the rig, her role and its
+// Her profile (CY11): her bands with each band's job in combat and on the rig, her role and its
 // Back unit (changed here, aboard), her Stride, level and Strain with the bench rule.
 import { TUNING, type Band, type Role } from '@cyber/battle'
 import { LEGACY_WARDROBE_LOOKS, LOOK_NAME, type Look, changeRole, PARTS_BY_ID, ROLE_NAME, ROLE_PLAYS, ROLES, STRAIN_REST, STRIDE_DOES, STRIDE_NAME, STYLE_NAME } from '@cyber/domain'

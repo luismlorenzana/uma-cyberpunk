@@ -1,4 +1,4 @@
-// Her bond on her profile (CY13, TC56): a ten-segment ring, her path from rank 8, the rapport toward the next rank (or
+// Her bond on her profile (CY13): a ten-segment ring, her path from rank 8, the rapport toward the next rank (or
 // the story key it waits on), the perks each rank brings in battle (played from rules version 3, CY17), and her bond scene
 // when one is ready.
 import { BOND_MAX, BOND_PERKS, BOND_TUNING, bondProgress, keyWords, RESONANCE_NAME, type Bond, type CrewMember, type Save, type StoryPack } from '@cyber/domain'

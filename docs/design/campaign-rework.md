@@ -1,8 +1,8 @@
 # Uma Cyberpunk · Four-act campaign
 
-**Installed ranked campaign design, D87, 2026-11-24.** A personal landscape iPhone tactics RPG. The player is the Captain of the Homestretch. One Uma's story opens into a planetary partnership, then a ten-person expedition, then the shared finale. Build in the existing repo and ship the campaign on a fresh profile. The [four-act roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) sequences delivery. The [game manual](../game/README.md) describes the implementation available today.
+**Installed ranked campaign design, 2026-11-24.** A personal landscape iPhone tactics RPG. The player is the Captain of the Homestretch. One Uma's story opens into a planetary partnership, then a ten-person expedition, then the shared finale. Build in the existing repo and ship the campaign on a fresh profile. The [four-act roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) sequences delivery. The [game manual](../game/README.md) describes the implementation available today.
 
-[D94 station, cutter and calendar design](homestretch-station.md) extends these acts. Homestretch grows as a mobile station. A shared cutter flies the early campaign and each fixed duo can commission its own in Act III. One campaign calendar tracks work, relationships and travel.
+[The station, cutter and calendar design](homestretch-station.md) extends these acts. Homestretch grows as a mobile station. A shared cutter flies the early campaign and each fixed duo can commission its own in Act III. One campaign calendar tracks work, relationships and travel.
 
 The [ranked roster roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) records the roster and relationship revision in the installed book. The [campaign edition design](campaign-edition.md) covers the next edition and its separate roster and release.
 

@@ -1,15 +1,15 @@
 # uma-cyberpunk — working notes for Claude
 
-- Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md`,
-  `docs/ecosystem/roadmap.md` and `docs/decisions.md` (also on GitHub at `luismlorenzana/uma-platform`). uma-cyberpunk is uma-platform's
-  Phase 10 (P144).
+- Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md` and
+  `docs/ecosystem/roadmap.md` (also on GitHub at `luismlorenzana/uma-platform`). uma-cyberpunk is uma-platform's
+  Phase 10.
 - **Start with your issue.** Every task is an [issue](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives.
-  [D87’s four-act design](docs/design/campaign-rework.md) sets the game direction. Use [the systems plan](docs/technical/four-act-campaign.md),
+  [The four-act design](docs/design/campaign-rework.md) sets the game direction. Use [the systems plan](docs/technical/four-act-campaign.md),
   your issue and the current manual. Earlier TC, BP and SB material supplies implementation history.
 - **Story, General Art, Character Art and Sprite Art have distinct delivery lanes.** Use the
   [authoring contract](docs/design/campaign-art-delivery.md) and current workstream packets. All named Story and art material stays private.
 - **The [game manual](docs/game/README.md) records actual behavior.** Update it when a packet ships.
-- **This game stands alone:** its own save, rules and economy (uma-platform P2, P3). It reads master data from
+- **This game stands alone:** its own save, rules and economy. It reads master data from
   uma-platform by stable IDs only, and never imports from uma-rpg, uma-racer, uma-quest or uma-farm at runtime.
 - Shared changes (master data schema, shared packages such as `uma-kit` and `uma-stage`, original art) happen in a
   uma-platform session as a request
@@ -17,9 +17,9 @@
   here.
 - **Original-game content never goes in git:** no master data, names, Uma art, guest-franchise rosters or art, or
   stories.
-  - Stories are private, in the ignored `content/` and a private bucket once the cloud exists (TC13).
+  - Stories are private, in the ignored `content/` and a private bucket once the cloud exists.
   - Uma sprites derive from original art, so they're private too: they live in master data's private release, never in
-    uma-art or git. Guest heroines from other franchises follow the same rule (TC7).
+    uma-art or git. Guest heroines from other franchises follow the same rule.
   - Check `git status` before every commit. `scripts/check-private-content.test.mjs` runs in CI.
 - **Deliver through a branch and PR.** Use Conventional Commits and verify CI. Prior role-specific push and art assignment notes are superseded by the [repo instructions](AGENTS.md) and four-act contracts.
 
@@ -67,7 +67,7 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 - **Commit on the approved branch and open a pull request** (Conventional Commits). Watch CI with
   `gh run watch <id> -R luismlorenzana/uma-cyberpunk --exit-status` and fix failing verification on the branch.
 - **Write packets ahead:** a phase's packets before it starts, from the concept. Then work them in order, flag each done
-  (delete it, add a Done row) and log its D-decision.
+  (delete it, add a Done row).
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
 - **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
   Read them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
@@ -103,7 +103,7 @@ The workspace's commands are in `AGENTS.md`; `.claude/launch.json` starts the AP
 (`cyber-web`, :5214); the owner reads and judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in
 uma-platform, :4329/#/books/cyberpunk), beside the other two books. The preview pane can't screenshot WebGL: once the board arrives (CY7), check scenes headless through
 `?debug` and `step()` or on a canvas fallback, or ask the owner for a phone check. Never validate in the iOS Simulator
-(uma-platform P60).
+.
 
 **Never change the active gcloud account.** When the cloud exists (CY2), scope every command with
 `CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never type

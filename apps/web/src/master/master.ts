@@ -15,7 +15,7 @@ export interface MasterView {
   info: ReadonlyMap<number, OutfitInfo>
   /** Each outfit's album name, by outfit id. */
   names: ReadonlyMap<number, string>
-  /** Each outfit's character, by her English name, by outfit id: how a universe look finds her (D25). */
+  /** Each outfit's character, by her English name, by outfit id: how a universe look finds her. */
   characters: ReadonlyMap<number, string>
   art: ArtIndex | null
 }

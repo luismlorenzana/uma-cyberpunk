@@ -1,4 +1,4 @@
-// The rig and its loadout (TC17, TC18; CY4): eight slots and a Coat, Load against Capacity, part HP from Stamina, Move
+// The rig and its loadout (CY4): eight slots and a Coat, Load against Capacity, part HP from Stamina, Move
 // from Speed, and what each broken part takes away.
 import { BattleInputError } from './map'
 import { TUNING } from './tuning'
@@ -11,7 +11,7 @@ export function loadOf(loadout: Loadout): number {
     + loadout.visor.load + hand(loadout.leftHand) + hand(loadout.rightHand)
 }
 
-/** Capacity: base + 2 a Power band, plus the Core's and the Back unit's bonus (TC18). */
+/** Capacity: base + 2 a Power band, plus the Core's and the Back unit's bonus. */
 export function capacityOf(unit: Pick<UnitInput, 'bands' | 'loadout'>): number {
   return TUNING.capacity.base + TUNING.capacity.perBand * unit.bands.power + (unit.loadout.core.capacity ?? 0) + (unit.loadout.back.capacity ?? 0)
 }
@@ -25,7 +25,7 @@ export function maxHpOf(unit: Pick<UnitInput, 'bands' | 'loadout'>): PartHp {
   return { core: hp('core', l.core.hp), leftArm: hp('leftArm', l.leftArm.hp), rightArm: hp('rightArm', l.rightArm.hp), legs: hp('legs', l.legs.hp) }
 }
 
-/** Move points this turn: Speed's band, +1 when light, the Legs' modifier; broken Legs move 1 (TC17). */
+/** Move points this turn: Speed's band, +1 when light, the Legs' modifier; broken Legs move 1. */
 export function moveOf(input: UnitInput, state: Pick<UnitState, 'hp'>): number {
   if (state.hp.legs <= 0) return TUNING.brokenLegsMove
   return Math.max(1, TUNING.move[input.bands.speed] + (isLight(input) ? 1 : 0) + (input.loadout.legs.move ?? 0))
@@ -36,7 +36,7 @@ export const evasionOf = (input: UnitInput, state: Pick<UnitState, 'hp'>): numbe
 
 const armFor = (mount: 'left' | 'right'): 'leftArm' | 'rightArm' => (mount === 'left' ? 'leftArm' : 'rightArm')
 
-/** Both arms broken: no attack and no guard (TC17). */
+/** Both arms broken: no attack and no guard. */
 export const armless = (state: Pick<UnitState, 'hp'>): boolean => state.hp.leftArm <= 0 && state.hp.rightArm <= 0
 
 export interface Armed {

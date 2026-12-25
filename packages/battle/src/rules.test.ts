@@ -60,7 +60,7 @@ describe('the rig and its loadout', () => {
     const hp = (p: 'core' | 'leftArm' | 'legs') => TUNING.partHp[p].base + 2 * TUNING.partHp[p].perBand
     expect(maxHpOf(unit('a', 'squad', 0, { bands: { ...unit('a', 'squad', 0).bands, stamina: 2 } }))).toEqual({ core: hp('core'), leftArm: hp('leftArm'), rightArm: hp('leftArm'), legs: hp('legs') })
   })
-  it('takes away what each broken part carries (TC17)', () => {
+  it('takes away what each broken part carries', () => {
     const u: UnitInput = unit('u', 'squad', 0, { loadout: RIG.brawler() })
     const whole = { core: 60, leftArm: 30, rightArm: 30, legs: 38 }
     expect(armed(u, { hp: whole, ammo: 0 }, 'left')?.weapon).toBe(W.blade)

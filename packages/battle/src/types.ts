@@ -6,10 +6,10 @@ export type Band = 1 | 2 | 3 | 4 | 5
 export type Dir = 'N' | 'E' | 'S' | 'W'
 export type Side = 'squad' | 'enemy'
 export type Tile = readonly [x: number, y: number]
-/** Pierce, impact, fire (TC19). A Coat halves one. */
+/** Pierce, impact, fire. A Coat halves one. */
 export type DamageType = 'P' | 'I' | 'F'
 export type WeaponBand = 'melee' | 'short' | 'long' | 'tech'
-/** The four parts that take damage and break (TC17). */
+/** The four parts that take damage and break. */
 export type PartId = 'core' | 'leftArm' | 'rightArm' | 'legs'
 export const PARTS: readonly PartId[] = ['core', 'leftArm', 'rightArm', 'legs']
 /** Where an attack comes from: a hand, or the Back unit's Launcher. */
@@ -82,7 +82,7 @@ export interface Shield {
 
 export type HandItem = Weapon | Shield
 
-/** The Back unit: the role's signature (TC5). CY4 plays the Launcher; the others' actions arrive in CY5. */
+/** The Back unit: the role's signature. CY4 plays the Launcher; the others' actions arrive in CY5. */
 export type BackKind = 'none' | 'launcher' | 'bulwark' | 'thruster' | 'deck' | 'med'
 
 export interface Loadout {
@@ -91,7 +91,7 @@ export interface Loadout {
   rightArm: { load: number; hp?: number }
   legs: { load: number; hp?: number; move?: number }
   back: { kind: BackKind; load: number; capacity?: number; weapon?: Weapon; ammo?: number }
-  /** `aim`: the Visor can pick a part at −25% hit (TC19). */
+  /** `aim`: the Visor can pick a part at −25% hit. */
   visor: { load: number; aim?: boolean }
   leftHand: HandItem | null
   rightHand: HandItem | null
@@ -106,13 +106,13 @@ export interface Bands {
   wit: Band
 }
 
-/** The five roles (TC5), as the bench support call names them. */
+/** The five roles, as the bench support call names them. */
 export type Role = 'vanguard' | 'striker' | 'gunner' | 'netrunner' | 'medic'
-/** Stride, from her running style (TC46). */
+/** Stride, from her running style. */
 export type Stride = 'break' | 'draft' | 'surge' | 'kick'
-/** A heroine's Hold (WD9, TC26). */
+/** A heroine's Hold (WD9). */
 export type Hold = 'anchor' | 'collar' | 'none'
-/** The five chance skills (TC22), each with its base %. */
+/** The five chance skills, each with its base %. */
 export interface ChanceSkills { double?: number; switch?: number; burst?: number; first?: number; stun?: number }
 export type ChanceSkill = keyof ChanceSkills
 export type ItemKind = 'repair' | 'patch' | 'smoke' | 'cell'
@@ -160,7 +160,7 @@ export interface UnitInput {
   id: string
   side: Side
   bands: Bands
-  /** Charge cap: 3, or 4 and 5 with licences (TC44). */
+  /** Charge cap: 3, or 4 and 5 with licences. */
   chargeCap: number
   /** Opening Charge from the frozen deployment. */
   initialCharge?: number
@@ -184,13 +184,13 @@ export interface UnitInput {
   fixed?: boolean
   faction?: Faction
   // --- Rules version 3 (CY17) ---
-  /** Her bond with the captain: the rules read only the rank's perks (TC58). */
+  /** Her bond with the captain: the rules read only the rank's perks. */
   bond?: { rank: number; path: 'trust' | 'heart' | null }
-  /** Her partner in this battle and the pair's level (TC58). */
+  /** Her partner in this battle and the pair's level. */
   partner?: { unit: string; level: 1 | 2 | 3 }
 }
 
-/** The captain's Orders (TC59) and the ship's support, one kind each. */
+/** The captain's Orders and the ship's support, one kind each. */
 export type OrderKind = 'sure' | 'hold' | 'reboot' | 'resonance' | 'strike' | 'sweep' | 'barrier' | 'drone' | 'reinforce'
 export type SystemKind = 'battery' | 'sensors' | 'shield' | 'drones' | 'engines'
 /** A powered battle system: its level and its post holder's band (rules version 3; CY15 recorded bare ids, read as level 1). */
@@ -407,7 +407,7 @@ export type Act =
   | { kind: 'openCollar'; target: string }
 
 /** A whole turn: the move (optional), one action, then the facing. The UI holds the two-tap move and its undo locally and
- * sends the turn whole, so an autosave after every action is exact (TC29). */
+ * sends the turn whole, so an autosave after every action is exact. */
 export interface TurnAction {
   kind: 'turn'
   unit: string
@@ -425,7 +425,7 @@ export interface LinkAction {
   on: boolean
 }
 
-/** The bench support call (TC27): once a battle, a free action on a squad unit's turn (rules version 2). */
+/** The bench support call: once a battle, a free action on a squad unit's turn (rules version 2). */
 export interface BenchAction {
   kind: 'bench'
   unit: string
@@ -433,7 +433,7 @@ export interface BenchAction {
   at: Tile
 }
 
-/** An Order (TC59, rules version 3): a free action on a squad unit's turn, from the battle's slots. */
+/** An Order (rules version 3): a free action on a squad unit's turn, from the battle's slots. */
 export interface OrderAction {
   kind: 'order'
   unit: string
@@ -444,7 +444,7 @@ export interface OrderAction {
   role?: Role
 }
 
-/** A duo technique (TC58, rules version 3): partners at level 3 both strike; it takes this turn and the partner's next. */
+/** A duo technique (rules version 3): partners at level 3 both strike; it takes this turn and the partner's next. */
 export interface DuoAction {
   kind: 'duo'
   unit: string

@@ -10,7 +10,7 @@ const grades = (front: string, pace: string, late: string, end: string) => ({ fr
 const info = (strategy: OutfitInfo['strategy']): OutfitInfo => ({ stats: { speed: 110, stamina: 110, power: 110, guts: 110, wit: 110 }, strategy })
 const BANDS: Bands[] = [1, 2, 3, 4, 5].flatMap((p) => [1, 3, 5].map((s) => ({ speed: s as Bands['speed'], stamina: 3, power: p as Bands['power'], guts: 3, wit: 3 })))
 
-describe('the bands from 5★ stats (TC4)', () => {
+describe('the bands from 5★ stats', () => {
   it('maps each stat on the thresholds 70, 90, 110, 130 and 150', () => {
     expect(bandsOf({ speed: 69, stamina: 90, power: 129, guts: 130, wit: 150 })).toEqual({ speed: 1, stamina: 2, power: 3, guts: 4, wit: 5 })
   })
@@ -20,7 +20,7 @@ describe('the bands from 5★ stats (TC4)', () => {
   })
 })
 
-describe('the default role (TC5) and Stride (TC46)', () => {
+describe('the default role and Stride', () => {
   it('takes the story tag first', () => expect(defaultRole('medic', info(grades('A', 'G', 'G', 'G')))).toBe('medic'))
   it('else the best running style: Front Striker, Pace Vanguard, Late Gunner, End Netrunner', () => {
     expect(defaultRole(undefined, info(grades('A', 'B', 'C', 'D')))).toBe('striker')
@@ -36,7 +36,7 @@ describe('the default role (TC5) and Stride (TC46)', () => {
   it('is Striker with nothing known', () => expect(defaultRole(undefined, null)).toBe('striker'))
 })
 
-describe('Capacity and the light rig, through @cyber/battle (TC18)', () => {
+describe('Capacity and the light rig, through @cyber/battle', () => {
   const rig: Rig = { core: 'core-frame', leftArm: 'arm-standard', rightArm: 'arm-standard', legs: 'legs-standard', back: 'back-thruster', visor: 'visor-basic', leftHand: null, rightHand: 'hand-blade', coat: 'coat-p' }
   it('adds the parts up and reads Capacity from Power, the Core and the Back unit', () => {
     const s = rigStats(rig, { speed: 3, stamina: 3, power: 3, guts: 3, wit: 3 })
@@ -66,7 +66,7 @@ describe('Capacity and the light rig, through @cyber/battle (TC18)', () => {
   })
 })
 
-describe('best for her role (TC18)', () => {
+describe('best for her role', () => {
   it('is never over Capacity and always carries her role\'s Back unit, at every band', () => {
     for (const role of ROLES) for (const b of BANDS) {
       const rig = bestRig(role, b)
@@ -113,7 +113,7 @@ describe('the crew record', () => {
     expect(savePreset(m, 1, '', rig).presets[1]!.name).toBe('Loadout 2')
     expect(wearPreset(m, 2).rig).toEqual(rig)
   })
-  it('adds Strain and XP after a mission; a rest at 3 clears it and earns half (TC27)', () => {
+  it('adds Strain and XP after a mission; a rest at 3 clears it and earns half', () => {
     const crew = [{ ...newMember(1), strain: 2 }, { ...newMember(2), strain: 3 }, { ...newMember(3), strain: 1 }]
     const after = afterMission(crew, [1], 101)
     expect(after.map((m) => [m.strain, m.xp])).toEqual([[3, 101], [0, 50], [1, 50]])

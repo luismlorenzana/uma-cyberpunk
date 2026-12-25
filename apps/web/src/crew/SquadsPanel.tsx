@@ -1,4 +1,4 @@
-// The squads on the Quarters deck (CY18, TC69): a row a squad (its banner, its name to rename, its cohesion and the
+// The squads on the Quarters deck (CY18): a row a squad (its banner, its name to rename, its cohesion and the
 // battles to the next level, its leader, away on an operation), its members to move, and the crew in no squad.
 import { cohesionLevel, SQUAD_TUNING, type Save, type Squad } from '@cyber/domain'
 import { useState } from 'react'

@@ -1,4 +1,4 @@
-// The Back units' actions, items and the bench support call (TC5, TC22, TC27; CY5, rules version 2).
+// The Back units' actions, items and the bench support call (CY5, rules version 2).
 import { harm, gainCharge, spendCharge, tileOf, unitById } from './harm'
 import { distance } from './sight'
 import { boardOf, cross, keyOf, setState } from './terrain'
@@ -75,7 +75,7 @@ export function rebootError(state: Pick<BattleState, 'input' | 'units'>, unitId:
   return null
 }
 
-/** A Rig Broken ally inside her window stands again at 25% Core, limbs still broken (TC25). */
+/** A Rig Broken ally inside her window stands again at 25% Core, limbs still broken. */
 export function reboot(state: BattleState, unitId: string, targetId: string, cues: Cue[]): void {
   spendCharge(unitById(state, unitId), TUNING.back.reboot, 'reboot', cues)
   const t = unitById(state, targetId)
@@ -129,7 +129,7 @@ export function benchError(state: Pick<BattleState, 'input' | 'units' | 'field' 
 
 const area = (at: Tile): Tile[] => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [at[0] + dx, at[1] + dy] as const))
 
-/** One call a battle (TC27): Vanguard a barrier, Striker a strike on one tile, Gunner a mortar on a 3 × 3 area, Netrunner
+/** One call a battle: Vanguard a barrier, Striker a strike on one tile, Gunner a mortar on a 3 × 3 area, Netrunner
  * a scan, Medic a repair drop on a 3 × 3 area. Fixed numbers, no rolls. */
 export function callBench(state: BattleState, unitId: string, role: Role, at: Tile, cues: Cue[]): void {
   const field = state.field!

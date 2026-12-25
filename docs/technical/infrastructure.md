@@ -1,6 +1,6 @@
 # Infrastructure
 
-> **Status: live since 2026-11-12 (CY2, D6).** Every value below exists and was checked. The plan for every app in the
+> **Status: live since 2026-11-12 (CY2).** Every value below exists and was checked. The plan for every app in the
 > project is uma-rpg's [cloud plan](https://github.com/luismlorenzana/uma-rpg/blob/main/docs/design/cloud/plan.md)
 > (IN1–IN26); uma-quest's Q2 is the model this copies.
 
