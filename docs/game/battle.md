@@ -1,6 +1,6 @@
 # The battle
 
-> **Built behavior.** For the planned changes to ten-unit Act III formations and action readability, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to ten-unit Act III formations and action readability, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-12, CY8 (D12).** The rules as `@cyber/battle` plays them, **rules version 2**: CY4's core and CY5's
 > roles, Tech, chance skills, items, Stride, the bench call and three more objectives, with CY6's first balance pass

@@ -1,16 +1,16 @@
 # Four-act authoring and art delivery contract
 
-**Current, D87.** Use the [four-act design](campaign-rework.md), [roadmap](../handoff/four-act-roadmap.md), [approved art direction](art-direction.md), and the existing [Cyberpunk publishing workflow](../technical/campaign-art-publishing.md). Story, General Art, Character Art, Sprite Art and Engineering work against the same private scene, encounter and asset IDs.
+**Current, D87.** Use the [four-act design](campaign-rework.md), [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212), [approved art direction](art-direction.md), and the existing [Cyberpunk publishing workflow](../technical/campaign-art-publishing.md). Story, General Art, Character Art, Sprite Art and Engineering work against the same private scene, encounter and asset IDs.
 
 ## Ownership
 
 | Lane | Deliverables | Handoff |
 | --- | --- | --- |
-| Story | Casting and role states, fixed duos, each scene and beat, places, location states, objectives, character variants, outcome triggers, continuity and directives for intended artwork | Story Authoring's Cyberpunk workspace. Approved script and routing export to game intake. [CY92](../handoff/tasks/CY92.md) |
-| General Art | Locations, backgrounds, scenery, shared props, ship hulls and interiors, maps and tiles, civic changes, battle FX, and UI art where required | Game general-art review lane and the existing shared or Platform scope where appropriate. Pin source and destination for each asset before promotion. [CY93](../handoff/tasks/CY93.md) |
-| Character Art | Canonical character sources, outfit and role variants, dialogue portraits and crops, required expressions, dedicated poses and scene or attack splashes | Cyberpunk in Art Authoring. Verify approved sources and exact compositions through Platform and the game. [CY94](../handoff/tasks/CY94.md) |
-| Sprite Art | Compact game figures, reusable body and equipment layers, fitting, authored motion, clips and battle visual effects tied to a unit or item | Combat Sprites album, exact bundle lock and approval, guarded publishing into the campaign. [CY95](../handoff/tasks/CY95.md) |
-| Engineering | Playable route and state contracts, UI, input/outputs, approved fallbacks, validation, assembly, staged campaign, playthrough and publishing | Game repo, ignored release receipts and preview. [CY96](../handoff/tasks/CY96.md) |
+| Story | Casting and role states, fixed duos, each scene and beat, places, location states, objectives, character variants, outcome triggers, continuity and directives for intended artwork | Story Authoring's Cyberpunk workspace. Approved script and routing export to game intake. [CY92](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
+| General Art | Locations, backgrounds, scenery, shared props, ship hulls and interiors, maps and tiles, civic changes, battle FX, and UI art where required | Game general-art review lane and the existing shared or Platform scope where appropriate. Pin source and destination for each asset before promotion. [CY93](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
+| Character Art | Canonical character sources, outfit and role variants, dialogue portraits and crops, required expressions, dedicated poses and scene or attack splashes | Cyberpunk in Art Authoring. Verify approved sources and exact compositions through Platform and the game. [CY94](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
+| Sprite Art | Compact game figures, reusable body and equipment layers, fitting, authored motion, clips and battle visual effects tied to a unit or item | Combat Sprites album, exact bundle lock and approval, guarded publishing into the campaign. [CY95](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
+| Engineering | Playable route and state contracts, UI, input/outputs, approved fallbacks, validation, assembly, staged campaign, playthrough and publishing | Game repo, ignored release receipts and preview. [CY96](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
 
 A weapon's identity and common silhouette have one approved source. Character Art can use it in illustrations and Sprite Art applies actual gear layers. General Art owns standalone prop and shared effect exports. Art volumes count distinct deliverables and approved reuse, including when a single layout serves many scenes. The existing Cyberpunk wardrobe, expression and captured-role contracts apply to approved reusable sources.
 
@@ -44,7 +44,7 @@ An actor role determines the eligible outfit and default dialogue base. Keep gen
 
 ## Pillars 2 and 3 contracts
 
-The [D94 General Art packet](../handoff/tasks/CY127.md) covers reusable station geometry, module exteriors and the cutter family. Use the [CY126 Story placement rows](../handoff/tasks/CY126.md) and [CY128 actor/sprite delta audit](../handoff/tasks/CY128.md) to tie all new views to actual campaign state and exact authored scenes.
+The [D94 General Art packet](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) covers reusable station geometry, module exteriors and the cutter family. Use the [CY126 Story placement rows](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) and [CY128 actor/sprite delta audit](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) to tie all new views to actual campaign state and exact authored scenes.
 
 General art follows reachable location and gameplay state. Author place keys, day/night where required, interactive prop states and upgrade/outcome visuals. Each capital, base and launch destination needs readable approach, interactable, mission and resolution staging. Use approved assets for unchanged ship room families. When a project completes or a yard is restored, visibly change the part of the scene the mission affected. Ground boards need terrain height, target selection and cover compatibility independent from decorative plates.
 
@@ -62,4 +62,4 @@ Only commission a named special attack splash for a confirmed action. Tie the ov
 
 Validate draft paths locally and approve exact source and derived bytes. Platform registers canonical character Art and sprite payloads where used by the pipeline. The game integration receipt records the Story route, released image hashes, scope and approved bindings for the selected pack. Keep general-source references in the agreed ownership lane, with exact game destinations. Use stage, readback, private visual review, conditional selection and rollback. Campaign gameplay and saves use their own release mechanism.
 
-Review scripted and combat evidence in the real campaign at each [roadmap milestone](../handoff/four-act-roadmap.md#milestone-sequence). Include landscape viewport, touch interaction, reduced motion, cleanup, loss/retry, actual consequence and resumed playback. Preserve Story and Art source pins across results. Batch equivalents use shared automated checks. Open specialized visual issues by family or in the exact authored encounter.
+Review scripted and combat evidence in the real campaign at each [roadmap milestone](https://github.com/luismlorenzana/uma-cyberpunk/issues/212). Include landscape viewport, touch interaction, reduced motion, cleanup, loss/retry, actual consequence and resumed playback. Preserve Story and Art source pins across results. Batch equivalents use shared automated checks. Open specialized visual issues by family or in the exact authored encounter.

@@ -70,7 +70,7 @@ Using the local GH6 fixture, Chrome at 667 × 375 and 844 × 390 opened the Crew
 
 ## Current Story integration
 
-The [private Story handoff](../handoff/tasks/edition-relationship-story.md) describes the executable binding contract. The importer checks approval, the campaign revision, exact chapter bytes, mutual-choice flags, and the stay and morning markers. Imported social chapters remain optional and do not change the base chapter count or either Story pin. The positioned expression and splash lane can target the new chapters.
+The private Story handoff (`books/cyberpunk/briefs/edition-relationships.md` in the story home) describes the executable binding contract. The importer checks approval, the campaign revision, exact chapter bytes, mutual-choice flags, and the stay and morning markers. Imported social chapters remain optional and do not change the base chapter count or either Story pin. The positioned expression and splash lane can target the new chapters.
 
 A complete local fixture selects release `gh6-relationship-fixture-r2-20261217`. It covers 200 separate profiles, 980 conversation and milestone activities, 200 rest bindings, and the same 410 approved-shape duet entries. The actual re-cut still awaits Story acceptance. The fixture demonstrates gameplay and provides the contract for the Story delivery.
 

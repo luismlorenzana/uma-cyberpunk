@@ -1,6 +1,6 @@
 # Duties, the ship log and jump events
 
-> **Built behavior.** For the planned changes to Uma-only Act I and II operations policy and expedition availability, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to Uma-only Act I and II operations policy and expedition availability, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-13, CY16 (D27).** The crew hold posts in the ship's modules. Each post makes its output once a
 > watch onto one ship-log card, applied at once. Aptitude, running style, mastery and station chiefs shape the output,

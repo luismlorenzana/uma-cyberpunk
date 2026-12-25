@@ -1,6 +1,6 @@
 # The Holds and the factions
 
-> **Built behavior.** For the planned changes to Palinode, returned lieutenants and Seraine, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to Palinode, returned lieutenants and Seraine, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-12, CY5 (D9).** Rules version 2. How heroines are freed, never killed (TC26, WD9), and the first
 > faction's mechanic, the Steel Muster's (WD11). Each world brings at most two new mechanics; the others arrive with

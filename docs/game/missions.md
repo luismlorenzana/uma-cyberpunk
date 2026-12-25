@@ -1,6 +1,6 @@
 # The mission flow
 
-> **Built behavior.** For the planned changes to named personal leads, capital commits and expedition snapshots, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to named personal leads, capital commits and expedition snapshots, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-12, CY10 (D14).** From a mission's briefing to the scene aboard (TC32, TC42), each step held in the
 > save so the app reopens wherever it was. The rules between the screens and the save are the **director**

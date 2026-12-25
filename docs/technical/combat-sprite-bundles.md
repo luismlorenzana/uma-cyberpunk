@@ -2,7 +2,7 @@
 
 ## Active format
 
-The board plays approved `complete-character-animation-bundle` schema 2 files. Each fixed appearance contains whole-character cels and animation clips in four quarter views. The game uses the approved foot pivot and exact atlas rectangles and loads the pages for the selected set. The four-act publisher reads `content/campaign-art-plan/four-act-combat-sprite-sources.json` by default. Use the [palette batch handoff](../handoff/prompts/sprite-palette-batch.md) for compatible variants.
+The board plays approved `complete-character-animation-bundle` schema 2 files. Each fixed appearance contains whole-character cels and animation clips in four quarter views. The game uses the approved foot pivot and exact atlas rectangles and loads the pages for the selected set. The four-act publisher reads `content/campaign-art-plan/four-act-combat-sprite-sources.json` by default. Use the [palette batch handoff](../design/art-requests/sprite-palette-batch.md) for compatible variants.
 
 The local **Character**, **Boss** and **Lieutenant** albums share the publisher. Boss art lives in one Boss category. A Boss binding may authorize either story side according to the actual campaign assignment. Lieutenants use the campaign's sub-boss role for hostile encounters and returned combatants. The board chooses a set by identity, role and form and honors a reviewed enemy encounter override. For existing albums, the first set previously registered for a friendly unit is the default, or the first approved set when all sets are encounter-only. Original actors use their specifically approved encounter assignments. Each appearance stays fixed across equipment changes. Exact approvals cover the album manifest, placements and atlas bytes. Read back Platform payloads before selecting the game release.
 
@@ -67,7 +67,7 @@ visible in the carry and attack frames.
 
 Run `node --import tsx src/check-combat-sprites.ts <version-folder>` from Uma Art Authoring. The album
 uses the same parser and checks texture sizes, dimensions and hashes before playing a bundle. Use the
-[coverage matrix](../handoff/combat-sprite-coverage.json) as the authoritative work list. Its
+[coverage matrix](combat-sprite-coverage.json) as the authoritative work list. Its
 `pilot` and `partial` rows describe the first local delivery. Art approval is recorded separately.
 Use the [ground combat visual matrix](ground-combat-visual-matrix.md) to define each clip's trigger,
 recipient, persistent state and fallback. Damage and live equipment operation are separate from
@@ -75,7 +75,7 @@ the fitted part conditions in bundle v1.
 
 ## Work order
 
-Follow [CY59's batch contract](../handoff/archive/CY59.md). The shared template owns the four
+Follow CY59's batch contract. The shared template owns the four
 facings, pivots, motion families and fitted equipment. An outfit profile supplies its source
 reference, palette and any replaceable visual identity layers. Run the full mechanics suite
 when the shared template or renderer changes. Run automatic intake and export checks across

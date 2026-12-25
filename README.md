@@ -2,7 +2,7 @@
 
 A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed Campaign Edition follows 200 playable Umas in 40 parties through their home systems, the Homestretch, ten-seat expeditions and the finale. The earlier ranked campaign, with 50 independent Uma routes, keeps its own book and save.
 
-**Current development.** The first two parties, from first meeting to ending ([shared ledger](docs/three-game-ledger.md#current-canon-and-two-party-release)). Start with the [edition design](docs/design/campaign-edition.md) or its [visual guide](docs/design/previews/campaign-edition.html). The [implementation roadmap](docs/design/edition-implementation-roadmap.md) has the live counts and the 21 packages it was built from. The [design handbook](docs/design/previews/edition-handbook.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html) were written for the earlier 50-party edition.
+**Current development.** The first two parties, from first meeting to ending ([the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in [the roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)'s order). Start with the [edition design](docs/design/campaign-edition.md) or its [visual guide](docs/design/previews/campaign-edition.html). The [implementation roadmap](docs/design/edition-implementation-roadmap.md) has the live counts and the 21 packages it was built from. The [design handbook](docs/design/previews/edition-handbook.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html) were written for the earlier 50-party edition.
 
 ## Layout
 
@@ -21,10 +21,9 @@ A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Sc
 
 | Path | What |
 |---|---|
-| [Active handoff](docs/handoff/README.md) | Start here for current packets |
+| [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | Start here: what's being built now, in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives |
 | [Edition design](docs/design/campaign-edition.md) | What is live, the play path, the four pillars and what comes next |
 | [Ranked four-act game design](docs/design/campaign-rework.md) | Live-book recruitment, rehabilitation, planetary liberation, expeditions and finale |
-| [Ranked production roadmap](docs/handoff/four-act-roadmap.md) | Development, Story, Art and release history for the installed ranked book |
 | [Systems plan](docs/technical/four-act-campaign.md) | Graph, eligibility, ship context, ten-unit battles and fresh save |
 | [Authoring and delivery contract](docs/design/campaign-art-delivery.md) | Coverage, assets, Story, review and publishing |
 | [Earlier design](docs/design/concept.md) | Retired: it points to the story canon and the live design |

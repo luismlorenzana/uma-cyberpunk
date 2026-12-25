@@ -2,7 +2,7 @@
 
 **Status on December 21, 2026.** The Campaign Edition is live in the installed app on the synced book (UC43): five home systems, 40 parties of five, 20 sister pairs and 200 playable Umas. The opening follows fixed parties across their home systems. Relationships, station management and the larger formations come into focus after boarding. Ground tactics drives Act I. Ship combat has 14 sorties across Acts II–IV.
 
-The edition was designed for 50 parties and re-cut to the Ranker's 40 on December 17 ([re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a)). This page gives the live counts. The handbook, audit, atlas and ship-combat pages below were written for 50 parties and keep those figures. Their rules still guide the design. Read their counts through [the counts, then and now](edition-implementation-roadmap.md#the-counts-then-and-now).
+The edition was designed for 50 parties and re-cut to the Ranker's 40 on December 17 (re-cut record (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home)). This page gives the live counts. The handbook, audit, atlas and ship-combat pages below were written for 50 parties and keep those figures. Their rules still guide the design. Read their counts through [the counts, then and now](edition-implementation-roadmap.md#the-counts-then-and-now).
 
 - [Implementation roadmap](edition-implementation-roadmap.md) has the counts, the 21 packages the edition was built from and the acceptance matrix.
 - [Edition design handbook](previews/edition-handbook.html) is the full reference. Read [Relationships](previews/edition-relationships.html), [Ship and planet management](previews/edition-station-management.html), [Ship combat](previews/edition-bridge-doctrine.html), [Ground tactics](previews/edition-ground-tactics.html), [Character progression](previews/edition-character-progression.html), and [Production and release](previews/edition-production.html).
@@ -16,9 +16,9 @@ The edition was designed for 50 parties and re-cut to the Ranker's 40 on Decembe
 
 | Game line | State | Evidence |
 | --- | --- | --- |
-| Campaign Edition, 40 parties | Live. The installed app opens its title at `/campaign`, and a new game names the Captain. | [UC43 cutover](../handoff/archive/edition-content-and-art-cutover.md), [canonical entry](../handoff/tasks/canonical-campaign-entry.md) |
+| Campaign Edition, 40 parties | Live. The installed app opens its title at `/campaign`, and a new game names the Captain. | UC43 cutover, [canonical entry](https://github.com/luismlorenzana/uma-cyberpunk/issues/207) |
 | Campaign Edition, 50 parties | Replaced by the re-cut. Its profile keeps its own save scope and archives. | [Release and profile contract](../technical/edition-release-boundary.md#profile-continuity) |
-| Ranked campaign | The earlier four-act book. Its First Watch, recruitment, Generals, Lieutenant returns and mixed expedition crews are that book's mechanics. It keeps its own book and save. | [Ranked roster release record](../handoff/ranked-roster-roadmap.md#release-verification) |
+| Ranked campaign | The earlier four-act book. Its First Watch, recruitment, Generals, Lieutenant returns and mixed expedition crews are that book's mechanics. It keeps its own book and save. | [Ranked roster release record](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) |
 
 ## The edition play path
 
@@ -37,7 +37,7 @@ Every playable seat is an Uma. Each party has five equal members and one Leader 
 | Pillar | Edition commitment | Live |
 | --- | --- | --- |
 | Relationships | Origins and friendship set up the party. The Captain's consent-based relationship loop continues through individual bonds, dates and nights, plus party evenings. | 600 dates, 200 personal nights, 40 party evenings and 480 two-Uma visits. The menus show Met, Friend, Trusted, Dating and True Love. Morale carries time together into battle. [Calendar, dates and Morale](../technical/edition-calendar-morale.md) |
-| Ship and planet management | Bring sister parties aboard, house and staff 200 residents, build rooms, run the station, open capitals and prepare cutters. | Quarters and both Habitats, staffed Engineering, five capital ports and a cutter for each sister pair. [Integration receipt](../handoff/edition-integration.md) |
+| Ship and planet management | Bring sister parties aboard, house and staff 200 residents, build rooms, run the station, open capitals and prepare cutters. | Quarters and both Habitats, staffed Engineering, five capital ports and a cutter for each sister pair. [Integration receipt](https://github.com/luismlorenzana/uma-cyberpunk/issues/208) |
 | Ship combat | Bridge sorties with defined stations, costs and outcomes. | 14 sorties: 5 capital, 7 Gate and approach, and 2 finale. They open 28 chapters. [Ship-combat design](edition-ship-combat.md) |
 | Ground tactics | The tactics engine for fixed squads, civilian objectives, named enemies and eight- and ten-seat boards. | 172 boards: 120 in Act I and 52 in Acts II–IV. |
 
@@ -51,4 +51,4 @@ The current release takes the first two parties, a sister pair, from first meeti
 - **Daily dates.** The live book offers one date per heroine each week. The first two parties' daily dates are in the candidate. The app already supports them.
 - **Installed check.** The signed candidate is verified on the installed app before it is selected.
 
-The [shared ledger](../three-game-ledger.md#current-canon-and-two-party-release) tracks this release, and the [canonical entry plan](../handoff/tasks/canonical-campaign-entry.md) covers the entry, saves and the retirement of the older books. Start with this page for edition design. The older roadmap and manuals remain the rules and evidence for the ranked book.
+[The issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) track this release, and the [canonical entry plan](https://github.com/luismlorenzana/uma-cyberpunk/issues/207) covers the entry, saves and the retirement of the older books. Start with this page for edition design. The older roadmap and manuals remain the rules and evidence for the ranked book.
