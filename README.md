@@ -44,7 +44,8 @@ A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Sc
   where this game's goes (TC11).
 - **uma-farm** and **uma-racer:** the farm and the racer. Nothing is shared with them at the start (TC14).
 
-## Local Story Sandbox
+## Reading the story
 
-Run `pnpm start` in the sibling [uma-story-authoring](https://github.com/luismlorenzana/uma-story-authoring) repo.
-Choose this game in the Story Sandbox at http://127.0.0.1:4322. Private drafts and verdicts live with the Story authoring checkout.
+The book lives in the story home, the private sibling folder `uma-story`. In the sibling uma-platform checkout,
+`node tools/story-viewer/sync.mjs pull` brings it and `node tools/story-viewer/serve.mjs` opens the story viewer at
+http://127.0.0.1:4329. Signed in, the same viewer is at https://uma-platform.web.app/story. Verdicts live in the home.

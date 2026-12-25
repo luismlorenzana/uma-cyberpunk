@@ -30,10 +30,15 @@
   page says how things are now; there's no decision log and no numbered calls. Read it in the canon viewer:
   `node tools/canon-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4328. If `../uma-canon` is missing or stale, `node tools/canon-viewer/sync.mjs pull` in uma-platform brings it from its
   bucket. Signed in anywhere: https://uma-platform.web.app/canon.
-- The books stay in the sibling `uma-story-authoring` checkout: private, git-ignored there, never committed here. This
-  game's book has its own session (Uma Cyberpunk Story).
-- Locally, `content/story-authoring/` links to this game's story folder, `../uma-story-authoring/content/cyberpunk/`. It
-  holds `README.md` and `BOOK.json` (every path), `CANON.md` (where the canon is and how to read it) and the book.
+- The books live in the story home, the private sibling folder `../uma-story` (not git), kept in
+  `gs://uma-platform-content/uma-story/`: never committed here. This game's book has its own session (Uma Cyberpunk Story).
+  `node tools/story-viewer/sync.mjs pull` in uma-platform brings it (before work), `push` sends a change (after). Read it
+  in the story viewer, `node tools/story-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4329/#/books/cyberpunk,
+  or signed in anywhere at https://uma-platform.web.app/story.
+- Locally, `content/story-authoring/` links to this game's book, `../uma-story/books/cyberpunk/`. It holds `README.md`
+  and `BOOK.json` (every path), `CANON.md` (where the canon is and how to read it) and the book. The game never reads the
+  home at run time: it plays the releases it compiles from the book and publishes to its own bucket. The book's gate runs
+  from here: `node --import tsx ../uma-story/books/cyberpunk/book/kit/ne-check.mjs`.
 - Read Cyberpunk's own canon before working on a story-facing system (combat, calendar, dates, romance, roster labels).
   Cite a canon page by its path, such as `games/cyberpunk/power.md`; never copy canon or story text into this repo.
 - The map of every repo, path, session and release route is uma-platform's `docs/ecosystem`: locally,
@@ -79,8 +84,8 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 ## Building and running
 
 The workspace's commands are in `AGENTS.md`; `.claude/launch.json` starts the API (`cyber-api`, :8121), the web app
-(`cyber-web`, :5214) and **the Cyberpunk Story Sandbox** (`pnpm start` in `uma-story-authoring`, :4322/cyberpunk/), where the owner
-reads, plays and judges the story, beside uma-quest's and uma-farm's sandboxes ([its design](docs/design/story-sandbox.md)). The preview pane can't screenshot WebGL: once the board arrives (CY7), check scenes headless through
+(`cyber-web`, :5214); the owner reads and judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in
+uma-platform, :4329/#/books/cyberpunk), beside the other two books. The preview pane can't screenshot WebGL: once the board arrives (CY7), check scenes headless through
 `?debug` and `step()` or on a canvas fallback, or ask the owner for a phone check. Never validate in the iOS Simulator
 (uma-platform P60).
 

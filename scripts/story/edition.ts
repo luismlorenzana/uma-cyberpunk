@@ -479,7 +479,7 @@ async function editionCommand() {
     const dir = explicitDir ?? process.env.UMA_CYBER_EDITION
     const localBook = 'content/story-authoring/BOOK.json'
     const book = explicitBook ?? (!dir && existsSync(localBook) ? localBook : undefined)
-    const source = book ? { book } : dir ?? '../uma-story-authoring/content/cyberpunk-edition'
+    const source = book ? { book } : dir ?? '../uma-story/books/cyberpunk/book'
     const predecessor = option('--predecessor')
     const out = resolve(option('--out') ?? 'content/edition-release')
     const scenarios = option('--scenarios')

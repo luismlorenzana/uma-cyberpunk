@@ -48,7 +48,7 @@ Node 22+ and pnpm 10. The `@luismlorenzana/*` packages come from GitHub Packages
 | `pnpm web` | The web app on :5214, `/api` proxied to :8121 |
 | `pnpm sim all --seeds 500` | The battle simulator: every scenario in `scenarios/`, AI against AI; the report goes to the ignored `sim/out/` (`--compare <report.json>` for a before-and-after) |
 | `pnpm docs:update` | Rewrites the manual's live tables and its desktop pages |
-| `pnpm start` in `uma-story-authoring` | The [Cyberpunk book](http://127.0.0.1:4322/cyberpunk/) in the shared Story Sandbox. Drafts and verdicts live in its ignored current book at `content/cyberpunk/book/`. |
+| `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer. The book is in the story home, `../uma-story/books/cyberpunk/book/` (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json`. |
 | `pnpm stories:import-cast` | Installs the neutral canon handoff for the current edition |
 
 The preview pane starts both from `.claude/launch.json` (`cyber-api`, `cyber-web`). To try the guard locally, run the
