@@ -23,6 +23,23 @@
   - Check `git status` before every commit. `scripts/check-private-content.test.mjs` runs in CI.
 - **Deliver through a branch and PR.** Use Conventional Commits and verify CI. Prior role-specific push and art assignment notes are superseded by the [repo instructions](AGENTS.md) and four-act contracts.
 
+## Where a session may read
+
+- **Read only the eight Uma folders,** side by side in the workspace: uma-farm, uma-quest, uma-cyberpunk,
+  uma-platform, uma-canon, uma-story, uma-art-authoring and uma-story-authoring. Nothing else in the workspace (the
+  dormant uma-rpg, uma-racer and uma-puzzle included) and nothing else on the computer: not the home folder, Desktop,
+  Documents, Downloads or another drive. Claude Code's own session files (scratchpad, plans, this project's tool
+  results) stay open, and a git worktree of one of the eight counts as that folder.
+- **Never read commit history,** in any repo: no `git log`, `git show`, `git blame`, `git reflog`, `git rev-list` or
+  `git cat-file`, no old file versions (`git show <rev>:<path>`, `git diff HEAD~3`, `git checkout <ref> -- <path>`),
+  nothing under `.git/`, and no GitHub commit lists, on the web or through `gh api`. See current work with
+  `git status`, `git diff` and branch names, and a pull request's change with `gh pr diff`.
+- **Both are enforced.** `.claude/hooks/guard.mjs` runs before every file, shell and web tool. It refuses a path
+  outside the eight folders, a history command, a Ranker folder and an owner-private folder, and `.claude/settings.json`
+  denies the history commands as well. A refusal is final: don't reach the same thing another way. If a task truly
+  needs something outside, tell the owner. The guard's source and tests are uma-platform's `tools/claude-guard/`, and
+  `node tools/claude-guard/install.mjs` there copies it into all eight folders.
+
 ## Story canon
 
 - The three Uma games share one creative canon, in the private sibling workspace `../uma-canon` (not a git repo), kept
@@ -52,8 +69,8 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 - **Write packets ahead:** a phase's packets before it starts, from the concept. Then work them in order, flag each done
   (delete it, add a Done row) and log its D-decision.
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
-- **Sibling repos** sit beside this one in `~/workspace/` (uma-platform, uma-rpg, uma-racer, uma-quest, uma-farm). Read
-  them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
+- **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
+  Read them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
 
 **Ask in one line, then do it yourself:**
 - creating or deleting cloud resources, or changing IAM, beyond what a packet already lists, with a free-tier cost
@@ -73,8 +90,7 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 - **Reviews and status messages:**
   - list every HTML page and doc as a clickable link;
   - present every call (its id and one line), not highlights.
-- **Docs:** clear, visual, full depth, each with a desktop HTML page. uma-rpg's
-  `docs/design/tier-rework/class-progression.md` is the bar.
+- **Docs:** clear, visual, full depth, each with a desktop HTML page.
 - **Lean assets:** features first, and the cheapest art that looks fine; no heavy pipelines.
 - **Cloud cost up front:** a free-tier cost table whenever a cloud resource is added.
 - **Production saves** (from CY3): never move `save.account.updatedAt`, never write into a save from a server, and a
