@@ -6,7 +6,7 @@ Integrate the approved standard Cyberpunk Base Art selection into Campaign Editi
 
 | Family | Game scope and disposition |
 | --- | --- |
-| `character-art/uma-cyberpunk/<board>/base-art/board-index.json` | Canonical standard producer metadata for UMA, GEN, HSR, WUWA and ZZZ. Keep selected media and projected indexes. |
+| `character-art/uma-cyberpunk/<board>/base-art/board-index.json` | Canonical standard producer metadata for all five boards. Keep selected media and projected indexes. |
 | `art/universes/cyberpunk/index.json` and `images/` | Legacy character looks and other classes. Replace the player-facing Base Art reader with exact standard selection and the official master-data fallback. Inspect each candidate by exact reference and class. |
 | `art/universes/cyberpunk/portraits/`, `profiles/`, `scene-splashes/` and `combat-sprites/` | Expressions, crop inputs, scene art and sprite content. Preserve their pinned recipes. A sprite format key is independent of the retired slot 06. |
 | `enemy-art/cyberpunk/` | Separate hostile and returned-character art. Preserve exact enemy and story consumers. |

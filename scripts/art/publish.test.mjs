@@ -54,7 +54,7 @@ test('reads moved wardrobe sources through the pinned Cyberpunk source layout', 
     to: 'character-art/uma-cyberpunk/elf/splash-art/images/' + hash + '.png' }
   assert.deepEqual((await client(new Map([[key, layout(scene)], [scene.to, image]])).read(scene.from)).bytes, image)
   // Published art is filed by the five groups; the older folder names above stay readable until those copies go.
-  for (const group of ['uma', 'gen', 'hsr', 'wuwa', 'zzz']) for (const [move, folder] of [[entry, 'human'], [scene, 'elf']]) {
+  for (const group of ['uma', 'gen', 'group-4', 'group-3', 'group-5']) for (const [move, folder] of [[entry, 'human'], [scene, 'elf']]) {
     const filed = { ...move, to: move.to.replace('/' + folder + '/', '/' + group + '/') }
     assert.deepEqual((await client(new Map([[key, layout(filed)], [filed.to, image]])).read(filed.from)).bytes, image)
   }
@@ -957,7 +957,7 @@ test('publishes a standard-only game wardrobe while retaining both Story selecti
       { actorId: 'wrong-form' }, { path: rows[0].path.replace('fixture-', 'private-') }, { bytes: 1 }]) {
     await assert.rejects(compileCyberBaseArt(storage, { ...handoff, assets: [{ ...rows[0], ...wrong }] }), /binding|pin differs/)
   }
-  await assert.rejects(compileCyberBaseArt(storage, { ...handoff, indexes: { ...indexes, hsr: '0'.repeat(64) } }), /index differs/)
+  await assert.rejects(compileCyberBaseArt(storage, { ...handoff, indexes: { ...indexes, 'group-4': '0'.repeat(64) } }), /index differs/)
   const stage = await stageCyberBaseArt(storage, handoff)
   assert.equal(await storage.read(PREFIX + CYBER_BASE_POINTER), null)
   assert.equal((await verifyCyberBaseArt(storage, stage.selection)).actors[0].outfits.pajamas.sha256, digest)

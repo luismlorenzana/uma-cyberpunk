@@ -67,7 +67,7 @@ export function editionPresentationFiles(presentation: EditionPresentation): Edi
 export const EDITION_ARCHIVE = /^edition\/releases\/[a-z0-9][a-z0-9-]{0,63}\.json$/
 export const EDITION_ARCHIVE_REQUEST = /^edition\/releases\/([a-z0-9][a-z0-9-]{0,63})\.([a-f0-9]{64})\.json$/
 export const EDITION_PAYLOAD = /^edition\/files\/pack\.[a-f0-9]{64}\.json$/
-export const EDITION_BOARDS = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'] as const
+export const EDITION_BOARDS = ['uma', 'gen', 'group-4', 'group-3', 'group-5'] as const
 export const EDITION_CANON_BOARDS = ['group-1', 'group-2', 'group-4', 'group-3', 'group-5'] as const
 export const EDITION_ACT_I = ['strike', 'collared', 'lieutenant'] as const
 export const EDITION_LABELS = {
