@@ -1,6 +1,6 @@
 # The app as built
 
-> **Built behavior.** For the planned changes to fresh profile, release and device storage, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to fresh profile, release and device storage, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-12, CY3 (D7).** uma-cyberpunk as it runs on https://uma-cyberpunk.web.app: the pages, the save and how
 > it syncs, sign-in, updates, deploys and local setup. Visual page: [previews/architecture.html](previews/architecture.html).

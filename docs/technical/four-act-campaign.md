@@ -1,8 +1,8 @@
 # Four-act campaign systems plan
 
-**Installed ranked campaign contract, D87.** See the [campaign edition design](../design/campaign-edition.md) for the new roster, progression gates and rollout. Implementation packets are in the [roadmap](../handoff/four-act-roadmap.md). Use the shipped story runner, battle engine, dialogue and art paths. Continue to read fixed legacy inputs where they are supported. The four-act profile begins fresh.
+**Installed ranked campaign contract, D87.** See the [campaign edition design](../design/campaign-edition.md) for the new roster, progression gates and rollout. Implementation packets are in the [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212). Use the shipped story runner, battle engine, dialogue and art paths. Continue to read fixed legacy inputs where they are supported. The four-act profile begins fresh.
 
-The [D94 station program](../handoff/homestretch-station-roadmap.md) extends this save and content scope. [CY116](../handoff/tasks/CY116.md) owns the successor time, station, actor presence, vessel and binding contracts. The existing campaign save, encounter and Story IDs are its source for continuity.
+The [D94 station program](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) extends this save and content scope. [CY116](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) owns the successor time, station, actor presence, vessel and binding contracts. The existing campaign save, encounter and Story IDs are its source for continuity.
 
 ## Content graph and identities
 

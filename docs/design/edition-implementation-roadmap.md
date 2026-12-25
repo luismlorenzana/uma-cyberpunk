@@ -2,7 +2,7 @@
 
 The [relationship rework](edition-relationship-rework.md) specifies the independent calendar, Crew Book, authored relationship progression and combat benefits for the re-cut.
 
-**Status on December 21, 2026.** The Campaign Edition is live with **40 parties**, on the synced book (UC43). This plan was written on December 13 for 50 parties, and the edition was re-cut to the Ranker's 40 on December 17 ([re-cut record](../handoff/edition-story-debrief.md#december-17-2026--gh6-phase-a)). The counts table, the scope and the acceptance matrix below give the live figures. The package notes, GH3-01 to GH3-21, are kept as written for 50 parties: read their counts through the table. Current work is the [two-party release](../three-game-ledger.md#current-canon-and-two-party-release).
+**Status on December 21, 2026.** The Campaign Edition is live with **40 parties**, on the synced book (UC43). This plan was written on December 13 for 50 parties, and the edition was re-cut to the Ranker's 40 on December 17 (re-cut record (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home)). The counts table, the scope and the acceptance matrix below give the live figures. The package notes, GH3-01 to GH3-21, are kept as written for 50 parties: read their counts through the table. Current work is the two-party release, in [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues).
 
 ## The counts, then and now
 
@@ -25,13 +25,13 @@ The [relationship rework](edition-relationship-rework.md) specifies the independ
 | Dates | None | **600** |
 | Private cabins and reserve berths | 280 and 30 | **280 and 30** |
 
-Sources: the [GH5, GH6 and GH7 records](../handoff/edition-story-debrief.md) and the [UC43 cutover](../handoff/archive/edition-content-and-art-cutover.md).
+Sources: the GH5, GH6 and GH7 records (`books/cyberpunk/briefs/edition-story-debrief.md` in the story home) and the UC43 cutover.
 
 ## The plan
 
 **December 13, 2026.** The delivery target is one fully playable edition inside the normal installed iPhone app, from Home through Lark and continued play aboard. The release includes all four pillars, a reclassable roster, the Homestretch and cutter fleet, and the complete ground and bridge campaign. Use one edition save from start to finish.
 
-The [current integration receipt](../handoff/edition-integration.md) tracks implemented systems, acceptance evidence and pending handbacks against this roadmap.
+The [current integration receipt](https://github.com/luismlorenzana/uma-cyberpunk/issues/208) tracks implemented systems, acceptance evidence and pending handbacks against this roadmap.
 
 Internal integration builds can prove pieces during development. The owner-facing release is the complete edition. This replaces the earlier proposal for an Act I-only installed handoff. The ranked campaign keeps its own book, save slot and selected content. Normal checked deployment moves the app. A separately verified content selection and new-game default govern the edition rollout.
 
@@ -39,7 +39,7 @@ Internal integration builds can prove pieces during development. The owner-facin
 - [Edition handbook](previews/edition-handbook.html)
 - [Game design and act gates](campaign-edition.md)
 - [Detailed progression contract](edition-progression.md)
-- [Bridge implementation and acceptance](../handoff/tasks/GH3-ship-combat.md)
+- [Bridge implementation and acceptance](https://github.com/luismlorenzana/uma-cyberpunk/issues/211)
 
 ## Scope and starting evidence
 
@@ -228,7 +228,7 @@ Each package closes with an integrated build, real campaign entry and output, re
 **Owner:** Story authors and approves; Game reviews and binds. **Starts now.**
 
 - Pin the accepted NE3-R spine and deliver exact IDs, objective/aftermath slots, cast, named and positional fallback, local capital gates, homecoming and finale outcomes. Review the proposed district commander wording through the accepted third Act I operations and Act III returning opposition. Preserve stable IDs, mission roles, chapter and flag meaning. Escalate only an actual change to an enemy, route or ending.
-- Deliver supplemental cues for all 14 bridge phases on the existing contract [Story bridge packet](../handoff/tasks/GH3-ship-combat-story.md). Resolve exact insertion point, comparison revision, station speaker, permitted cast, result and fail/withdraw lines, subtitle and any art cue.
+- Deliver supplemental cues for all 14 bridge phases on the existing contract Story bridge packet (`books/cyberpunk/briefs/ship-combat-story.md` in the story home). Resolve exact insertion point, comparison revision, station speaker, permitted cast, result and fail/withdraw lines, subtitle and any art cue.
 - Finish and approve 250 personal nights and 50 party evenings. Deliver consent and deferral semantics, day/watch/time requirements, exact conditions and paid/finished points, scene steps, branches, speakers and portrait/show/hide/return. Supply approved two-Uma pair register and all scenes from reviewed Ranker candidates. Use explicit two-seat identity and category. Include a friendship outcome and eligibility trace. Keep those IDs separate from the operations' sister-pair keys.
 - Record release pin, per-source hashes, checks, total cohort coverage, and issues by exact chapter or paired visit. Game submits only genuine format or narrative blockers, with a recommendation. Keep private Story in the Story workspace.
 

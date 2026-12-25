@@ -1,6 +1,6 @@
 # Terrain, props and terminals
 
-> **Built behavior.** For the planned changes to layout, entry, cover and objective placement at expedition size, see the [four-act campaign guide](campaign.md) and [roadmap](../handoff/four-act-roadmap.md).
+> **Built behavior.** For the planned changes to layout, entry, cover and objective placement at expedition size, see the [four-act campaign guide](campaign.md) and [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 
 > **Status: 2026-11-12, CY5 (D9).** Rules version 2. How the board itself changes in a battle: the five tile states,
 > the props that make them, cover and grating, the terminals, and the terrain card. The numbers are in

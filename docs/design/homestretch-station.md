@@ -1,6 +1,6 @@
 # Homestretch station, cutters and campaign calendar
 
-**D94 · 2026-11-26.** This design extends the [four-act campaign](campaign-rework.md) and gives the [implementation roadmap](../handoff/homestretch-station-roadmap.md) its game rules. The CY127 overview draws the station from its saved room states and the same cutter kit follows real voyages. Play and balance establish costs, yields and durations.
+**D94 · 2026-11-26.** This design extends the [four-act campaign](campaign-rework.md) and gives the [implementation roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) its game rules. The CY127 overview draws the station from its saved room states and the same cutter kit follows real voyages. Play and balance establish costs, yields and durations.
 
 ## What the player does
 
@@ -62,4 +62,4 @@ A monotonic campaign clock has **three watches per day** with working labels **D
 - **Travel** shows fuel, phase and arrival time before confirming. Use authored route durations and return windows. Arrivals, departures, construction, work and appointments are processed through one clock. Tactical turns, menu browsing, real time and retries introduce no additional elapsed watches. A committed mission may apply its authored elapsed time once.
 - **Act gates** follow story flags and mission outcomes. A date can organize a scene or describe a window, with an authored return path for necessary scenes. The player can advance explicitly or confirm a multi-watch trip with a summary of due appointments, arrivals and work.
 
-See the [Story packet](../handoff/tasks/CY126.md) for authoritative names, relationship windows, station continuity and changed ship staging. See the [General Art packet](../handoff/tasks/CY127.md) for exterior and reusable scene delivery.
+See the [Story packet](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) for authoritative names, relationship windows, station continuity and changed ship staging. See the [General Art packet](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) for exterior and reusable scene delivery.

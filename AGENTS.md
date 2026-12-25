@@ -4,9 +4,9 @@ uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as 
 
 ## Read first
 
-1. [Handoff](docs/handoff/README.md), the [full edition implementation roadmap](docs/design/edition-implementation-roadmap.md) and the [campaign edition design](docs/design/campaign-edition.md). The [edition design handbook](docs/design/previews/edition-handbook.html) has the detailed gameplay and delivery reference. The handoff links the active packets and the ranked campaign records.
+1. Your GitHub issue (every task is an [issue](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives), the [full edition implementation roadmap](docs/design/edition-implementation-roadmap.md) and the [campaign edition design](docs/design/campaign-edition.md). The [edition design handbook](docs/design/previews/edition-handbook.html) has the detailed gameplay and delivery reference. A packet still being worked is quoted in its issue.
 2. For the edition, read the [edition frame](docs/technical/edition-frame.md) and [Act I integration](docs/technical/edition-wave-one.md). For the installed ranked campaign, read the [D87 design](docs/design/campaign-rework.md) and [systems plan](docs/technical/four-act-campaign.md).
-3. [Game manual](docs/game/README.md) for rules and screens already built. Use the [archive](docs/handoff/archive/README.md) for old release evidence.
+3. [Game manual](docs/game/README.md) for rules and screens already built. Old release evidence was retired on 25 December 2026.
 4. [Decisions](docs/decisions.md), append-only, and the cross-game plan in uma-platform `docs/architecture.md`.
 5. For Story or Art, use the [authoring contract](docs/design/campaign-art-delivery.md), [art direction](docs/design/art-direction.md) and the active authoring packet.
 6. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and

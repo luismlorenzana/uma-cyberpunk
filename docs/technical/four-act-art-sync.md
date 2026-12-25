@@ -1,6 +1,6 @@
 # Four-act art synchronization
 
-[CY96](../handoff/tasks/CY96.md) owns synchronization from approved Art Authoring sources through
+[CY96](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) owns synchronization from approved Art Authoring sources through
 Platform and into the selected four-act campaign. Open one intake batch for each **cast category
 × art type** below. Track source approval, Platform publication, campaign destination approval,
 staging, and selection on the same batch. The first inventory is
@@ -96,7 +96,7 @@ outfit and phase. Existing ordered cuts keep their timing and return cues.
 
    Use `enemies` for Boss or Lieutenant base art and `portraits` for an expression batch.
    Sprite staging verifies immutable objects for both destinations. Use the original publishing
-   route below for Seraine. Existing Seraine bindings remain evidence for [CY128](../handoff/tasks/CY128.md).
+   route below for Seraine. Existing Seraine bindings remain evidence for [CY128](https://github.com/luismlorenzana/uma-cyberpunk/issues/212).
 4. Review the candidate in the actual scene or encounter and confirm the receipt records only
    the expected assets and presentation changes. Select the reviewed immutable game release
    with `pnpm art:publish --campaign four-act --select $release`. For sprites, use the same

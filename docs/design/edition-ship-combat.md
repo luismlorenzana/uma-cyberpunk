@@ -49,4 +49,4 @@ A member cannot fill two stations, be ashore, crew another underway cutter or se
 
 The starting register has been checked against the existing command parser and reducer. At integrity 8, reactor 3 and zero drills, all 14 profiles have two legal wins with distinct opening orders and a legal loss. The finale profiles and the full resource loop still need client play validation.
 
-[Story packet](../handoff/tasks/GH3-ship-combat-story.md) · [Implementation packets](../handoff/tasks/GH3-ship-combat.md)
+Story packet (`books/cyberpunk/briefs/ship-combat-story.md` in the story home) · [Implementation packets](https://github.com/luismlorenzana/uma-cyberpunk/issues/211)

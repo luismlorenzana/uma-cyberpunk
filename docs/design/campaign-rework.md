@@ -1,10 +1,10 @@
 # Uma Cyberpunk · Four-act campaign
 
-**Installed ranked campaign design, D87, 2026-11-24.** A personal landscape iPhone tactics RPG. The player is the Captain of the Homestretch. One Uma's story opens into a planetary partnership, then a ten-person expedition, then the shared finale. Build in the existing repo and ship the campaign on a fresh profile. The [four-act roadmap](../handoff/four-act-roadmap.md) sequences delivery. The [game manual](../game/README.md) describes the implementation available today.
+**Installed ranked campaign design, D87, 2026-11-24.** A personal landscape iPhone tactics RPG. The player is the Captain of the Homestretch. One Uma's story opens into a planetary partnership, then a ten-person expedition, then the shared finale. Build in the existing repo and ship the campaign on a fresh profile. The [four-act roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) sequences delivery. The [game manual](../game/README.md) describes the implementation available today.
 
 [D94 station, cutter and calendar design](homestretch-station.md) extends these acts. Homestretch grows as a mobile station. A shared cutter flies the early campaign and each fixed duo can commission its own in Act III. One campaign calendar tracks work, relationships and travel.
 
-The [ranked roster roadmap](../handoff/ranked-roster-roadmap.md) records the roster and relationship revision in the installed book. The [campaign edition design](campaign-edition.md) covers the next edition and its separate roster and release.
+The [ranked roster roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) records the roster and relationship revision in the installed book. The [campaign edition design](campaign-edition.md) covers the next edition and its separate roster and release.
 
 ## Campaign rules
 
@@ -85,4 +85,4 @@ Build through authored campaign entry points, using small private drafts and app
 
 ## Shared quest brief and review
 
-One shared brief defines each quest's prerequisite, cast, encounter, player choice, mission outcome, saved consequence, art slots and acceptance. Art and Story can both change the game requirement and update this brief together. The [authoring delivery contract](campaign-art-delivery.md) and the [roadmap](../handoff/four-act-roadmap.md) record ranked campaign delivery.
+One shared brief defines each quest's prerequisite, cast, encounter, player choice, mission outcome, saved consequence, art slots and acceptance. Art and Story can both change the game requirement and update this brief together. The [authoring delivery contract](campaign-art-delivery.md) and the [roadmap](https://github.com/luismlorenzana/uma-cyberpunk/issues/212) record ranked campaign delivery.

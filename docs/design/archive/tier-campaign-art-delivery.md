@@ -5,7 +5,7 @@
 The owner set this delivery direction on 2026-11-18 (D64). Build on the combined Tier 1–5 campaign,
 its save and its existing recruitment, service and relationship gates. The first delivery is a real
 recruit's meeting, confession, seated cabin conversation and stay overnight. The remaining pillars
-extend that same campaign. The [queue](../../handoff/archive/previous-queue.md#four-pillar-art-and-story-queue) contains
+extend that same campaign. The queue contains
 separate development, art-authoring and story-authoring packets.
 
 Use the [approved art and visual world direction](../art-direction.md) for character/environment style,

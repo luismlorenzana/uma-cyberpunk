@@ -2,7 +2,7 @@
 
 > **Historical design.** The [four-act campaign design](../campaign-rework.md) and [authoring contract](../campaign-art-delivery.md) govern new production.
 
-The new campaign uses the existing landscape iPhone app and HD-2D tactics engine with a fresh campaign save. First Watch opens the civilian routes and ten recruit requests. Sign-on adds the officer to the roster, where the Captain can start her operation separately. The [implementation queue](../../handoff/archive/previous-queue.md#four-pillar-implementation-queue) follows the authored Tier 1 campaign. The prototype remains a reference for earlier releases and saves.
+The new campaign uses the existing landscape iPhone app and HD-2D tactics engine with a fresh campaign save. First Watch opens the civilian routes and ten recruit requests. Sign-on adds the officer to the roster, where the Captain can start her operation separately. The implementation queue follows the authored Tier 1 campaign. The prototype remains a reference for earlier releases and saves.
 
 ## Campaign loop
 
@@ -54,7 +54,7 @@ Review every delivery through the campaign on the iPhone. Verify the intended ou
 
 ## How the pillar packets ship
 
-The [four-pillar queue](../../handoff/archive/previous-queue.md#four-pillar-implementation-queue) extends the playable campaign. CY29 starts with the Captain's relationships. CY30 shows planetary exports changing the squad's gear and a real boarding fight. Their planning can overlap. Integrate their save changes in order and verify each against the deployed campaign save version.
+The four-pillar queue extends the playable campaign. CY29 starts with the Captain's relationships. CY30 shows planetary exports changing the squad's gear and a real boarding fight. Their planning can overlap. Integrate their save changes in order and verify each against the deployed campaign save version.
 
 For each packet, keep a shared brief that names the campaign entry, objectives and player choices, saved consequences, dialogue beats, asset slots and how to check them in the live scene. Use those IDs in code, draft scripts and the art handoff. A new story beat or art requirement that changes a rule updates the brief and the implementation together.
 
