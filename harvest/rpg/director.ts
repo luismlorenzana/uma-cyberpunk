@@ -1,6 +1,6 @@
 // Plays what the rules say happened, cue by cue, on the board and in the ears. It never decides anything: skip it, and the
 // fight is the same (docs/rpg/definition.md §15, The hit).
-import { distance, fieldTiles, lineTiles, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rules-battle'
+import { distance, fieldTiles, lineTiles, setupOf, shellTiles, sideOf, toward, unitOf, at, type Cue, type Part, type State } from '@cyber/rules/battle'
 import type { BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'

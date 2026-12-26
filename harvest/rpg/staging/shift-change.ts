@@ -1,6 +1,6 @@
 // Shift change (docs/rpg/definition.md §17): a Collared dockhand, marched to a cage car, and three of yours who mean to walk
 // her out. What it teaches: a Charge can be saved, spent on a charged move, or held to Cover somebody.
-import { at, distance, fromSide, isGuest, OPEN_COST, openings, reachable, same, setupOf, unitOf, type State } from '@cyber/rules-battle'
+import { at, distance, fromSide, isGuest, OPEN_COST, openings, reachable, same, setupOf, unitOf, type State } from '@cyber/rules/battle'
 import { buildPlatform } from '../board/platform'
 import type { Say, Staging } from './index'
 

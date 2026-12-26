@@ -2,7 +2,7 @@
 // bottom of the glass. Same look path and same clock as the boards. It decides nothing.
 import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3, type Texture } from 'three'
 import { LookStage, type LookScene, type TierName } from '@luismlorenzana/uma-stage/look'
-import { SHIP_PARTS, type Flank, type Ship, type ShipPart } from '@cyber/rules-battle'
+import { SHIP_PARTS, type Flank, type Ship, type ShipPart } from '@cyber/rules/battle'
 import { between, FOV, place, type View } from '../view'
 import { merge, workshop } from './builder'
 import { Clock, linear, out, smooth } from './clock'

@@ -3,7 +3,7 @@
 A personal sci-fi tactics RPG for landscape play on the owner's iPhone Home Screen: a ship's life, and tactical battles
 across five systems.
 
-**Where it stands (26 December 2026): offline, and restarting.** https://uma-cyberpunk.web.app serves a placeholder that
+**Where it stands (26 December 2026): offline until it launches.** https://uma-cyberpunk.web.app serves a placeholder that
 clears any old copy from a device. Both old apps (the ranked campaign and the installed edition), their server and their
 saves are gone, and nothing old is supported. The new game is built from the shared canon and the packets in
 [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the waves
@@ -17,11 +17,20 @@ session takes one.
 |---|---|
 | [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | **Start here:** the packets, wave by wave |
 | [docs/rpg/definition.md](docs/rpg/definition.md) | The battle spec: the new game's missions, rigs, foes and the ship |
-| [packages/rules/battle/](packages/rules/battle/README.md) | The battle rules, and what's built of the spec |
-| [harvest/](harvest/README.md) | Screens and wiring kept from the old game, waiting for the packets that take them |
+| [apps/web/](apps/web/README.md) | The new game, as an app you install |
+| [apps/api/](apps/api/) | Its API: sign-in, saves and released content |
+| [packages/rules/](packages/rules/README.md) | Its rules, pure and tested. [The battle's page](packages/rules/battle/README.md) says what's built of the spec |
+| [harvest/](harvest/README.md) | The fights' screens, kept from the old game, waiting for the packets that take them |
+| [infra/](infra/README.md) | Its cloud pieces, and what they cost |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
 | [scripts/](scripts/) | The checks CI runs, and the icon maker |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
+
+```bash
+NODE_AUTH_TOKEN=$(gh auth token) pnpm install
+pnpm lint && pnpm test && pnpm build
+pnpm dev            # http://127.0.0.1:5214, with the API on 8121
+```
 
 ## The other Uma repos
 

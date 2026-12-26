@@ -1,0 +1,29 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "This game's API: uma-server, with the game's name in game.env.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=game.env --env-file=dev.env src/main.ts",
+    "start": "node --env-file=game.env src/main.ts",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.22.0",
+    "@luismlorenzana/uma-server": "1.0.1",
+    "@nestjs/common": "^11.2.4",
+    "@nestjs/core": "^11.2.4",
+    "@nestjs/platform-express": "^11.2.4",
+    "firebase-admin": "^13.10.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "typescript": "~5.9.3"
+  }
+}

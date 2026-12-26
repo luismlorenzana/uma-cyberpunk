@@ -1,6 +1,6 @@
 // What's in the Hangar, and who's wearing it. There's one of each part for everyone who has it, so giving somebody a part
 // that's on somebody else is a swap: she gets yours. Pure, so the screen only draws it.
-import { ARM_WEIGHT, BACKS, CORES, LEGS, unfit, type ArmId, type BackId, type CoreId, type Kit, type LegsId, type Mission, type Rig } from '@cyber/rules-battle'
+import { ARM_WEIGHT, BACKS, CORES, LEGS, unfit, type ArmId, type BackId, type CoreId, type Kit, type LegsId, type Mission, type Rig } from '@cyber/rules/battle'
 
 export type Slot = 'core' | 'right' | 'left' | 'legs' | 'back'
 export type Rigs = Readonly<Record<string, Rig>>

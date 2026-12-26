@@ -1,11 +1,11 @@
 # The battle rules
 
-`@cyber/rules-battle` is [the battle spec](../../../docs/rpg/definition.md) as code: pure and seeded, with no dependencies.
+`@cyber/rules/battle` is [the battle spec](../../../docs/rpg/definition.md) as code: pure and seeded, with no dependencies.
 Names, pictures and sounds are the app's. The same mission, seed and turns always give the same fight, so a save keeps
-only the turns. Every number is in `src/tuning.ts` and `src/rig.ts`.
+only the turns. Every number is in `tuning.ts` and `rig.ts`.
 
 ```bash
-pnpm --filter @cyber/rules-battle test
+pnpm --filter @cyber/rules test
 ```
 
 The tests play every mission with the game's own players: someone who waits, someone who rushes, someone who taps at

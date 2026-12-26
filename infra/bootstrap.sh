@@ -1,102 +1,73 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# uma-cyberpunk's cloud inside the shared `uma-rpg` project: the hosting site, the web app's sign-in, and the account that
-# deploys them from GitHub. The old game's API, its database and its images were taken down on 25 December 2026, and their
-# steps went with them: the new game's skeleton (uma-platform #273) adds its own.
+# Makes this game's cloud pieces for its API, in the shared project: two private buckets, the runtime account and its
+# grants, the image repository, and a service for each channel. Safe to run again: it looks before it makes anything, and
+# it deletes nothing. It costs next to nothing while nobody plays (README.md has the table).
 #
-# Every piece is described before it's created, and grants are re-applied as they are. Run it only when a packet says so,
-# with the owner's login, never changing the active configuration:
+# It creates cloud pieces and changes grants, so it runs on the owner's word only, with the owner's login, and never
+# changes the active configuration:
 #
-#   CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg bash infra/bootstrap.sh
-#
-# It never touches uma-rpg's or the other apps' pieces.
+#   CLOUDSDK_ACTIVE_CONFIG_NAME=default bash infra/bootstrap.sh
 
-PROJECT_ID="${PROJECT_ID:-uma-rpg}"
-REPOSITORY="luismlorenzana/uma-cyberpunk"
-SITE="uma-cyberpunk"
-POOL_ID="github-actions"
-PROVIDER_ID="uma-cyberpunk"
-DEPLOY_SA_ID="cyber-deploy"
-DEPLOY_SA="${DEPLOY_SA_ID}@${PROJECT_ID}.iam.gserviceaccount.com"
-
-export CLOUDSDK_CORE_PROJECT="${PROJECT_ID}"
-PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)')"
-POOL_NAME="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}"
-PROVIDER_NAME="${POOL_NAME}/providers/${PROVIDER_ID}"
-
+# shellcheck source=names.sh
+source "$(dirname "${BASH_SOURCE[0]}")/names.sh"
 say() { echo "• $*"; }
-ensure_sa() {
-  if gcloud iam service-accounts describe "$1@${PROJECT_ID}.iam.gserviceaccount.com" >/dev/null 2>&1; then say "account $1 exists"
-  else gcloud iam service-accounts create "$1" --display-name="$2" >/dev/null; say "created account $1"; fi
-}
-# The REST APIs gcloud lacks (Hosting sites, Firebase web apps, Auth's domains), as the owner, billed to this project.
-rest() {
-  curl --silent --show-error -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-    -H "x-goog-user-project: ${PROJECT_ID}" -H "Content-Type: application/json" "$@"
-}
 
-# --- 1. The deployer: Hosting, and service usage on the project --------------------------------------------------------
-ensure_sa "${DEPLOY_SA_ID}" "Uma Cyberpunk deployer (GitHub Actions)"
-for role in roles/firebasehosting.admin roles/serviceusage.serviceUsageConsumer roles/serviceusage.apiKeysViewer; do
-  gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${DEPLOY_SA}" --role="${role}" \
-    --condition=None >/dev/null
+# --- 1. Buckets: private, versioned, one region. A write to a save leaves the older copy behind it. -------------
+for bucket in "${CONTENT_BUCKET}" "${SAVE_BUCKET}"; do
+  if gcloud storage buckets describe "gs://${bucket}" >/dev/null 2>&1; then say "bucket ${bucket} exists"
+  else
+    gcloud storage buckets create "gs://${bucket}" --location="${REGION}" --uniform-bucket-level-access --public-access-prevention >/dev/null
+    say "created bucket ${bucket}"
+  fi
+  gcloud storage buckets update "gs://${bucket}" --versioning --update-labels="game=${GAME}" >/dev/null
 done
 
-# --- 2. Deploy sign-in: this repo's main branch only, in the shared pool ------------------------------------------------
-PROVIDER_FLAGS=(
-  --location=global
-  --workload-identity-pool="${POOL_ID}"
-  --display-name="uma-cyberpunk main branch"
-  --issuer-uri="https://token.actions.githubusercontent.com"
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref"
-  --attribute-condition="assertion.repository == '${REPOSITORY}' && assertion.ref == 'refs/heads/main'"
-)
-if gcloud iam workload-identity-pools providers describe "${PROVIDER_ID}" --location=global --workload-identity-pool="${POOL_ID}" >/dev/null 2>&1; then
-  gcloud iam workload-identity-pools providers update-oidc "${PROVIDER_ID}" "${PROVIDER_FLAGS[@]}" >/dev/null
-  say "provider ${PROVIDER_ID} exists"
-else
-  gcloud iam workload-identity-pools providers create-oidc "${PROVIDER_ID}" "${PROVIDER_FLAGS[@]}" >/dev/null
-  say "created provider ${PROVIDER_ID}"
-fi
-gcloud iam service-accounts add-iam-policy-binding "${DEPLOY_SA}" --role="roles/iam.workloadIdentityUser" \
-  --member="principalSet://iam.googleapis.com/${POOL_NAME}/attribute.repository/${REPOSITORY}" >/dev/null
+# --- 2. The runtime account writes saves, and reads released content and nothing else in that bucket -------------
+ensure_account() {
+  if gcloud iam service-accounts describe "$1" >/dev/null 2>&1; then say "account $1 exists"
+  else gcloud iam service-accounts create "${1%%@*}" --display-name="$2" >/dev/null; say "created account $1"; fi
+}
+ensure_account "${RUNTIME_SA}" "Uma ${GAME} API runtime"
+ensure_account "${DEPLOY_SA}" "Uma ${GAME} deployer (GitHub Actions)"
+gcloud storage buckets add-iam-policy-binding "gs://${SAVE_BUCKET}" --member="serviceAccount:${RUNTIME_SA}" \
+  --role="roles/storage.objectUser" >/dev/null
+# The bucket itself is in the condition so that a missing file answers 404. Without it Cloud Storage says 403.
+gcloud storage buckets add-iam-policy-binding "gs://${CONTENT_BUCKET}" --member="serviceAccount:${RUNTIME_SA}" \
+  --role="roles/storage.objectViewer" \
+  --condition="expression=resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/${CONTENT_BUCKET}/objects/release/\"),title=released-content-only" >/dev/null
+say "granted ${RUNTIME_SA} its saves and its released content"
 
-# --- 3. Site, web app and sign-in domain --------------------------------------------------------------------------------
-HOSTING="https://firebasehosting.googleapis.com/v1beta1"
-if [[ "$(rest -o /dev/null -w '%{http_code}' "${HOSTING}/projects/${PROJECT_ID}/sites/${SITE}")" == "200" ]]; then say "site ${SITE} exists"
-elif [[ "$(rest -o /dev/null -w '%{http_code}' -X POST "${HOSTING}/projects/${PROJECT_ID}/sites?siteId=${SITE}" -d '{}')" == "200" ]]; then
-  say "created site ${SITE}"
+# --- 3. Images: the last 3 are kept ------------------------------------------------------------------------------
+if gcloud artifacts repositories describe "${IMAGES}" --location="${REGION}" >/dev/null 2>&1; then say "images ${IMAGES} exist"
 else
-  SITE="${SITE}-lm"
-  if [[ "$(rest -o /dev/null -w '%{http_code}' "${HOSTING}/projects/${PROJECT_ID}/sites/${SITE}")" != "200" ]]; then
-    rest --fail -X POST "${HOSTING}/projects/${PROJECT_ID}/sites?siteId=${SITE}" -d '{}' >/dev/null
+  gcloud artifacts repositories create "${IMAGES}" --location="${REGION}" --repository-format=docker \
+    --description="Uma ${GAME} API images" --labels="game=${GAME}" >/dev/null
+  say "created images ${IMAGES}"
+fi
+POLICY_FILE="$(mktemp)"
+trap 'rm -f "${POLICY_FILE}"' EXIT
+cat > "${POLICY_FILE}" <<'JSON'
+[
+  { "name": "keep-last-3", "action": { "type": "Keep" }, "mostRecentVersions": { "keepCount": 3 } },
+  { "name": "delete-older", "action": { "type": "Delete" }, "condition": { "olderThan": "86400s" } }
+]
+JSON
+gcloud artifacts repositories set-cleanup-policies "${IMAGES}" --location="${REGION}" --policy="${POLICY_FILE}" --no-dry-run >/dev/null
+
+# --- 4. A service for each channel, on Google's sample image until its first deploy, and the deployer's rights ----
+gcloud artifacts repositories add-iam-policy-binding "${IMAGES}" --location="${REGION}" --member="serviceAccount:${DEPLOY_SA}" \
+  --role="roles/artifactregistry.writer" >/dev/null
+gcloud iam service-accounts add-iam-policy-binding "${RUNTIME_SA}" --member="serviceAccount:${DEPLOY_SA}" \
+  --role="roles/iam.serviceAccountUser" >/dev/null
+for channel in dev prod; do
+  service="$(service_of "${channel}")"
+  if gcloud run services describe "${service}" --region="${REGION}" >/dev/null 2>&1; then say "service ${service} exists"
+  else
+    gcloud run deploy "${service}" --image=us-docker.pkg.dev/cloudrun/container/hello "${RUN_SETTINGS[@]}" >/dev/null
+    say "created service ${service}"
   fi
-  say "the first name was taken: site ${SITE}"
-fi
-rest --fail -X PATCH "${HOSTING}/sites/${SITE}/config?updateMask=maxVersions" -d '{"maxVersions": 20}' >/dev/null
-if rest --fail "https://firebase.googleapis.com/v1beta1/projects/${PROJECT_ID}/webApps" \
-    | python3 -c 'import json,sys; sys.exit(0 if any(a.get("displayName")=="Uma Cyberpunk web" for a in json.load(sys.stdin).get("apps",[])) else 1)'; then
-  say "web app Uma Cyberpunk web exists"
-else
-  rest --fail -X POST "https://firebase.googleapis.com/v1beta1/projects/${PROJECT_ID}/webApps" -d '{"displayName": "Uma Cyberpunk web"}' >/dev/null
-  say "created web app Uma Cyberpunk web"
-fi
-# Auth's authorized domains: read the list and add to it, never replace it.
-AUTH_CONFIG="https://identitytoolkit.googleapis.com/admin/v2/projects/${PROJECT_ID}/config"
-DOMAINS="$(rest --fail "${AUTH_CONFIG}" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("authorizedDomains",[])))')"
-NEW_DOMAIN="${SITE}.web.app"
-if python3 -c 'import json,sys; sys.exit(0 if sys.argv[2] in json.loads(sys.argv[1]) else 1)' "${DOMAINS}" "${NEW_DOMAIN}"; then
-  say "domain ${NEW_DOMAIN} is authorized"
-else
-  BODY="$(python3 -c 'import json,sys; print(json.dumps({"authorizedDomains": json.loads(sys.argv[1]) + [sys.argv[2]]}))' "${DOMAINS}" "${NEW_DOMAIN}")"
-  rest --fail -X PATCH "${AUTH_CONFIG}?updateMask=authorizedDomains" -d "${BODY}" >/dev/null
-  say "authorized domain ${NEW_DOMAIN}"
-fi
-
-# --- 4. The repository variables ------------------------------------------------------------------------------------
-echo
-echo "GCP_PROJECT_ID=${PROJECT_ID}"
-echo "WIF_PROVIDER=${PROVIDER_NAME}"
-echo "DEPLOY_SA=${DEPLOY_SA}"
-echo "HOSTING_SITE=${SITE}"
+  gcloud run services add-iam-policy-binding "${service}" --region="${REGION}" --member="serviceAccount:${DEPLOY_SA}" \
+    --role="roles/run.admin" >/dev/null
+done

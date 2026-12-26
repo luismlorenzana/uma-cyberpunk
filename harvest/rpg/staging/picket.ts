@@ -1,6 +1,6 @@
 // The picket on screen (docs/rpg/definition.md §13): who's at which station, what's said, and what each part of hers means
 // for the dry lock below.
-import { SHIP, type Approach, type Flank, type Landing, type Ship, type ShipCue, type ShipPart, type Station } from '@cyber/rules-battle'
+import { SHIP, type Approach, type Flank, type Landing, type Ship, type ShipCue, type ShipPart, type Station } from '@cyber/rules/battle'
 import type { Line, Say } from './index'
 
 export const CREWED: Readonly<Record<Station, string>> = { helm: 'blade', guns: 'her', shields: 'gun', engineering: 'net' }

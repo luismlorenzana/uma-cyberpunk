@@ -1,6 +1,6 @@
 // The last lift's port at night: the lift in its shaft, the warehouse behind it, and what the lift does when it's won or lost.
 import { AdditiveBlending, BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
-import type { Mission } from '@cyber/rules-battle'
+import type { Mission } from '@cyber/rules/battle'
 import { builder, merge, spot, type Place } from './builder'
 import { back as overshoot, linear, out } from './clock'
 import { painted } from './paint'

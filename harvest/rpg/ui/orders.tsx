@@ -1,6 +1,6 @@
 // What the Captain can say (§12). An Order goes with whoever's turn it is, so it can be put on and taken off again until
 // she moves, and the turn strip shows what it would do.
-import { CHARGE_MAX, setupOf, sideOf, standing, type Order, type State } from '@cyber/rules-battle'
+import { CHARGE_MAX, setupOf, sideOf, standing, type Order, type State } from '@cyber/rules/battle'
 import { useState } from 'react'
 import { nameOf } from '../words'
 import { Face } from './parts'

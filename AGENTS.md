@@ -1,8 +1,8 @@
 # AGENTS.md — guide for AI coding agents
 
 uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as a landscape Home Screen app. **It's
-offline and restarting:** the site serves a placeholder, and the new game is built from the packets. Read this before
-changing anything.
+offline until it launches:** the site serves a placeholder while the new game is built from the packets. Read this
+before changing anything.
 
 ## Read first
 
@@ -12,9 +12,9 @@ changing anything.
 2. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
    this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
    how to read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
-3. `docs/rpg/definition.md`: the battle spec.
-4. `packages/rules/battle/README.md` and `harvest/README.md`: what the new game already has, and which packet takes each
-   piece. The old game's code is gone, on purpose
+3. The spec page of the system you're changing, in `docs/`. The battle's is `docs/rpg/definition.md`.
+4. `apps/web/README.md`, `packages/rules/battle/README.md` and `harvest/README.md`: what the new game already has, and
+   which packet takes what's left. The old game's code is gone, on purpose
    ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218) says why). The map of the whole workspace is
    uma-platform's `docs/ecosystem/README.md`.
 
@@ -25,12 +25,17 @@ changing anything.
   - Guest rosters, names, art and stories live in the ignored `content/` folder and private buckets only.
   - Screenshots showing original art stay local.
   - `scripts/check-private-content.test.mjs` runs in CI.
+- **Owner-private art is off limits:** never open, search or describe it. The full rule is in uma-art-authoring's
+  `AGENTS.md`.
+- **A shared library's version is uma-engine's list's.** `scripts/versions.test.mjs` fails when one drifts: raise it in
+  uma-platform first.
 - **Don't push to `main`.** Work on `feat/<issue>-<slug>`, `fix/…` or `docs/…` and open a pull request. CI must pass.
 - **Owner-authorized agent delivery:** use `gh` only for GitHub. After CI passes, merge the pull request and publish any
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
   `~/workspace`, and remove them after merging, preserving unfinished work.
 - **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json` and
-  any production config. Run `infra/bootstrap.sh` only when a packet says so. GCP project `uma-rpg` also runs other apps: never touch their pieces.
+  any production config. Run `infra/site.sh` or `infra/bootstrap.sh` only when a packet says so. GCP project `uma-rpg` also
+  runs other apps: never touch their pieces.
 - **Deployments require a normal merge.** A checked pull request's merge to `main` starts the deploy workflow, which
   verifies the code and deploys only the placeholder until the launch packet replaces it. If GitHub doesn't start or
   finish the deploy, report it and leave the placeholder in place. Never dispatch a manual production deploy, or publish
@@ -43,25 +48,27 @@ changing anything.
 
 ## Commands
 
-Node 22.18 or newer and pnpm 10. The `@luismlorenzana/*` packages come from GitHub Packages, so export
+Node 22, at 22.18 or later, and pnpm 10. Without Node 22, pnpm brings it, a command at a time:
+`pnpm --config.use-node-version=22.24.0 run test`. The `@luismlorenzana/*` packages come from GitHub Packages, so export
 `NODE_AUTH_TOKEN=$(gh auth token)` before installing.
 
 | Command | What |
 |---|---|
 | `pnpm install` | Install the workspace |
+| `pnpm dev` | The app on http://127.0.0.1:5214, with its API on 8121. Alone, the app says it's offline and plays on |
 | `pnpm lint` | Type-check every package |
-| `pnpm test` | The script checks (size, private content, hosting site, icons), then every package's Vitest |
-| `pnpm build` | Build every package |
+| `pnpm test` | The script checks (size, versions, private content, hosting site, icons), then every package's Vitest |
+| `pnpm build` | Build the app, and check its first load against the budget |
 | `node scripts/make-icons.mjs <logo.png>` | Export the app's icons from the private approved logo |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer, from the story home (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json` |
 
-The new game's app and its commands come with its scaffold
-([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). Nothing in `harvest/` is built or tested by these.
+Nothing in `harvest/` is built or tested by these.
 
 ## Conventions
 
 - TypeScript strict with `noUncheckedIndexedAccess`; Vitest next to the code; no network in tests.
 - **Landscape throughout,** with 44 pt targets, safe areas and `h-dvh`.
-- **Main JS ≤ 180 KB gzip.** The board and every scene load on demand.
+- **The first load is 180 KB gzip at most.** The board, the rules and every scene load on demand. `pnpm build` checks it, and
+  `LAZY_MODULES` in `scripts/check-size.mjs` names what may never be in it.
 - **Player-facing text is short:** labels, counts, buttons and plain empty states. Explanations go behind a help button.
 - Conventional Commits; the body explains why.

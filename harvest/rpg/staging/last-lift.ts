@@ -1,5 +1,5 @@
 // The first fight (docs/rpg/definition.md §5). The crane hand is from the port and isn't on any roster.
-import { setupOf, strikes, unitOf, type State } from '@cyber/rules-battle'
+import { setupOf, strikes, unitOf, type State } from '@cyber/rules/battle'
 import { buildPort } from '../board/port'
 import type { Say, Staging } from './index'
 

@@ -1,5 +1,5 @@
 // The Hangar (§8): five rigs, five slots each, and what it all weighs. Every choice says what it does before you make it.
-import { CARRY, MISSIONS, rigged, setupOf, weigh, type Kit } from '@cyber/rules-battle'
+import { CARRY, MISSIONS, rigged, setupOf, weigh, type Kit } from '@cyber/rules/battle'
 import { useMemo, useState } from 'react'
 import { figureCanvas } from '../board/pixels'
 import { seatOf } from '../cast'

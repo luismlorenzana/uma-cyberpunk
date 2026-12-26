@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. What's said on the channel is in ./staging.
-import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type Shape, type Twist, type WeightClass } from '@cyber/rules-battle'
+import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type Shape, type Twist, type WeightClass } from '@cyber/rules/battle'
 import { seatOf } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm' }

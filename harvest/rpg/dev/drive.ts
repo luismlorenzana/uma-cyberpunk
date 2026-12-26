@@ -1,6 +1,6 @@
 // Plays the fight through its own screen, tap by tap, for whoever's testing with `?debug`. A step is a unit to tap, a tile,
 // or a button by the start of its name: `__act('near', [2, 1], '!Strike')`. It says what the page said back.
-import type { Fight, Sortie, Turn } from '@cyber/rules-battle'
+import type { Fight, Sortie, Turn } from '@cyber/rules/battle'
 import { JOB, signName } from '../words'
 
 interface Hook { run(ms: number): Promise<void>; fight: Fight; tile(x: number, z: number): { x: number; y: number }; unit(id: string): { x: number; y: number } }

@@ -1,6 +1,6 @@
 // What a mission is on screen, apart from its rules: its place, its goal in words, what's said on the channel and when, and
 // how it ends. One file a mission, so the battle screen knows none of them by name.
-import type { Ending, Forecast, Mission, Played, State, Turn } from '@cyber/rules-battle'
+import type { Ending, Forecast, Mission, Played, State, Turn } from '@cyber/rules/battle'
 import type { Place } from '../board/builder'
 import type { Reveal } from '../board/scene'
 import { DRY_LOCK } from './dry-lock'

@@ -2,7 +2,7 @@
 // decides nothing. The director tells it what happened, and it shows that on its own clock.
 import { AdditiveBlending, BoxGeometry, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Texture } from 'three'
 import { LookStage, type LookAssets, type LookScene, type SceneLight, type TierName } from '@luismlorenzana/uma-stage/look'
-import { at, depthOf, heightAt, keyOf, setupOf, sideOf, widthOf, type Dir, type Ending, type Mission, type Part, type State, type Tile } from '@cyber/rules-battle'
+import { at, depthOf, heightAt, keyOf, setupOf, sideOf, widthOf, type Dir, type Ending, type Mission, type Part, type State, type Tile } from '@cyber/rules/battle'
 import type { Sounds } from '../sound'
 import { Clock, linear, out, smooth } from './clock'
 import { glow, mark, MARK_KINDS, painted, type Mark } from './paint'

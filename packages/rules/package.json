@@ -1,0 +1,20 @@
+{
+  "name": "@cyber/rules",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Uma Cyberpunk's own rules: pure, seeded and tested, with no React and no I/O.",
+  "exports": {
+    "./battle": "./battle/index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
