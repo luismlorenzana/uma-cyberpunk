@@ -14,7 +14,7 @@ number of their own. Last played from start to finish on 26 December 2026, at 84
 | `staging/last-lift.ts`, `shift-change.ts`, `dry-lock.ts`: each mission's place, goal and radio lines | 5 | #223, then [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) |
 | `hangar.ts`, `ui/hangar.tsx`, `ui/bench.tsx`: building a rig, and one arm before a short mission | 8 | #225 |
 | `Bridge.tsx`, `board/sky.ts`, `staging/picket.ts`: the bridge fight, and what it leaves for the ground | 13 | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
-| `next.tsx`, `StoryBattle.tsx`: how the shell opens the fights, and a scene's `battle` step | 17 | [#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219) |
+| `next.tsx`, `StoryBattle.tsx`: how the shell opens the fights, and a scene's `battle` step. They become the app's `src/battle/extension.tsx` | 17 | #223 |
 | `sound.ts`: sounds made in code, silent behind `SOUND_ON` until sound comes back | 15 | #223 |
 | `cast.ts`, `words.ts`: invented names, and the words for parts and moves | 15, 17 | #223, from the pack |
 | `Slice.tsx`, `dev/`: a page with every fight on it, and a driver that plays them by taps | 17 | Dropped once the app can open a fight |
@@ -23,7 +23,7 @@ number of their own. Last played from start to finish on 26 December 2026, at 84
 
 Nothing but its packages, so it moves as it is:
 
-- `@cyber/rules-battle` (it was `@cyber/rpg`)
+- `@cyber/rules/battle` (it was `@cyber/rpg`). The imports here already say so
 - `@luismlorenzana/uma-stage` 0.10.0 (`TurnedStage`, and `/look`), `three` 0.187.0 and `react` 19
 - `dexie` 4, only in `Slice.tsx`, to keep a fight through a reload until the shell's save does
 - `ui/rpg.css` stands alone, and takes the shell's theme colours when they're there

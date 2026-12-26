@@ -2,7 +2,7 @@
 // machine, which is big enough to be built rather than drawn.
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NearestFilter, PlaneGeometry, PointLight, RGBADepthPacking, SRGBColorSpace, Vector3, type Camera } from 'three'
 import { rimmed, silhouetteNormals } from './relief'
-import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Side, type Unit } from '@cyber/rules-battle'
+import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Side, type Unit } from '@cyber/rules/battle'
 import { seatOf } from '../cast'
 import { glow } from './paint'
 import { merge } from './builder'

@@ -13,7 +13,16 @@ const git = (cwd, args, options = {}) => execFileSync('git', args, { cwd, encodi
 const privateContentIsUntracked = cwd => assert.equal(git(cwd, ['ls-files', '-z', '--', 'content']), '',
   'Original content must never be tracked. Remove content/ from the index; preserve the local files.')
 
-test('no private content is tracked in the repository index', () => privateContentIsUntracked(root))
+const privateVariantIsUntracked = cwd => {
+  const files = git(cwd, ['ls-files', '-z']).split('\0')
+  const reserved = /(?:^|\/)(?:owner-private|owner-only|private-variants|private-art-outbox|art-private)(?:\/|$)|\.private\./i
+  assert.equal(files.some(file => reserved.test(file)), false, 'Owner-private variants must never be tracked.')
+}
+
+test('no private content is tracked in the repository index', () => {
+  privateContentIsUntracked(root)
+  privateVariantIsUntracked(root)
+})
 
 test('master data, art, review work and private content all remain ignored', () => {
   const paths = [
@@ -21,12 +30,11 @@ test('master data, art, review work and private content all remain ignored', () 
     'content/release/data/art.0a1b2c3d.json',
     'content/review/sample/key.png',
     'content/authoring/private/notes.json',
-    'content/stories/chapter-1/mission-1.json',
-    'content/stories/bibles/act-1.md',
-    'content/guests/roster.json',
-    'content/stories/cast-pack/pack.json',
-    'content/stories/cast-pack/images/unit-face.png',
-    'content/stories/reviews.json',
+    'content/parcels/fixtures/real-outfit.json',
+    'splash.private.png',
+    'owner-private/synthetic.png',
+    'private-art-outbox/package.json',
+    'art-private/fake/index.json',
   ]
   const ignored = git(root, ['check-ignore', '--no-index', '--stdin'], { input: paths.join('\n') + '\n' }).trimEnd().split('\n')
   assert.deepEqual(ignored, paths, 'Private content must stay under the ignored content/ folder')
@@ -42,4 +50,7 @@ test('the guard detects even a forced private-image addition', async t => {
   privateContentIsUntracked(folder)
   git(folder, ['add', '-f', '--', 'content/synthetic.png'])
   assert.throws(() => privateContentIsUntracked(folder), /Original content must never be tracked/)
+  await writeFile(join(folder, 'synthetic.private.png'), 'invented fixture bytes')
+  git(folder, ['add', '-f', '--', 'synthetic.private.png'])
+  assert.throws(() => privateVariantIsUntracked(folder), /Owner-private variants must never be tracked/)
 })

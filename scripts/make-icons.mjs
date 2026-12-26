@@ -6,15 +6,14 @@ import { mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** Where the icons live. They wait in the harvest until the new app takes them: move this with them. */
-export const ICON_DIR = join(dirname(fileURLToPath(import.meta.url)), '../harvest/next/icons')
+/** Where the app and its install manifest look for them, under the names uma-kit's `gamePwa` expects. */
+export const ICON_DIR = join(dirname(fileURLToPath(import.meta.url)), '../apps/web/public/icons')
 
 export const ICONS = {
-  'uma-cyberpunk-v1-64.png': 64,
-  'uma-cyberpunk-v1-touch-180.png': 180,
-  'uma-cyberpunk-v1-192.png': 192,
-  'uma-cyberpunk-v1-512.png': 512,
-  'uma-cyberpunk-v1-maskable-512.png': 512,
+  'touch-180.png': 180,
+  'icon-192.png': 192,
+  'icon-512.png': 512,
+  'maskable-512.png': 512,
 }
 
 export async function renderIcons(source, out = ICON_DIR) {
@@ -24,7 +23,7 @@ export async function renderIcons(source, out = ICON_DIR) {
   if (meta.width !== meta.height || meta.width < 512) throw new Error('The approved logo must be square and at least 512 px')
   mkdirSync(out, { recursive: true })
   for (const [name, size] of Object.entries(ICONS)) {
-    const maskable = name.includes('-maskable-')
+    const maskable = name.startsWith('maskable-')
     let image = sharp(source).resize(maskable ? 436 : size, maskable ? 436 : size, { kernel: 'lanczos3' }).removeAlpha()
     // The complete emblem fits inside the circular safe area; copied edge pixels keep the background opaque.
     if (maskable) image = image.extend({ top: 38, bottom: 38, left: 38, right: 38, extendWith: 'copy' })

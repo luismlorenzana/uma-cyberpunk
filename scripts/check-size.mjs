@@ -6,14 +6,15 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 export const MAIN_JS_BUDGET = 180_000
-/** Modules that must load on demand: three.js, uma-stage's world and sprites, and the battle rules. Add the new app's own
- * scenes here as they arrive. uma-stage's small helpers may stay in the first load. */
+/** Modules that must load on demand: the drawing libraries, uma-stage's world and sprites, sign-in, and the battle's rules. Add
+ * the game's own scenes as they arrive. A path matches a module's id exactly, or its end. */
 export const LAZY_MODULES = [
   'three/build/three.core.js',
   'three/build/three.module.js',
   'uma-stage/dist/esm/world/build.js',
   'uma-stage/dist/esm/sprites/actor.js',
-  'packages/rules/battle/src/battle.ts',
+  '@firebase/auth/dist/',
+  'packages/rules/battle/battle.ts',
 ]
 
 export function entrySrc(html) {
@@ -37,7 +38,7 @@ export function lazyInInitial(chunks, files, lazy = LAZY_MODULES) {
   return files.flatMap((file) => {
     const modules = chunks[file]
     if (!Array.isArray(modules)) throw new Error(`Chunk map is missing ${file}`)
-    return modules.filter((id) => lazy.some((path) => id === path || id.endsWith(`/${path}`))).map((id) => `${id} (${file})`)
+    return modules.filter((id) => lazy.some((path) => id === path || id.endsWith(`/${path}`) || (path.endsWith('/') && id.includes(path)))).map((id) => `${id} (${file})`)
   })
 }
 

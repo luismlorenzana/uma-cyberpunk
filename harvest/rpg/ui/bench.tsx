@@ -1,5 +1,5 @@
 // The bench before a mission (§5): one arm, and who wears it. Everyone's rig is drawn as it would be with it on.
-import { MISSIONS, setupOf, type ArmId, type Kit } from '@cyber/rules-battle'
+import { MISSIONS, setupOf, type ArmId, type Kit } from '@cyber/rules/battle'
 import { useState } from 'react'
 import { seatOf } from '../cast'
 import { FOUND, partName } from '../words'

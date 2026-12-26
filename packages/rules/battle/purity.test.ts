@@ -1,4 +1,4 @@
-// The package stays pure: no unseeded randomness, no clock, no dependencies. The patterns are built from pieces, so
+// The battle stays pure: no unseeded randomness, no clock, nothing from outside. The patterns are built from pieces, so
 // `grep -r` for them over the package finds nothing.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,8 +14,10 @@ describe('purity', () => {
       expect(text, file).not.toMatch(new RegExp([['Math', 'random'], ['Date', 'now'], ['performance', 'now']].map((p) => p.join('\\.')).join('|') + '|new Date'))
     }
   })
-  it('has no dependencies', () => {
-    const pkg = JSON.parse(readFileSync(join(dir, '..', 'package.json'), 'utf8')) as { dependencies?: object }
-    expect(pkg.dependencies ?? {}).toEqual({})
+  it('imports nothing but its own files', () => {
+    for (const file of sources) {
+      const from = [...readFileSync(join(dir, file), 'utf8').matchAll(/\bfrom '([^']+)'/g)].map((m) => m[1]!)
+      expect(from.filter((path) => !path.startsWith('./')), file).toEqual([])
+    }
   })
 })

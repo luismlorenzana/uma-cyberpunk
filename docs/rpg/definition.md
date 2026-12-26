@@ -963,7 +963,7 @@ Settled: the owner accepted all four picks on 25 December. Each one lives in a s
 
 | | Being built | The other way | What tips it | Where to change it |
 |---|---|---|---|---|
-| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rules/battle/src/luck.ts`, one function |
+| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rules/battle/luck.ts`, one function |
 | **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? | The mission's list of seats |
 | **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `harvest/rpg/view.ts` |
 | **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? | One table, with the Hangar |

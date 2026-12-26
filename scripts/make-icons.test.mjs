@@ -20,7 +20,7 @@ test('every icon in git is an opaque square PNG at its declared size', async () 
 })
 
 test('the maskable icon is its own export, with room around the emblem', async () => {
-  const [plain, maskable] = await Promise.all(['', 'maskable-'].map((kind) => readFile(join(ICON_DIR, `uma-cyberpunk-v1-${kind}512.png`))))
+  const [plain, maskable] = await Promise.all(['icon-512.png', 'maskable-512.png'].map((name) => readFile(join(ICON_DIR, name))))
   assert.ok(!plain.equals(maskable))
 })
 

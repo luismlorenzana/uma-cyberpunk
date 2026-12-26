@@ -6,8 +6,7 @@ is empty by launch ([#231](https://github.com/luismlorenzana/uma-cyberpunk/issue
 
 | Folder | What it is | Taken by |
 |---|---|---|
-| [next/](next/README.md) | This game's entry into the shared shell: its words, its sign-in, its icons | [#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219), with [uma-platform #278](https://github.com/luismlorenzana/uma-platform/issues/278) |
 | [rpg/](rpg/README.md) | The fights on screen: the board, the bridge, the Hangar and three missions | [#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223), then [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) and [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
 
-The rules these screens play aren't here: they're a real package with its tests in CI,
+The game's entry into the shared shell was here too, until [the app](../apps/web/README.md) took it. The rules these screens play aren't here: they're a real package with its tests in CI,
 [packages/rules/battle](../packages/rules/battle/README.md).

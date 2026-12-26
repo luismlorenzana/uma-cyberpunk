@@ -1,4 +1,4 @@
-import { CHARGE_MAX, isGuest, MEND, OPEN_COST, RAISE_SHARE, setupOf, showing, sideOf, unitOf, upcoming, WALL_HP, type Forecast, type Job, type Option, type Part, type State } from '@cyber/rules-battle'
+import { CHARGE_MAX, isGuest, MEND, OPEN_COST, RAISE_SHARE, setupOf, showing, sideOf, unitOf, upcoming, WALL_HP, type Forecast, type Job, type Option, type Part, type State } from '@cyber/rules/battle'
 import { useMemo, type ReactNode } from 'react'
 import { faceUrl } from '../board/pixels'
 import { seatOf } from '../cast'

@@ -1,6 +1,6 @@
 // The dry lock (docs/rpg/definition.md §5 and §17): all five, holding a hauler's gate while it fills. What it teaches: a
 // shove can beat a cannon, the ground is yours to use, and the Captain has something to say.
-import { aimedAt, at, same, setupOf, SIGN_COST, signHelps, signs, unitOf, type State } from '@cyber/rules-battle'
+import { aimedAt, at, same, setupOf, SIGN_COST, signHelps, signs, unitOf, type State } from '@cyber/rules/battle'
 import { buildLock } from '../board/lock'
 import type { Say, Staging } from './index'
 

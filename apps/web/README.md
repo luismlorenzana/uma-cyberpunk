@@ -1,0 +1,18 @@
+# Uma Cyberpunk's app
+
+uma-kit's shell with this game's look, words and parts. `pnpm --filter web dev` runs it on http://127.0.0.1:5214, and
+`pnpm --filter api dev` runs its API beside it. Without the API it says it's offline, and plays on. Until a first pack is released
+it plays uma-engine's invented scene.
+
+| File | What |
+|---|---|
+| `src/settings.ts` | The game's words, and its parts in order: Life, the battle, pictures drawn by code |
+| `src/look.css` | What this game adds to uma-engine's Cyberpunk theme: the magenta, and the title |
+| `src/battle/extension.tsx` | Where the battle plugs in, once it's there ([#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223)) |
+| `src/Game.tsx` | The shell, dressed |
+| `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, from `infra/site.sh` |
+| `src/friends-only.test.ts` | A Heroine the content marks as not courted gets no courting picture, whatever's asked for |
+| `public/icons/` | The approved emblem at each size, from `scripts/make-icons.mjs` |
+
+**The words** are short, dry and plain, as the canon's `pages/voice.md` asks. The player is the Captain in other people's mouths
+(`games/cyberpunk/index.md`, "For writers"). Her bar is called Morale, a word uma-life brings, and no scene ever says it.

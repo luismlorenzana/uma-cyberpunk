@@ -1,7 +1,7 @@
 // The dry lock: a hauler against the quay with its gate down, an empty basin, a crane, a cable, and a water gate at the
 // front that lets the sea in.
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
-import { same, type Mission, type Unit } from '@cyber/rules-battle'
+import { same, type Mission, type Unit } from '@cyber/rules/battle'
 import { builder, LEVEL, merge, spot, UNDER, type Place } from './builder'
 import { linear, out, smooth } from './clock'
 import { arcs, painted } from './paint'

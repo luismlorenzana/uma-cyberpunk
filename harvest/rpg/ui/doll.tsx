@@ -1,6 +1,6 @@
 // One picture of a rig, everywhere (§15): four blocks for Core, arms and Legs, seen as she faces you. A forecast draws the
 // harm on it, so nobody reads a list of numbers.
-import { setupOf, type Mission, type Part, type PartChange } from '@cyber/rules-battle'
+import { setupOf, type Mission, type Part, type PartChange } from '@cyber/rules/battle'
 import { partName } from '../words'
 
 const BOX: Record<Part, readonly [x: number, y: number, w: number, h: number]> = { core: [33, 4, 54, 44], right: [2, 8, 28, 52], left: [90, 8, 28, 52], legs: [37, 51, 46, 42] }

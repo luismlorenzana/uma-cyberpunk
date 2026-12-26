@@ -1,5 +1,5 @@
 // Her signature (§9): what it'll do before she does it, and the moment she does: her picture, her colour, her name for it.
-import { at, foesBeside, setupOf, sideOf, unitOf, type Cue, type Part, type State, type Tile } from '@cyber/rules-battle'
+import { at, foesBeside, setupOf, sideOf, unitOf, type Cue, type Part, type State, type Tile } from '@cyber/rules/battle'
 import { useMemo } from 'react'
 import { figureCanvas } from '../board/pixels'
 import { seatOf } from '../cast'

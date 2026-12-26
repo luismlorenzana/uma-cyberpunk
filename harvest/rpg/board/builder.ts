@@ -3,7 +3,7 @@
 // stands behind a wall.
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Vector3, type Material, type Texture } from 'three'
 import { batchStatic, type SceneLight } from '@luismlorenzana/uma-stage/look'
-import { depthOf, heightAt, widthOf, type Ending, type Mission, type State, type Tile, type Unit } from '@cyber/rules-battle'
+import { depthOf, heightAt, widthOf, type Ending, type Mission, type State, type Tile, type Unit } from '@cyber/rules/battle'
 import type { Sounds } from '../sound'
 import { deck, glow, hazard, painted, skyline, stream, wall, warehouse } from './paint'
 import type { Person } from './people'

@@ -1,7 +1,7 @@
 // Shift change's platform: a cage car waiting on the right with its gate open, your skiff on the left, a footbridge at the
 // back, and the way she's being marched painted on the floor in light.
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
-import { at, same, setupOf, unitOf, type Mission, type State, type Tile } from '@cyber/rules-battle'
+import { at, same, setupOf, unitOf, type Mission, type State, type Tile } from '@cyber/rules/battle'
 import { builder, LEVEL, merge, spot, UNDER, type Place } from './builder'
 import { linear, out, smooth } from './clock'
 import { chevron, glow, mark, painted } from './paint'

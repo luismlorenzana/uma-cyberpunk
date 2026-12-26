@@ -1,7 +1,7 @@
 // The slice on its own: a title, the fights in order, and what each hands back. A fight in
 // progress is kept on this device in its own database, only so that a fight survives a reload; the
 // shell's save takes over.
-import type { Approach, Command, Kit, Report, Turn } from '@cyber/rules-battle'
+import type { Approach, Command, Kit, Report, Turn } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { TurnedStage } from '@luismlorenzana/uma-stage'
 import Dexie, { type Table } from 'dexie'

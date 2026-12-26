@@ -1,6 +1,6 @@
 // Stand-in figures, drawn in code a pixel at a time until Stand-in Art's land. Each arm is a piece of its own, so a broken
 // one can come off. A figure is 48 by 64 pixels with her feet at the bottom middle.
-import type { ArmId, ArmSide, Dir } from '@cyber/rules-battle'
+import type { ArmId, ArmSide, Dir } from '@cyber/rules/battle'
 
 export const CELL = { width: 48, height: 64, foot: 60 }
 export type Pose = 'stand' | 'breathe' | 'step-a' | 'step-b' | 'aim' | 'hit' | 'kneel'

@@ -1,0 +1,15 @@
+/* What this game adds to uma-engine's Cyberpunk theme: magenta beside the cyan, on steel (the canon's `pages/voice.md`,
+   "Colour palette"), and a title that looks like a channel left open. Colours come from the theme where it has them. */
+.ue-frame[data-game='cyberpunk'] { --cy-magenta: #ff4fa3; --cy-steel: #1c2c40; }
+
+/* The title: the name over a live line, and the ship's glass over the picture. */
+.ue-frame[data-game='cyberpunk'] .ue-title-shade { background: repeating-linear-gradient(to bottom, rgb(120 235 255 / .04) 0 1px, transparent 1px 3px), linear-gradient(to right, rgb(5 9 18 / .86), rgb(5 9 18 / .4) 48%, transparent 76%), linear-gradient(to top, rgb(5 9 18 / .7), transparent 40%); }
+.ue-frame[data-game='cyberpunk'] .ue-title h1 { letter-spacing: .01em; text-shadow: .035em 0 0 rgb(from var(--cy-magenta) r g b / .75), -.02em 0 0 rgb(from var(--ue-accent) r g b / .6), var(--ue-title-shadow); }
+.ue-frame[data-game='cyberpunk'] .ue-title header p { display: flex; align-items: center; gap: .7em; color: var(--ue-ink); }
+/* A voice on the line: seven bars, moving a little. Still when the phone or the game asks for less movement. */
+.ue-frame[data-game='cyberpunk'] .ue-title header p::before { content: ''; width: 2.6em; height: 1.3em; flex: none;
+  --bar: linear-gradient(var(--cy-magenta) 0 0) no-repeat; background: var(--bar) 0 50% / .18em 30%, var(--bar) 16.6% 50% / .18em 62%, var(--bar) 33.3% 50% / .18em 100%, var(--bar) 50% 50% / .18em 46%, var(--bar) 66.6% 50% / .18em 78%, var(--bar) 83.3% 50% / .18em 34%, var(--bar) 100% 50% / .18em 18%;
+  animation: cy-voice 2.6s ease-in-out infinite; }
+@keyframes cy-voice { 20% { background-size: .18em 62%, .18em 34%, .18em 70%, .18em 100%, .18em 40%, .18em 66%, .18em 30%; } 45% { background-size: .18em 20%, .18em 80%, .18em 44%, .18em 62%, .18em 100%, .18em 48%, .18em 60%; } 70% { background-size: .18em 14%, .18em 18%, .18em 16%, .18em 22%, .18em 16%, .18em 18%, .18em 14%; } }
+.ue-frame[data-game='cyberpunk'] .ue-title .ue-plate:not([data-main]) { border-left: .22em solid var(--cy-magenta) !important; }
+:root[data-still] .ue-frame[data-game='cyberpunk'] .ue-title header p::before { animation: none; }

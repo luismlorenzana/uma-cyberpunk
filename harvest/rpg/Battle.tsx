@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
-// live in @cyber/rules-battle, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signHelps, signs, take, CHARGE_MAX, SIGN_COST, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rules-battle'
+// live in @cyber/rules/battle, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
+import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signHelps, signs, take, CHARGE_MAX, SIGN_COST, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoardView, type Marked } from './board/scene'

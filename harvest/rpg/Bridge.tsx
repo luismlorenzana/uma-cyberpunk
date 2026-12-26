@@ -1,6 +1,6 @@
 // The bridge on screen: their ship ahead, yours along the bottom, and a round's orders given by touching what they're about.
-// A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules-battle.
-import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Ship, type ShipCue, type ShipPart, type Site, type Sortie, type Station } from '@cyber/rules-battle'
+// A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules/battle.
+import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Ship, type ShipCue, type ShipPart, type Site, type Sortie, type Station } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SkyView } from './board/sky'

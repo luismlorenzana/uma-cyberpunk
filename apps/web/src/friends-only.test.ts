@@ -12,14 +12,14 @@ const asks = [...['portrait', 'expression'].flatMap((kind) => CLOTHES.map((look)
   .flatMap((row) => [undefined, ...MOODS].map((mood) => ({ ...row, subject: her, ...(mood && { mood }) }) as ArtSlot))
 
 async function layersFor(held: boolean): Promise<ArtLayer[]> {
-  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, friendsOnly: (id) => held && id === her }
+  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, restrictsCourtship: (id) => held && id === her }
   return (await Promise.all(EXTENSIONS.map(async (e) => [...((await e.layers?.(about))?.art ?? []), ...(e.art ?? [])]))).flat()
 }
 const drawn = (layers: readonly ArtLayer[], slot: ArtSlot) => layers.map((l) => l.find(artKey(slot), slot)?.url)
 
 it('draws a friends-only Heroine in no romance picture, whatever is asked for', async () => {
   const held = await layersFor(true), free = await layersFor(false)
-  const shell = artResolver(held, { friendsOnly: (id) => id === her })
+  const shell = artResolver(held, { restrictsCourtship: (id) => id === her })
   let refused = 0
   for (const slot of asks) {
     const shown = shell.resolve(slot), mood = shown.key.split('/')[3]
