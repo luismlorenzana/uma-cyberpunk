@@ -21,7 +21,9 @@ function harm(s: State, cues: readonly Cue[], side: string): number {
     if (c.kind === 'charge' && c.why === 'spilled' && cues.some((k) => k.kind === 'sign' || (k.kind === 'job' && k.job.kind === 'jam'))) worth += (sideOf(s, c.unit) !== side ? 1 : -1) * 2.5 * unitOf(s, c.unit).charge
     if (c.kind === 'mend') worth += 0.5 * (c.now - c.was) + (c.was === 0 ? 6 : 0)
     if (c.kind === 'rise') worth += 16
-    if (c.kind === 'later') worth += 5
+    if (c.kind === 'later' || c.kind === 'sooner') worth += 5
+    if (c.kind === 'bared') worth += 4
+    if (c.kind === 'pinned' && cues.some((k) => k.kind === 'sign')) worth += 4
     if (c.kind === 'marked') worth += 7
     if (c.kind === 'locked') worth += weaponOf(s, c.unit, c.arm) ? 5 : 2
     if (c.kind === 'taken') worth += 14
@@ -169,12 +171,12 @@ function jobTurns(s: State, id: string): Turn[] {
   const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
   return reachable(s, id).flatMap((p) => jobs(s, id, p.to).filter((j) => does.includes(j.kind) && (j.kind !== 'shell' || foes.some((f) => same(at(f), j.at)))).map((job): Turn => ({ unit: id, to: p.to, job })))
 }
-/** Her signature, from where she is, and a line from anywhere she can walk to. A swap is left to the player: what it's worth
+/** Her signature, from where she is, and one that starts at her own feet from anywhere she can walk to. A swap is left to the player: what it's worth
  * is who's in trouble. */
 function signTurns(s: State, id: string): Turn[] {
   const shape = setupOf(s.mission, id).signature?.shape
   if (!shape || shape === 'swap' || unitOf(s, id).charge < SIGN_COST) return []
-  const from = shape === 'line' ? reachable(s, id).map((p) => p.to) : [at(unitOf(s, id))]
+  const from = shape !== 'leap' && shape !== 'mark' && shape !== 'field' ? reachable(s, id).map((p) => p.to) : [at(unitOf(s, id))]
   return from.flatMap((to) => signs(s, id, to).map((aim): Turn => ({ unit: id, to, sign: aim })))
 }
 /** With ten on the board there are hundreds of turns, and playing each one takes too long to look ahead. So the strikes are

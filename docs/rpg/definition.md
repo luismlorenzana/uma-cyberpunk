@@ -562,18 +562,20 @@ No hand-made kits. Each one is five short facts in data, and the rules do the re
 | Fact | From | Choices |
 |---|---|---|
 | **Her role** | The party register, 40 of each. She can learn others | 5 |
-| **Her stats** | Speed, Stamina, Power, Guts, Wit. The same total for all; one high, one low | Many |
+| **Her stats** | Speed, Stamina, Power, Guts, Wit, from 1 to 5. Fifteen between them for everybody, with one above the rest and one below | Many |
 | **Her habit** | One passive, about how she likes to fight | 20 |
 | **Her signature** | A **shape** and a **twist**, with her name for it, her colour and her art | 10 × 10 |
 | **Her people** | Her party, her sister party, her ties | Hers |
 
-| The five stats | The one thing each does |
-|---|---|
-| **Speed** | How soon her turn comes round |
-| **Stamina** | How much every part can take |
-| **Power** | How much she can carry |
-| **Guts** | What she takes when she Covers; high enough, she survives one Core break with 1 left |
-| **Wit** | How far her hacks reach; high enough, she starts with two Charge |
+| The five stats | The one thing each does | A point either side of 3 | At 5 |
+|---|---|---|---|
+| **Speed** | How soon her turn comes round | 4% | |
+| **Stamina** | How much every part can take | 6% | |
+| **Power** | How much she can carry | 1 | |
+| **Guts** | What she takes when she Covers | 10% | She survives one Core break with 1 left |
+| **Wit** | How far her hacks reach | A tile | She starts with two Charge |
+
+Whoever can't carry what a seat comes in gets the nearest rig she can: a lighter Core first, then walkers, then one arm fewer.
 
 **Signatures** cost three Charge, so about two a mission. "Line, then delay" is a shot through a row of foes that pushes
 their turns back. "Swap, then shelter" trades places with someone in trouble and leaves a wall behind.
@@ -582,8 +584,7 @@ their turns back. "Swap, then shelter" trades places with someone in trouble and
 |---|---|
 | Line · cone · ring around her · leap · throw · swap places · pull · push · mark · field | Harder on arms · harder on Legs · ignores shield and cover · spills Charge · burns · soaks · she acts sooner · they act later · leaves cover · mends a crewmate |
 
-**Playable now:** five of each, so 25 signatures, and a test plays every one. The other five shapes and five twists arrive
-with the first Heroine who needs one.
+**All 100 play,** and a test plays every one.
 
 | Shape | What it does | | Twist | What it adds |
 |---|---|---|---|---|
@@ -592,6 +593,11 @@ with the first Heroine who needs one.
 | **Swap** | Changes places with a crewmate up to five tiles off | | **Shelter** | Leaves a wall between them and the nearest foe |
 | **Mark** | One foe takes half as much again from everyone, for a round | | **Spills Charge** | Empties theirs, so they can't answer |
 | **Field** | Everyone in nine tiles, centred up to three away | | **Mends** | 10 on every damaged part |
+| **Cone** | 16 to everyone in the eight tiles in front | | **Harder on Legs** | Half as much again if it hits the Legs, and it goes for them. The other shapes: 9 to them |
+| **Ring** | 16 to everyone round her, corners too | | **Bare** | No shield, cover or smoke is any use to them for a round, starting with this |
+| **Throw** | Somebody beside her, onto any free tile within three: 14 to the Legs, and 6 more a level | | **Burns** | The floor under them is on fire |
+| **Pull** | Somebody straight ahead, up to five tiles off, to right in front of her with her back turned: 14 to the Legs | | **Soaks** | Water runs out all round them, and they can't move next turn |
+| **Push** | 12 to somebody beside her, and three tiles away | | **She acts sooner** | Half a round sooner |
 
 - It takes the whole turn, but she can move first. All three pips go, so she can't answer until she's charged again.
 - A twist with nobody to land on lands on whoever's beside her, or beside whoever she did it with. So a Swap that spills
@@ -615,8 +621,22 @@ your number, and never try Behind me, so what those three are worth is for a per
 | Climbs one level more | More for each crewmate beside the target | Starts with one more Charge | Acts first in round one | Live floors charge her |
 | +2 Move under half Core | More on an unhurt part | Keeps her Charge when a part breaks | Acts next when her partner kneels | Doors and lifts cost nothing |
 
-**The rules that keep them apart,** checked over all 200: no two share both a signature and a habit, and the five in a party
-have five different shapes. The question I'd test it with: *would you bring her instead of someone else with her role, and
+**What each habit is worth.** At the dry lock, one of the five with any of them wins between 59% and 72% of the time, for the player
+who's right three turns in four. With none it's 62%. Acting sooner after a break is the best of them, on whoever has the
+blade. One reads badly: if all five start with a Charge more, that player spends it early and wins less.
+
+| Habit | Exactly |
+|---|---|
+| More from above, on a foe who hasn't moved, on an unhurt part | 15%, 20%, 20% |
+| More for each crewmate beside the target | 10% each |
+| A Wait brings her back even sooner | In 60% of her usual time, where everybody else takes 75% |
+| Acts sooner after a break | A fifth of a round |
+| One free Cover | Once a mission |
+| Live floors charge her | A Charge, and no harm |
+
+**The rules that keep them apart,** checked over all 200 by `checkCast`: no two share both a signature and a habit, and the five
+in a party have five different shapes. It also checks everybody's stats, that there are 40 of each role, and that a party is five.
+It runs on the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) before that's released. The question I'd test it with: *would you bring her instead of someone else with her role, and
 can you say why in one sentence?*
 
 ## 10. Levels, jobs and partners

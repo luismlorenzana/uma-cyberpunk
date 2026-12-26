@@ -2,6 +2,7 @@
 // time, so a save keeps nothing else. Names, pictures and sounds stay in the app; a unit here is an id.
 
 import type { Ground, GroundKind } from './ground'
+import type { HabitId } from './sheet'
 import type { Skill, SkillId } from './skills'
 
 export type Side = 'crew' | 'foe'
@@ -34,6 +35,8 @@ export interface Weapon {
   /** What she's learned, as it bears on this strike: more from height, and the levels she's just dropped. */
   high?: true
   plunge?: number
+  /** Smoke doesn't bother her. */
+  clear?: true
 }
 export interface Arm { weapon?: Weapon; /** Halves hits from the front and from its own side. */ shield?: true; /** It takes both arms, and either one breaking is the end of it. */ both?: true }
 /** Four of them, one an act, each about a fifth stronger than the last. Foes keep pace, so the sums stay small. */
@@ -56,11 +59,11 @@ export interface Rig {
 }
 
 /** Her signature is one of each (§9). The shape says who it touches, the twist what it does to them. */
-export type Shape = 'line' | 'leap' | 'swap' | 'mark' | 'field'
-export type Twist = 'later' | 'arms' | 'shelter' | 'spill' | 'mend'
+export type Shape = 'line' | 'cone' | 'ring' | 'leap' | 'throw' | 'swap' | 'pull' | 'push' | 'mark' | 'field'
+export type Twist = 'arms' | 'legs' | 'bare' | 'spill' | 'burn' | 'soak' | 'sooner' | 'later' | 'shelter' | 'mend'
 export interface Signature { shape: Shape; twist: Twist }
 /** Where she points it. */
-export type Aim = { kind: 'line'; dir: Dir } | { kind: 'leap'; at: Tile; unit: string; part?: Part } | { kind: 'swap'; unit: string } | { kind: 'mark'; unit: string } | { kind: 'field'; at: Tile }
+export type Aim = { kind: 'cone'; dir: Dir } | { kind: 'ring' } | { kind: 'throw'; unit: string; at: Tile } | { kind: 'pull'; unit: string } | { kind: 'push'; unit: string } | { kind: 'line'; dir: Dir } | { kind: 'leap'; at: Tile; unit: string; part?: Part } | { kind: 'swap'; unit: string } | { kind: 'mark'; unit: string } | { kind: 'field'; at: Tile }
 
 /** What a held Charge may do for her on someone else's turn. A mission can leave one out until it's been taught (RG27). */
 export type Reaction = 'counter' | 'join' | 'cover'
@@ -97,6 +100,12 @@ export interface UnitSetup {
   /** Nobody's in it, so it can be taken over. One that can't walk stays taken. */
   machine?: true
   signature?: Signature
+  /** How she likes to fight, and the two of her stats a fight asks for (`sheet.ts`). The rest are in the numbers above. */
+  habit?: HabitId
+  guts?: number
+  wit?: number
+  /** Who she's partners with, and how far (§10). */
+  partners?: Readonly<Record<string, 1 | 2 | 3>>
   /** Nobody shoves her. */
   steady?: true
   /** How much further her long guns reach. */
@@ -227,8 +236,12 @@ export interface Unit {
   shells: number
   /** Everything that hits her does half as much again, until then. */
   marked: number
+  /** No shield or cover is any use to her until then. */
+  bared: number
   /** She didn't move on her last turn. */
   still: boolean
+  /** She's had a turn. */
+  begun: boolean
   /** The levels she's dropped so far this turn. */
   plunge: number
   /** An arm that's off until her next turn. */
@@ -316,6 +329,8 @@ export type Cue =
   | { kind: 'sign'; unit: string; aim: Aim }
   | { kind: 'marked'; unit: string }
   | { kind: 'later'; unit: string }
+  | { kind: 'sooner'; unit: string }
+  | { kind: 'bared'; unit: string }
   | { kind: 'walled'; cover: string; at: Tile }
   | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'given' | 'spent' | 'spilled' }
   | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number; /** She came down there without walking. */ leap?: true }

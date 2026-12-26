@@ -1,3 +1,4 @@
+import { does, strideOf } from './sheet'
 import { has } from './skills'
 import { ARMS, DARK_REACH, LAME_MOVE, LONG_FROM, LUNGE, MARKS } from './tuning'
 import { at, braced, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, toward, unitOf, wallsFor, widthOf } from './board'
@@ -12,7 +13,7 @@ export function reachable(s: State, id: string, most = Infinity): Step[] {
   if (setup.fixed || u.pinned || braced(s, id)) return [start]
   if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
-  const move = Math.min(most, lame ? Math.min(LAME_MOVE, setup.move) : setup.move), climb = lame ? 0 : setup.climb
+  const move = Math.min(most, lame ? Math.min(LAME_MOVE, setup.move) : setup.move + strideOf(s, id)), climb = lame ? 0 : setup.climb
   // Somebody who jumps goes over anything, but she can't come down on it.
   const walls = wallsFor(s, id), jumps = !lame && has(s, id, 'jump')
   const others = present(s).filter((o) => o.id !== id)
@@ -81,7 +82,7 @@ export function weaponOf(s: State, id: string, arm: ArmSide, where?: Tile): Weap
   if (!w || u.hp[arm] <= 0 || u.locked === arm || (!u.held && setup.collar)) return null
   if (what.both && (u.hp[other(arm)] <= 0 || u.locked === other(arm))) return null
   const mark = setup.marks?.[arm], dark = s.dark > s.time
-  if (!mark && !dark && !setup.reach && !setup.skills) return w
+  if (!mark && !dark && !setup.reach && !setup.skills && !setup.habit) return w
   const out: Weapon = { ...w, power: Math.round(w.power * MARKS[mark ?? 1]) }
   if (isGun(w)) {
     const settled = has(s, id, 'steady-aim') && (where ? same(where, at(u)) : u.still)
@@ -90,6 +91,7 @@ export function weaponOf(s: State, id: string, arm: ArmSide, where?: Tile): Weap
     if (dark && out.range[1] > DARK_REACH) out.range = [Math.min(w.range[0], DARK_REACH), DARK_REACH]
     if (has(s, id, 'high-ground')) out.high = true
   }
+  if (does(s, id, 'sees-through')) out.clear = true
   if (has(s, id, 'plunge')) out.plunge = where ? Math.max(0, heightAt(s.mission, at(u)) - heightAt(s.mission, where)) : u.plunge
   return out
 }
