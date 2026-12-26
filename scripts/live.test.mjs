@@ -31,31 +31,50 @@ test('a pull request and a merge are checked, and can’t deploy', () => {
   assert.doesNotMatch(check, /id-token|google-github-actions|infra\/|firebase|gcloud|: write/)
 })
 
-/** The script that goes live, run on a copy with stand-ins for Firebase and for the site. Nothing leaves the machine. */
-function goLive(args, env) {
+/** One of the scripts that go live, run on a copy with stand-ins for Firebase, Google Cloud and the site. Nothing leaves the machine. */
+function run(script, args, env) {
   const at = mkdtempSync(join(tmpdir(), 'uma-live-')), bin = join(at, 'bin')
   try {
     for (const path of ['infra', 'firebase.json', 'apps/api/game.env']) cpSync(join(root, path), join(at, path), { recursive: true })
     mkdirSync(join(at, 'apps/web/dist'), { recursive: true }); writeFileSync(join(at, 'apps/web/dist/index.html'), '<title>Uma Cyberpunk</title>')
     mkdirSync(bin)
     writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\necho "$@" > told.txt\ncp .firebase.live.json sent.json\n', { mode: 0o755 })
-    writeFileSync(join(bin, 'curl'), '#!/bin/sh\ncase "$*" in *--head*) echo "cache-control: no-cache";; */api/*) printf 404;; *) echo "<title>Uma Cyberpunk</title>";; esac\n', { mode: 0o755 })
-    const { GO_LIVE: _, API_ENABLED: __, ...rest } = process.env
-    const { status, stdout, stderr } = spawnSync('bash', ['infra/deploy-web.sh', ...args], { cwd: at, encoding: 'utf8', env: { ...rest, ...env, PATH: `${bin}${delimiter}${process.env.PATH}` } })
+    writeFileSync(join(bin, 'gcloud'), '#!/bin/sh\ncase "$*" in *describe*) echo https://api.invalid;; *) echo "$@" > told.txt;; esac\n', { mode: 0o755 })
+    // Asked for a code, it gives one: the API's when there's an API, and nobody's when there isn't.
+    writeFileSync(join(bin, 'curl'), `#!/bin/sh
+case "$*" in
+  *--head*) echo "Cache-Control: no-cache";;
+  *--write-out*) if [ -n "$HAS_API" ]; then printf 401; else printf 404; fi;;
+  */api/health*) echo '{"game":"cyberpunk","build":"abc123"}';;
+  *) echo "<title>Uma Cyberpunk</title>";;
+esac
+`, { mode: 0o755 })
+    const { GO_LIVE: _, API_ENABLED: __, ALLOWED_EMAIL: ___, ...rest } = process.env
+    const { status, stdout, stderr } = spawnSync('bash', [`infra/${script}`, ...args], { cwd: at, encoding: 'utf8', env: { ...rest, ...env, PATH: `${bin}${delimiter}${process.env.PATH}` } })
     const kept = (name) => { try { return readFileSync(join(at, name), 'utf8') } catch { return undefined } }
     return { status, said: stdout.trim(), stderr, told: kept('told.txt'), sent: kept('sent.json') }
   } finally { rmSync(at, { recursive: true, force: true }) }
 }
 test('the script puts the game on its own site, and says /api is nobody’s until there’s an API', () => {
-  const { status, said, told, sent, stderr } = goLive(['live', 'abc123'], { GO_LIVE: 'yes' })
+  const { status, said, told, sent, stderr } = run('deploy-web.sh', ['live', 'abc123'], { GO_LIVE: 'yes' })
   assert.equal(status, 0, stderr)
   assert.equal(said, 'https://uma-cyberpunk.web.app')
   assert.match(told, /deploy --only hosting:uma-cyberpunk --project=uma-rpg /)
   assert.deepEqual(JSON.parse(sent).hosting.rewrites, [{ source: '!/@(api)/**', destination: '/index.html' }])
 })
-test('it won’t go live unasked, or anywhere else', () => {
-  for (const [args, env] of [[['live', 'abc123'], {}], [['staging', 'abc123'], { GO_LIVE: 'yes' }], [['preview', '12'], { GO_LIVE: 'yes' }]]) {
-    const { status, told } = goLive(args, env)
-    assert.deepEqual([status, told], [1, undefined], args.join(' '))
+test('with an API, the site sends /api to the one service there is', () => {
+  const site = run('deploy-web.sh', ['live', 'abc123'], { GO_LIVE: 'yes', API_ENABLED: 'true', HAS_API: 'yes' }), api = run('deploy-api.sh', ['an-image', 'prod', 'abc123'], { GO_LIVE: 'yes', ALLOWED_EMAIL: 'somebody@example.com', HAS_API: 'yes' })
+  assert.deepEqual([site.status, api.status], [0, 0], site.stderr + api.stderr)
+  assert.deepEqual(JSON.parse(site.sent).hosting.rewrites[0], { source: '/api/**', run: { serviceId: 'cyber-api', region: 'us-central1' } })
+  assert.match(api.told, /^run deploy cyber-api --image=an-image /)
+})
+test('neither goes live unasked, or anywhere else', () => {
+  const yes = { GO_LIVE: 'yes', ALLOWED_EMAIL: 'somebody@example.com' }, unasked = { ALLOWED_EMAIL: 'somebody@example.com' }
+  for (const [script, args, env] of [
+    ['deploy-web.sh', ['live', 'abc123'], unasked], ['deploy-web.sh', ['staging', 'abc123'], yes], ['deploy-web.sh', ['preview', '12'], yes],
+    ['deploy-api.sh', ['an-image', 'prod', 'abc123'], unasked], ['deploy-api.sh', ['an-image', 'dev', 'abc123'], yes],
+  ]) {
+    const { status, told } = run(script, args, env)
+    assert.deepEqual([status, told], [1, undefined], `${script} ${args.join(' ')}`)
   }
 })

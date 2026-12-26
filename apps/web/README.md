@@ -10,7 +10,7 @@ it plays an invented story, on the live site too: uma-engine's scene with the fi
 | `src/look.css` | What this game adds to uma-engine's Cyberpunk theme: the magenta, and the title |
 | [`src/battle/`](src/battle/README.md) | The fight: its board, its taps, what's said on the channel, and how to open any of them while you're building |
 | `src/Game.tsx` | The shell, dressed |
-| `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, from `infra/site.sh` |
+| `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones |
 | `scripts/check-words.mjs`, `scripts/check-feel.mjs`, `scripts/check-play.mjs` | What holds it to uma-platform's `docs/ux.md`: the words, with `lint`, and in Chrome, with `build`, every screen, then the game from its title as a person plays it. The playthrough wins the first fight, and loses it in a second game. `pnpm --filter web play --packs <folder>` plays a real pack instead |
 | `src/friends-only.test.ts` | A Heroine the content marks as not courted gets no courting picture, whatever's asked for |
 | `public/icons/` | The approved emblem at each size, from `scripts/make-icons.mjs` |
