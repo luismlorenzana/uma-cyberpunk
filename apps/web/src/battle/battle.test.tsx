@@ -8,7 +8,7 @@ import { Clock } from './board/clock'
 import { nearFar } from './board/pixels'
 import { castOf, CastContext, INVENTED, type Cast } from './cast'
 import { helpFor, turnThatMattered, wasPoor } from './lesson'
-import { Channel, callsFor, NO_VOICE, voiceOf, type Voice } from './radio'
+import { told } from './outcome'
 import { fightSounds, SILENT } from './sound'
 import { STAGINGS } from './staging'
 import { turnsLeft } from './staging/last-lift'
@@ -144,6 +144,19 @@ describe('without a sound (the owner’s call)', () => {
   })
 })
 
+describe('The three lead fights on screen', () => {
+  it.each(['the-challenge', 'the-last-way', 'the-conductor'])('%s says only lines it has, names its goal and its shot, and ends', (id) => {
+    const S = STAGINGS[id]!, seats = ['her', 'blade', 'gun', 'net', 'med'], ranks = { bulwark: 3, thruster: 3, launcher: 3, deck: 3, med: 3 } as const
+    let f = prepare(id, 7, {}, undefined, id === 'the-conductor' ? Object.fromEntries(seats.map((seat) => [seat, { level: 12, ranks }])) : undefined)
+    const lines = new Set<string>(), now = [S.goal(f.state, false).now]
+    expect(f.state.mission.units.some((u) => u.id === S.reveal.unit)).toBe(true)
+    while (!f.state.over) { const next = playTurn(f, wayOut(f.state).turn); for (const x of S.onPlayed(next.played)) lines.add(typeof x === 'string' ? x : x.line); f = next.fight; now.push(S.goal(f.state, false).now); expect(S.tension(f.state)).toBeLessThanOrEqual(1) }
+    for (const line of [...lines, S.last.line, 'start', 'late']) expect(S.lines[line], line).toBeDefined()
+    expect(now.some((x) => x.includes('round'))).toBe(true)
+    expect(now.at(-1)).toMatch(/^She’s (done|gone)/)
+  }, 60_000)
+})
+
 describe('left and right are hers', () => {
   it('puts the near arm on the side the rules say', () => {
     // The camera is to the south, so whoever stands south of her is on her near arm's side.
@@ -155,7 +168,7 @@ describe('A signature on screen', () => {
   const FIVE = ['her', 'blade', 'gun', 'net', 'med']
   /** Her turn, with three Charge, and what the panel would say. */
   const ready = (id: string): State => { const { state } = prepare('dry-lock', 7), s = structuredClone(state); s.acting = id; unitOf(s, id).charge = 3; return s }
-  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return markup('dry-lock', <SignPanel state={s} id={id} from={[u.x, u.z]} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
+  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return markup('dry-lock', <SignPanel state={s} id={id} lines={told(s, take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues, cast('dry-lock'))} />).replace(/<[^>]+>/g, ' ') }
   it('has her own name for it, and words for each half', () => {
     expect(new Set(FIVE.map((id) => signName(INVENTED[id]!, setupOf(prepare('dry-lock', 1).state.mission, id).signature!.shape))).size).toBe(5)
     // And a plain one, all ten different, for whoever's hasn't been written.

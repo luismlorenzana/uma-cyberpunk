@@ -34,6 +34,8 @@ export async function castFor(library: Pick<Library, 'find'>, { encounter, who }
     const p = person(id)
     return [seat, p ? { name: p.short ?? p.name, heroine: id, cloth: await clothOf(id, p.colour), sign: voice(seat, 'sign') } : {}]
   }))
-  return castOf(MISSIONS[encounter]!, { ...stagingOf(encounter).names, ...(local && her && { [local]: { name: her.short ?? her.name } }), ...Object.fromEntries(hers) })
+  // Whoever has a name of her own among them, by which of the ninety she is.
+  const theirs = await Promise.all(MISSIONS[encounter]!.units.flatMap((u) => (u.slot ? [library.find(`foe/${u.slot}`, 'foe').catch(() => undefined).then((f): [string, Partial<Seat>] => [u.id, f ? { name: f.data.name } : {}])] : [])))
+  return castOf(MISSIONS[encounter]!, { ...stagingOf(encounter).names, ...(local && her && { [local]: { name: her.short ?? her.name } }), ...Object.fromEntries(theirs), ...Object.fromEntries(hers) })
 }
 export const voicesFor = (library: Pick<Library, 'find'>, { who }: Pick<SavedFight, 'who'>, words: (line: string, her: string) => string): Promise<Voice> => voiceOf(library, who, words)

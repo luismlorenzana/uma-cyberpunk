@@ -16,6 +16,9 @@ const TURN: Record<Dir, number> = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.P
 
 interface Skin { map: CanvasTexture; normal: CanvasTexture }
 
+/** What else a ring says about her, each in a shape of its own. */
+export interface Told { pinned?: boolean; marked?: boolean; /** Somebody's picked her for a duel. */ picked?: boolean; bared?: boolean; watching?: boolean }
+
 /** The ring: whose side she's on, which way she looks, and up to three lights of Charge. */
 class Ring {
   readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
@@ -30,8 +33,8 @@ class Ring {
     this.mesh.rotation.x = -Math.PI / 2
     this.mesh.position.y = 0.022
   }
-  draw(face: Dir, charge: number, active: boolean, pinned = false, marked = false) {
-    const key = `${face}${charge}${active}${pinned}${marked}${this.colour}`
+  draw(face: Dir, charge: number, active: boolean, { pinned, marked, picked, bared, watching }: Told = {}) {
+    const key = `${face}${charge}${active}${pinned}${marked}${picked}${bared}${watching}${this.colour}`
     if (key === this.drawn) return
     this.drawn = key
     const g = this.canvas.getContext('2d')!
@@ -51,6 +54,12 @@ class Ring {
     }
     // Marked: a sight drawn round her.
     if (marked) { g.strokeStyle = '#c79bff'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 29, 0, 7); g.stroke(); for (let i = 0; i < 4; i += 1) { g.save(); g.translate(32, 32); g.rotate((i * Math.PI) / 2); g.fillStyle = '#e6d2ff'; g.fillRect(24, -1.5, 8, 3); g.restore() } }
+    // Picked for a duel: two blades crossed at the back of the ring.
+    if (picked) for (const a of [-0.6, 0.6]) { g.save(); g.translate(32, 11); g.rotate(a); g.fillStyle = '#0b1018'; g.fillRect(-3, -10, 6, 20); g.fillStyle = '#ffd666'; g.fillRect(-1.5, -9, 3, 14); g.fillStyle = '#ff8a6a'; g.fillRect(-3, 4, 6, 2); g.restore() }
+    // Bared: the ring's broken, so nothing's in the way.
+    if (bared) { g.strokeStyle = '#ff9b3d'; g.lineWidth = 3; g.setLineDash([5, 7]); g.beginPath(); g.arc(32, 32, 27, 0, 7); g.stroke(); g.setLineDash([]) }
+    // On watch: an open eye at the front, the way she's looking.
+    if (watching) { g.save(); g.translate(32, 32); g.rotate(-TURN[face]); g.fillStyle = '#0b1018'; g.beginPath(); g.ellipse(0, 13, 9, 5.5, 0, 0, 7); g.fill(); g.fillStyle = '#eafaff'; g.beginPath(); g.ellipse(0, 13, 7, 3.6, 0, 0, 7); g.fill(); g.fillStyle = '#0b1018'; g.beginPath(); g.arc(0, 13, 2.4, 0, 7); g.fill(); g.restore() }
     // Pinned: four clamps across the ring, until her next turn's gone by.
     if (pinned) for (let i = 0; i < 4; i += 1) { g.save(); g.translate(32, 32); g.rotate(Math.PI / 4 + (i * Math.PI) / 2); g.fillStyle = '#0b1018'; g.fillRect(14, -5, 16, 10); g.fillStyle = '#ff9b3d'; g.fillRect(15.5, -3.5, 13, 7); g.fillStyle = '#fff0c2'; g.fillRect(15.5, -3.5, 13, 2); g.restore() }
     this.map.needsUpdate = true
@@ -69,8 +78,8 @@ export interface Person {
   pose: Pose
   readonly broken: Set<Part>
   kneels: boolean
-  pinned: boolean
-  marked: boolean
+  /** What her ring says besides. */
+  told: Told
   refresh(): void
   step(camera: Camera, dt: number): void
   /** Where a part is, from the group's middle, for numbers and sparks. */
@@ -97,8 +106,7 @@ export class Rig implements Person {
   active = false
   pose: Pose = 'stand'
   kneels = false
-  pinned = false
-  marked = false
+  told: Told = {}
   private collar = false
   /** She carries what the mission gave her, until a Collar opens and she puts it down. */
   private armed = true
@@ -171,7 +179,7 @@ export class Rig implements Person {
       m.map = m.emissiveMap = s.map; m.normalMap = s.normal; m.needsUpdate = true
       this.depth.map = s.map; this.depth.needsUpdate = true
     }
-    this.ring.draw(this.face, this.charge, this.active, this.pinned, this.marked)
+    this.ring.draw(this.face, this.charge, this.active, this.told)
     this.ring.mesh.visible = !this.kneels
   }
   step(camera: Camera, dt: number) {
@@ -228,8 +236,7 @@ export class Gate implements Person {
   charge = 0
   active = false
   pose: Pose = 'stand'
-  pinned = false
-  marked = false
+  told: Told = {}
   private down = false
   private flash = 0
   constructor(unit: Unit) {
@@ -270,8 +277,7 @@ export class Turret implements Person {
   active = false
   pose: Pose = 'stand'
   kneels = false
-  pinned = false
-  marked = false
+  told: Told = {}
   private flash = 0
   constructor(unit: Unit) {
     this.id = unit.id; this.face = unit.face
@@ -282,7 +288,7 @@ export class Turret implements Person {
     box(0.12, 0.12, 0.8, this.steel, 0.16, -0.06, 0.55, this.barrel); this.head.add(this.barrel)
     this.head.position.y = 0.86; this.group.add(this.head, this.ring.mesh)
   }
-  refresh() { this.ring.draw(this.face, this.charge, this.active, this.pinned, this.marked); this.head.rotation.y = TURN[this.face]; this.barrel.visible = !this.broken.has('right') }
+  refresh() { this.ring.draw(this.face, this.charge, this.active, this.told); this.head.rotation.y = TURN[this.face]; this.barrel.visible = !this.broken.has('right') }
   step(_: Camera, dt: number) { this.flash = Math.max(0, this.flash - dt * 5); this.body.emissiveIntensity = this.flash * 1.5; this.refresh() }
   part(part: Part) { return new Vector3(0, part === 'legs' ? 0.35 : 0.86, 0.1) }
   tint(amount: number) { this.flash = Math.max(this.flash, amount) }
@@ -308,8 +314,7 @@ export class Machine implements Person {
   active = false
   pose: Pose = 'stand'
   kneels = false
-  pinned = false
-  marked = false
+  told: Told = {}
   /** 0 to 1: how close the big attack is. */
   heatTo = 0.25
   private t = 0

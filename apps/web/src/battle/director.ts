@@ -1,13 +1,13 @@
 // Plays what the rules say happened, cue by cue, on the board and in the ears. It never decides anything: skip it, and the
 // fight is the same (docs/rpg/definition.md §15, The hit).
-import { distance, fateOf, fieldTiles, lineTiles, setupOf, shellTiles, sideOf, signTiles, toward, unitOf, at, type Cue, type Pace, type Part, type State } from '@cyber/rules/battle'
-import type { BoardView } from './board/scene'
+import { distance, fateOf, fieldTiles, lineTiles, orbitTiles, setupOf, shellTiles, sideOf, signTiles, toward, unitOf, at, type Cue, type Pace, type Part, type State } from '@cyber/rules/battle'
+import { HIDDEN, type BoardView } from './board/scene'
 import type { SoundName, Sounds } from './sound'
 import type { Staging } from './staging'
 import { CHARGED, FOUND, JOB, partName } from './words'
 
 export interface Pop { id: number; x: number; y: number; text: string; tone: 'hit' | 'dull' | 'break' | 'mine' | 'call' }
-export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void; /** Her signature: a second of her, over everything. */ cut(id: string): void }
+export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack is off: its card can fall off the strip now, not when the turn ends. */ cancelled(): void; /** The camera's leaving, so numbers pinned to the last view go with it. */ clear(): void; /** Her signature: a second of her, over everything. */ cut(id: string, says?: string): void }
 
 /** How fast it plays. At `off` the camera stays where it is, and there's only what happened. */
 const PACE: Readonly<Record<Pace, number>> = { full: 1, quick: 1.6, off: 3 }, HURRY = 6
@@ -42,9 +42,79 @@ export class Director {
         if (sideOf(before, c.unit) === 'crew') sounds.play('turn.yours')
         else await clock.wait(180)
       } else if (c.kind === 'order') {
-        const on = c.order.kind === 'go-now' ? c.order.unit : m.counts.find((k) => c.order.kind === 'hold-that-thought' && k.id === c.order.count)!.unit
-        view.flareUp(on, c.order.kind === 'go-now' ? '#8dffb8' : '#ffd666'); call(on, c.order.kind === 'go-now' ? 'Go now' : 'Not yet')
-        await clock.wait(520)
+        const { order } = c, late = order.kind === 'hold-that-thought' ? m.counts.find((k) => k.id === order.count)!.unit : null
+        if (late) { view.flareUp(late, '#ffd666'); call(late, 'Not yet') }
+        // Her name has a moment of its own, just after this.
+        else if (order.kind === 'go-now' || order.kind === 'pull-her-out') { view.flareUp(order.unit, '#8dffb8'); call(order.unit, order.kind === 'go-now' ? 'Go now' : 'Back you come') }
+        else if (order.kind === 'strike-from-orbit') view.wash(orbitTiles(before, order.at), '#ff9a5a')
+        else if (order.kind === 'drop-a-wall') { view.wash(order.tiles, '#8fd7e8'); await clock.wait(160); await view.walls(after) }
+        await clock.wait(order.kind === 'call-her-name' ? 0 : 520)
+      } else if (c.kind === 'resonance') {
+        sounds.play('radio.open')
+        this.page.cut(c.unit, 'The Captain calls her name')
+        await clock.wait(1050)
+        view.flareUp(c.unit, '#ffd666')
+      } else if (c.kind === 'picked') {
+        view.flareUp(c.whom, '#8dffb8'); call(c.unit, 'Your turn')
+        await clock.wait(360)
+      } else if (c.kind === 'pair') {
+        view.flareUp(c.unit, '#ffd666'); view.flareUp(c.with, '#ffd666'); call(c.unit, 'Together')
+        await clock.wait(360)
+      } else if (c.kind === 'lifted') {
+        call(c.unit, 'Lifted out')
+        await view.liftsOut(c.unit)
+      } else if (c.kind === 'challenge') {
+        await leave()
+        view.person(c.whom).told.picked = true
+        view.flareUp(c.unit, '#ff8a6a'); call(c.unit, 'You'); await clock.wait(320)
+        view.flareUp(c.whom, '#ffd666'); call(c.whom, 'Picked')
+        await clock.wait(620)
+      } else if (c.kind === 'sealed') {
+        await leave()
+        call(c.unit, 'Shut')
+        await view.walls(after)
+        await clock.wait(420)
+      } else if (c.kind === 'conducts') {
+        view.flareUp(c.unit, '#ffd666'); call(c.unit, 'Again'); await clock.wait(280)
+        view.flareUp(c.whom, '#ff8a6a')
+        await clock.wait(260)
+      } else if (c.kind === 'sheds') {
+        view.shake(0.7); view.burst(c.unit, 'left', '#a9b9c9', 22, 3.6); view.person(c.unit).broken.add('left'); call(c.unit, 'Drops her armour')
+        await clock.wait(700)
+      } else if (c.kind === 'decoy') {
+        await view.decoy(c.unit, c.at); call(c.unit, 'Not there')
+        await clock.wait(420)
+      } else if (c.kind === 'shrugs') {
+        view.impact(c.unit, c.part, '#c79bff', 1.4); call(c.unit, 'Not yet')
+        await clock.wait(420)
+      } else if (c.kind === 'seen' || c.kind === 'hides') {
+        view.person(c.unit).fade(c.kind === 'seen' ? 1 : HIDDEN); call(c.unit, c.kind === 'seen' ? 'There she is' : 'Gone')
+        await clock.wait(320)
+      } else if (c.kind === 'ground') {
+        view.ground.sync(after)
+        if (c.tiles.some((t) => t.kind === 'fire')) { sounds.play('foe.blow'); view.shake(0.3) }
+        await clock.wait(320)
+      } else if (c.kind === 'smash') {
+        view.pose(c.unit, 'aim'); view.shake(0.4)
+        await clock.wait(220)
+      } else if (c.kind === 'cover-gone') {
+        view.coverGoes(c.cover); view.shake(0.4)
+        await clock.wait(140)
+      } else if (c.kind === 'locked') {
+        sounds.play('lock'); view.impact(c.unit, c.arm, '#c79bff', 1.2); call(c.unit, `${partName(m, c.unit, c.arm)} off`)
+        await clock.wait(420)
+      } else if (c.kind === 'taken') {
+        sounds.play('lock'); view.flareUp(c.unit, '#59d9f0'); call(c.unit, 'Ours')
+        await clock.wait(420)
+      } else if (c.kind === 'quiet') {
+        for (const u of after.units) if (u.here && !u.kneels && sideOf(after, u.id) === c.side) view.flareUp(u.id, '#5b6c80')
+        await clock.wait(480)
+      } else if (c.kind === 'bared') {
+        view.person(c.unit).told.bared = true; view.impact(c.unit, 'core', '#ff9b3d', 1.4); call(c.unit, 'Open')
+        await clock.wait(260)
+      } else if (c.kind === 'sooner') {
+        call(c.unit, 'Sooner')
+        await clock.wait(200)
       } else if (c.kind === 'push') {
         if (c.path.length > 1 || c.into) await view.shove(c.unit, c.path, c.into)
         if (c.fell) call(c.unit, 'Falls')
@@ -71,7 +141,7 @@ export class Director {
         else if (aim.kind === 'field') { view.wash(fieldTiles(before, aim.at), '#8dffb8'); await clock.wait(360) }
         else view.impact(aim.unit, 'core', '#c79bff', 2.2)
       } else if (c.kind === 'marked') {
-        view.person(c.unit).marked = true; call(c.unit, 'Marked')
+        view.person(c.unit).told.marked = true; call(c.unit, 'Marked')
         await clock.wait(380)
       } else if (c.kind === 'later') {
         call(c.unit, 'Later')
@@ -111,14 +181,15 @@ export class Director {
         view.flareUp(c.unit, '#ffd666'); call(c.unit, CHARGED[c.move].name)
         await clock.wait(260)
       } else if (c.kind === 'cover') {
-        const on = nextAttack(i)!
-        await engage(on.unit, c.whom)
+        // Whoever it's from: the strike she steps into, or a blow that's already on its way and lands on her instead.
+        const from = cues.slice(i + 1).find((k): k is Extract<Cue, { kind: 'attack' | 'hit' }> => k.kind === 'attack' || k.kind === 'hit')?.unit ?? c.whom
+        if (from !== c.whom) await engage(from, c.whom)
         sounds.play('cover'); view.flareUp(c.unit, '#8df3ff'); call(c.unit, 'Cover')
-        goBack = await view.stepIn(c.unit, c.whom, on.unit)
+        goBack = await view.stepIn(c.unit, c.whom, from)
         view.person(c.unit).face = unitOf(after, c.unit).face
         await clock.wait(140)
       } else if (c.kind === 'pinned') {
-        view.person(c.unit).pinned = true
+        view.person(c.unit).told.pinned = true
         sounds.play('lock'); call(c.unit, 'Pinned')
         await clock.wait(360)
       } else if (c.kind === 'open') {
@@ -182,8 +253,9 @@ export class Director {
         await clock.wait(250)
       } else if (c.kind === 'blow') {
         await leave()
-        const shot = m.counts.find((k) => k.id === c.count)!
-        if (shot.line) { sounds.play('foe.blow'); await view.beam(shot.unit, c.tiles) } else await view.blow(sounds)
+        const shot = after.mission.counts.find((k) => k.id === c.count)!
+        // Down a line, down on whoever she's picked, or whatever only this place has.
+        if (shot.line) { sounds.play('foe.blow'); await view.beam(shot.unit, c.tiles) } else if (shot.on) { sounds.play('foe.blow'); if (c.tiles[0]) await view.shell(shot.unit, c.tiles[0], c.tiles) } else await view.blow(sounds)
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
         this.page.clear()

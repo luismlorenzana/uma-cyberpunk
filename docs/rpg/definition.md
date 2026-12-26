@@ -675,7 +675,7 @@ day, and her job ranks start at a floor that rises with the acts: 1, 1, 2, then 
 | **Harder for each level she drops** | A quarter a level, on the strike she makes that turn |
 | **Moves two after a break, or a Mend** | Two more tiles, once she's done it |
 | **Drop in** | One Charge, up to six tiles, and she can still strike. Not at somebody hidden in smoke |
-| **Watch** | One Charge and the turn. It covers what's in front of her, as far as her gun reaches, until her next turn, for one shot |
+| **Watch** | One Charge and the turn. It covers what's in front of her, as far as her gun reaches, until her next turn, for one shot. If that takes the arm somebody was about to strike with, or spills the Charge she needed, all she's done is walk |
 | **Her rifle goes through** | To the next foe behind, two tiles on at most |
 | **More from height** | 40% a level, up to 80% |
 | **Call it** | One Charge, on top of the shot |
@@ -738,7 +738,7 @@ any of your turns, free. Until the ship reaches her at the end of Act I, you hav
 | **Go now** | Your voice, from the start | Someone's next turn comes at once |
 | **Hold that thought** | Your voice, from the start | A big attack's countdown is one turn longer |
 | **Strike from orbit** | Battery | Marks nine tiles; 14 to the Core a round later, on anyone |
-| **Drop a wall** | Flight deck | Cover on three clear tiles in a row |
+| **Drop a wall** | Flight deck | Cover on three clear tiles in a row. It's there before whoever's turn it is moves |
 | **Pull her out** | Med bay | Someone kneeling stands at a quarter, beside your landing |
 | **Call her name** | Her True Love | Resonance |
 
@@ -872,7 +872,7 @@ in the Hangar and on the bridge. The forecast draws the damage on it; no lists o
 | **Tile under the thumb** | About 56 × 40 points | About 50 × 36, with a tap going to the nearest sensible tile |
 | **Top** | The turn strip, eight | Six |
 | **Bottom left** | Her card: rig, Charge, Morale | The same, smaller |
-| **Bottom right** | Four buttons at most: Strike, her charged move, the other arm, Hold. Her job is on her card | The same |
+| **Bottom right** | Four buttons at most: Strike, her charged move, the other arm, Hold. Anything more she's learned goes in a row above them. Her job is on her card | The same |
 | **Top right** | Pause: go on, take a turn back, start again, how fast it plays, the settings, or come back to it later | The same |
 
 **Held to [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md):** nothing you press is under 44 points,
@@ -975,7 +975,10 @@ wait in [`harvest/rpg`](../../harvest/rpg/README.md).
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** · **playable** | One patrol ship over the lock, five rounds. What you leave whole is waiting in the dry lock: shells, turrets, a second wave |
 | **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
-| **Signatures** · **playable** | The dry lock's five each have theirs, at three Charge, with its moment |
+| **Signatures** · **playable** | All ten shapes and ten twists, at three Charge, each with its moment |
+| **The three lead fights** · **playable** | [Who you fight](../foes.md): the challenge, the last way and the conductor, each on its own board |
+| **Everything she can learn** · **playable** | All 25 skills, the Chip, partners, and what's between you. Each is a button on her card or beside Strike, and only while the rules would take it |
+| **Every Order, and calling her name** · **playable** | The three that need one of the ship's rooms, and the one that needs her, wait for those |
 
 **Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
 lazy squad and the rushing squad both lose, on every board; a turn is three taps or

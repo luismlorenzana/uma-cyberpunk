@@ -1,7 +1,7 @@
 // Uma Cyberpunk's battle rules. Pure and seeded, with no dependencies: names, pictures and sounds are the app's.
 export * from './types'
 export * from './tuning'
-export { aimedAt, at, braced, depthOf, distance, fromSide, heightAt, isGuest, keyOf, same, setupOf, sideOf, standing, toward, unitOf, widthOf } from './board'
+export { aimedAt, at, braced, depthOf, DIRS, distance, fromSide, heightAt, isGuest, keyOf, same, setupOf, sideOf, standing, toward, unitOf, widthOf } from './board'
 export { coneTiles, coverBetween, lunges, marched, reachable, reaches, watchTiles, weaponOf, type Step } from './reach'
 export { has, JOB_SKILLS, jobOf, knows, sideOn, skillsIn, skillsOf, type Rank, type Ranks, type Skill, type SkillId } from './skills'
 export { checkCast, does, HABITS, PLAIN_STATS, SHAPES, STAT_TOTAL, STATS, TWISTS, type HabitId, type Sheet, type SheetProblem, type Stat, type Stats } from './sheet'

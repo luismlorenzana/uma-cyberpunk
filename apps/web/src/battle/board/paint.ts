@@ -79,7 +79,7 @@ export const skyline = (seed: number) => painted(512, 128, (r) => {
   for (const x of [120, 366]) { r(x, 34, 3, 84, '#1f2f47'); r(x + 22, 34, 3, 84, '#1f2f47'); r(x - 34, 32, 84, 3, '#2a3d59'); r(x - 30, 35, 1, 30, '#2a3d59'); r(x - 36, 64, 13, 8, '#a8553c'); r(x + 10, 30, 2, 2, '#ff5a4d') }
 })
 /** What a tile's overlay looks like, drawn once a kind and tinted by nothing. */
-export const MARK_KINDS = ['reach', 'front', 'side', 'back', 'here', 'danger', 'hint', 'open', 'exit', 'use'] as const
+export const MARK_KINDS = ['reach', 'front', 'side', 'back', 'here', 'danger', 'hint', 'open', 'exit', 'use', 'watch'] as const
 export type Mark = (typeof MARK_KINDS)[number]
 const MARKS: Record<Mark, [edge: string, fill: string]> = {
   reach: ['rgba(120,220,240,.42)', 'rgba(70,190,220,.15)'],
@@ -95,11 +95,18 @@ const MARKS: Record<Mark, [edge: string, fill: string]> = {
   exit: ['rgba(141,255,184,1)', 'rgba(141,255,184,.22)'],
   /** Beside something she could set off. */
   use: ['rgba(214,180,255,1)', 'rgba(199,155,255,.34)'],
+  /** Where a gun's waiting for the first of you to walk in. */
+  watch: ['rgba(255,140,90,.8)', 'rgba(255,120,80,.12)'],
 }
-export const mark = (kind: Mark) => painted(32, 32, (r, g) => {
+/** Three by five, for the level of a tile. */
+const DIGIT: Readonly<Record<number, readonly string[]>> = { 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'], 4: ['#.#', '#.#', '###', '..#', '..#'] }
+/** `level` is written in the corner of a tile that's off the ground floor. */
+export const mark = (kind: Mark, level = 0) => painted(32, 32, (r, g) => {
   const [edge, fill] = MARKS[kind]
   r(2, 2, 28, 28, fill)
+  DIGIT[level]?.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') r(6 + x * 2, 18 + y * 2, 2, 2, 'rgba(255,255,255,.92)') }))
   if (kind === 'danger') { g.save(); g.beginPath(); g.rect(2, 2, 28, 28); g.clip(); g.strokeStyle = 'rgba(255,90,77,.75)'; g.lineWidth = 4; for (let x = -32; x < 40; x += 10) { g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 32, 0); g.stroke() } g.restore() }
+  if (kind === 'watch') { for (let k = 5; k < 30; k += 6) r(k, 15, 3, 2, edge); r(15, 5, 2, 22, 'rgba(255,140,90,.45)'); return }
   if (kind === 'reach') { for (const [x, y, w, h] of [[2, 2, 28, 1], [2, 29, 28, 1], [2, 2, 1, 28], [29, 2, 1, 28]] as const) r(x, y, w, h, edge); return }
   // Corners only, so the tile and whoever stands on it stay readable.
   for (const [x, y, w, h] of [[2, 2, 9, 2], [2, 2, 2, 9], [21, 2, 9, 2], [28, 2, 2, 9], [2, 28, 9, 2], [2, 21, 2, 9], [21, 28, 9, 2], [28, 21, 2, 9]] as const) r(x, y, w, h, edge)

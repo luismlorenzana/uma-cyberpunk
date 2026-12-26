@@ -1,10 +1,10 @@
 // Shift change's platform: a cage car waiting on the right with its gate open, your skiff on the left, a footbridge at the
 // back, and the way she's being marched painted on the floor in light.
-import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
 import { at, same, setupOf, unitOf, type Mission, type State, type Tile } from '@cyber/rules/battle'
 import { builder, LEVEL, merge, spot, UNDER, type Place } from './builder'
 import { linear, out, smooth } from './clock'
-import { chevron, glow, mark, painted } from './paint'
+import { chevron, mark, painted } from './paint'
 
 /** How far the car goes once it has her. */
 const GONE = 11
@@ -69,13 +69,7 @@ export function buildPlatform(m: Mission): Place {
   }
   const arrows = route.slice(1).map((t, i) => { const [x, z] = route[i]!; return decal(t, paint.later, Math.atan2(z - t[1], t[0] - x)) })
   const ways = goal.exit.map((t) => decal(t, paint.exit))
-  const cases = (m.prizes ?? []).map((p) => {
-    const g = new Group()
-    box(0.5, 0.26, 0.34, plain('#d7b24a'), 0, 0.13, 0, g); box(0.52, 0.04, 0.36, dark, 0, 0.18, 0, g); box(0.1, 0.08, 0.02, bright('#fff6c8'), 0, 0.16, 0.18, g)
-    const halo = new Mesh(new PlaneGeometry(1.2, 1.2), new MeshBasicMaterial({ map: glow('#ffd666'), transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.5, toneMapped: false }))
-    halo.position.set(0, 0.25, 0.05); g.add(halo); g.position.copy(spot(m, p.at)); root.add(g)
-    return { id: p.id, g, halo: halo.material }
-  })
+  const cases = b.cases()
   const crates = b.crates()
   const warm = b.lamp(-5.7, -0.3, '#ffb765', 11, 2.4), cold = b.lamp(5.6, -3.7, '#b48cff', 9, 3.4)
   let free = false
@@ -90,14 +84,14 @@ export function buildPlatform(m: Mission): Place {
       welcome.intensity = free ? 8 + Math.sin(t * 4) * 3 : 4
       for (const w of ways) w.material.opacity = free ? 0.75 + Math.sin(t * 4) * 0.25 : 0.4
       for (const a of arrows) if (a.material.map === paint.next) a.material.opacity = 0.75 + Math.sin(t * 4.2) * 0.25
-      for (const c of cases) c.halo.opacity = 0.4 + Math.sin(t * 2.4) * 0.15
+      cases.live(t)
     },
     sync(state: State) {
       const her = unitOf(state, goal.unit), here = route.findIndex((t) => same(t, at(her)))
       free = !her.held
       const step = her.pinned ? 0 : her.hp.legs > 0 ? march : 1
       arrows.forEach((a, i) => { a.visible = her.held && i + 1 > here; a.material.map = i + 1 <= here + step ? paint.next : paint.later; a.material.opacity = 1 })
-      for (const c of cases) c.g.visible = !state.found.includes(c.id)
+      cases.sync(state)
       const taken = !!state.over && !state.over.won && state.over.why === 'taken'
       car.position.x = HOME + (taken ? GONE : 0); gate.position.y = taken ? SHUT : OPEN
       skiff.position.x = MOORED
@@ -129,6 +123,6 @@ export function buildPlatform(m: Mission): Place {
         await clock.tween(1500, (t) => { car.position.x = HOME + GONE * t }, (t) => t * t)
       } else await clock.tween(400, () => {}, out)
     },
-    dispose() { Object.values(paint).forEach((t) => t.dispose()); for (const c of cases) c.halo.map?.dispose(); b.dispose() },
+    dispose() { Object.values(paint).forEach((t) => t.dispose()); cases.dispose(); b.dispose() },
   }
 }

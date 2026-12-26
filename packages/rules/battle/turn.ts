@@ -248,6 +248,13 @@ function walk(s: State, u: Unit, path: readonly Tile[], how: { lunge?: number; l
 const goesOn = (s: State, turn: Turn, cues: readonly Cue[]) => (has(s, turn.unit, 'after-break') && !!turn.strike && cues.some((c) => c.kind === 'break' && sideOf(s, c.target) !== sideOf(s, turn.unit)))
   || (has(s, turn.unit, 'after-mend') && turn.job?.kind === 'mend')
 
+/** Whether she can still do what she set out to, from where she's got to. */
+function still(s: State, u: Unit, turn: Turn): boolean {
+  const where = at(u)
+  if (turn.strike) { try { checkStrike(s, u.id, where, turn.strike); return true } catch { return false } }
+  return !!((turn.open && canOpen(s, u.id, where, turn.open)) || (turn.sign && canSign(s, u.id, where, turn.sign)) || (turn.job && canJob(s, u.id, where, turn.job)) || (turn.use && canUse(s, u.id, where, turn.use)) || (turn.smash && canSmash(s, u.id, where, turn.smash)))
+}
+
 /** Her move, her strike and everything it sets off, before the clock moves on. The forecast stops here. */
 export function take(before: State, turn: Turn): Took {
   if (before.over || before.acting !== turn.unit) throw new RpgError('It isn’t her turn.')
@@ -270,13 +277,20 @@ export function take(before: State, turn: Turn): Took {
   const s = copy(before)
   const u = unitOf(s, turn.unit), cues: Cue[] = [], acts = !!(turn.strike || turn.open || turn.use || turn.job || turn.sign || turn.smash)
   let moved = step.path.length > 1
-  if (turn.orders) command(s, turn.orders, cues)
+  if (turn.orders) {
+    command(s, turn.orders, cues)
+    // A wall the Captain's just put down is there before she moves.
+    const walls = turn.orders.some((o) => o.kind === 'drop-a-wall') ? wallsFor(s, u.id) : null
+    if (walls && step.path.slice(1).some((t) => walls.has(keyOf(...t)))) throw new RpgError('There’s a wall in her way now.')
+  }
   if (turn.drop) { u.charge -= DROP_COST; cues.push({ kind: 'charge', unit: u.id, now: u.charge, why: 'spent' }) }
   const up = !moved || walk(s, u, step.path, { ...(lunge && { lunge }), ...(turn.drop && { leap: true as const }) }, cues)
   if (s.over) return { state: s, cues }
   // Something on the way put her down, or she had enough of it and left.
   if (!up) { s.turns += 1; return { state: s, cues } }
-  if (turn.strike) exchange(s, u.id, turn.strike, cues)
+  // A shot on the way can take the arm she was going to use, or spill the Charge. Then all she's done is walk.
+  if (acts && cues.some((c) => c.kind === 'hit' && c.target === u.id) && !still(s, u, turn)) { u.face = lookout(s, u, u.face); cues.push({ kind: 'face', unit: u.id, face: u.face }) }
+  else if (turn.strike) exchange(s, u.id, turn.strike, cues)
   else if (turn.open) open(s, u, unitOf(s, turn.open), cues)
   else if (turn.use) use(s, u, turn.use, cues)
   else if (turn.job) work(s, u, turn.job, cues)

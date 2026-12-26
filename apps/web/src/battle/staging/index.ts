@@ -6,6 +6,7 @@ import type { Reveal } from '../board/scene'
 import type { Seat } from '../cast'
 import { DRY_LOCK } from './dry-lock'
 import { LAST_LIFT } from './last-lift'
+import { CHALLENGE, CONDUCTOR, LAST_WAY } from './leads'
 import { SHIFT_CHANGE } from './shift-change'
 
 /** Something said on the channel, and the seat it comes from. */
@@ -44,5 +45,5 @@ export interface Staging {
   lost(ending: Extract<Ending, { won: false }>): { title: string; text: string }
 }
 
-export const STAGINGS: Readonly<Record<string, Staging>> = { 'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK }
+export const STAGINGS: Readonly<Record<string, Staging>> = { 'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK, 'the-challenge': CHALLENGE, 'the-last-way': LAST_WAY, 'the-conductor': CONDUCTOR }
 export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

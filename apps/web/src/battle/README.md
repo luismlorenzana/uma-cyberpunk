@@ -10,8 +10,10 @@ The screen for [the battle spec](../../../../docs/rpg/definition.md), sections 4
 | `extension.tsx` | How the fight joins the shell: its part of the save, a scene's `battle` step, and the page below. All of it loads on demand |
 | `StoryBattle.tsx` | A scene's fight. It begins or picks up the one in the save, and hands the scene its report |
 | `Battle.tsx` | The fight itself: the taps, the forecast, the pause, and how it ends |
+| `plan.ts` | What a tap means, what else could go into a turn, and what's lit while you choose. Pure, and it never offers a turn the rules would refuse |
+| `outcome.ts` | What a turn would do, in a few short lines read off the turn itself |
 | `director.ts` | Plays out what a turn did, cue by cue. Skip it, and the fight's the same |
-| `board/`, `view.ts` | The place and everyone in it, drawn in code on uma-stage's `SceneStage`, and the one camera |
+| `board/`, `view.ts` | The place and everyone in it, drawn in code on uma-stage's `SceneStage`, and the one camera. `yard.ts` builds any mission's place from its data, `ground.ts` draws what's spilled, lit or live |
 | `staging/` | One file a mission: its place, its goal in words, what's worth saying and when, and how it ends |
 | `cast.ts`, `going.ts` | Who's who. A Heroine's name and colours come from the pack, and a foe's from her rank or what she carries |
 | `radio.ts` | What's said on the channel |
@@ -40,6 +42,8 @@ What her story could still add is in [#253](https://github.com/luismlorenzana/um
 - **Any fight, as often as you like:** open the game once with `?dev=1`, then go to `/rpg`. Nothing there is saved.
 - **`window.__rpg`** is there on that device: `run(ms)` steps the board by hand when a page draws no frames, and `unit(id)` and
   `tile(x, z)` say where to tap.
-- **`pnpm --filter web feel`** plays all three in a real Chrome, at both phone sizes and the smallest and largest text. It loses the
-  first fight, wins it, and holds every screen to
+- **Everything learned,** on that page, gives you five who know every skill, a signature each, and the whole ship behind them.
+- **`pnpm --filter web feel`** plays them in a real Chrome, at both phone sizes and the smallest and largest text. It loses the first
+  fight, wins it, plays all six to their ends by turns picked at random to find anything the board can't show, and holds every
+  screen to
   [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md). It runs with `build`.

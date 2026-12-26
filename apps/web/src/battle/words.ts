@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. Who people are is in ./cast, and what they say in ./radio.
-import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Part, type Shape, type Twist, type WeightClass } from '@cyber/rules/battle'
+import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Order, type Part, type Shape, type SwitchSetup, type Twist, type WeightClass } from '@cyber/rules/battle'
 import type { Seat } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm', flamer: 'Flamer arm', lance: 'Lance' }
@@ -62,6 +62,18 @@ export const JOB: Readonly<Record<Job['kind'], { name: string; ask: string; go: 
   wall: { name: 'Wall', ask: 'Tap a tile beside her', go: 'Put it there' }, shell: { name: 'Shell', ask: 'Tap where it lands', go: 'Fire' }, jam: { name: 'Jam', ask: 'Tap a foe with Charge', go: 'Jam her' },
   mend: { name: 'Mend', ask: 'Tap who needs it', go: 'Mend it' }, raise: { name: 'Help up', ask: 'Tap who’s down', go: 'Help her up' }, bash: { name: 'Bash', ask: 'Tap a foe beside her', go: 'Bash her' },
   watch: { name: 'Watch', ask: 'Tap which way she looks', go: 'Watch that way' }, lock: { name: 'Lock', ask: 'Tap a foe’s arm', go: 'Lock it' }, 'take-over': { name: 'Take over', ask: 'Tap a machine', go: 'It’s ours' }, blackout: { name: 'Blackout', ask: 'Nobody answers for a round', go: 'Go quiet' },
+}
+/** What's thrown at a switch: the button, and what it does when there's nobody to count. */
+export const SWITCH: Readonly<Record<SwitchSetup['does'], { go: string; does: string }>> = {
+  live: { go: 'Drop the cable', does: 'Live for a round' }, drop: { go: 'Drop the load', does: 'It stays where it lands' }, door: { go: 'Open the door', does: 'It isn’t there any more' }, lift: { go: 'Throw the lift', does: 'And whoever’s on it' },
+  dark: { go: 'Kill the lights', does: 'No gun past two tiles' }, airlock: { go: 'Open the airlock', does: 'Drags the whole line' },
+}
+/** What else could go into a strike, beside Strike. */
+export const EXTRA = { called: { name: 'Call it', does: 'Any part she likes' }, drop: { name: 'Drop in', does: 'Lands behind her' }, pair: { name: 'Together', does: 'Both, and harder' }, then: { name: 'Then move', does: 'Two more tiles' }, next: { name: 'Your turn', does: 'Pick who’s next' } } as const
+/** What the Captain can say: each on its button, with what it does. */
+export const ORDER: Readonly<Record<Order['kind'], { name: string; does: string; ask?: string }>> = {
+  'hold-that-thought': { name: 'Hold that thought', does: 'The big attack waits a round' }, 'go-now': { name: 'Go now', does: 'Her turn comes next' }, 'call-her-name': { name: 'Call her name', does: 'She goes now, and everybody with her' },
+  'strike-from-orbit': { name: 'Strike from orbit', does: 'Nine tiles, a round from now, on anyone', ask: 'Tap the middle of it' }, 'drop-a-wall': { name: 'Drop a wall', does: 'Three clear tiles in a row', ask: 'Tap where. Tap again to turn it' }, 'pull-her-out': { name: 'Pull her out', does: 'She stands up at the landing', ask: 'Tap who’s down' },
 }
 export const FOUND: Readonly<Record<string, string>> = {
   'arm/shield': 'Shield arm', 'arm/machine-gun': 'Gun arm', 'arm/rifle': 'Rifle arm', 'arm/blade': 'Blade arm', 'arm/cannon': 'Cannon arm', 'arm/plate': 'Plate', 'arm/scattergun': 'Scattergun arm', 'arm/maul': 'Maul arm', 'arm/flamer': 'Flamer arm', 'arm/lance': 'Lance', 'legs/runners': 'Runners, for her Legs', 'legs/hovers': 'Hovers, for her Legs', 'core/reactor': 'Reactor Core',

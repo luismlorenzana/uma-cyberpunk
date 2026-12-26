@@ -6,10 +6,11 @@ import { at, depthOf, heightAt, keyOf, setupOf, sideOf, widthOf, type Dir, type 
 import type { Cast } from '../cast'
 import type { Sounds } from '../sound'
 import { Clock, linear, out, smooth, type Ease } from './clock'
-import { glow, mark, MARK_KINDS, painted, type Mark } from './paint'
+import { glow, mark, painted, type Mark } from './paint'
 import { Gate, Machine, Rig, type Person } from './people'
 import type { Pose } from './pixels'
 import { LEVEL, spot, type Place } from './builder'
+import { GroundView } from './ground'
 import { between, fit, FOV, place, STRIKE_VIEW, type View } from '../view'
 
 export const NIGHT: SceneLight = {
@@ -22,6 +23,8 @@ export const NIGHT: SceneLight = {
   rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#a8dcff' },
 }
 
+/** How much there is to see of somebody nobody can aim at. */
+export const HIDDEN = 0.32
 /** The opening look at what matters: who it's on, and from where. */
 export interface Reveal { unit: string; elevation: number; azimuth: number; distance: number; /** Where it looks, from her feet, and how far that drifts. */ from: readonly [number, number, number]; drift: number }
 export interface Marked { tile: Tile; kind: Mark }
@@ -34,8 +37,10 @@ export class BoardView {
   private readonly place: Place
   private readonly people = new Map<string, Person>()
   private ghost: Rig | null = null
+  /** What lies on the floor. */
+  readonly ground: GroundView
   private readonly tiles = new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>()
-  private readonly marks = new Map<Mark, Texture>()
+  private readonly marks = new Map<string, Texture>()
   private readonly sparks: Spark[] = []
   private readonly dot = new BoxGeometry(0.06, 0.06, 0.06)
   private readonly flare = glow('#ffffff')
@@ -52,13 +57,16 @@ export class BoardView {
   onFrame: (() => void) | null = null
 
   private readonly canvas: HTMLCanvasElement
-  private readonly mission: Mission
+  /** As the board is now: a lift can move some of it. */
+  private mission: Mission
   private readonly cast: Cast
   private readonly still: boolean
   constructor({ canvas, mission, state, build, cast, tier = 'medium', still = false }: BoardOptions) {
     this.canvas = canvas; this.mission = mission; this.cast = cast; this.still = still
     this.stage = new SceneStage({ canvas })
     this.place = build(mission)
+    this.ground = new GroundView(mission, this.place.own)
+    this.place.root.add(this.ground.group)
     this.stage.camera.fov = FOV
     const scene: LookScene = {
       id: mission.id, title: mission.id, root: this.place.root, figures: [], light: { ...NIGHT, ...this.place.light }, layers: {},
@@ -66,7 +74,6 @@ export class BoardView {
     }
     this.stage.mount(scene, { tier, life: { sway: false } })
     this.stage.presetCamera = false
-    for (const kind of MARK_KINDS) this.marks.set(kind, mark(kind))
     this.arc = painted(64, 64, (_, g) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(32, 40, 26, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.lineWidth = 3; g.globalAlpha = 0.5; g.beginPath(); g.arc(32, 44, 24, Math.PI * 1.1, Math.PI * 1.9); g.stroke() })
     for (const u of state.units) {
       const p: Person = ((setupOf(mission, u.id).fixed || !setupOf(mission, u.id).move) && this.place.stands?.(u)) || new Rig(mission, u, cast(u.id).cloth)
@@ -123,6 +130,7 @@ export class BoardView {
     const { camera } = this.stage
     for (const p of this.people.values()) p.step(camera, dt)
     this.ghost?.step(camera, dt)
+    this.ground.step(camera, dt, this.still)
     for (const s of [...this.sparks]) {
       s.life -= dt * this.clock.speed
       s.v.y -= s.fall * dt; s.mesh.position.addScaledVector(s.v, dt)
@@ -216,9 +224,16 @@ export class BoardView {
       // Over any water, which would dull it.
       // A hint is drawn over whatever stands in front of it: the tile that wins is often behind the machine.
       t.material.depthTest = kind !== 'hint'; t.renderOrder = kind === 'hint' ? 4 : 3
-      t.material.map = this.marks.get(kind)!; t.material.opacity = 1; t.material.needsUpdate = true
+      t.material.map = this.markFor(kind, tile); t.material.opacity = 1; t.material.needsUpdate = true
       t.userData['kind'] = kind; t.visible = true
     }
+  }
+  /** A mark, with the level on it while there's a choice to make about where to stand. */
+  private markFor(kind: Mark, tile: Tile): Texture {
+    const level = kind === 'reach' || kind === 'front' || kind === 'side' || kind === 'back' ? heightAt(this.mission, tile) : 0, key = `${kind}${level}`
+    let t = this.marks.get(key)
+    if (!t) { t = mark(kind, level); this.marks.set(key, t) }
+    return t
   }
   /** Where she'd be, before she goes. */
   showGhost(state: State, id: string, tile: Tile | null, face: Dir, aiming: boolean) {
@@ -240,16 +255,18 @@ export class BoardView {
   person(id: string): Person { const p = this.people.get(id); if (!p) throw new Error(`Nobody called ${id}`); return p }
   /** Straight to how things stand: on opening, after a rewind, and at the end of every turn. */
   sync(state: State) {
+    this.mission = state.mission
     this.ghost?.dispose(); this.ghost = null
     for (const u of state.units) {
       const p = this.person(u.id)
       p.group.position.copy(spot(this.mission, at(u)))
-      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'; p.pinned = u.pinned; p.marked = u.marked > state.time
+      p.face = u.face; p.charge = u.charge; p.kneels = u.kneels; p.active = state.acting === u.id; p.pose = 'stand'
+      p.told = { pinned: u.pinned, marked: u.marked > state.time, picked: state.duel?.whom === u.id, bared: u.bared > state.time, watching: !!u.watching }
       if (p instanceof Gate) p.health(u.hp.core / setupOf(this.mission, u.id).hp.core)
       if (p instanceof Rig) { p.belongs(sideOf(state, u.id), u.held); p.goes(false) }
       p.broken.clear()
       for (const part of ['left', 'right', 'legs'] as const) if (u.hp[part] <= 0) p.broken.add(part)
-      p.fade(!u.here || (u.kneels && setupOf(this.mission, u.id).side === 'foe') ? 0 : 1)
+      p.fade(!u.here || (u.kneels && setupOf(this.mission, u.id).side === 'foe') ? 0 : u.hidden ? HIDDEN : 1)
       const shield = this.left.get(u.id)
       if (shield && !u.kneels) { this.gone(shield); this.left.delete(u.id) }
       if (p instanceof Machine) { p.barrel.visible = true; if (!p.broken.has('right')) { p.barrel.position.set(-0.08, 1.02, -0.34); p.barrel.rotation.set(0, 0, 0) } }
@@ -257,6 +274,7 @@ export class BoardView {
     }
     for (const c of state.cover) if (!this.place.crates.has(c.id)) this.place.wall(c.id, c.at)
     for (const [id, g] of this.place.crates) g.visible = state.cover.some((k) => k.id === id)
+    this.ground.sync(state)
     this.place.sync(state)
     for (const { id, at } of this.place.elsewhere?.(state) ?? []) { const p = this.person(id); if (at) p.group.position.copy(at); else p.fade(0) }
   }
@@ -428,6 +446,22 @@ export class BoardView {
   async walls(state: State) {
     for (const c of state.cover) if (!this.place.crates.has(c.id)) { const g = this.place.wall(c.id, c.at), y = g.position.y; await this.clock.tween(260, (t) => { g.position.y = y - 0.8 * (1 - t) }, out); this.shake(0.3) }
   }
+  /** What was behind something isn't any more. */
+  coverGoes(id: string) {
+    const g = this.place.crates.get(id)
+    if (!g?.visible) return
+    g.visible = false
+    for (let i = 0; i < 12; i += 1) this.bit(g.position.clone().add(new Vector3(0, 0.3, 0)), i % 3 ? '#c99a62' : '#ffe9c4', 0.7, new Vector3(Math.cos(i * 2.4) * 1.6, 1.1 + (i % 4) * 0.4, Math.sin(i * 2.4) * 1.6), 0.5, 7)
+  }
+  /** What was standing there wasn't her: it goes out, and she's over there. */
+  async decoy(id: string, at: Tile) {
+    const p = this.person(id)
+    this.flareUp(id, '#c79bff'); p.fade(0.2)
+    await this.clock.wait(180)
+    p.group.position.copy(spot(this.mission, at)); this.streak(id); p.fade(1)
+  }
+  /** Two rounds down, and the ship has her. She'll be at dinner. */
+  async liftsOut(id: string) { const p = this.person(id), y = p.group.position.y; this.flareUp(id, '#8df3ff'); await this.clock.tween(620, (t) => { p.group.position.y = y + t * t * 2.4; p.fade(1 - t) }, smooth) }
   /** A shell goes up from her back and comes down over there. */
   async shell(id: string, at: Tile, tiles: readonly Tile[]) {
     const a = this.person(id).group.position.clone().add(new Vector3(0, 1.3, 0)), b = spot(this.mission, at), m = this.card(this.flare, '#ffcf7a', 0.7, a)
@@ -467,7 +501,7 @@ export class BoardView {
 
   dispose() {
     this.stop(); this.clock.clear(); this.onFrame = null
-    this.ghost?.dispose()
+    this.ghost?.dispose(); this.ground.dispose()
     for (const p of this.people.values()) p.dispose()
     for (const t of this.tiles.values()) { t.geometry.dispose(); t.material.dispose() }
     for (const t of this.marks.values()) t.dispose()

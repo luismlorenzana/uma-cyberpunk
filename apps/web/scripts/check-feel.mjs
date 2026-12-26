@@ -42,11 +42,41 @@ const nextFights = async (page) => {
   await enter(page, 'The dry lock'); await ready(page); await page.look('the third fight')
   await button(page, 'Orders'); await page.until('.rg-order-list'); await page.look('the Captain’s Orders')
 }
+/** The most there can ever be on the screen: five who've learned everything, against a Lieutenant, with the whole ship behind them. */
+const everythingLearned = async (page) => {
+  await page.go('/rpg'); await page.until('.rg-title nav button'); await button(page, 'Everything learned'); await button(page, 'The challenge'); await ready(page); await page.look('a crew that’s learned everything')
+  await touch(page, 'left'); await page.until('.rg-preview'); await page.look('everything she could add to a strike')
+  await button(page, 'Orders'); await page.until('.rg-order-list'); await page.look('every Order there is'); await page.press('.ue-close')
+  await button(page, 'Your turn'); await page.until('.rg-next'); await page.look('who goes next'); await page.press('.ue-close')
+  await touch(page, [5, 3]); await page.until('.rg-preview'); await page.look('a barrel to break'); await button(page, 'Break it'); await ready(page)
+}
+/** Every fight to its end, by turns picked at random from all there are, so there's nothing that can happen that the board can't show. What
+ * breaks is in the page's own errors, and the check fails on those. */
+const toTheEnd = async (page, title, learned, seed) => {
+  await page.go('/rpg'); await page.until('.rg-title nav button'); if (learned) await button(page, 'Everything learned'); await button(page, title)
+  if (await page.has('.rg-seats')) await button(page, 'Go')
+  await page.eval(`(async () => {
+    const stage = () => document.querySelector('.rg[data-stage]')?.dataset.stage, nap = (ms) => new Promise((r) => setTimeout(r, ms)); let k = ${seed}
+    for (let i = 0; i < 200 && !window.__rpg?.view; i++) await nap(50)
+    // Nobody's looking, so nothing's drawn.
+    __rpg.view.stop()
+    for (let turn = 0; turn < 60; turn++) {
+      for (let i = 0; i < 150 && /opening|playing/.test(stage()); i++) { await __rpg.run(400, false); await nap(1) }
+      if (/opening|playing/.test(stage())) { console.error('${title} is stuck at turn ' + turn); return }
+      if (stage() !== 'choose') return
+      // The last few are only holds, and a fight's never short of those.
+      const all = __rpg.turns(), pick = () => { k = (k * 16807) % 2147483647; return Math.floor((k / 2147483647) * all.length) }
+      __rpg.play(all[pick()]); await nap(2)
+    }
+  })()`)
+}
 const walk = async (page) => {
   await opening(page)
   await page.go('/?dev=1'); await page.until('.ue-title button')
   await firstFight(page)
   await nextFights(page)
+  await everythingLearned(page)
+  for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
 }
 
 /** The Chrome to use. A machine in CI has no graphics card, and Chrome only draws WebGL in software when it's told it may. */

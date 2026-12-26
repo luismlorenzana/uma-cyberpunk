@@ -106,6 +106,18 @@ describe('Launcher', () => {
     while (later.acting !== 'a') later = play(later, { unit: later.acting!, to: later.acting === 'x' ? [0, 3] : [6, 3] }).state
     expect(unitOf(later, 'a').watching).toBeNull()
   })
+  it('1. and whoever loses the arm she was going to strike with, or the Charge, has only walked', () => {
+    // From her gun side, on a gun arm with next to nothing left.
+    const thin = { hp: { ...HP, right: 1 } }, walked = (turn: Turn, more: Partial<UnitSetup>) => {
+      const s = start([a(['watch'], [3, 6], { arms: arms('machine-gun') }), rig('b', 'crew', [3, 0], { first: 90 }), x([0, 3], { first: 50, charge: 1, ...thin, ...more })])
+      return take(play(s, does([3, 6], { kind: 'watch', face: 'N' })).state, turn)
+    }
+    const { state, cues } = walked({ unit: 'x', to: [3, 3], strike: { target: 'b', arm: 'right' } }, {})
+    expect(cues.some((c) => c.kind === 'break' && c.target === 'x' && c.part === 'right')).toBe(true)
+    expect([cues.some((c) => c.kind === 'attack' && c.by === 'strike'), spot(state, 'x'), unitOf(state, 'b').hp]).toEqual([false, [3, 3], HP])
+    const spilled = walked({ unit: 'x', to: [3, 3], job: { kind: 'wall', at: [3, 2] } }, { skills: ['wall'] })
+    expect([spilled.cues.some((c) => c.kind === 'job'), unitOf(spilled.state, 'x').charge]).toEqual([false, 0])
+  })
   it('2. reaches a tile further if she hasn’t moved', () => {
     const s = start([a(['steady-aim'], [3, 6]), x([3, 1])])
     expect(strikes(s, 'a').filter((o) => o.to.join() === '3,6')).toHaveLength(1)
