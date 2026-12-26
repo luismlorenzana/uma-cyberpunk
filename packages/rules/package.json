@@ -13,7 +13,7 @@
     "test": "vitest run --testTimeout=30000"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "1.8.4"
+    "@luismlorenzana/uma-engine": "1.8.5"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
