@@ -1,6 +1,8 @@
 // The battle's data. A frozen mission plus the player's moves is the whole fight: replaying them gives the same state every
 // time, so a save keeps nothing else. Names, pictures and sounds stay in the app; a unit here is an id.
 
+import type { Ground, GroundKind } from './ground'
+
 export type Side = 'crew' | 'foe'
 /** N is the back of the board (row 0), S faces the camera. x grows east, z grows south. */
 export type Dir = 'N' | 'E' | 'S' | 'W'
@@ -94,8 +96,9 @@ export interface CountSetup {
   power?: number
 }
 
-/** The ground changing, once, at its time: `flood` fills these tiles with water, and `shells` come down on these. */
-export interface ChangeSetup { id: string; at: number; flood?: readonly Tile[]; shells?: { tiles: readonly Tile[]; power: number } }
+/** The ground changing, once, at its time: `flood` fills these tiles with water, `pours` puts something else on them, and
+ * `shells` come down. */
+export interface ChangeSetup { id: string; at: number; flood?: readonly Tile[]; pours?: { kind: GroundKind; tiles: readonly Tile[] }; shells?: { tiles: readonly Tile[]; power: number } }
 /** What a ship overhead adds to a mission, by the part it comes from (`approach.ts`). Break the part and it isn't there. */
 export interface Above {
   /** On your landing. */
@@ -108,14 +111,17 @@ export interface Above {
   /** Where everybody can come down instead, if you were quick. */
   ledge: Readonly<Record<string, Tile>>
 }
-/** Something on the board anybody beside it can set off, once. `live`: the water carries current for a round. `drop`: a load
- * comes down on `tiles`, and stays there. */
-export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop'; tiles?: readonly Tile[] }
+/** Something on the board anybody beside it can set off, once. `live`: the cable there carries current for a round, through all
+ * the water and grating it touches. `drop`: a load comes down on `tiles`, and stays there. `door`: `tiles` are shut until it's
+ * thrown. `lift`: takes `tiles`, and whoever's on them, to level `to`. `dark`: the lights go out for a round. `airlock`: drags
+ * everyone on `tiles` two tiles toward the first of them. */
+export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. */ anyone?: true }
 /** What the Captain can say, by voice alone (RG18). Free, on any of your turns. */
 export type Order = { kind: 'go-now'; unit: string } | { kind: 'hold-that-thought'; count: string }
 
-/** Something a shot can be hidden behind. It takes what it stops, and goes when that's spent. */
-export interface CoverSetup { id: string; at: Tile; hp: number }
+/** Something a shot can be hidden behind. It takes what it stops, and goes when that's spent. A barrel or a pipe `holds`
+ * something, can be struck itself, and spills it over its own tile and the four beside it. */
+export interface CoverSetup { id: string; at: Tile; hp: number; holds?: 'oil' | 'water' }
 
 export type Goal =
   /** Break this part before the count lands. */
@@ -138,6 +144,8 @@ export interface Mission {
   /** Tiles nobody stands on: the lift, a barrel, a wall. Shots pass over them. */
   blocked: readonly Tile[]
   cover: readonly CoverSetup[]
+  /** What the floor's made of, and what lies on it from the start. Cut cables are live until somebody thinks of something. */
+  floor?: { grating?: readonly Tile[]; cables?: readonly Tile[]; lies?: Partial<Readonly<Record<GroundKind, readonly Tile[]>>> }
   units: readonly UnitSetup[]
   counts: readonly CountSetup[]
   goal: Goal
@@ -197,7 +205,9 @@ export interface State {
   units: Unit[]
   /** Counts still running. */
   counts: { id: string; at: number }[]
-  cover: { id: string; hp: number; at: Tile }[]
+  cover: { id: string; hp: number; at: Tile; holds?: 'oil' | 'water' }[]
+  /** What lies on the ground now (`terrain.ts`). */
+  ground: Ground
   /** Whose turn it is, or null once it's over. */
   acting: string | null
   over: Ending | null
@@ -207,8 +217,9 @@ export interface State {
   /** Changes that have happened, and switches that have been thrown. */
   changed: string[]
   used: string[]
-  /** The water's live until then. */
+  /** The cable somebody threw is live until then, and the lights are out until then. */
   live: number
+  dark: number
   /** What a crane has put down. */
   dropped: Tile[]
   /** Orders left. */
@@ -230,7 +241,7 @@ export interface Strike {
  * crewmate who knelt stands up. */
 export type Job = { kind: 'wall'; at: Tile } | { kind: 'shell'; at: Tile } | { kind: 'jam'; unit: string } | { kind: 'mend'; unit: string; part: Part } | { kind: 'raise'; unit: string }
 /** One turn: where she ends, what she strikes from there, and which way she faces if she strikes nothing. */
-export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; face?: Dir }
+export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** Strikes a barrel or a pipe instead of anybody. */ smash?: { prop: string; arm: ArmSide }; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; face?: Dir }
 
 /** The last three are nobody's strike: a push, the ground, and a big attack landing. */
 export type HitBy = 'strike' | 'join' | 'counter' | 'shell' | 'sign' | 'push' | 'ground' | 'blow'
@@ -241,6 +252,8 @@ export type Cue =
   | { kind: 'order'; order: Order }
   | { kind: 'push'; unit: string; by: string; path: readonly Tile[]; /** Levels she fell. */ fell: number; into: string | null }
   | { kind: 'change'; change: string }
+  | { kind: 'ground'; /** Every tile that's different now, and what lies there. */ tiles: readonly { at: Tile; kind: GroundKind | null }[] }
+  | { kind: 'smash'; unit: string; prop: string; arm: ArmSide }
   | { kind: 'use'; unit: string; what: string }
   | { kind: 'job'; unit: string; job: Job }
   | { kind: 'mend'; unit: string; part: Part; was: number; now: number }
@@ -252,7 +265,7 @@ export type Cue =
   | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'spent' | 'spilled' }
   | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number }
   | { kind: 'face'; unit: string; face: Dir }
-  | { kind: 'attack'; by: HitBy; unit: string; target: string; arm: ArmSide; from: From; /** Whatever stands in the way of it. */ cover: string | null }
+  | { kind: 'attack'; by: HitBy; unit: string; target: string; arm: ArmSide; from: From; /** Whatever stands in the way of it. */ cover: string | null; smoke?: true }
   | { kind: 'hit'; by: HitBy; unit: string; target: string; part: Part; amount: number; was: number; now: number; /** Halved by a shield, a plate or cover. */ dull: boolean }
   | { kind: 'charged'; unit: string; move: Charged }
   | { kind: 'cover'; unit: string; whom: string }

@@ -34,9 +34,6 @@ export function sideOf(s: State, id: string): Side {
 /** Freed, and being walked out: she moves, and does nothing else. */
 export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar && !unitOf(s, id).held
 
-/** Every tile that's under water now. */
-export function flooded(s: State): readonly Tile[] { return (s.mission.changes ?? []).filter((c) => s.changed.includes(c.id)).flatMap((c) => c.flood ?? []) }
-export const isLive = (s: State, t: Tile) => s.live > s.time && flooded(s).some((w) => same(w, t))
 /** Where a big attack would land if it went off now: down the line she faces, or on its own tiles. */
 export function aimedAt(s: State, count: string): readonly Tile[] {
   const c = s.mission.counts.find((k) => k.id === count)!
@@ -50,12 +47,13 @@ export const braced = (s: State, id: string) => s.counts.some((c) => { const k =
 /** The tile right behind her. */
 export const behind = (u: { x: number; z: number; face: Dir }): Tile => [u.x - STEP[u.face][0], u.z - STEP[u.face][1]]
 
-/** Tiles nobody can walk through: what the board blocks, what still gives cover, and everyone on the other side. */
+/** Tiles shut to everyone: what the board blocks, a load that's come down, and a door nobody's opened. */
+export const solid = (s: State): Tile[] => [...s.mission.blocked, ...s.dropped, ...(s.mission.switches ?? []).flatMap((w) => (w.does === 'door' && !s.used.includes(w.id) ? w.tiles! : []))]
+/** Tiles nobody can walk through: the shut ones, what still gives cover, and everyone on the other side. */
 export function wallsFor(s: State, id: string): Set<string> {
   const side = sideOf(s, id)
-  const walls = new Set(s.mission.blocked.map(([x, z]) => keyOf(x, z)))
+  const walls = new Set(solid(s).map(([x, z]) => keyOf(x, z)))
   for (const c of s.cover) walls.add(keyOf(...c.at))
-  for (const [x, z] of s.dropped) walls.add(keyOf(x, z))
   for (const u of present(s)) if (sideOf(s, u.id) !== side || setupOf(s.mission, u.id).fixed) walls.add(keyOf(u.x, u.z))
   return walls
 }

@@ -1,9 +1,10 @@
 // One attack from start to finish: the strike, whoever joins it, and the answer. The forecast runs this same code on a
 // copy, which is why it can promise what it shows.
-import { fromSide, at, distance, heightAt, inside, isLive, keyOf, present, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
 import { lands } from './luck'
 import { armedWith, coverBetween, reaches, weaponOf } from './reach'
-import { ARMS, BELOW_SHARE, BUMP, CHARGED_COST, COVER_SHARE, FALL, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, JOIN_SHARE, JOINERS, MARK_SHARE, PUSH, SHIELD_SHARE, SHOCK } from './tuning'
+import { crack, groundAt, isLive, liveTiles, pour, smokeBetween } from './terrain'
+import { ARMS, BELOW_SHARE, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, JOIN_SHARE, JOINERS, MARK_SHARE, PUSH, SHIELD_SHARE, SHOCK } from './tuning'
 import { RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
 
 /** What an attacker on that side can hit. A broken arm leaves that side of the Core open; a broken part is gone; and a
@@ -24,15 +25,18 @@ export function shielded(s: State, u: Unit, from: From): boolean {
   })
 }
 
-export interface Blow { from: From; dull: boolean; amount: number; cover: string | null }
+export interface Blow { from: From; dull: boolean; amount: number; cover: string | null; smoke: boolean }
+const heightShare = (rise: number) => (rise < 0 ? BELOW_SHARE : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise))
 /** What one hit from there does to one part, whoever it is. */
 export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: HitBy, facing?: From): Blow {
   const from = facing ?? fromSide(target, where)
   const rise = heightAt(s.mission, where) - heightAt(s.mission, at(target))
-  const height = rise < 0 ? BELOW_SHARE : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise)
+  const height = heightShare(rise)
   const guard = shielded(s, target, from), cover = setupOf(s.mission, target.id).hovers ? null : coverBetween(s, where, at(target))
-  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * (guard ? SHIELD_SHARE : 1) * (cover ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1))
-  return { from, dull: guard || !!cover, cover, amount: Math.max(1, by === 'join' ? Math.floor(full * JOIN_SHARE) : full) }
+  // One thing in the way is as good as two.
+  const smoke = !cover && smokeBetween(s, where, at(target))
+  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * (guard ? SHIELD_SHARE : 1) * (cover || smoke ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1))
+  return { from, dull: guard || !!cover || smoke, cover, smoke, amount: Math.max(1, by === 'join' ? Math.floor(full * JOIN_SHARE) : full) }
 }
 
 /** What's next to what, for a weapon that hits two: the Core first. */
@@ -98,13 +102,59 @@ export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, am
 }
 /** Knelt, or broken off and left: either way there's nobody there to hit. */
 const gone = (t: Unit) => t.kneels || !t.here
+const legsOf = (u: Unit): Part => (u.hp.legs > 0 ? 'legs' : 'core')
+
+// --- the ground ------------------------------------------------------------------------------------------------------------
+/** She's above it, or she's part of the board. */
+const clearOf = (s: State, u: Unit) => { const setup = setupOf(s.mission, u.id); return !!setup.hovers || !!setup.fixed }
+/** She's gone through live ground. */
+export function shock(s: State, by: string, u: Unit, tiles: readonly Tile[], cues: Cue[]): void {
+  if (!s.over && !gone(u) && !clearOf(s, u) && tiles.some((t) => isLive(s, t))) dealt(s, 'ground', by, u, 'core', SHOCK, false, cues)
+}
+/** Changes the ground, and shocks whoever's standing where it's just gone live. */
+export function charge(s: State, by: string | null, cues: Cue[], how: () => void): void {
+  const was = liveTiles(s)
+  how()
+  if (liveTiles(s) !== was) for (const u of standing(s)) if (!was.has(keyOf(u.x, u.z))) shock(s, by ?? u.id, u, [at(u)], cues)
+}
+/** A blast on those tiles breaks open whatever holds something there, and lights any oil. */
+export function blast(s: State, by: string | null, tiles: readonly Tile[], power: number, cues: Cue[]): void {
+  charge(s, by, cues, () => {
+    for (const c of s.cover.filter((k) => k.holds && tiles.some((t) => same(t, k.at)))) crack(s, c.id, power, cues)
+    const oil = tiles.filter((t) => groundAt(s, t) === 'oil')
+    if (oil.length) pour(s, oil, 'fire', cues)
+  })
+}
+/** What the ground does to whoever ends her turn on it. Live ground has already had her if she walked in. */
+export function linger(s: State, u: Unit, cues: Cue[]): void {
+  if (s.over || gone(u) || clearOf(s, u)) return
+  if (groundAt(s, at(u)) === 'fire') dealt(s, 'ground', u.id, u, legsOf(u), BURN, false, cues)
+  if (!cues.some((c) => c.kind === 'hit' && c.by === 'ground' && c.target === u.id && c.part === 'core')) shock(s, u.id, u, [at(u)], cues)
+}
+/** An open airlock drags everyone in its line toward it, the nearest first. Whoever can't be shoved stays put. */
+export function drag(s: State, by: string, line: readonly Tile[], cues: Cue[]): void {
+  for (const [i, t] of line.entries()) {
+    const u = present(s).find((o) => same(at(o), t))
+    if (!u || u.held || setupOf(s.mission, u.id).fixed || setupOf(s.mission, u.id).steady) continue
+    const path = [t], walls = wallsFor(s, u.id)
+    for (const to of line.slice(Math.max(0, i - DRAG), i).reverse()) {
+      if (walls.has(keyOf(...to)) || present(s).some((o) => same(at(o), to))) break
+      path.push(to)
+    }
+    if (path.length < 2) continue
+    ;[u.x, u.z] = path.at(-1)!
+    cues.push({ kind: 'push', unit: u.id, by, path, fell: 0, into: null })
+    shock(s, by, u, path.slice(1), cues)
+  }
+}
 
 /** Shoves her straight away from `from`: off a ledge, into somebody, or into the water. A wall or a step up stops her dead. */
 export function push(s: State, by: string, t: Unit, from: Tile, tiles: number, cues: Cue[]): void {
-  const [dx, dz] = STEP[toward(from, at(t))], walls = new Set([...s.mission.blocked, ...s.dropped, ...s.cover.map((c) => c.at)].map((w) => keyOf(...w)))
+  const [dx, dz] = STEP[toward(from, at(t))], walls = new Set([...solid(s), ...s.cover.map((c) => c.at)].map((w) => keyOf(...w)))
   const path: Tile[] = [at(t)]
   let fell = 0, into: Unit | null = null
-  for (let i = 0; i < (setupOf(s.mission, t.id).steady ? 0 : tiles); i += 1) {
+  // A Collar keeps her on her route.
+  for (let i = 0; i < (setupOf(s.mission, t.id).steady || t.held ? 0 : tiles); i += 1) {
     const [x, z] = path.at(-1)!, to: Tile = [x + dx, z + dz], drop = heightAt(s.mission, [x, z]) - heightAt(s.mission, to)
     if (!inside(s.mission, to) || walls.has(keyOf(...to)) || drop < 0) break
     into = present(s).find((o) => o.id !== t.id && same(at(o), to)) ?? null
@@ -114,10 +164,9 @@ export function push(s: State, by: string, t: Unit, from: Tile, tiles: number, c
   ;[t.x, t.z] = path.at(-1)!
   cues.push({ kind: 'push', unit: t.id, by, path, fell, into: into?.id ?? null })
   // A fall and a bump both land on the Legs, or on the Core once those are gone.
-  const legs = (u: Unit): Part => (u.hp.legs > 0 ? 'legs' : 'core')
-  if (fell) dealt(s, 'push', by, t, legs(t), FALL * fell, false, cues)
-  if (into) { if (!gone(t)) dealt(s, 'push', by, t, legs(t), BUMP, false, cues); if (!s.over && !gone(into)) dealt(s, 'push', by, into, legs(into), BUMP, false, cues) }
-  if (!s.over && !gone(t) && path.length > 1 && isLive(s, at(t)) && !setupOf(s.mission, t.id).hovers) dealt(s, 'ground', by, t, 'core', SHOCK, false, cues)
+  if (fell) dealt(s, 'push', by, t, legsOf(t), FALL * fell, false, cues)
+  if (into) { if (!gone(t)) dealt(s, 'push', by, t, legsOf(t), BUMP, false, cues); if (!s.over && !gone(into)) dealt(s, 'push', by, into, legsOf(into), BUMP, false, cues) }
+  if (path.length > 1) shock(s, by, t, [at(t)], cues)
 }
 
 /** One weapon's hits on one target. Says whether anything broke. What comes of it is told of whoever `led` the attack. */
@@ -125,7 +174,7 @@ function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pi
   const a = unitOf(s, unit), t = unitOf(s, target), w = weaponOf(s, unit, arm)!
   const blow = blowFrom(s, w, at(a), t, by, facing), seen = aimable(w, showing(t, blow.from))
   if (!seen.length) return false
-  cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover })
+  cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover, ...(blow.smoke && { smoke: true as const }) })
   const first = pick && seen.includes(pick) ? pick : closest(t, seen)
   const parts = w.pattern === 'all' ? seen : w.pattern === 'two' ? [first, ...NEXT[first].filter((p) => seen.includes(p)).slice(0, 1)] : [first]
   let broke = false
@@ -133,12 +182,20 @@ function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pi
     broke = dealt(s, by, unit, t, part, lands(blow.amount, { seed: s.seed, turn: s.turns, by: unit, target, part, n }), blow.dull, cues, led) || broke
     if (gone(t)) break
   }
-  if (blow.cover) {
-    const c = s.cover.find((k) => k.id === blow.cover)!
-    c.hp -= blow.amount
-    if (c.hp <= 0) { s.cover = s.cover.filter((k) => k !== c); cues.push({ kind: 'cover-gone', cover: c.id }) }
-  }
+  if (blow.cover) charge(s, led, cues, () => crack(s, blow.cover!, blow.amount, cues))
   return broke
+}
+
+/** Whether she could strike that barrel or that pipe from `where`. A crate isn't worth a turn. */
+export function canSmash(s: State, unit: string, where: Tile, { prop, arm }: { prop: string; arm: ArmSide }): boolean {
+  const c = s.cover.find((k) => k.id === prop), w = weaponOf(s, unit, arm)
+  return !!c?.holds && !!w && reaches(s, w, where, c.at)
+}
+export function smash(s: State, u: Unit, { prop, arm }: { prop: string; arm: ArmSide }, cues: Cue[]): void {
+  const c = s.cover.find((k) => k.id === prop)!, { power } = weaponOf(s, u.id, arm)!
+  u.face = toward(at(u), c.at)
+  cues.push({ kind: 'face', unit: u.id, face: u.face }, { kind: 'smash', unit: u.id, prop, arm })
+  charge(s, u.id, cues, () => crack(s, prop, Math.floor(power * (1 + heightShare(heightAt(s.mission, at(u)) - heightAt(s.mission, c.at)))), cues))
 }
 
 export function checkStrike(s: State, unit: string, where: Tile, strike: Strike): void {
@@ -188,6 +245,7 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   }
   let broke = hit(s, 'strike', unit, strike.arm, t.id, strike.part, cues)
   const aimed = cues.reduce<Part | undefined>((p, c) => (c.kind === 'hit' && c.by === 'strike' && c.target === t.id ? p ?? c.part : p), undefined)
+  if (move === 'blast' && !s.over) blast(s, unit, [at(t)], 0, cues)
   if ((move === 'blast' || move === 'launch') && !s.over && !gone(t) && !setupOf(s.mission, t.id).fixed) push(s, unit, t, at(a), PUSH[move], cues)
   if (move === 'pin' && !gone(t)) { t.pinned = true; cues.push({ kind: 'pinned', unit: t.id }) }
   if (move === 'hose' && !s.over) {

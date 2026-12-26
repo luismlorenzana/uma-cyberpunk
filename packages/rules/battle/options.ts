@@ -1,6 +1,6 @@
 import { at, distance, fromSide, setupOf, sideOf, standing, unitOf } from './board'
 import { armedWith, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
-import { aimable, hoseTarget, showing } from './strike'
+import { aimable, canSmash, hoseTarget, showing } from './strike'
 import { canJob, canOpen, canUse, jobsOf, take } from './turn'
 import { CHARGED_COST } from './tuning'
 import { PARTS, type Aim, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
@@ -49,6 +49,10 @@ export const openings = (s: State, id: string): (Step & { whom: string })[] => s
 /** The switches she could throw this turn, and where from. */
 export const throws = (s: State, id: string): (Step & { what: string })[] => (s.mission.switches ?? [])
   .flatMap((w) => reachable(s, id).filter((p) => canUse(s, id, p.to, w.id)).map((p) => ({ ...p, what: w.id })))
+
+/** The barrels and pipes she could break open this turn, and where from. */
+export const smashes = (s: State, id: string): (Step & { prop: string; arm: ArmSide })[] => s.cover.filter((c) => c.holds)
+  .flatMap((c) => armedWith(s, id).flatMap((arm) => reachable(s, id).filter((p) => canSmash(s, id, p.to, { prop: c.id, arm })).map((p) => ({ ...p, prop: c.id, arm }))))
 
 /** Every job she could do from there with the unit on her back. */
 export function jobs(s: State, id: string, where: Tile = at(unitOf(s, id))): Job[] {

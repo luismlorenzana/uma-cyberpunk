@@ -258,7 +258,7 @@ describe('holding on (§6)', () => {
   })
   it('floods once, and the cable makes the water live for a round', () => {
     const water: Tile[] = [[3, 3], [4, 3], [5, 3]]
-    let s = hold([rig('a', 'crew', [3, 5], { charge: 2 }), gun], { counts: [], changes: [{ id: 'w', at: 40, flood: water }], switches: [{ id: 'cable', at: [3, 6], cost: 1, does: 'live' }], blocked: [[3, 6]] })
+    let s = hold([rig('a', 'crew', [3, 5], { charge: 2 }), gun], { counts: [], changes: [{ id: 'w', at: 40, flood: water }], switches: [{ id: 'cable', at: [3, 4], cost: 1, does: 'live' }], blocked: [[3, 4]] })
     expect(() => take(s, { unit: 'a', to: [3, 5], use: 'cable' })).toThrow('She can’t throw that')
     s = wait(wait(s))
     expect([flooded(s).length, s.acting]).toEqual([3, 'a'])
@@ -299,7 +299,7 @@ describe('a rig (§8)', () => {
     expect([unitOf(held.state, 'a').x, unitOf(held.state, 'a').z]).toEqual([3, 5])
   })
   it('hovers don’t feel live water, and a reactor starts with a Charge more', () => {
-    const wet = { changes: [{ id: 'w', at: 1, flood: [[3, 5], [3, 4]] as Tile[] }], switches: [{ id: 'cable', at: [6, 6] as Tile, cost: 0, does: 'live' as const }] }
+    const wet = { changes: [{ id: 'w', at: 1, flood: [[3, 5], [3, 4], [4, 5], [5, 5], [5, 6]] as Tile[] }], switches: [{ id: 'cable', at: [6, 6] as Tile, cost: 0, does: 'live' as const }] }
     const s = start(board([rig('b', 'crew', [6, 5], { charge: 1, first: 10 }), { ...rigged(base, { ...plain, legs: 'hovers' }), first: 50 }, { ...rigged({ ...base, id: 'c', at: [3, 4] }, plain), first: 60 }, rig('x', 'foe', [0, 0], { first: 90 })], wet))
     const { state } = take(s, { unit: 'b', to: [6, 5], use: 'cable' })
     expect([unitOf(state, 'a').hp.core, unitOf(state, 'c').hp.core]).toEqual([30, 24])

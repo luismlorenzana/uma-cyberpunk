@@ -1,0 +1,40 @@
+// How hard a mission is, measured by the game's own players. It does nothing in CI. Ask for it by name:
+//
+//   SIM=dry-lock N=200 G=0.75,0.85 pnpm --filter @cyber/rules test simulate
+//
+// G is how often a player makes a good choice, and otherwise taps at random, mostly at somebody. A good choice is the best one
+// this turn, or with AHEAD=1 the one that wins from there, which is slower. Every change to a rule or a number is measured here
+// before and after, on the same seeds.
+import { expect, it } from 'vitest'
+import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Fight, type Kit, type State, type Turn } from './index'
+import { roll } from './rng'
+
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
+
+/** Somebody who chooses well that often. The same player in every test that says so. */
+const careful = (good: number, i: number) => (s: State): Turn => {
+  if (roll('good', s.turns, 'player', 'choice', i) < good) return (env.AHEAD ? wayOut(s) : advice(s)).turn
+  const all = turnsOf(s), hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
+  return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
+}
+function fight(mission: string, player: (s: State) => Turn, seed: number): Fight {
+  // At a bench, everybody takes the arm in turn.
+  const { bench } = MISSIONS[mission]!, kit: Kit = bench ? { [bench.seats[seed % bench.seats.length]!]: { [bench.side]: bench.arm } } : {}
+  let f = prepare(mission, seed, kit)
+  while (!f.state.over && f.turns.length < 80) f = step(f, player(f.state))
+  return f
+}
+
+it.runIf(env.SIM)(`${env.SIM}: how often it's won`, () => {
+  const n = Number(env.N ?? 100), rows = (env.G ?? '0,0.7,0.85,1').split(',').map((g) => {
+    let won = 0, turns = 0, down = 0
+    for (let i = 0; i < n; i += 1) {
+      const { state, turns: mine } = fight(env.SIM!, careful(Number(g), i), i)
+      if (!state.over?.won) continue
+      won += 1; turns += mine.length; down += state.units.filter((u) => u.kneels && sideOf(state, u.id) === 'crew').length
+    }
+    return { good: g, won: `${won} of ${n}`, turns: won ? (turns / won).toFixed(1) : '–', kneeling: won ? (down / won).toFixed(1) : '–' }
+  })
+  for (const r of rows) console.log(`${env.SIM} · good ${r.good}: won ${r.won}, in ${r.turns} turns, ${r.kneeling} kneeling`)
+  expect(rows.length).toBeGreaterThan(0)
+}, 600_000)

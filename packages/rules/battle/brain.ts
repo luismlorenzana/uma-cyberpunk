@@ -1,10 +1,11 @@
 // How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
 // neither knows a number the player can't see.
-import { aimedAt, at, behind, distance, fromSide, isGuest, isLive, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { aimedAt, at, behind, distance, fromSide, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
 import { signs } from './sign'
 import { OPEN_COST, SIGN_COST } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
-import { chargedStrikes, jobs, openings, strikes, throws, type Option } from './options'
+import { chargedStrikes, jobs, openings, smashes, strikes, throws, type Option } from './options'
+import { groundAt, isLive } from './terrain'
 import { aimable, blowFrom, closest, showing, shielded } from './strike'
 import { jobsOf, play, take } from './turn'
 import type { Cue, Part, State, Tile, Turn } from './types'
@@ -54,10 +55,12 @@ export function foeTurn(s: State): Turn {
       weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : 1) + stay(o.to) - 0.01 * o.path.length)
     }
   }
+  // A terminal that's theirs to throw as well, if it hurts you more than it hurts them.
+  for (const o of throws(s, id)) { const turn: Turn = { unit: id, to: o.to, use: o.what }, does = harm(s, take(s, turn).cues, side); if (does > 0) weigh(turn, does + stay(o.to) - 0.01 * o.path.length) }
   if (best) return (best as { turn: Turn }).turn
   // Nothing to strike with, or nobody in reach: get in someone's way.
   const crew = freed ? [freed] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side)
-  for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length - (step.path.some((t) => isLive(s, t)) ? 4 : 0))
+  for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length - (step.path.some((t) => isLive(s, t)) || groundAt(s, step.to) === 'fire' ? 4 : 0))
   return best!.turn
 }
 
@@ -152,7 +155,7 @@ export function turnsOf(s: State): Turn[] {
   const holds = reachable(s, id).map((p): Turn => ({ unit: id, to: p.to }))
   const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts)
     .map((part): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }) } }))
-  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
+  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...smashes(s, id).map(({ to, prop, arm }): Turn => ({ unit: id, to, smash: { prop, arm } })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
 }
 /** Her job, from wherever it does something: a shell on somebody, a jam, a mend. A wall is left to the player, because what
  * it's worth is what doesn't happen next. */
@@ -190,8 +193,8 @@ function likelyTurns(s: State): Turn[] {
   // Signatures are few and each is worth playing out, but a field has a lot of tiles that touch the same people.
   const big = all.filter((t) => t.sign), some = big.filter((_, i) => i % Math.ceil(big.length / 14 || 1) === 0)
   const hits = all.filter((t) => t.strike).map((t) => [t, guess(t)] as const).sort((a, b) => b[1] - a[1]).slice(0, LIKELY)
-  const holds = all.filter((t) => !t.strike && !t.use && !t.job && !t.sign).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
-  return [...hits, ...work, ...holds].map(([t]) => t).concat(some, all.filter((t) => t.use))
+  const holds = all.filter((t) => !t.strike && !t.use && !t.smash && !t.job && !t.sign).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
+  return [...hits, ...work, ...holds].map(([t]) => t).concat(some, all.filter((t) => t.use || t.smash))
 }
 /** The best turn there is, going only by what this turn does. */
 export function advice(s: State): { turn: Turn; worth: number } {
