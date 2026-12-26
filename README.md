@@ -3,8 +3,8 @@
 A personal sci-fi tactics RPG for landscape play on the owner's iPhone Home Screen: a ship's life, and tactical battles
 across five systems.
 
-**Where it stands (26 December 2026): offline until it launches.** https://uma-cyberpunk.web.app serves a placeholder that
-clears any old copy from a device. Both old apps (the ranked campaign and the installed edition), their server and their
+**Where it stands (26 December 2026): going live a milestone at a time.** Until the first one, https://uma-cyberpunk.web.app
+serves a placeholder that clears any old copy from a device. The first is the title to a won fight, with an invented story. Both old apps (the ranked campaign and the installed edition), their server and their
 saves are gone, and nothing old is supported. The new game is built from the shared canon and the packets in
 [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the waves
 [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives.
@@ -22,7 +22,7 @@ session takes one.
 | [packages/rules/](packages/rules/README.md) | Its rules, pure and tested. [The battle's page](packages/rules/battle/README.md) says what's built of the spec |
 | [harvest/](harvest/README.md) | The Hangar's and the bridge's screens, kept from the old game, waiting for the packets that take them |
 | [infra/](infra/README.md) | Its cloud pieces, and what they cost |
-| [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
+| [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the game first goes live |
 | [scripts/](scripts/) | The checks CI runs, and the icon maker |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
