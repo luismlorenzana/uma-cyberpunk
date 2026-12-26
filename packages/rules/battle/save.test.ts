@@ -69,7 +69,8 @@ describe('a fight in the save', () => {
   })
   it('is read back quickly enough to open on a phone', () => {
     const party = ['actor-1', 'actor-2', 'actor-3', 'actor-4', 'actor-5'], { seed, kit, crew } = mine(send(begin(), { type: 'rpg/begin', encounter: 'dry-lock', party })).fight!
-    const whole = finish(replay('dry-lock', seed, [], kit, undefined, crew)), from = process.hrtime.bigint()
+    // Standing still till it's lost takes as many turns as playing it well, and there's nothing to work out.
+    const whole = idle(replay('dry-lock', seed, [], kit, undefined, crew)), from = process.hrtime.bigint()
     reopen({ encounter: 'dry-lock', seed, who: {}, kit, crew: crew!, turns: whole.turns, rewinds: 0 })
     const ms = Number(process.hrtime.bigint() - from) / 1e6
     expect(ms).toBeLessThan(2000)

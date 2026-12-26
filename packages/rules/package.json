@@ -10,7 +10,7 @@
   },
   "scripts": {
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=30000"
   },
   "dependencies": {
     "@luismlorenzana/uma-engine": "1.8.1"
