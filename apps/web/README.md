@@ -11,7 +11,7 @@ it plays uma-engine's invented scene.
 | [`src/battle/`](src/battle/README.md) | The fight: its board, its taps, what's said on the channel, and how to open any of them while you're building |
 | `src/Game.tsx` | The shell, dressed |
 | `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, from `infra/site.sh` |
-| `scripts/check-words.mjs`, `scripts/check-feel.mjs` | What holds it to uma-platform's `docs/ux.md`: the words, with `lint`, and every screen played in Chrome, with `build` |
+| `scripts/check-words.mjs`, `scripts/check-feel.mjs`, `scripts/check-play.mjs` | What holds it to uma-platform's `docs/ux.md`: the words, with `lint`, and in Chrome, with `build`, every screen, then the game from its title as a person plays it. Only a real pack has a fight in it, so CI's playthrough has none yet: `pnpm --filter web play --packs <folder>` plays it, and wins and loses the first fight |
 | `src/friends-only.test.ts` | A Heroine the content marks as not courted gets no courting picture, whatever's asked for |
 | `public/icons/` | The approved emblem at each size, from `scripts/make-icons.mjs` |
 

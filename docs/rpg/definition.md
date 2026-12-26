@@ -310,6 +310,10 @@ you've had it by minute five.
 Those are the game's own players, not people. The numbers move once people play it. The whole winning run has 19 seconds of
 animation in it; the rest of the time is yours.
 
+**Measured on the phone playthrough** (26 December, at a slow reader's pace, on the stand-in story): the fight takes a minute and a
+half, and it's won at **minute 6.5, not five**. It only starts at minute 5, because the story has two scenes before it where this
+page has one. To be won by five, it has to start by minute 3.5.
+
 ### How it teaches
 
 1. **By showing.** The first tap on anyone draws the damage on her body. No pages, no pop-ups, nothing to dismiss.
