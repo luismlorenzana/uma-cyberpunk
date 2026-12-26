@@ -35,7 +35,7 @@ export function sideOf(s: State, id: string): Side {
 export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar && !unitOf(s, id).held
 
 /** Every tile that's under water now. */
-export function flooded(s: State): readonly Tile[] { return (s.mission.changes ?? []).filter((c) => s.changed.includes(c.id)).flatMap((c) => c.flood) }
+export function flooded(s: State): readonly Tile[] { return (s.mission.changes ?? []).filter((c) => s.changed.includes(c.id)).flatMap((c) => c.flood ?? []) }
 export const isLive = (s: State, t: Tile) => s.live > s.time && flooded(s).some((w) => same(w, t))
 /** Where a big attack would land if it went off now: down the line she faces, or on its own tiles. */
 export function aimedAt(s: State, count: string): readonly Tile[] {

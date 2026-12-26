@@ -28,6 +28,8 @@ export const SEATS: Readonly<Record<string, Seat>> = {
   'boat-3': { name: 'Boarder', short: 'B', cloth: foe('#2f5f8c', '#b0e0ff') },
   'late-1': { name: 'Soldier', short: 'S', cloth: foe('#a83f45', '#ffb3a6') },
   'late-2': { name: 'Blade guard', short: 'B', cloth: foe('#8c3a6b', '#ffb0e0') },
+  'turret-1': { name: 'Turret', short: 'T', cloth: { suit: '#8d3b30', trim: '#ffb84d', skin: '#4b5c71', hair: '#4b5c71', kin: false, glow: '#ff5a4d' } },
+  'turret-2': { name: 'Turret', short: 'T', cloth: { suit: '#8d3b30', trim: '#ffb84d', skin: '#4b5c71', hair: '#4b5c71', kin: false, glow: '#ff5a4d' } },
   relief: { name: 'Next shift', short: 'N', cloth: foe('#7d4bb0', '#e2c8ff') },
   'relief-2': { name: 'Next shift', short: 'N', cloth: foe('#7d4bb0', '#e2c8ff') },
 }

@@ -1,9 +1,9 @@
 import { at, distance, fromSide, setupOf, sideOf, standing, unitOf } from './board'
 import { armedWith, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
 import { aimable, hoseTarget, showing } from './strike'
-import { canJob, canOpen, canUse, jobsOf } from './turn'
+import { canJob, canOpen, canUse, jobsOf, take } from './turn'
 import { CHARGED_COST } from './tuning'
-import { PARTS, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
+import { PARTS, type Aim, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
 
 /** One way for her to strike someone: where from, with which arm, and what she could aim at from there. */
 export interface Option extends Step { target: string; arm: ArmSide; from: From; parts: Part[]; charged?: true }
@@ -59,3 +59,13 @@ export function jobs(s: State, id: string, where: Tile = at(unitOf(s, id))): Job
   })
   return all.filter((job) => canJob(s, id, where, job))
 }
+
+/** Whether a signature pointed there would do anything for three Charge. A Field can land on nobody it's for. A Swap always
+ * moves two people, but that only matters if it leaves a wall, or if one of them has a foe beside her. */
+export function signHelps(s: State, id: string, where: Tile, aim: Aim): boolean {
+  const { cues } = take(s, { unit: id, to: where, sign: aim }), after = cues.slice(cues.findIndex((c) => c.kind === 'sign') + 1)
+  if (after.some((c) => c.kind === 'hit' || c.kind === 'marked' || c.kind === 'later' || c.kind === 'mend' || c.kind === 'walled' || (c.kind === 'charge' && c.why === 'spilled'))) return true
+  return aim.kind === 'swap' && [where, at(unitOf(s, aim.unit))].some((t) => foesBeside(s, id, t).length > 0)
+}
+/** Whoever's standing right beside that tile, and not on her side. */
+export const foesBeside = (s: State, id: string, tile: Tile): string[] => standing(s).filter((u) => sideOf(s, u.id) !== sideOf(s, id) && !u.held && distance(at(u), tile) === 1).map((u) => u.id)

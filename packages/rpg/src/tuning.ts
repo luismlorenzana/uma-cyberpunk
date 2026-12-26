@@ -71,3 +71,13 @@ export const ARMS: Readonly<Record<ArmId, Arm>> = {
   /** Only ever fires as a count. */
   cannon: {},
 }
+
+/** The bridge (§13). Distances count from far: their guns' share and your shot, at each. */
+export const FLANKS = ['port', 'bow', 'starboard'] as const
+export const SHIP = {
+  hull: 36, shield: 10, shieldMost: 16, raise: 8, power: 5, rerouted: 2, shots: 2,
+  ours: [6, 9, 12], nearer: [1, 1.25, 1.5], theirs: { guns: 7, tail: 4 }, /** What their relay adds to each gun. */ aimed: 2, /** Each flight, past every shield. */ strafe: 4,
+} as const
+export const SHIP_COST = { turn: 1, close: 2, fire: 2, flak: 1, raise: 1, mend: 1, reroute: 2 } as const
+/** How much sooner it's over, if you got there early. */
+export const EARLY = 30

@@ -1,6 +1,6 @@
 // Plays the fight through its own screen, tap by tap, for whoever's testing with `?debug`. A step is a unit to tap, a tile,
 // or a button by the start of its name: `__act('near', [2, 1], '!Strike')`. It says what the page said back.
-import type { Fight, Turn } from '@cyber/rpg'
+import type { Fight, Sortie, Turn } from '@cyber/rpg'
 import { JOB, signName } from '../words'
 
 interface Hook { run(ms: number): Promise<void>; fight: Fight; tile(x: number, z: number): { x: number; y: number }; unit(id: string): { x: number; y: number } }
@@ -71,4 +71,31 @@ export async function turn(t: Turn): Promise<string[]> {
   const does = t.use && hook().fight.state.mission.switches!.find((k) => k.id === t.use)!.does
   const button = does ? (does === 'live' ? '!Drop the cable' : '!Drop the load') : t.open ? '!Open it' : t.strike ? '!Strike' : [...document.querySelectorAll('.rg-actions button')].some((k) => k.textContent!.startsWith('Hold')) ? '!Hold' : moved ? '!Walk' : '!Wait'
   return [...said.slice(0, -2), ...(await act(button))]
+}
+
+interface Sky { run(ms: number): Promise<void>; sortie: Sortie }
+/** Rounds on the bridge, by taps: `__fly('close+fire:guns / raise:bow')`. It says what the page said after each. */
+export async function fly(line: string): Promise<string[]> {
+  const sky = () => (window as unknown as { __sky: Sky }).__sky, out: string[] = [], tap = async (el: Element | null | undefined, what: string) => { if (!el || (el as HTMLButtonElement).disabled) out.push(`can’t tap ${what}`); else { (el as HTMLElement).click(); await nap(40) } }
+  const button = (starts: string) => [...document.querySelectorAll('.rg-actions button')].find((k) => k.textContent!.startsWith(starts)), post = (at: string) => document.querySelector(`.rg-flank[data-at='${at}'] .rg-post`), AT: Record<string, string> = { guns: 'port', helm: 'bow', shields: 'starboard' }
+  for (const round of line.split(' / ')) {
+    for (const c of round.split('+').filter(Boolean)) {
+      const [k, v = ''] = c.split(':')
+      if (k === 'fire') await tap(document.querySelector(`.rg-part[data-part='${v}']`), c)
+      else if (k === 'raise') await tap(document.querySelector(`.rg-side[data-at='${v}']`), c)
+      else if (k === 'mend') await tap(post(AT[v]!), c)
+      else if (k === 'reroute') await tap(post('middle'), c)
+      else if (k === 'flak') await tap(document.querySelector('.rg-plan button'), c)
+      else if (k === 'close') await tap(button('Close in'), c)
+      else if (k === 'turn') for (let i = 0; i < 3; i += 1) { await tap(button(i ? 'Show' : 'Turn'), c); if (button('Show')?.textContent!.toLowerCase().startsWith(`show ${v}`)) break }
+    }
+    const said = `${text('.rg-plan')} | ${text('.rg-actions')}`
+    await tap(document.querySelector('.rg-actions [data-main]'), 'Go')
+    let ms = 0
+    do { await sky().run(200); await nap(8); ms += 200 } while (stage() === 'playing' && ms < 40_000)
+    const s = sky().sortie.ship
+    out.push(`${said} => ${ms} ms, ${stage()}, round ${s.round}, reach ${s.reach}, hull ${s.hull}, shields ${Object.values(s.shield).join('/')}, out ${s.out.join() || '-'}, hp ${Object.values(s.hp).join('/')}, ${text('.rg-radio') || 'quiet'}`)
+    if (stage() !== 'choose') break
+  }
+  return out
 }

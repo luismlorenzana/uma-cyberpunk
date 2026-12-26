@@ -11,7 +11,7 @@ export function reachable(s: State, id: string): Step[] {
   if (setup.fixed || u.pinned || braced(s, id)) return [start]
   if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
-  const move = lame ? LAME_MOVE : setup.move, climb = lame ? 0 : setup.climb
+  const move = lame ? Math.min(LAME_MOVE, setup.move) : setup.move, climb = lame ? 0 : setup.climb
   const walls = wallsFor(s, id)
   const others = present(s).filter((o) => o.id !== id)
   const taken = new Set(others.map((o) => keyOf(o.x, o.z)))

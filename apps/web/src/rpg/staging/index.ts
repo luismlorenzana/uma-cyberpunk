@@ -20,6 +20,8 @@ export interface Staging {
   reveal: Reveal
   /** The channel: one short line the first time something matters, eight words at most (§5). Stand-ins until the story's own. */
   lines: Readonly<Record<string, Line>>
+  /** What's worth saying before anybody moves, ahead of `start`. */
+  opens?(s: State): Say[]
   /** What there is to say about a turn she's only looking at. */
   onLook(s: State, turn: Turn, cast: Forecast | null): Say[]
   /** What there is to say about turns that have just been played. */

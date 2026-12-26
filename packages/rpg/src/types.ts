@@ -94,8 +94,20 @@ export interface CountSetup {
   power?: number
 }
 
-/** The ground changing, once, at its time: these tiles fill with water. */
-export interface ChangeSetup { id: string; at: number; flood: readonly Tile[] }
+/** The ground changing, once, at its time: `flood` fills these tiles with water, and `shells` come down on these. */
+export interface ChangeSetup { id: string; at: number; flood?: readonly Tile[]; shells?: { tiles: readonly Tile[]; power: number } }
+/** What a ship overhead adds to a mission, by the part it comes from (`approach.ts`). Break the part and it isn't there. */
+export interface Above {
+  /** On your landing. */
+  guns: readonly ChangeSetup[]
+  /** On the way out. */
+  tail: readonly ChangeSetup[]
+  relay: readonly UnitSetup[]
+  /** Who'd have come in the second wave. */
+  hangar: readonly string[]
+  /** Where everybody can come down instead, if you were quick. */
+  ledge: Readonly<Record<string, Tile>>
+}
 /** Something on the board anybody beside it can set off, once. `live`: the water carries current for a round. `drop`: a load
  * comes down on `tiles`, and stays there. */
 export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop'; tiles?: readonly Tile[] }
@@ -138,6 +150,8 @@ export interface Mission {
   bench?: { arm: ArmId; side: ArmSide; seats: readonly string[] }
   /** Everyone's whole rig can be changed first. */
   hangar?: true
+  /** Fought from the bridge first, this is what it's fought under. */
+  above?: Above
   /** What it takes out of each Heroine's bar. The first fight takes nothing. */
   bar?: number
   rewinds: number

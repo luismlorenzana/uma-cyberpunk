@@ -1,5 +1,5 @@
 // Her signature (§9): what it'll do before she does it, and the moment she does: her picture, her colour, her name for it.
-import { setupOf, sideOf, type Cue, type Part, type State } from '@cyber/rpg'
+import { at, foesBeside, setupOf, sideOf, unitOf, type Cue, type Part, type State, type Tile } from '@cyber/rpg'
 import { useMemo } from 'react'
 import { figureCanvas } from '../board/pixels'
 import { seatOf } from '../cast'
@@ -7,14 +7,16 @@ import { nameOf, partName, SHAPE, signName, TWIST } from '../words'
 
 const list = (ids: readonly string[]) => { const n = [...new Set(ids)].map(nameOf); return n.length > 2 ? `${n[0]} and ${n.length - 1} more` : n.join(' and ') }
 /** Read off the turn itself, like every forecast: who it hits, and what its twist does to whom. */
-export function SignPanel({ state, id, cues }: { state: State; id: string; cues: readonly Cue[] }) {
+export function SignPanel({ state, id, from, cues }: { state: State; id: string; /** Where she'd do it. */ from: Tile; cues: readonly Cue[] }) {
   const { shape, twist } = setupOf(state.mission, id).signature!, hurt = new Map<string, number>(), parts = new Map<string, Set<Part>>(), of = (kind: Cue['kind']) => cues.flatMap((c) => (c.kind === kind && 'unit' in c ? [c.unit] : []))
   for (const c of cues) if (c.kind === 'hit') { hurt.set(c.target, (hurt.get(c.target) ?? 0) + c.amount); parts.set(c.target, (parts.get(c.target) ?? new Set()).add(c.part)) }
   // One part hit is worth naming: it's usually why she's doing it.
   const where = (who: string) => { const p = [...parts.get(who)!]; return p.length === 1 && p[0] !== 'core' ? `, ${partName(state.mission, who, p[0]!).toLowerCase()}` : '' }
   const down = new Set(of('kneel')), breaks = cues.filter((c) => c.kind === 'break' && c.part !== 'core').length, later = of('later'), mends = of('mend'), marked = of('marked'), walls = cues.filter((c) => c.kind === 'walled').length
   const spilled = cues.flatMap((c) => (c.kind === 'charge' && c.why === 'spilled' && sideOf(state, c.unit) === 'foe' && !down.has(c.unit) ? [c.unit] : []))
-  const nothing = !hurt.size && !marked.length && !later.length && !spilled.length && !mends.length && !walls
+  // A swap is about where the two of them end up, so it says who'd be next to whom.
+  const aim = cues.flatMap((c) => (c.kind === 'sign' && c.aim.kind === 'swap' ? [c.aim] : []))[0], beside = (t: Tile) => foesBeside(state, id, t).map((f) => nameOf(f).toLowerCase())[0]
+  const there = aim && beside(at(unitOf(state, aim.unit))), here = aim && beside(from)
   return <section className="rg-preview" data-wins aria-label="What her signature does">
     <header>{signName(id)}</header>
     <ul>
@@ -25,7 +27,8 @@ export function SignPanel({ state, id, cues }: { state: State; id: string; cues:
       {later.length > 0 && <li>{list(later)}: half a round later</li>}
       {spilled.length > 0 && <li>{list(spilled)}: no Charge left</li>}
       {mends.length > 0 && <li>Mends {list(mends)}</li>}
-      {nothing && <li data-tone="dull">Nobody there it would do anything for</li>}
+      {aim && <li>She takes {nameOf(aim.unit)}’s place{there ? `, beside the ${there}` : ''}</li>}
+      {aim && here && <li data-tone="dull">{nameOf(aim.unit)} would be beside the {here}</li>}
       {walls > 0 && <li>{walls === 1 ? 'A wall goes up' : `${walls} walls go up`}</li>}
     </ul>
   </section>

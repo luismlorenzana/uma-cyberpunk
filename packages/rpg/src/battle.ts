@@ -1,5 +1,6 @@
 // The fight as contracts have it: `prepare`, `step`, `result`, pure and seeded. A step is one of the player's turns, or a
 // rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
+import { below, type Approach } from './approach'
 import { isGuest, sideOf } from './board'
 import { foeTurn } from './brain'
 import { DRY_LOCK } from './missions/dry-lock'
@@ -16,6 +17,8 @@ export interface Fight {
   seed: number
   /** What went on at the bench. */
   kit: Kit
+  /** How it went on the bridge, if they came that way. */
+  approach?: Approach | undefined
   /** The player's turns. */
   turns: Turn[]
   rewinds: number
@@ -54,13 +57,14 @@ function outfit(u: UnitSetup, given: Kit[string] | undefined): UnitSetup {
   return rigged(u, rig)
 }
 
-export function prepare(mission: string, seed: number, kit: Kit = {}): Fight {
-  const plain = MISSIONS[mission]
-  if (!plain) throw new RpgError(`There’s no mission called ${mission}.`)
+export function prepare(mission: string, seed: number, kit: Kit = {}, approach?: Approach): Fight {
+  const alone = MISSIONS[mission]
+  if (!alone) throw new RpgError(`There’s no mission called ${mission}.`)
+  const plain = approach ? below(alone, approach) : alone
   for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)
   const m: Mission = { ...plain, units: plain.units.map((u) => outfit(u, kit[u.id])) }
   const { state } = begin(m, seed)
-  return { mission, seed, kit, turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
+  return { mission, seed, kit, ...(approach && { approach }), turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }
 
 export function step(fight: Fight, move: Move): Fight {
@@ -69,10 +73,10 @@ export function step(fight: Fight, move: Move): Fight {
   if (fight.rewinds >= fight.state.mission.rewinds) throw new RpgError('No more turns to take back.')
   if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= fight.turns.length) throw new RpgError('There’s no such turn.')
   const turns = fight.turns.slice(0, move.rewind)
-  return { ...replay(fight.mission, fight.seed, turns, fight.kit), rewinds: fight.rewinds + 1 }
+  return { ...replay(fight.mission, fight.seed, turns, fight.kit, fight.approach), rewinds: fight.rewinds + 1 }
 }
 
-export const replay = (mission: string, seed: number, turns: readonly Turn[], kit: Kit = {}): Fight => turns.reduce<Fight>(step, prepare(mission, seed, kit))
+export const replay = (mission: string, seed: number, turns: readonly Turn[], kit: Kit = {}, approach?: Approach): Fight => turns.reduce<Fight>(step, prepare(mission, seed, kit, approach))
 
 /** What the fight hands back, in the shape of uma-engine's `BattleReport`. `who` maps the mission's seats to Heroines. */
 export interface Report {
