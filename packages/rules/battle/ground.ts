@@ -1,6 +1,5 @@
 // Ground that changes (docs/rpg/definition.md §4): oil, fire, water and smoke lie on tiles, and current runs through the wet
-// ones. Everything spreads at once, so a forecast can paint the whole chain. No turn uses this yet: a mission's flood and its
-// cable are still their own small rules (`turn.ts`).
+// ones. Everything spreads at once, so a forecast can paint the whole chain. `terrain.ts` lays it on a fight's board.
 import { DIRS, keyOf, STEP } from './board'
 import { FIRE_FOR, SMOKE_FOR } from './tuning'
 import type { Tile } from './types'

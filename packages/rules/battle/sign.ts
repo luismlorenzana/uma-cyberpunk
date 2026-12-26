@@ -1,6 +1,6 @@
 // Signature moves (docs/rpg/definition.md §9): a shape, which says who it touches, and a twist, which says what it does to
 // them. Three Charge. Every pair works, because a twist with nobody to land on lands on whoever's beside her.
-import { at, distance, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, STEP, toward, unitOf, wallsFor, DIRS } from './board'
+import { at, distance, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor, DIRS } from './board'
 import { tilesOf } from './reach'
 import { blowFrom, closest, dealt, showing } from './strike'
 import { MARK_FOR, SIGN_COST, SIGN_DELAY, SIGN_MEND, SIGN_POWER, SIGN_REACH, WALL_HP } from './tuning'
@@ -10,7 +10,7 @@ const HARD: Weapon = { power: SIGN_POWER.line, range: [1, SIGN_REACH.line], patt
 
 /** The tiles a line runs along: over crates and people, and stopped by a wall. */
 export function lineTiles(s: State, from: Tile, dir: Dir): Tile[] {
-  const [dx, dz] = STEP[dir], stops = new Set([...s.mission.blocked, ...s.dropped].map((t) => keyOf(...t))), out: Tile[] = []
+  const [dx, dz] = STEP[dir], stops = new Set(solid(s).map((t) => keyOf(...t))), out: Tile[] = []
   for (let i = 1; i <= SIGN_REACH.line; i += 1) { const t: Tile = [from[0] + dx * i, from[1] + dz * i]; if (!inside(s.mission, t) || stops.has(keyOf(...t))) break; out.push(t) }
   return out
 }

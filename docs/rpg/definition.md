@@ -208,7 +208,7 @@ A Netrunner's hacks work every time and cost Charge by rank. She needs no line o
 | **Jam** | 1 | Spills a foe's Charge |
 | **Lock** | 1 a guard, 2 a Lieutenant, 3 a Herald | One arm is off until her next turn. A Queen can't be locked |
 | **Take over** | 1 | A machine is yours for one turn; a turret for the mission |
-| **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks |
+| **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks. Anybody beside one can throw it; a Netrunner does it from where she is |
 
 ### Ground that changes
 
@@ -218,9 +218,28 @@ A Netrunner's hacks work every time and cost Charge by rank. She needs no line o
 | **Fire** | 6 to the Legs of whoever ends there; spreads over all the oil at once; burns three rounds | Flamers, blasts, live wires on oil |
 | **Water** | Puts fire out, carries current | Pipes, sprinklers, the sea |
 | **Live** | 6 to the Core of whoever enters or ends there; runs through all the water and grating it touches | Cut cables, terminals |
-| **Smoke** | Shots through it do half | Smoke, a drowned fire |
+| **Smoke** | Shots through it do half, and so do shots at whoever's in it. With cover as well it's still half. Clears after two rounds | Smoke, a drowned fire |
 | **Vacuum** | On ships: an open airlock drags everyone in its line two tiles toward it | Airlock terminals |
 
+**What sets it off:**
+
+| Thing | What happens |
+|---|---|
+| **A barrel or a pipe** | It's cover that holds something. Strike it, or wear it down, and it runs out over its own tile and the four beside it |
+| **A blast** | A shell, a scattergun's Blast or a big attack lights any oil it lands on, and wears barrels and pipes down as well |
+| **A cable** | Whoever throws it, it's live for a round. One that was cut before you came is live all the time. It only does something if there's water or grating beside it |
+
+**What a terminal does,** once each:
+
+| Terminal | Does |
+|---|---|
+| **Door** | Shut, it's a wall. Opened, it isn't there |
+| **Lift** | Takes its tiles to another level, with whoever's on them |
+| **Crane** | Drops its load: 14 to the Core of whoever's under it, and it stays wherever nobody was |
+| **Lights** | Off for a round. No gun reaches past two tiles, theirs or yours |
+| **Airlock** | Drags its whole line two tiles toward it, the nearest first. Anchors and heavy rigs stay put |
+
+Some are theirs to throw as well, and a foe does it when it hurts you more than it hurts them. Hovers feel none of the ground.
 The forecast paints the whole chain before you light it. Every board has at least one, and it's there to be used on
 purpose, by both sides.
 

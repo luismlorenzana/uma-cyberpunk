@@ -1,4 +1,4 @@
-import { ARMS, LAME_MOVE, LONG_FROM, LUNGE } from './tuning'
+import { ARMS, DARK_REACH, LAME_MOVE, LONG_FROM, LUNGE } from './tuning'
 import { at, braced, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, State, Tile, Weapon } from './types'
 
@@ -73,6 +73,8 @@ export function weaponOf(s: State, id: string, arm: ArmSide): Weapon | null {
   const setup = setupOf(s.mission, id), w = held && ARMS[held].weapon
   // A freed woman has put down whatever they made her carry.
   if (!w || u.hp[arm] <= 0 || (!u.held && setup.collar)) return null
+  // With the lights out nobody can aim further than she can see.
+  if (s.dark > s.time && w.range[1] > DARK_REACH) return { ...w, range: [Math.min(w.range[0], DARK_REACH), DARK_REACH] }
   return setup.reach && w.range[1] > 1 ? { ...w, range: [w.range[0], w.range[1] + setup.reach] } : w
 }
 export const armedWith = (s: State, id: string): ArmSide[] => (['right', 'left'] as const).filter((a) => weaponOf(s, id, a))
@@ -85,18 +87,16 @@ export function reaches(s: State, w: Weapon, from: Tile, to: Tile): boolean {
   return d >= w.range[0] && d <= far
 }
 
+/** Whether that tile lies on the straight line between two others. */
+export function crosses([x, z]: Tile, from: Tile, to: Tile): boolean {
+  const dx = to[0] - from[0], dz = to[1] - from[1], length = Math.hypot(dx, dz)
+  const along = ((x - from[0]) * dx + (z - from[1]) * dz) / length
+  return along > 0 && along < length && Math.abs((x - from[0]) * dz - (z - from[1]) * dx) / length < 0.5
+}
 /** The cover a shot has to cross: a thing right beside the target, on the line from the shooter. Close work goes round it. */
 export function coverBetween(s: State, from: Tile, to: Tile): string | null {
   if (distance(from, to) <= 1 || heightAt(s.mission, from) - heightAt(s.mission, to) >= 2) return null
-  for (const c of s.cover) {
-    const tile = c.at
-    if (distance(tile, to) !== 1) continue
-    const dx = to[0] - from[0], dz = to[1] - from[1], length = Math.hypot(dx, dz)
-    const along = ((tile[0] - from[0]) * dx + (tile[1] - from[1]) * dz) / length
-    const off = Math.abs((tile[0] - from[0]) * dz - (tile[1] - from[1]) * dx) / length
-    if (along > 0 && along < length && off < 0.5) return c.id
-  }
-  return null
+  return s.cover.find((c) => distance(c.at, to) === 1 && crosses(c.at, from, to))?.id ?? null
 }
 
 export const tilesOf = (s: State): Tile[] => Array.from({ length: widthOf(s.mission) * depthOf(s.mission) }, (_, i) => [i % widthOf(s.mission), Math.floor(i / widthOf(s.mission))] as const)

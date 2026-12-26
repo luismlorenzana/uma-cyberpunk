@@ -1,6 +1,8 @@
 // What a turn will do, read off the turn itself (RG3). Nothing here works a number out: it plays the turn on a copy and
 // says what happened.
 import { aimedAt, at, fromSide, same, unitOf } from './board'
+import type { GroundKind } from './ground'
+import { liveTiles } from './terrain'
 import { take } from './turn'
 import type { Charged, From, HitBy, Part, State, Tile, Turn } from './types'
 
@@ -29,7 +31,7 @@ export interface Forecast {
   spares: string | null
   /** A big attack that never comes. */
   cancels: string | null
-  /** What her strike has to go through: a crate, a drum. */
+  /** What her strike has to go through: a crate, a drum, or `smoke`. */
   behind: string | null
   wins: boolean
 }
@@ -44,6 +46,14 @@ export function harmed(s: State, turn: Turn): { unit: string; amount: number; kn
   const { state, cues } = take(s, turn), sum = new Map<string, number>()
   for (const c of cues) if (c.kind === 'hit') sum.set(c.target, (sum.get(c.target) ?? 0) + c.amount)
   return [...sum].map(([unit, amount]) => ({ unit, amount, kneels: unitOf(state, unit).kneels }))
+}
+
+/** The whole chain a turn sets off on the ground, to paint before anything's lit: what each tile would hold, every tile that
+ * would be live, and whoever it hurts. */
+export function painted(s: State, turn: Turn): { tiles: { at: Tile; kind: GroundKind | null }[]; live: string[]; hurts: ReturnType<typeof harmed> } {
+  const { state, cues } = take(s, turn), tiles = new Map<string, { at: Tile; kind: GroundKind | null }>()
+  for (const c of cues) if (c.kind === 'ground') for (const t of c.tiles) tiles.set(t.at.join(), t)
+  return { tiles: [...tiles.values()], live: [...liveTiles(state)], hurts: harmed(s, turn) }
 }
 
 export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['strike']> }): Forecast {
@@ -71,7 +81,7 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
     pushes: push?.kind === 'push' ? { tiles: push.path.length - 1, fell: push.fell, into: push.into } : null,
     spares: s.counts.find((c) => aims(s, c.id) && state.counts.some((k) => k.id === c.id) && !aims(state, c.id))?.id ?? null,
     cancels: cancel?.kind === 'cancel' ? cancel.count : null,
-    behind: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' ? [c.cover] : []))[0] ?? null,
+    behind: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' ? [c.cover ?? (c.smoke ? 'smoke' : null)] : []))[0] ?? null,
     wins: !!state.over?.won,
   }
 }

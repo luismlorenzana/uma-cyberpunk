@@ -32,9 +32,14 @@ export const BUMP = 4
 export const SHOCK = 6
 export const LIVE_FOR = 100
 export const LOAD = 14
-/** How long fire burns and smoke hangs (`ground.ts`), in ticks. */
+/** How long fire burns and smoke hangs (`ground.ts`), in ticks, and what fire does to the Legs of whoever ends there. */
 export const FIRE_FOR = 300
 export const SMOKE_FOR = 200
+export const BURN = 6
+/** An open airlock drags everyone in its line this far. With the lights out, for a round, no gun reaches past this. */
+export const DRAG = 2
+export const DARK_FOR = 100
+export const DARK_REACH = 2
 /** What each job costs, and how far it reaches. */
 export const JOB_COST = { wall: 1, shell: 1, jam: 1, mend: 1, raise: 2 } as const
 export const WALL_HP = 10
