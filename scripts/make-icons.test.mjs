@@ -1,35 +1,36 @@
-// Validate the installed app's real branding exports without reading private authoring masters.
+// Check the app's real icon exports, and the maker on a drawn square, without reading the private logo.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { ICONS, LEGACY_ICONS } from './make-icons.mjs'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { ICON_DIR, ICONS, renderIcons } from './make-icons.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dir = join(root, 'apps/web/public/icons')
+/** An opaque 8-bit RGB PNG at that size. */
+function checkIcon(bytes, name, size) {
+  assert.equal(bytes.subarray(1, 4).toString('ascii'), 'PNG', name)
+  assert.equal(bytes.readUInt32BE(16), size, name)
+  assert.equal(bytes.readUInt32BE(20), size, name)
+  assert.equal(bytes[24], 8, name)
+  assert.equal(bytes[25], 2, name)
+}
 
-test('every authored app icon is an opaque square PNG at its declared size', () => {
-  for (const [name, size] of Object.entries(ICONS)) {
-    const bytes = readFileSync(join(dir, name))
-    assert.equal(bytes.subarray(1, 4).toString('ascii'), 'PNG', name)
-    assert.equal(bytes.readUInt32BE(16), size, name)
-    assert.equal(bytes.readUInt32BE(20), size, name)
-    assert.equal(bytes[24], 8, name)
-    assert.equal(bytes[25], 2, name)
-  }
+test('every icon in git is an opaque square PNG at its declared size', async () => {
+  for (const [name, size] of Object.entries(ICONS)) checkIcon(await readFile(join(ICON_DIR, name)), name, size)
 })
 
-test('HTML and the install manifest reference the authored icon set and a separate maskable export', () => {
-  const html = readFileSync(join(root, 'apps/web/index.html'), 'utf8')
-  const vite = readFileSync(join(root, 'apps/web/vite.config.ts'), 'utf8')
-  for (const name of Object.keys(ICONS)) assert.ok(vite.includes('/' + name) || vite.includes('icons/' + name), name)
-  assert.ok(html.includes('/icons/uma-cyberpunk-v1-64.png'))
-  assert.ok(html.includes('sizes="180x180" href="/icons/uma-cyberpunk-v1-touch-180.png"'))
-  assert.ok(vite.includes("src: '/icons/uma-cyberpunk-v1-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'"))
-  assert.ok(!readFileSync(join(dir, 'uma-cyberpunk-v1-512.png')).equals(readFileSync(join(dir, 'uma-cyberpunk-v1-maskable-512.png'))))
+test('the maskable icon is its own export, with room around the emblem', async () => {
+  const [plain, maskable] = await Promise.all(['', 'maskable-'].map((kind) => readFile(join(ICON_DIR, `uma-cyberpunk-v1-${kind}512.png`))))
+  assert.ok(!plain.equals(maskable))
 })
 
-test('previous install-icon URLs serve the current approved branding', () => {
-  for (const [legacy, current] of Object.entries(LEGACY_ICONS)) assert.ok(readFileSync(join(dir, legacy)).equals(readFileSync(join(dir, current))), legacy)
+test('the maker exports every size from one square picture, and refuses anything else', async (t) => {
+  const { default: sharp } = await import('sharp')
+  const out = await mkdtemp(join(tmpdir(), 'icons-test-'))
+  t.after(() => rm(out, { recursive: true, force: true })) // Only this freshly created folder.
+  const square = (width, height) => sharp({ create: { width, height, channels: 4, background: '#2ee6ff' } }).png().toBuffer()
+  await renderIcons(await square(600, 600), out)
+  for (const [name, size] of Object.entries(ICONS)) checkIcon(await readFile(join(out, name)), name, size)
+  await assert.rejects(renderIcons(await square(600, 500), out), /square/)
+  await assert.rejects(renderIcons(await square(256, 256), out), /at least 512/)
 })

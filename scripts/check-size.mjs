@@ -1,21 +1,19 @@
-// The initial JS budget (the platform's 180 KB rule, copied from uma-rpg's check, H16). It measures the HTML entry and
-// its static imports, not the largest asset: scenes and big libraries load on demand and are listed in LAZY_MODULES once
-// they exist, so they can never render in the initial JS.
+// The first load's budget: 180 KB gzip. It measures the HTML entry and its static imports, not the largest asset. Scenes and
+// big libraries load on demand, and LAZY_MODULES names them so they can never slip into the first load.
 import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 export const MAIN_JS_BUDGET = 180_000
-/** Modules that must load on demand: three.js and uma-stage's world and sprites, the board (CY7) and the battle
- * rules (CY4), which load with the board's routes. uma-stage's small helpers (`markStageRequested`) may stay in. */
+/** Modules that must load on demand: three.js, uma-stage's world and sprites, and the battle rules. Add the new app's own
+ * scenes here as they arrive. uma-stage's small helpers may stay in the first load. */
 export const LAZY_MODULES = [
   'three/build/three.core.js',
   'three/build/three.module.js',
   'uma-stage/dist/esm/world/build.js',
   'uma-stage/dist/esm/sprites/actor.js',
-  'src/board/scene.ts',
-  'packages/battle/src/battle.ts',
+  'packages/rules/battle/src/battle.ts',
 ]
 
 export function entrySrc(html) {

@@ -3,7 +3,7 @@
 A personal sci-fi tactics RPG for landscape play on the owner's iPhone Home Screen: a ship's life, and tactical battles
 across five systems.
 
-**Where it stands (25 December 2026): offline, and restarting.** https://uma-cyberpunk.web.app serves a placeholder that
+**Where it stands (26 December 2026): offline, and restarting.** https://uma-cyberpunk.web.app serves a placeholder that
 clears any old copy from a device. Both old apps (the ranked campaign and the installed edition), their server and their
 saves are gone, and nothing old is supported. The new game is built from the shared canon and the packets in
 [the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the waves
@@ -20,14 +20,8 @@ session takes one.
 | [packages/rules/battle/](packages/rules/battle/README.md) | The battle rules, and what's built of the spec |
 | [harvest/](harvest/README.md) | Screens and wiring kept from the old game, waiting for the packets that take them |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
+| [scripts/](scripts/) | The checks CI runs, and the icon maker |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
-
-## The old game, until it's deleted
-
-The rest of the tree is the old game: `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `scenarios/`,
-`scripts/`, and every doc outside `docs/rpg/` (`docs/design/`, `docs/technical/`, `docs/game/`). What passed the wipe's
-four-part test has moved out of it, and the rest is deleted next
-([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)).
 
 ## The other Uma repos
 

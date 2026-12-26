@@ -1,9 +1,16 @@
 # Uma Cyberpunk's RPG · the definition
 
-> **Status: 21 December 2026, being built.** Three fights play from start to finish: The last lift, Shift change and The dry
-> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rules/battle`, which starts from
-> the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
+> **Status: 26 December 2026. The battle spec for the new game.** Its rules are code in
+> [`packages/rules/battle`](../../packages/rules/battle/README.md), tested in CI, and the README there says what's built of each
+> section and what isn't. Its screens wait in [`harvest/rpg`](../../harvest/rpg/README.md) for the packets that take them. The
+> owner accepted every call here on 25 December, and section 18 says where each of the four calls of taste can still be
+> changed. Every number is a first number, settled by playing. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
+
+**Where the canon differs, it wins.** Two places do so far. There are always five on the board, except in her opening
+(`games/cyberpunk/power.md`), so Shift change needs two more seats
+([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)). And the five roles go by the unit on her back:
+Bulwark, Thruster, Launcher, Deck and Med, not the five names used here.
 
 ## The short answer
 
@@ -20,10 +27,10 @@ by taking the enemy's rigs apart, piece by piece, from the right side.**
 | **The first five minutes** | A six-turn fight you could lose, and one new thing each turn (section 5) |
 | **The ship** | A ship is a rig you stand inside: same parts, same breaks. What you break from the bridge isn't there when you land |
 
-## 1. Why today's battles don't feel good
+## 1. Why the old game's battles didn't feel good
 
-I played the first live mission's opening turns by hand at 844×390 and opened a finale board. Then I had the game's own AI
-play all 172 live ground boards four times each, on both sides, and ran the 14 ship sorties with every order and power split
+This was measured in the old game before it went offline. I played its first mission's opening turns by hand at 844×390 and
+opened a finale board. Then I had its own AI play all 172 ground boards four times each, on both sides, and ran the 14 ship sorties with every order and power split
 repeated from start to finish. The wins below are the AI's; a person would do at least as well.
 
 | What a player feels | What I found |
@@ -44,8 +51,7 @@ tested. The missions never ask you to use them. So this is a new game built from
 
 ## 2. What we take from other games
 
-The owner's [reference study](../design/references.md) covers Front Mission and Triangle Strategy in depth. This is what I
-take from them now, and from six more.
+What this game takes from Front Mission and Triangle Strategy, and from six more.
 
 | Game | What it does | What we take | What we leave |
 |---|---|---|---|
@@ -110,7 +116,7 @@ flowchart LR
 
 ### When the ten go together
 
-Act III sends ten. Ten turns before anything changes is too slow on a phone, and today's ten-seat battles average
+Act III sends ten. Ten turns before anything changes is too slow on a phone, and the old game's ten-seat battles averaged
 35 player turns or more. So **the ten are two fives on two linked boards**: one five opens the way, the other goes in. What
 the first five manage changes the second board: the gate is open or it isn't, the lights are out or they aren't. You always
 play five.
@@ -131,7 +137,7 @@ Just moving is a tile and **End turn**. Any move can be undone until you strike.
 
 ### No dice
 
-**What the forecast shows is what happens.** No misses, no lucky crits. Today a 75% shot that misses wastes a tenth of the
+**What the forecast shows is what happens.** No misses, no lucky crits. In the old game a 75% shot that missed wasted a tenth of the
 mission, and a random limb can't be planned for. With five units and ten minutes, every turn has to count. Cover, height and
 facing change how much a hit does, never whether it lands. The burst still plays out shot by shot, on the parts you were
 told.
@@ -171,7 +177,7 @@ breaks it. A guard's Core has 18: a blade from behind does 21.
 | **Height** | Four levels. Each level above her is +25%, up to +50%; below her is −25%. Long weapons reach one tile further for each level |
 | **Cover** | Real things: a crate, a low wall, a parked loader. A shot that crosses one does half. It breaks after 10 damage. Two levels up, or the other side, and it doesn't help her |
 | **Pushing** | Mauls, shields and blasts push. Off a ledge is 6 to the Legs for each level. Into someone, 4 to both |
-| **Zones** | Walking next to a standing foe stops you, as today. Strikers can learn to ignore it |
+| **Zones** | Walking next to a standing foe stops you. Strikers can learn to ignore it |
 
 ### Charge: spend it or hold it
 
@@ -190,7 +196,7 @@ An empty ring means nobody answers. You can see that on every foe before you cho
 
 When one of yours attacks, up to two others join if they hold a Charge and can reach that enemy from where they stand. Each
 hits **from her own side**, for half damage. So someone waiting behind a guard turns your frontal attack into a hit on the
-Core. That one rule replaces today's two kinds of link. The forecast shows each joiner as a chip; tap one to keep her Charge.
+Core. That one rule replaces the old game's two kinds of link. The forecast shows each joiner as a chip; tap one to keep her Charge.
 **Partners** hit at full (section 10).
 
 ### Tech
@@ -227,7 +233,7 @@ tap one to see how far she reaches and whom she'd go for.
 ## 5. The first five minutes
 
 A new game has to give you a fight you could have lost by minute five, against a foe you can see
-([the program's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)). A normal mission
+([the roadmap's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)). A normal mission
 is far too long for that. So the first one is **six turns, a little over two minutes**, two of yours against two of theirs.
 Someone who stands still and holds comes round sooner, so waiting all the way gets eight turns before the cannon fires. That's
 intended: it loses all the same.
@@ -444,12 +450,12 @@ Each rank asks a different question.
 itself: strikes from above · packs of three · floods the floor · burns it · leaves a decoy · picks one of you to duel ·
 charges in a line · hunts whoever's hurt · can't be seen until she hits · shrugs off her first break.
 
-**The AI** keeps today's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
+**The AI** keeps the old game's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
 weighs things its own way, and none of them knows anything you don't.
 
 ## 8. Building a rig
 
-Today's nine slots and "best for her role" button mean nobody needs to open the Hangar. The new rig has **six slots, and an
+The old game's nine slots and "best for her role" button meant nobody needed to open the Hangar. The new rig has **six slots, and an
 arm is its weapon**: break the arm, lose the gun, no explanation needed.
 
 | Slot | Choices, to start | The trade |
@@ -483,7 +489,7 @@ she moves:
 | **Medium** | Up to 85% | – | – |
 | **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
 
-**What's in the slice now.** Five slots: the Chip waits for job ranks. She carries 15, and each part's weight is on its card.
+**What's built now.** Five slots: the Chip waits for job ranks. She carries 15, and each part's weight is on its card.
 
 | Slot | Parts, with their weight |
 |---|---|
@@ -531,7 +537,7 @@ No hand-made kits. Each one is five short facts in data, and the rules do the re
 
 | Fact | From | Choices |
 |---|---|---|
-| **Her role** | The party register (40 of each today). She can learn others | 5 |
+| **Her role** | The party register, 40 of each. She can learn others | 5 |
 | **Her stats** | Speed, Stamina, Power, Guts, Wit. The same total for all; one high, one low | Many |
 | **Her habit** | One passive, about how she likes to fight | 20 |
 | **Her signature** | A **shape** and a **twist**, with her name for it, her colour and her art | 10 × 10 |
@@ -853,17 +859,17 @@ app can't vibrate, so the freeze and the sound carry the weight.
 | **Ship** | Four stations, power, protecting something, cutters | Rounds with shown plans and parts to break | Allocating by drop-down, drills, fuel and provisions as a gate |
 | **Canon's words** | Rig, Core, Charge, Crossfire, Cover, Tech, Collar, Rig Break, Resonance, Morale, the five Back units | – | – |
 
-**Four lines in the canon change with this,** accepted by the program on 21 December: Tech is no longer a roll; Act III's ten
-fight as two fives; Trusted hands on a turn; and the first Heroine's Errand ends in a short fight, with you as a voice on her
-channel (section 5). Everything else fits as written.
+**The canon says the same** of the four that were new when this was written: Tech isn't a roll, Act III's ten fight as two
+fives, Trusted hands on a turn, and her Errand ends in a short fight with you as a voice on her channel.
 
-**The package:** of the engine's 4,100 lines, about 1,400 carry over nearly whole (seed, map, movement, sight, timeline,
-terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are new.
+**The package** is [`packages/rules/battle`](../../packages/rules/battle/README.md). The seed, the map, movement, sight, the
+timeline, spreading ground and the AI's frame came from the old engine. Attacks, rigs, Charge, objectives and the bridge are
+new.
 
-## 17. The slice
+## 17. What plays now
 
-At `/next/rpg` once the shell is in this game: loaded only when opened, not linked from the live game, its own save.
-**Until then** its screens wait in [`harvest/rpg/`](../../harvest/rpg/README.md), with a page that opens every fight.
+The rules of every piece below are in `packages/rules/battle`, and its screens are in
+[`harvest/rpg`](../../harvest/rpg/README.md), with a page that opens every fight.
 
 | Piece | What it is |
 |---|---|
@@ -878,25 +884,27 @@ At `/next/rpg` once the shell is in this game: loaded only when opened, not link
 
 **Done means:** from a new save to the first win in under five minutes, by the clock; every rule replays from its seed; the
 lazy squad and the rushing squad both lose, on every board; a turn is three taps or
-fewer; it holds 30 frames a second at both sizes; the live game's first load hasn't moved; and I've played it start to
-finish by hand, twice, and enjoyed the second time.
+fewer; it holds 30 frames a second at both sizes; the first load stays under 180 KB; and
+it's been played start to finish by hand, twice, and enjoyed the second time.
 
-### What I need from other tracks
+### Who takes what's left
 
-| Track | What |
+| Packet | What |
 |---|---|
-| **Life** | Settled: `BondView` with her ties, and one rule for when a perk is lit |
-| **Engine** | `@luismlorenzana/uma-engine`: I export one `Extension`, and the shell opens it at `/next/rpg` on its journal save. Until the shell is in this game, the slice keeps its own save |
-| **Stand-in art** | A figure in four facings: standing, aiming, hit, kneeling. First: a rifle rig, a blade rig, a soldier with a gun and a shield, and a machine with a cannon arm. Then a Lieutenant. If arms can be separate pieces, a broken one can come off |
-| **Engine** | Sounds by name, loaded before the fight opens; music in layers. A new game that reaches the first fight in two minutes |
-| **Stand-in art** | Then the sounds, in the order section 15 gives |
-| **Stand-in story** | The end of her Errand, up to the open channel, and about six short radio lines inside the fight. The last one asks who you are. Then one line each for a break, a kneel, a Cover and a win |
+| [#222](https://github.com/luismlorenzana/uma-cyberpunk/issues/222) | The rest of the rules, for all 200 Heroines |
+| [#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223) | The fight on the phone, and its first fights |
+| [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) | Missions, their objectives and the linked boards |
+| [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) | The bridge |
+| [uma-platform #283](https://github.com/luismlorenzana/uma-platform/issues/283) | Her bar, her perks, and what a battle hands back |
+| [uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276) | Her sheet, and the radio calls |
+| [uma-platform #280](https://github.com/luismlorenzana/uma-platform/issues/280) | The pictures |
+| [uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253) | Sound, parked until after launch |
 
 ## 18. The calls
 
 | Id | Call |
 |---|---|
-| **RG1** | A new package from the old bones; the live engine and editions don't change |
+| **RG1** | A new package from the old engine's bones |
 | **RG2** | Where you stand decides which part you hit |
 | **RG3** | No dice: the forecast is what happens |
 | **RG4** | Any break spills her Charge; breaking a glowing part cancels its attack |
@@ -951,7 +959,7 @@ finish by hand, twice, and enjoyed the second time.
 
 ### Four calls of taste
 
-The program took my picks so the slice could start. Each one lives in a single place, so changing it later is small.
+Settled: the owner accepted all four picks on 25 December. Each one lives in a single place, so changing it later is small.
 
 | | Being built | The other way | What tips it | Where to change it |
 |---|---|---|---|---|
@@ -976,6 +984,4 @@ The program took my picks so the slice could start. Each one lives in a single p
 [FTL](https://www.gamespot.com/reviews/ftl-faster-than-light-review/1900-6396645/) ·
 [Phantom Brigade](https://www.gamenguides.com/phantom-brigade-how-to-salvage) ·
 [Final Fantasy Tactics](https://gameinformer.com/review/final-fantasy-tactics-the-ivalice-chronicles/a-historic-undertaking)
-**Ours:** the canon's combat, flavor, voices, two halves, player, antagonists and structure pages, and
-[battle.md](../game/battle.md), [terrain.md](../game/terrain.md), [enemy-ai.md](../game/enemy-ai.md),
-[hangar.md](../game/hangar.md), [ship-command.md](../game/ship-command.md)
+**Ours:** the canon's `pages/combat.md` and `games/cyberpunk/`.

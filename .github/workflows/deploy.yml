@@ -51,16 +51,10 @@ jobs:
         run: pnpm lint
 
       - name: Run tests
-        # One package at a time, as in uma-rpg: parallel Vitest suites starve the two-core runner.
-        run: pnpm test:ci
+        run: pnpm test
 
-      - name: Build production artifacts
+      - name: Build packages
         run: pnpm build
-
-      - name: Verify the opt-in installed edition build
-        env:
-          VITE_CYBER_INSTALLED_EDITION: '1'
-        run: pnpm --filter @cyber/web build
 
   deploy:
     name: Deploy the placeholder
