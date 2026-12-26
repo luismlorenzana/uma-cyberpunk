@@ -1,6 +1,6 @@
 # uma-cyberpunk — working notes for Claude
 
-## Where the game stands (25 December 2026)
+## Where the game stands (26 December 2026)
 
 - **Offline, and restarting.** https://uma-cyberpunk.web.app serves `apps/placeholder/`, which clears any old copy from
   a device. Both old apps (the ranked campaign and the installed edition), their API and their save database are
@@ -12,11 +12,13 @@
   game and a size label.
 - **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
   from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
-- **The old code is prior art, not the spec.** `apps/web`, `apps/api`, `packages/domain`, `packages/battle`,
-  `scenarios/`, `sim/` and every doc outside `docs/rpg/` are about to be deleted
-  ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)). What the new game keeps is in
-  `packages/rules/battle` (the battle rules, tested in CI) and `harvest/` (screens and wiring, not built, each with a
-  README). The packet that takes a harvested piece moves it and deletes its folder.
+- **What's here:**
+  - `packages/rules/battle`: the battle rules, pure, with their tests in CI. Its README says what's built of the spec.
+  - `harvest/`: screens and wiring kept from the old game, each folder with a README. It isn't built. The packet that takes a
+    piece moves it into the new app and deletes its folder, and `harvest/` is empty by launch.
+  - `docs/rpg/`: the battle spec. `apps/placeholder/`: what the site serves. `scripts/`: the checks and the icon maker.
+- **The old game's code is gone** ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)). If something seems to be
+  missing, it was left out on purpose: that issue's table says why. Don't look for it in git history.
 
 ## Rules
 
@@ -90,8 +92,8 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 - **Claim, then close:** claim a packet on its issue before you start, as the dispatch guide says, and close it with the
   pull request that finishes it.
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
-- **Read the cloud freely** with the scoped gcloud (logs, describes). Never run `infra/bootstrap.sh`: it sets up the old
-  API, which was taken down. A packet that needs a cloud piece lists it.
+- **Read the cloud freely** with the scoped gcloud (logs, describes). Run `infra/bootstrap.sh` only when a
+  packet says so. A packet that needs a cloud piece lists it.
 - **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
   Read them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
 
@@ -125,12 +127,11 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 
 ## Building and running
 
-The workspace's commands are in `AGENTS.md`. Until the harvest, `.claude/launch.json` starts the old game's API
-(`cyber-api`, :8121) and web app (`cyber-web`, :5214), only to try a piece before keeping it. The new game's run setup
-comes with its scaffold ([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). The owner reads and
-judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in uma-platform, :4329/#/books/cyberpunk),
-beside the other two books. The preview pane can't screenshot WebGL: check scenes headless through `?debug` and
-`step()` or on a canvas fallback, or ask the owner for a phone check. Never validate in the iOS Simulator.
+The workspace's commands are in `AGENTS.md`. There's no app to run yet: it comes with the scaffold
+([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)), and brings its own `.claude/launch.json`. The owner
+reads and judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in uma-platform,
+:4329/#/books/cyberpunk), beside the other two books. For a WebGL scene, check it headless through `?debug` and its step
+hook as well as by screenshot, or ask the owner for a phone check. Never validate in the iOS Simulator.
 
 ## The cloud
 

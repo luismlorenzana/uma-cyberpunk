@@ -2,44 +2,23 @@
   "name": "uma-cyberpunk",
   "private": true,
   "version": "0.1.0",
-  "description": "Personal sci-fi tactics RPG with web, API, and domain packages.",
+  "description": "Personal sci-fi tactics RPG: its battle rules and spec, while the new game is built.",
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "tsc -p scripts/art/tsconfig.json && turbo run lint",
-    "test": "node --test scripts/art/publish.test.mjs scripts/check-size.test.mjs scripts/check-private-content.test.mjs scripts/check-hosting-site.test.mjs scripts/make-icons.test.mjs scripts/api-image.test.mjs scripts/manual-pages.test.mjs scripts/story/story.test.mjs scripts/story/hosted-edition.test.mjs scripts/story/edition-expressions.test.mjs scripts/story/portrait-crops.test.mjs scripts/story/cast-model.test.mjs scripts/story/import-cast.test.mjs && turbo run test",
-    "test:ci": "node --test scripts/art/publish.test.mjs scripts/check-size.test.mjs scripts/check-private-content.test.mjs scripts/check-hosting-site.test.mjs scripts/make-icons.test.mjs scripts/api-image.test.mjs scripts/manual-pages.test.mjs scripts/story/story.test.mjs scripts/story/hosted-edition.test.mjs scripts/story/edition-expressions.test.mjs scripts/story/portrait-crops.test.mjs scripts/story/cast-model.test.mjs scripts/story/import-cast.test.mjs && turbo run test --concurrency=1 && pnpm build:canonical",
-    "build:canonical": "node scripts/check-canonical-build.mjs",
-    "web": "pnpm --filter @cyber/web dev",
-    "api": "pnpm --filter @cyber/api dev",
-    "docs:update": "UPDATE_DOCS=1 pnpm --filter @cyber/battle exec vitest run src/docs.test.ts && UPDATE_DOCS=1 pnpm --filter @cyber/domain exec vitest run src/crew/docs.test.ts src/cabins/docs.test.ts src/ship/docs.test.ts && node scripts/manual-pages.mjs",
-    "sim": "tsx scripts/sim/battle.ts",
-    "campaign": "tsx scripts/story/campaign.ts",
-    "campaign:edition": "tsx scripts/story/edition.ts",
-    "campaign:edition:hosted": "tsx scripts/story/hosted-edition.ts",
-    "art:publish": "tsx scripts/art/cli.ts",
-    "art:originals": "tsx scripts/art/publish-originals.ts",
-    "art:sync": "tsx scripts/art/sync.ts",
-    "stories:import-cast": "node scripts/story/import-cast.mjs"
+    "lint": "turbo run lint",
+    "test": "node --test scripts/*.test.mjs && turbo run test"
   },
   "devDependencies": {
-    "@types/node": "22.20.5",
     "sharp": "0.34.5",
-    "tsx": "^4.20.6",
-    "turbo": "^2.10.13",
-    "typescript": "5.9.3"
+    "turbo": "^2.10.13"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild",
-      "@nestjs/core",
-      "protobufjs",
-      "@firebase/util",
-      "@tailwindcss/oxide"
+      "esbuild"
     ]
   }
 }

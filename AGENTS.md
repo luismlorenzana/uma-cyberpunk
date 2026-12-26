@@ -13,8 +13,9 @@ changing anything.
    this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
    how to read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
 3. `docs/rpg/definition.md`: the battle spec.
-4. The old game's code and docs (`docs/design/`, `docs/technical/`, `docs/game/`), as prior art only, until the harvest
-   ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)) sorts them. The map of the whole workspace is
+4. `packages/rules/battle/README.md` and `harvest/README.md`: what the new game already has, and which packet takes each
+   piece. The old game's code is gone, on purpose
+   ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218) says why). The map of the whole workspace is
    uma-platform's `docs/ecosystem/README.md`.
 
 ## Hard rules
@@ -28,9 +29,8 @@ changing anything.
 - **Owner-authorized agent delivery:** use `gh` only for GitHub. After CI passes, merge the pull request and publish any
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
   `~/workspace`, and remove them after merging, preserving unfinished work.
-- **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json`,
-  `.env.production` and `apps/api/Dockerfile`. Never run `infra/bootstrap.sh`: it sets up the old API, which was taken
-  down. GCP project `uma-rpg` also runs other apps: never touch their pieces.
+- **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json` and
+  any production config. Run `infra/bootstrap.sh` only when a packet says so. GCP project `uma-rpg` also runs other apps: never touch their pieces.
 - **Deployments require a normal merge.** A checked pull request's merge to `main` starts the deploy workflow, which
   verifies the code and deploys only the placeholder until the launch packet replaces it. If GitHub doesn't start or
   finish the deploy, report it and leave the placeholder in place. Never dispatch a manual production deploy, or publish
@@ -50,13 +50,13 @@ Node 22.18 or newer and pnpm 10. The `@luismlorenzana/*` packages come from GitH
 |---|---|
 | `pnpm install` | Install the workspace |
 | `pnpm lint` | Type-check every package |
-| `pnpm test` | The script checks (size, private content), then every package's Vitest |
-| `pnpm build` | Build everything; the web build ends with the 180 KB size check |
-| `pnpm api`, `pnpm web` | The old game's API (:8121, auth off) and web app (:5214), to try a piece before the harvest keeps it |
-| `pnpm sim all --seeds 500` | The old battle simulator: every scenario in `scenarios/`, AI against AI; the report goes to the ignored `sim/out/`. The harvest moves the rules it tests to `packages/rules/battle` |
+| `pnpm test` | The script checks (size, private content, hosting site, icons), then every package's Vitest |
+| `pnpm build` | Build every package |
+| `node scripts/make-icons.mjs <logo.png>` | Export the app's icons from the private approved logo |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer, from the story home (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json` |
 
-The new game's commands come with its scaffold ([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)).
+The new game's app and its commands come with its scaffold
+([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). Nothing in `harvest/` is built or tested by these.
 
 ## Conventions
 
