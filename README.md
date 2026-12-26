@@ -17,17 +17,17 @@ session takes one.
 |---|---|
 | [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | **Start here:** the packets, wave by wave |
 | [docs/rpg/definition.md](docs/rpg/definition.md) | The battle spec: the new game's missions, rigs, foes and the ship |
+| [packages/rules/battle/](packages/rules/battle/README.md) | The battle rules, and what's built of the spec |
+| [harvest/](harvest/README.md) | Screens and wiring kept from the old game, waiting for the packets that take them |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
-## The old game, until the harvest
+## The old game, until it's deleted
 
-The rest of the tree is the old game: `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `packages/rpg`, `scenarios/`,
-`sim/`, `scripts/`, `infra/`, and every doc outside `docs/rpg/` (`docs/design/`, `docs/technical/`, `docs/game/`). It
-stays only until the harvest ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)) keeps what passes its
-four-part test, in `packages/rules` and `harvest/`, and deletes the rest. Read it as prior art, never as the spec. The
-draft pull requests [#185](https://github.com/luismlorenzana/uma-cyberpunk/pull/185) and
-[#192](https://github.com/luismlorenzana/uma-cyberpunk/pull/192) are harvest sources: never merge them.
+The rest of the tree is the old game: `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `scenarios/`,
+`scripts/`, and every doc outside `docs/rpg/` (`docs/design/`, `docs/technical/`, `docs/game/`). What passed the wipe's
+four-part test has moved out of it, and the rest is deleted next
+([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)).
 
 ## The other Uma repos
 

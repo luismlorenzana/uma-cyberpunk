@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
 > **Status: 21 December 2026, being built.** Three fights play from start to finish: The last lift, Shift change and The dry
-> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rules/battle`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -393,9 +393,9 @@ you're close enough to be heard.
 | Only waits, or only runs at the Lieutenant, or fights whoever's nearest | Loses |
 | Only gives Orders | Loses |
 | Taps at random | Won 1 of 160 |
-| Makes a good choice 17 turns in 20 | Won 58 of 80, before taking any turn back |
+| Makes a good choice 17 turns in 20 | Won 55 of 80, before taking any turn back |
 | The same, and says "Hold that thought" in time | Won 60 of 80 |
-| Looks ahead | Wins, in 24 of your turns |
+| Looks ahead | Wins, in 22 of your turns |
 
 That's with everybody in the rig she comes in, and it's the three in four I want from a careful player on Standard (section
 14). Rewinds and hints aren't in those numbers. About 25 turns should be 8 to 10 minutes. That's an estimate.
@@ -567,7 +567,8 @@ with the first Heroine who needs one.
 - A twist with nobody to land on lands on whoever's beside her, or beside whoever she did it with. So a Swap that spills
   Charge empties the foes at both ends, and no pair is a dud.
 - **Its button is a band over her card,** with her name for it, and it's only there when she's full. Tapping it lights who it
-  can reach. The panel says what will happen to whom, from the turn itself, like every forecast.
+  can reach. The panel says what will happen to whom, from the turn itself, like every forecast. If nothing she could point it
+  at would do anything, the band is dim and says why, and an aim that would waste it can't be picked.
 - **Then its moment:** one second of her across the whole screen, in her colour. Nothing else in a fight does that.
 
 **Are they worth three Charge?** For somebody who thinks ahead, yes: over 48 fights at the dry lock, that player won 92% with
@@ -657,38 +658,79 @@ any of your turns, free. Until the ship reaches her at the end of Act I, you hav
 ## 13. The bridge
 
 **The enemy ship is a rig, side on, with parts you already understand.** Rounds, not clocks: they show what they'll do, you
-give orders, it all plays out in one five-second shot. Four or five rounds, about three minutes.
+give orders, it all plays out in one five-second shot. Five rounds, about three minutes. **The picket is playable.**
 
 | | |
 |---|---|
-| **Your ship** | Three sides with their own shields, a hull, and four stations: Helm, Guns, Shields, Engineering. A Heroine at each, and her stats and habit count |
-| **Power** | Five a round. Orders cost one to three. It's never enough |
-| **Their ship** | Bow guns, stern guns, hangar, relay, engines, and the keel. Each breaks |
-| **Their plan** | Each gun shows which of your sides it will hit, and how hard |
+| **Your ship** | Three sides, each with its own shield (10) and a station behind it. A hull (36). Engineering sits in the middle |
+| **Power** | Five a round. It's never enough |
+| **Their ship** | Bow guns 18, stern guns 15, hangar 18, relay 12, engines 18 |
+| **Their plan** | The bow guns hit the side you show, the stern guns the next one round. In rounds one and three the hangar sends fighters, and in rounds two and four she runs |
 
-| Station | Orders |
+**You give an order by touching what it's about,** so there are only four buttons:
+
+| Touch | Station | Order | Power |
+|---|---|---|---|
+| A part of hers | Guns | **Fire** at it, twice a round at most | 2 a shot |
+| The fighters | Guns | **Flak:** all of them, gone | 1 |
+| A side of yours | Shields | **Raise** it by 8 | 1 |
+| A station that's out | Engineering | **Mend** it, in time to use it | 1 |
+| Engineering | Engineering | **Reroute:** two more Power next round | 2 |
+| *Turn* | Helm | Another side to them | 1 |
+| *Close in* | Helm | A step nearer | 2 |
+
+- **Breaking works as it does on the ground.** Yours goes first, so a gun that breaks this round doesn't fire this round, and
+  its card on the plan is crossed out while you're still choosing. Their relay aims both guns, so losing it makes them weaker.
+- **Distance** is far, near or alongside. Your shots do 6, 9, then 12, and their guns gain a quarter each step as well.
+- **When a shot gets through a shield,** the station behind it is out until it's mended. Fighters go past every shield.
+- **Alongside, you land.** After five rounds near, you jump for it. After five rounds far, she's gone.
+
+**What you break up there is gone down here,** and a list on the screen says so the whole time:
+
+| Broken from the bridge | On the dry lock below | If you leave it |
+|---|---|---|
+| **Bow guns** | Nothing falls on your landing | Shells on marked tiles in rounds one and two, 12 to the Core |
+| **Relay** | No turrets | Two turrets on the ledge, awake |
+| **Hangar** | No second wave | Two more of them in round two |
+| **Stern guns** | Nothing falls on the gate | The gate takes 7, twice, near the end |
+| **Engines** | The Lieutenant stays, so her arms are there to salvage | At half her Core she leaves |
+
+| How you came down | |
 |---|---|
-| **Helm** | **Turn** another side to them · **Close in** or **pull away** |
-| **Guns** | **Fire** at one part · **Flak** against fighters |
-| **Shields** | **Raise** one side · **Brace** all three |
-| **Engineering** | **Mend** a station · **Reroute:** two more Power next round |
-
-**Distance** is far, near or alongside. Guns hit harder the closer you are, theirs too. Alongside, you land.
-
-**What you break up there is gone down here,** and the briefing says so:
-
-| Broken from the bridge | On the board below |
-|---|---|
-| **Hangar** | The second wave never comes |
-| **Bow guns** | No bombardment on your landing |
-| **Stern guns** | The way out isn't under fire |
-| **Relay** | Turrets and doors start dead |
-| **Engines** | The Lieutenant can't leave: she stays to the end, and her arm is there to salvage |
+| **By round three** | There's less of it left to hold, and you choose the gate or the ledge |
 | **Your hull below half** | One Order fewer |
-| **You reached them in three rounds** | You choose the landing side, and move first |
+| **You had to jump** | Nobody has any Charge |
+| **You never got there** | Go back to any round, start again, or go down anyway: everything's been mended, one Order, no Charge |
 
-You can't take everything in five rounds, so the approach is where you choose what kind of ground fight you'd like. Losing
-one never kills anyone: you turn back, or land the hard way.
+**It's a choice, and the simulator says so.** I searched the ways through it, and played it with the game's own players:
+
+| | |
+|---|---|
+| Any three of the five, with a clean landing | Always possible, all ten ways |
+| Four | Only for an expert, and only if the engines are one of them |
+| All five | I never found a way |
+| Reaching her by round three | Possible with none, one or two broken |
+| Someone who only closes in, only fires, only raises shields, or does nothing | Sunk, or left behind |
+| Random orders | Land about one time in ten, nearly always the hard way |
+
+Then the dry lock, 200 fights each, by a player who makes a good choice three turns in four:
+
+| Broken above | Wins below |
+|---|---|
+| Nothing | 42% |
+| Three of the five | 55% to 87%. The hangar is worth most |
+| Nothing, but quick | 53% |
+| Relay and engines, and quick | 62% by the gate, 77% on the ledge |
+| Bow guns, relay, engines, but you jumped | 52%, down from 55% |
+| *On foot, with no ship above (section 5)* | *68%* |
+
+So rushing in and taking her apart are both plans, and the ledge is only a good idea once the turrets are gone.
+
+**Three things I tried and dropped,** because nothing ever made them worth a button: bracing all three sides (raising two is
+better), pulling away (she does that for you), and the keel as a target on a picket (it would be one order, over and over).
+The keel is for ships that stay and fight: Capitals and up.
+
+**Still to come:** her stats and habit counting at her station, a repair stop inside an Operation, and bigger ships.
 
 ## 14. Losing, difficulty and never dying
 
@@ -764,7 +806,7 @@ Speeds: full, quick (the default after the first time), off. Enemy turns play fa
 ### The moments that need a sound
 
 **Sound is off for now,** on the owner's word: no music, no effects, and no button for either. One switch turns it all back
-on, `SOUND_ON` in `apps/web/src/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
+on, `SOUND_ON` in `harvest/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
 
 **So everything a sound would say is on the screen as well:**
 
@@ -821,8 +863,7 @@ terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are n
 ## 17. The slice
 
 At `/next/rpg` once the shell is in this game: loaded only when opened, not linked from the live game, its own save.
-**Until then** it has its own door in development: run `cyber-web` and open `http://localhost:5214/src/rpg/dev/`. It isn't in
-any build, so the live app can't reach it.
+**Until then** its screens wait in [`harvest/rpg/`](../../harvest/rpg/README.md), with a page that opens every fight.
 
 | Piece | What it is |
 |---|---|
@@ -831,7 +872,7 @@ any build, so the live app can't reach it.
 | **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
-| **The bridge: The picket** | One patrol ship over the lock. What you break decides the dry lock's second wave, turrets and landing |
+| **The bridge: The picket** · **playable** | One patrol ship over the lock, five rounds. What you leave whole is waiting in the dry lock: shells, turrets, a second wave |
 | **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
 | **Signatures** · **playable** | The dry lock's five each have theirs, at three Charge, with its moment |
 
@@ -901,7 +942,12 @@ finish by hand, twice, and enjoyed the second time.
 | **RG44** | Five shapes and five twists to start. The rest come with the first Heroine who needs one |
 | **RG45** | A signature takes all three Charge and the whole turn, after moving |
 | **RG46** | No pair is a dud: a twist with nobody to land on lands on whoever's beside them |
-| **RG47** | Its button is only there when she's full, over her card, with her own name for it |
+| **RG47** | Its button is only there when she's full, over her card, with her own name for it. It's dim while there's nothing for it to do from where she'd stand |
+| **RG48** | On the bridge you touch what the order's about. Power is the only limit: five a round |
+| **RG49** | A picket can't be taken whole: any three of five parts, four for an expert |
+| **RG50** | Alongside is a landing, near is a jump, far is turning back |
+| **RG51** | Being quick means less to hold and a choice of landing. Jumping costs everyone's Charge, and a hull under half costs an Order |
+| **RG52** | No Brace, no pulling away, and no keel on a picket |
 
 ### Four calls of taste
 
@@ -909,9 +955,9 @@ The program took my picks so the slice could start. Each one lives in a single p
 
 | | Being built | The other way | What tips it | Where to change it |
 |---|---|---|---|---|
-| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rpg/src/luck.ts`, one function |
+| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rules/battle/src/luck.ts`, one function |
 | **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? | The mission's list of seats |
-| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `apps/web/src/rpg/view.ts` |
+| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `harvest/rpg/view.ts` |
 | **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? | One table, with the Hangar |
 
 ## Sources

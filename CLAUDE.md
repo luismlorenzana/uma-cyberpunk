@@ -12,10 +12,11 @@
   game and a size label.
 - **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
   from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
-- **The old code is prior art, not the spec.** `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `packages/rpg`,
-  `scenarios/`, `sim/` and every doc outside `docs/rpg/` stay only until the harvest
-  ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)) keeps what passes its test and deletes the rest.
-  The draft pull requests #185 and #192 are harvest sources: never merge them.
+- **The old code is prior art, not the spec.** `apps/web`, `apps/api`, `packages/domain`, `packages/battle`,
+  `scenarios/`, `sim/` and every doc outside `docs/rpg/` are about to be deleted
+  ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)). What the new game keeps is in
+  `packages/rules/battle` (the battle rules, tested in CI) and `harvest/` (screens and wiring, not built, each with a
+  README). The packet that takes a harvested piece moves it and deletes its folder.
 
 ## Rules
 
