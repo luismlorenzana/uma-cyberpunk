@@ -3,11 +3,10 @@
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NearestFilter, PlaneGeometry, PointLight, RGBADepthPacking, SRGBColorSpace, Vector3, type Camera } from 'three'
 import { rimmed, silhouetteNormals } from './relief'
 import { CHARGE_MAX, setupOf, type Dir, type Mission, type Part, type Side, type Unit } from '@cyber/rules/battle'
-import { seatOf } from '../cast'
 import { glow } from './paint'
 import { merge } from './builder'
 import type { Clock } from './clock'
-import { CELL, figureCanvas, type Pose } from './pixels'
+import { CELL, figureCanvas, type Cloth, type Pose } from './pixels'
 
 /** A figure's height on the board, for 64 pixels of cell. A tile is 1. */
 const TALL = 1.62
@@ -60,6 +59,8 @@ class Ring {
 }
 
 export interface Person {
+  /** Less movement: she doesn't breathe, and nothing on her pulses. */
+  still?: boolean
   readonly id: string
   readonly group: Group
   face: Dir
@@ -80,6 +81,7 @@ export interface Person {
 }
 
 export class Rig implements Person {
+  still = false
   readonly group = new Group()
   readonly body: Mesh<PlaneGeometry, MeshStandardMaterial>
   private readonly ring: Ring
@@ -104,7 +106,9 @@ export class Rig implements Person {
   /** 0 to 1: how close her big attack is. It glows at the arm that'll fire it. */
   heatTo = 0
   private readonly ember: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
-  constructor(private readonly mission: Mission, unit: Unit, ghost = false) {
+  /** Cut loose: her visor's dark, and she's put down what she was carrying. */
+  private loose = false
+  constructor(private readonly mission: Mission, unit: Unit, private readonly cloth: Cloth, ghost = false) {
     this.id = unit.id; this.face = unit.face; this.charge = unit.charge; this.kneels = unit.kneels
     this.clock = (unit.x * 370 + unit.z * 190) % 900
     this.ring = new Ring(SIDE_COLOUR[setupOf(mission, unit.id).side])
@@ -137,6 +141,8 @@ export class Rig implements Person {
     this.collar = held; this.armed = held || !setupOf(this.mission, this.id).collar
     if (this.lock) this.lock.visible = held
   }
+  /** Nothing's telling her what to do any more. */
+  goes(free: boolean) { this.loose = free }
   /** It strains, it goes white, and then it isn't there. */
   async unlock(clock: Clock) {
     if (!this.lock) return
@@ -144,12 +150,12 @@ export class Rig implements Person {
     await clock.tween(520, (t) => { m.scale.setScalar(1 + t * 0.9 + Math.sin(t * 60) * 0.12); m.material.color.setRGB(1, 1 + t * 2, 1 + t * 2) }, (t) => t * t)
     m.visible = false; m.scale.setScalar(1); m.material.color.set('#ffffff')
   }
-  private key(pose: Pose) { return `${this.face}|${pose}|${this.collar}${this.armed}|${[...this.broken].sort().join()}` }
+  private key(pose: Pose) { return `${this.face}|${pose}|${this.collar}${this.armed}${this.loose}|${[...this.broken].sort().join()}` }
   private skin(pose: Pose): Skin {
     const key = this.key(pose)
     let s = this.skins.get(key)
     if (!s) {
-      const canvas = figureCanvas({ cloth: seatOf(this.id).cloth, arms: this.armed ? setupOf(this.mission, this.id).arms : BARE, collar: this.collar, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
+      const canvas = figureCanvas({ cloth: this.loose ? { ...this.cloth, glow: '#2b3644' } : this.cloth, arms: this.armed && !this.loose ? setupOf(this.mission, this.id).arms : BARE, collar: this.collar, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
       const tex = (c: HTMLCanvasElement, colour: boolean) => { const t = new CanvasTexture(c); t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; if (colour) t.colorSpace = SRGBColorSpace; return t }
       s = { map: tex(canvas, true), normal: tex(silhouetteNormals(canvas, 3), false) }
       this.skins.set(key, s)
@@ -157,7 +163,7 @@ export class Rig implements Person {
     return s
   }
   refresh() {
-    const pose = this.kneels ? 'kneel' : this.pose === 'stand' && this.clock % 1500 > 900 ? 'breathe' : this.pose
+    const pose = this.kneels ? 'kneel' : this.pose === 'stand' && !this.still && this.clock % 1500 > 900 ? 'breathe' : this.pose
     const key = this.key(pose)
     if (key !== this.shown) {
       this.shown = key
@@ -174,7 +180,7 @@ export class Rig implements Person {
     this.body.rotation.y = Math.atan2(dx, dz)
     // Stretched by the camera's pitch, so the painted proportions hold (uma-stage's `stepFigure`).
     this.body.scale.y = 1 / Math.max(0.55, Math.cos(Math.atan2(camera.position.y - this.group.position.y - 0.8, Math.hypot(dx, dz))))
-    const beat = this.active && !this.kneels ? 1 + Math.sin(this.clock / 210) * 0.035 : 1
+    const beat = this.active && !this.kneels && !this.still ? 1 + Math.sin(this.clock / 210) * 0.035 : 1
     this.ring.mesh.scale.setScalar(beat)
     if (this.ember) {
       const arm = this.mission.counts.find((c) => c.unit === this.id)!.part, hum = 0.7 + Math.sin(this.clock / (150 - this.heatTo * 90)) * 0.3
@@ -210,6 +216,7 @@ export class Rig implements Person {
 
 /** The hauler's gate: a slab of a ramp with people behind it. It cracks as it takes harm, and swings shut when they're away. */
 export class Gate implements Person {
+  still = false
   readonly group = new Group()
   private readonly slab = new Group()
   private readonly mat = new MeshStandardMaterial({ color: '#b9c7d3', roughness: 0.5, metalness: 0.4, emissive: '#ff5a3d', emissiveIntensity: 0 })
@@ -248,6 +255,7 @@ const CRACK = new MeshStandardMaterial({ color: '#1a1210', roughness: 1 })
 
 /** A gun on a post. It turns to look, and never goes anywhere. */
 export class Turret implements Person {
+  still = false
   readonly group = new Group()
   private readonly head = new Group()
   private readonly ring = new Ring(SIDE_COLOUR.foe)
@@ -284,6 +292,7 @@ export class Turret implements Person {
 
 /** The cannon on legs. Looks along −x here, and the group turns it. Its gun arm carries the barrel, two tiles long. */
 export class Machine implements Person {
+  still = false
   readonly group = new Group()
   private readonly shell = new Group()
   readonly barrel = new Group()
@@ -333,7 +342,8 @@ export class Machine implements Person {
   }
   refresh() {}
   step(camera: Camera, dt: number) {
-    this.t += dt; this.flash = Math.max(0, this.flash - dt * 5)
+    if (!this.still) this.t += dt
+    this.flash = Math.max(0, this.flash - dt * 5)
     const gone = this.broken.has('right'), hum = 0.75 + Math.sin(this.t * (4 + this.heatTo * 14)) * 0.25
     this.heat.emissiveIntensity = gone ? 0 : 0.25 + this.heatTo * 2.4 * hum + this.flash * 3
     this.halo.opacity = gone ? 0 : 0.15 + this.heatTo * 0.75 * hum

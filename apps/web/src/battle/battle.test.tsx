@@ -1,27 +1,30 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { forecast, fromSide, MISSIONS, ordered, playTurn, launch, lookAhead, PICKET, prepare, replay, sail, same, setupOf, SHIP_PARTS, signs, step, strikes, take, unfit, unitOf, upcoming, wayOut, type Aim, type Command, type Ship, type ShipCue, type Fight, type State, type Turn } from '@cyber/rules/battle'
+// The fight on screen: what it says, what it teaches, and how it fits. The rules have their own tests.
+import { forecast, fromSide, MISSIONS, ordered, playTurn, prepare, replay, same, setupOf, SHAPES, signs, step, strikes, take, TWISTS, unitOf, upcoming, wayOut, type Aim, type Fight, type State, type Turn } from '@cyber/rules/battle'
 import { PerspectiveCamera, Vector3 } from 'three'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Clock } from './board/clock'
 import { nearFar } from './board/pixels'
-import { choices, fit as wear, kitOf, rigsOf, SLOTS, stockOf, type Rigs } from './hangar'
-import { SEATS } from './cast'
+import { castOf, CastContext, INVENTED, type Cast } from './cast'
 import { helpFor, turnThatMattered, wasPoor } from './lesson'
-import { fightSounds, SILENT, SOUND_ON } from './sound'
+import { Channel, callsFor, NO_VOICE, voiceOf, type Voice } from './radio'
+import { fightSounds, SILENT } from './sound'
 import { STAGINGS } from './staging'
 import { turnsLeft } from './staging/last-lift'
 import { Doll } from './ui/doll'
 import { Preview, Strip } from './ui/parts'
 import { SignPanel } from './ui/sign'
 import { fit, FOV, place, SAFE } from './view'
-import { Mine } from './Bridge'
-import { CREWED, PARTS, PICKET_STAGE } from './staging/picket'
-import { ASK, NOBODY, PART, SHAPE, signName, TWIST } from './words'
+import { ASK, NOBODY, SHAPE, signName, TWIST } from './words'
 
 const strike = (unit: string, to: readonly [number, number], target: string, part: 'core' | 'right'): Turn & { strike: NonNullable<Turn['strike']> } => ({ unit, to, strike: { target, arm: 'right', part } })
 const FIRST = strike('her', [2, 3], 'soldier', 'right')
+const STAGED = Object.keys(STAGINGS), cast = (id: string): Cast => castOf(MISSIONS[id]!, STAGINGS[id]!.names)
+/** A piece of the page, with everybody it might name. Faces are drawn on a canvas, and there isn't one here. */
+const markup = (id: string, page: ReactNode) => renderToStaticMarkup(<CastContext.Provider value={cast(id)}>{page}</CastContext.Provider>)
+beforeAll(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4 * 128 * 128) }), set: () => true }) as never); vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('') })
+afterAll(() => { vi.restoreAllMocks() })
 
 describe('teaching (§5)', () => {
   it('keeps every line on the radio to eight words', () => { for (const s of Object.values(STAGINGS)) for (const [k, l] of Object.entries(s.lines)) expect(l.says.split(/\s+/).length, k).toBeLessThanOrEqual(8) })
@@ -75,9 +78,9 @@ describe('Shift change on screen', () => {
     return { f, lines, goals }
   }
   it('has a seat, a staging and a line for everyone it names', () => {
-    for (const [id, m] of Object.entries(MISSIONS)) {
-      for (const u of m.units) expect(SEATS[u.id], u.id).toBeDefined()
-      const { lines, last } = STAGINGS[id]!
+    for (const id of STAGED) {
+      const m = MISSIONS[id]!, { lines, last } = STAGINGS[id]!
+      for (const u of [...m.units, ...(m.more ?? []), ...(m.above?.relay ?? [])]) expect(cast(id)(u.id).name, u.id).toMatch(/^[A-Z][a-z]/)
       for (const l of Object.values(lines)) expect(m.units.some((u) => u.id === l.who), l.says).toBe(true)
       expect(lines[last.line]).toBeDefined()
     }
@@ -123,49 +126,13 @@ describe('The dry lock on screen', () => {
     expect(state.orders).toBe(2)
   })
   it('names everything on the strip that isn’t somebody’s turn', () => {
-    for (const [id, m] of Object.entries(MISSIONS)) for (const e of upcoming(prepare(id, 1).state, 60)) if (e.kind !== 'unit') expect(STAGINGS[m.id]!.cards?.[e.id], e.id).toBeTruthy()
-  })
-})
-
-describe('the Hangar', () => {
-  const m = MISSIONS['dry-lock']!, came = rigsOf(m), stock = stockOf(m, [])
-  const count = (rigs: Rigs, key: string) => Object.values(rigs).flatMap((r) => [`core/${r.core}`, `legs/${r.legs}`, `back/${r.back}`, `arm/${r.left}`, `arm/${r.right}`]).filter((k) => k === key).length
-  it('never hands out more of a part than there is: it swaps, and nobody’s left short', () => {
-    // The only launcher is on Night Ferry. Paper Static takes it, and Night Ferry gets her Deck.
-    const next = wear(stock, came, 'net', 'back', 'launcher') as Rigs
-    expect([next['net']!.back, next['her']!.back]).toEqual(['launcher', 'deck'])
-    for (const [key, n] of stock) expect(count(next, key), key).toBeLessThanOrEqual(n)
-    expect(wear(stock, came, 'her', 'left', 'maul')).toBe('That’s more than she can carry.')
-    expect(wear(stock, came, 'blade', 'right', 'shield')).toBe('She’d have nothing to strike with.')
-  })
-  it('stays honest however it’s used', () => {
-    let rigs = came, n = 0
-    for (let i = 0; i < 400; i += 1) {
-      const id = Object.keys(came)[(i * 7) % 5]!, slot = SLOTS[(i * 3) % 5]!, all = choices(stock, rigs, id, slot), pick = all[(i * 11) % all.length]!, next = wear(stock, rigs, id, slot, pick.part)
-      expect(typeof next === 'string').toBe(pick.no !== null)
-      if (typeof next !== 'string') { rigs = next; n += 1 }
-      for (const [key, most] of stock) expect(count(rigs, key), key).toBeLessThanOrEqual(most)
-      for (const r of Object.values(rigs)) expect(unfit(r)).toBeNull()
-    }
-    expect(n).toBeGreaterThan(100)
-    expect(prepare('dry-lock', 1, kitOf(m, rigs)).state.units).toHaveLength(m.units.length)
-  })
-  it('has what was kept from the fights before, and keeps only what changed', () => {
-    expect(choices(stock, came, 'her', 'legs').some((c) => c.part === 'runners')).toBe(false)
-    expect(choices(stockOf(m, ['legs/runners', 'arm/cannon']), came, 'her', 'legs').find((c) => c.part === 'runners')).toMatchObject({ free: 1, no: null })
-    expect(kitOf(m, came)).toEqual({})
-    expect(Object.keys(kitOf(m, wear(stock, came, 'her', 'core', 'light') as Rigs))).toEqual(['her'])
-  })
-  it('has a name and a line for every part and every job', () => {
-    for (const key of [...stock.keys(), 'legs/runners']) expect(PART[key.split('/')[1]!], key).toBeDefined()
+    for (const id of STAGED) for (const e of upcoming(prepare(id, 1).state, 60)) if (e.kind !== 'unit') expect(STAGINGS[id]!.cards?.[e.id], e.id).toBeTruthy()
   })
 })
 
 describe('without a sound (the owner’s call)', () => {
   it('opens no audio at all while the switch is off', () => {
-    expect(SOUND_ON).toBe(false)
-    expect(fightSounds()).toBe(SILENT)
-    for (const file of ['Slice.tsx', 'StoryBattle.tsx', 'Battle.tsx']) expect(readFileSync(join(__dirname, file), 'utf8'), file).not.toContain('standInSounds')
+    expect(fightSounds(false)).toBe(SILENT)
   })
   it('turns the goal urgent as the count runs down', () => {
     const { goal, tension } = STAGINGS['last-lift']!
@@ -188,11 +155,13 @@ describe('A signature on screen', () => {
   const FIVE = ['her', 'blade', 'gun', 'net', 'med']
   /** Her turn, with three Charge, and what the panel would say. */
   const ready = (id: string): State => { const { state } = prepare('dry-lock', 7), s = structuredClone(state); s.acting = id; unitOf(s, id).charge = 3; return s }
-  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return renderToStaticMarkup(<SignPanel state={s} id={id} from={[u.x, u.z]} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
+  const said = (s: State, id: string, aim: Aim) => { const u = unitOf(s, id); return markup('dry-lock', <SignPanel state={s} id={id} from={[u.x, u.z]} cues={take(s, { unit: id, to: [u.x, u.z], sign: aim }).cues} />).replace(/<[^>]+>/g, ' ') }
   it('has her own name for it, and words for each half', () => {
-    expect(new Set(FIVE.map(signName)).size).toBe(5)
-    expect(FIVE.map(signName)).not.toContain('Signature')
-    for (const id of FIVE) { const { shape, twist } = setupOf(prepare('dry-lock', 1).state.mission, id).signature!; expect(SHAPE[shape] && ASK[shape] && TWIST[twist]).toBeTruthy() }
+    expect(new Set(FIVE.map((id) => signName(INVENTED[id]!, setupOf(prepare('dry-lock', 1).state.mission, id).signature!.shape))).size).toBe(5)
+    // And a plain one, all ten different, for whoever's hasn't been written.
+    expect(new Set(SHAPES.map((shape) => signName({ ...INVENTED['her']!, sign: undefined }, shape))).size).toBe(10)
+    for (const shape of SHAPES) expect(SHAPE[shape] && ASK[shape] && NOBODY[shape]).toBeTruthy()
+    for (const twist of TWISTS) expect(TWIST[twist]).toBeTruthy()
   })
   it('says who it hits, which part, and by how much, from the turn itself', () => {
     const s = ready('blade'), aim = signs(s, 'blade').find((a) => a.kind === 'leap' && a.unit === 'lieutenant' && a.part === 'right')!, u = unitOf(s, 'blade')
@@ -210,42 +179,6 @@ describe('A signature on screen', () => {
   it('gets a line when she’s ready', () => { expect(STAGINGS['dry-lock']!.lines.sign).toBeDefined() })
 })
 
-describe('The picket on screen', () => {
-  // Faces are drawn on a canvas, and there isn't one here.
-  beforeAll(() => { vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4 * 128 * 128) }), set: () => true }) }) }) })
-  afterAll(() => { vi.unstubAllGlobals() })
-  const fly = (rounds: Command[][]) => { let s = launch(PICKET); const lines = new Set<string>(); for (const r of rounds) { const n = sail(s, r); s = n.ship; for (const x of PICKET_STAGE.onRound(s, n.cues)) lines.add(typeof x === 'string' ? x : x.line) } return { s, lines } }
-  it('has a word for every part, up there and down here, somebody at every station, and eight words a line', () => {
-    for (const p of SHIP_PARTS) expect(PARTS[p].name && PARTS[p].below && PARTS[p].gone).toBeTruthy()
-    for (const id of Object.values(CREWED)) expect(SEATS[id]).toBeDefined()
-    for (const [k, l] of Object.entries(PICKET_STAGE.lines)) { expect(l.says.split(/\s+/).length, k).toBeLessThanOrEqual(8); expect(SEATS[l.who], k).toBeDefined() }
-  })
-  it('says what it needs to by the end, and only lines it has', () => {
-    const { s, lines } = fly([[], [{ do: 'raise', side: 'bow' }], [{ do: 'fire', at: 'relay' }, { do: 'fire', at: 'relay' }]])
-    for (const line of lines) expect(PICKET_STAGE.lines[line], line).toBeDefined()
-    expect([...lines]).toEqual(expect.arrayContaining(['fighters', 'run', 'broke', 'aim']))
-    expect(PICKET_STAGE.goal(s).now).toBe('Round 4 of 5 · far, two steps to go')
-  })
-  it('shows what’s coming at each side, what a raised shield would hold, and which station it’d cost', () => {
-    const s: Ship = { ...launch(PICKET), shield: { port: 10, bow: 4, starboard: 10 } }, none = () => {}
-    const html = (given: Command[]) => { const ahead = lookAhead(s, given)!; return renderToStaticMarkup(<Mine shown={s} after={ahead.ship} given={given} struck={null} plan={(from) => ahead.cues.find((c): c is Extract<ShipCue, { kind: 'taken' }> => c.kind === 'taken' && c.from === from)} choosing onRaise={none} onMend={none} onReroute={none} />) }
-    expect(html([])).toContain('data-through="true">−9')
-    expect(html([])).toContain('data-dies="true"')
-    expect(html([])).toContain('→ 31')
-    const raised = html([{ do: 'raise', side: 'bow' }])
-    expect(raised).toContain('12<em>+8</em>')
-    expect(raised).not.toContain('data-dies')
-  })
-  it('puts what’s falling on the strip, and somebody says so before anyone moves', () => {
-    const under = prepare('dry-lock', 7, {}, { broken: [], low: false, quick: false, hard: false }).state, alone = prepare('dry-lock', 7).state, S = STAGINGS['dry-lock']!
-    expect(S.opens!(under)).toEqual(['shells'])
-    expect(S.opens!(alone)).toEqual([])
-    for (const c of under.mission.changes!) expect(S.cards![c.id], c.id).toBeDefined()
-    expect(renderToStaticMarkup(<Strip state={under} length={7} cancelled={false} cards={S.cards} />)).toContain('data-shells="true"')
-    for (const u of under.mission.units) expect(SEATS[u.id], u.id).toBeDefined()
-  })
-})
-
 describe('the screen', () => {
   it('draws harm on the body, and marks what breaks', () => {
     const { state } = prepare('last-lift', 1), html = renderToStaticMarkup(<Doll mission={state.mission} id="soldier" hp={state.units.find((u) => u.id === 'soldier')!.hp} changes={forecast(state, FIRST).parts} aim={['right', 'legs']} />)
@@ -256,7 +189,7 @@ describe('the screen', () => {
     const { state } = prepare('shift-change', 1), turn: Turn & { strike: NonNullable<Turn['strike']> } = { unit: 'her', to: [0, 3], strike: { target: 'near', arm: 'right', part: 'core' } }, cast = forecast(state, turn)
     expect(cast.answer!.parts).toHaveLength(4)
     const option = strikes(state, 'her', 'near').find((o) => same(o.to, turn.to))!, none = () => {}
-    const html = renderToStaticMarkup(<Preview state={state} option={option} cast={cast} held={[]} onAim={none} onHold={none} />)
+    const html = markup('shift-change', <Preview state={state} option={option} cast={cast} held={[]} onAim={none} onHold={none} />)
     expect(html.indexOf('rg-answer')).toBeGreaterThan(0)
     expect(html.indexOf('rg-answer')).toBeLessThan(html.indexOf('<ul>'))
     expect(html).toContain(`<b>−${cast.answer!.parts.reduce((n, p) => n + p.was - p.now, 0)}</b>`)

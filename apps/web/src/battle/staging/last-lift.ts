@@ -16,7 +16,6 @@ export function turnsLeft(s: State, id: string): number {
 export const LAST_LIFT: Staging = {
   title: 'The last lift',
   intro: 'The end of her Errand. She’s opened a channel, and yours is the only voice that answers.',
-  who: { her: 'night-ferry' },
   build: buildPort,
   // Close on the cannon, and along its barrel to the lift.
   reveal: { unit: 'machine', elevation: 14, azimuth: -16, distance: 9.5, from: [-1.4, 0.9, 0], drift: -0.7 },
@@ -32,6 +31,8 @@ export const LAST_LIFT: Staging = {
     late: { who: 'her', says: 'We won’t make it. Take that back?' },
     won: { who: 'her', says: 'So. Who are you?' },
   },
+  // The six lessons, in her own words when her story has them.
+  pieces: { start: 'first-start', 'wrong-side': 'first-wrong-side', answered: 'first-answered', late: 'late', 'first-look': 'first-1', turned: 'first-2', held: 'first-3', both: 'first-4', joins: 'first-5', won: 'first-6' },
   onLook: (_, turn, cast) => (!cast ? [] : [...(turn.strike!.target === 'soldier' ? ['first-look'] : []), ...(cast.parts.some((p) => p.dull) ? ['wrong-side'] : []), ...(cast.joins.includes('hand') ? ['joins'] : [])]),
   onPlayed(played) {
     const out: Say[] = [], after = played.at(-1)!.state, mine = played[0]!, { cues } = mine
@@ -49,7 +50,7 @@ export const LAST_LIFT: Staging = {
   tension(s) { const count = s.counts[0]; return !count ? 0 : 0.25 + 0.75 * Math.min(1, s.time / (s.mission.counts.find((c) => c.id === count.id)!.at * 0.85)) },
   hums: true,
   cards: { cannon: 'Fires' },
-  won: { title: 'The lift’s moving.', text: 'Four people get to go home. Nobody on the channel says anything for a second.' },
+  won: { title: 'The lift’s moving.', text: 'Up, and the doors open. Nobody on the channel says anything for a second.' },
   last: { line: 'won', button: 'Answer her' },
   lost: () => ({ title: 'The lift drops a floor, and holds.', text: 'Nobody’s hurt.' }),
 }

@@ -1,13 +1,13 @@
 // Her signature (§9): what it'll do before she does it, and the moment she does: her picture, her colour, her name for it.
 import { at, foesBeside, setupOf, sideOf, unitOf, type Cue, type Part, type State, type Tile } from '@cyber/rules/battle'
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { figureCanvas } from '../board/pixels'
-import { seatOf } from '../cast'
-import { nameOf, partName, SHAPE, signName, TWIST } from '../words'
+import { useCast } from '../cast'
+import { partName, SHAPE, signName, TWIST } from '../words'
 
-const list = (ids: readonly string[]) => { const n = [...new Set(ids)].map(nameOf); return n.length > 2 ? `${n[0]} and ${n.length - 1} more` : n.join(' and ') }
 /** Read off the turn itself, like every forecast: who it hits, and what its twist does to whom. */
 export function SignPanel({ state, id, from, cues }: { state: State; id: string; /** Where she'd do it. */ from: Tile; cues: readonly Cue[] }) {
+  const cast = useCast(), nameOf = (who: string) => cast(who).name, list = (ids: readonly string[]) => { const n = [...new Set(ids)].map(nameOf); return n.length > 2 ? `${n[0]} and ${n.length - 1} more` : n.join(' and ') }
   const { shape, twist } = setupOf(state.mission, id).signature!, hurt = new Map<string, number>(), parts = new Map<string, Set<Part>>(), of = (kind: Cue['kind']) => cues.flatMap((c) => (c.kind === kind && 'unit' in c ? [c.unit] : []))
   for (const c of cues) if (c.kind === 'hit') { hurt.set(c.target, (hurt.get(c.target) ?? 0) + c.amount); parts.set(c.target, (parts.get(c.target) ?? new Set()).add(c.part)) }
   // One part hit is worth naming: it's usually why she's doing it.
@@ -18,7 +18,7 @@ export function SignPanel({ state, id, from, cues }: { state: State; id: string;
   const aim = cues.flatMap((c) => (c.kind === 'sign' && c.aim.kind === 'swap' ? [c.aim] : []))[0], beside = (t: Tile) => foesBeside(state, id, t).map((f) => nameOf(f).toLowerCase())[0]
   const there = aim && beside(at(unitOf(state, aim.unit))), here = aim && beside(from)
   return <section className="rg-preview" data-wins aria-label="What her signature does">
-    <header>{signName(id)}</header>
+    <header>{signName(cast(id), shape)}</header>
     <ul>
       <li data-tone="soft">{SHAPE[shape]}. {TWIST[twist]}</li>
       {[...hurt].map(([who, n]) => <li key={who} data-tone={down.has(who) ? 'break' : undefined}>{nameOf(who)}{where(who)} −{n}{down.has(who) ? ', and she kneels' : ''}</li>)}
@@ -33,8 +33,8 @@ export function SignPanel({ state, id, from, cues }: { state: State; id: string;
     </ul>
   </section>
 }
-/** A second of her, across the whole screen. */
-export function CutIn({ id }: { id: string }) {
-  const { cloth } = seatOf(id), url = useMemo(() => figureCanvas({ cloth, arms: { left: null, right: null }, broken: new Set(), face: 'S', pose: 'stand' }).toDataURL(), [cloth])
-  return <div className="rg-cut" style={{ '--hers': cloth.suit, '--glow': cloth.glow } as React.CSSProperties} role="status"><i /><img src={url} alt="" /><div><small>{nameOf(id)}</small><b>{signName(id)}</b></div></div>
+/** A second of her, across the whole screen. `picture` is her own, for somebody's Heroine. */
+export function CutIn({ id, says, picture }: { id: string; says: string; picture?: ReactNode }) {
+  const { cloth, name } = useCast()(id), url = useMemo(() => (picture ? '' : figureCanvas({ cloth, arms: { left: null, right: null }, broken: new Set(), face: 'S', pose: 'stand' }).toDataURL()), [cloth, picture])
+  return <div className="rg-cut" style={{ '--hers': cloth.suit, '--glow': cloth.glow } as CSSProperties} role="status"><i />{picture ?? <img src={url} alt="" />}<div><small>{name}</small><b>{says}</b></div></div>
 }

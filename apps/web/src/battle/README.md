@@ -1,0 +1,45 @@
+# The fight on the phone
+
+The screen for [the battle spec](../../../../docs/rpg/definition.md), sections 4, 5, 14 and 15. It draws what
+[the rules](../../../../packages/rules/battle/README.md) decide and never works out a number of its own.
+
+## How it's put together
+
+| Part | What it does |
+|---|---|
+| `extension.tsx` | How the fight joins the shell: its part of the save, a scene's `battle` step, and the page below. All of it loads on demand |
+| `StoryBattle.tsx` | A scene's fight. It begins or picks up the one in the save, and hands the scene its report |
+| `Battle.tsx` | The fight itself: the taps, the forecast, the pause, and how it ends |
+| `director.ts` | Plays out what a turn did, cue by cue. Skip it, and the fight's the same |
+| `board/`, `view.ts` | The place and everyone in it, drawn in code on uma-stage's `SceneStage`, and the one camera |
+| `staging/` | One file a mission: its place, its goal in words, what's worth saying and when, and how it ends |
+| `cast.ts`, `going.ts` | Who's who. A Heroine's name and colours come from the pack, and a foe's from her rank or what she carries |
+| `radio.ts` | What's said on the channel |
+| `lesson.ts` | The hint after a poor turn, and the turn that mattered after a loss |
+| `words.ts`, `ui/` | The names of things, and the panels |
+| `sound.ts` | Sounds made in code. The shell's one switch is off, so nothing plays and no audio is opened |
+
+**In the save** a fight is how it began and the player's own turns (`rpg` in `@cyber/rules/battle`). The rules read the whole of it
+back each time, in a few milliseconds, so a turn they won't take never gets in. Close the game and it opens at the same turn.
+
+## What she says
+
+Her words are hers. They're `line` pieces, `heroine/<her>/battle/<name>`, read before the board opens:
+
+| Name | When |
+|---|---|
+| `first-1` to `first-6` | The first fight's lessons, in order: side, facing, holding, two of them, high ground, won |
+| `out/<n>`, `part-lost/<n>`, `cover`, `together/<n>`, `kneel`, `break`, `hit/<n>`, `win` | What's just happened, the most telling first. A plain hit is mentioned one time in three |
+
+**She says nothing the pack doesn't have.** The lines written in `staging/` are only heard in the invented game, which has no pack.
+What her story could still add is in [#253](https://github.com/luismlorenzana/uma-cyberpunk/issues/253).
+
+## Looking at it
+
+- **In the story:** a new game's second scene ends in the first fight.
+- **Any fight, as often as you like:** open the game once with `?dev=1`, then go to `/rpg`. Nothing there is saved.
+- **`window.__rpg`** is there on that device: `run(ms)` steps the board by hand when a page draws no frames, and `unit(id)` and
+  `tile(x, z)` say where to tap.
+- **`pnpm --filter web feel`** plays all three in a real Chrome, at both phone sizes and the smallest and largest text. It loses the
+  first fight, wins it, and holds every screen to
+  [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md). It runs with `build`.

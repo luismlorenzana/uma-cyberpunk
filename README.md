@@ -17,10 +17,10 @@ session takes one.
 |---|---|
 | [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | **Start here:** the packets, wave by wave |
 | [docs/rpg/definition.md](docs/rpg/definition.md) | The battle spec: the new game's missions, rigs, foes and the ship |
-| [apps/web/](apps/web/README.md) | The new game, as an app you install |
+| [apps/web/](apps/web/README.md) | The new game, as an app you install. [The fight's page](apps/web/src/battle/README.md) says how its screen works |
 | [apps/api/](apps/api/) | Its API: sign-in, saves and released content |
 | [packages/rules/](packages/rules/README.md) | Its rules, pure and tested. [The battle's page](packages/rules/battle/README.md) says what's built of the spec |
-| [harvest/](harvest/README.md) | The fights' screens, kept from the old game, waiting for the packets that take them |
+| [harvest/](harvest/README.md) | The Hangar's and the bridge's screens, kept from the old game, waiting for the packets that take them |
 | [infra/](infra/README.md) | Its cloud pieces, and what they cost |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
 | [scripts/](scripts/) | The checks CI runs, and the icon maker |

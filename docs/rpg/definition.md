@@ -2,7 +2,8 @@
 
 > **Status: 26 December 2026. The battle spec for the new game.** Its rules are code in
 > [`packages/rules/battle`](../../packages/rules/battle/README.md), tested in CI, and the README there says what's built of each
-> section and what isn't. Its screens wait in [`harvest/rpg`](../../harvest/rpg/README.md) for the packets that take them. The
+> section and what isn't. The fight's screen is in [the app](../../apps/web/src/battle/README.md), and the Hangar's and the
+> bridge's wait in [`harvest/rpg`](../../harvest/rpg/README.md) for the packets that take them. The
 > owner accepted every call here on 25 December, and section 18 says where each of the four calls of taste can still be
 > changed. Every number is a first number, settled by playing. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
@@ -313,7 +314,8 @@ animation in it; the rest of the time is yours.
 
 1. **By showing.** The first tap on anyone draws the damage on her body. No pages, no pop-ups, nothing to dismiss.
 2. **Nothing is locked.** You can do the wrong thing from the first turn. The forecast already told you it was a poor one.
-3. **One short line on the radio** the first time something matters, eight words at most, and play never stops for it.
+3. **One short line on the radio** the first time something matters, eight words at most, and play never stops for it. The words
+   are hers, from her story. When it has none for a moment, nobody speaks.
 4. **A hint only if you need it.** After a poor turn, or once the obvious way has stopped winning, the tile that wins glows.
 5. **Losing teaches Rewind.** The count runs out, the picture freezes, and you're offered the turn that mattered. The lift
    drops a floor and holds. Nobody's hurt. The game looks ahead every turn, so the one it offers can still be won, and if
@@ -870,8 +872,12 @@ in the Hangar and on the bridge. The forecast draws the damage on it; no lists o
 | **Tile under the thumb** | About 56 × 40 points | About 50 × 36, with a tap going to the nearest sensible tile |
 | **Top** | The turn strip, eight | Six |
 | **Bottom left** | Her card: rig, Charge, Morale | The same, smaller |
-| **Bottom right** | Four round buttons at most: Strike, the other arm, her job, End turn | The same |
-| **Everything else** | Behind a long press | The same |
+| **Bottom right** | Four buttons at most: Strike, her charged move, the other arm, Hold. Her job is on her card | The same |
+| **Top right** | Pause: go on, take a turn back, start again, how fast it plays, the settings, or come back to it later | The same |
+
+**Held to [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md):** nothing you press is under 44 points,
+even a part on the forecast's figure, and no word is under 10 pixels. The words grow with the player's text size until the
+picture's full. With less movement on, nothing shakes, sways or pulses, and the camera cuts instead of diving.
 
 ### The camera
 
@@ -891,15 +897,16 @@ soft, and it lasts about a second.
 | **A break** | A longer freeze, sparks, the arm falls and stays on the tile, a clang, her pips go out one by one |
 | **A Crossfire** | The camera swings through each joiner; each has a line |
 | **A big attack cancelled** | The glow dies, her card falls off the strip |
-| **A Rig Break** | Silence for a beat, then she kneels |
+| **A Rig Break** | Silence for a beat, then she kneels. A foe's visor goes dark: she puts down what she was carrying, gets up and goes home. A machine comes apart into light |
 | **A signature or Resonance** | The only full-screen moments: her picture, her colour, her name for it |
 
 Speeds: full, quick (the default after the first time), off. Enemy turns play faster, and one tap skips to yours.
 
 ### The moments that need a sound
 
-**Sound is off for now,** on the owner's word: no music, no effects, and no button for either. One switch turns it all back
-on, `SOUND_ON` in `harvest/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
+**Sound is off for now,** on the owner's word: no music, no effects, and no button for either. The shell has the one switch that
+turns it all back on, for all three games (uma-engine's `SOUND_ON`). While it's off, no audio is ever opened. The list below waits
+for that day.
 
 **So everything a sound would say is on the screen as well:**
 
@@ -955,8 +962,9 @@ new.
 
 ## 17. What plays now
 
-The rules of every piece below are in `packages/rules/battle`, and its screens are in
-[`harvest/rpg`](../../harvest/rpg/README.md), with a page that opens every fight.
+The rules of every piece below are in `packages/rules/battle`. The fights on the ground, the bench and the signatures play in
+[the app](../../apps/web/src/battle/README.md), where a page for whoever's building it opens every one. The Hangar and the bridge
+wait in [`harvest/rpg`](../../harvest/rpg/README.md).
 
 | Piece | What it is |
 |---|---|
@@ -1052,7 +1060,7 @@ Settled: the owner accepted all four picks on 25 December. Each one lives in a s
 |---|---|---|---|---|
 | **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rules/battle/luck.ts`, one function |
 | **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? | The mission's list of seats |
-| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `harvest/rpg/view.ts` |
+| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `apps/web/src/battle/view.ts` |
 | **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? | One table, with the Hangar |
 
 ## Sources

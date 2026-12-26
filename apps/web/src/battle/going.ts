@@ -1,0 +1,39 @@
+// Who goes into a fight, and everything about them that the pack knows: their names, what they wear, and what they say. It's all read
+// before the board opens, so nothing's fetched in the middle of a turn.
+import { MISSIONS, seatsOf, type SavedFight } from '@cyber/rules/battle'
+import { partyPiece, type HeroineId, type Library, type Person } from '@luismlorenzana/uma-engine'
+import type { Cloth } from './board/pixels'
+import { castOf, type Cast, type Seat } from './cast'
+import { voiceOf, type Voice } from './radio'
+import { stagingOf } from './staging'
+
+const SKIN = ['#f1cfae', '#f3d2bb', '#e2b48c', '#c99672', '#b98360', '#8f5f43'] as const
+const light = (hex: string, by: number) => { const n = Number.parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * by)); return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}` }
+
+/** What she wears on the board: the colours of her pictures, so she's the same woman in both. */
+export async function clothOf(her: HeroineId, colour?: string): Promise<Cloth> {
+  const { personOf } = await import('@luismlorenzana/uma-stand-in-art'), p = personOf(her, colour && /^#?[0-9a-f]{6}$/i.test(colour) ? { main: colour } : undefined)
+  return { suit: p.theme, trim: p.accent, hair: p.hairColour, skin: SKIN[p.seed % SKIN.length]!, kin: true, glow: light(p.theme, 0.6) }
+}
+
+/** Who fills a mission's seats: her, and then the rest of her party. Null when there aren't enough of them. */
+export async function partyFor(library: Pick<Library, 'find'>, encounter: string, her: HeroineId | undefined, person: (id: string) => Person | undefined): Promise<HeroineId[] | null> {
+  const seats = seatsOf(encounter)
+  if (!her || !seats.length) return null
+  const number = seats.length > 1 ? person(her)?.party : undefined, party = number === undefined ? undefined : await library.find(partyPiece(number), 'party').catch(() => undefined)
+  const all = [her, ...(party?.data.members ?? []).filter((id) => id !== her)]
+  return all.length >= seats.length ? all.slice(0, seats.length) : null
+}
+
+/** Everybody on the board, by the names the pack has for them. Whoever takes the second rig in her first fight is named by the line she
+ * says as she does (`first-with`), and a signature by whoever's it is. */
+export async function castFor(library: Pick<Library, 'find'>, { encounter, who }: Pick<SavedFight, 'encounter' | 'who'>, person: (id: string) => Person | undefined, voice: Voice): Promise<Cast> {
+  const beside = who['her'] === undefined ? undefined : await library.find(`heroine/${who['her']}/battle/first-with`, 'line').catch(() => undefined), her = beside && person(beside.data.say)
+  const local = MISSIONS[encounter]!.units.find((u) => u.local)?.id
+  const hers = await Promise.all(Object.entries(who).map(async ([seat, id]): Promise<[string, Partial<Seat>]> => {
+    const p = person(id)
+    return [seat, p ? { name: p.short ?? p.name, heroine: id, cloth: await clothOf(id, p.colour), sign: voice(seat, 'sign') } : {}]
+  }))
+  return castOf(MISSIONS[encounter]!, { ...stagingOf(encounter).names, ...(local && her && { [local]: { name: her.short ?? her.name } }), ...Object.fromEntries(hers) })
+}
+export const voicesFor = (library: Pick<Library, 'find'>, { who }: Pick<SavedFight, 'who'>, words: (line: string, her: string) => string): Promise<Voice> => voiceOf(library, who, words)

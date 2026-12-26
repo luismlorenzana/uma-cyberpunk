@@ -28,7 +28,12 @@ export interface RpgState {
   bag: Readonly<Record<string, number>>
   /** How often each fight's been won. */
   won: Readonly<Record<string, number>>
+  /** How much of a fight there is to watch, once the player's said. */
+  pace?: Pace
 }
+export type Pace = 'full' | 'quick' | 'off'
+/** All of it the first time, and quicker once they've seen one through. */
+export const paceOf = (state: RpgState): Pace => state.pace ?? (Object.keys(state.won).length ? 'quick' : 'full')
 export type RpgCommand =
   /** Goes in. Whatever was on is put down for it. `kit` is by seat. */
   | { type: 'rpg/begin'; encounter: string; party: readonly HeroineId[]; kit?: Kit; terms?: Terms; approach?: Approach }
@@ -42,6 +47,7 @@ export type RpgCommand =
   | { type: 'rpg/finish' }
   /** Puts it down with nothing said about it. */
   | { type: 'rpg/leave' }
+  | { type: 'rpg/pace'; pace: Pace }
 
 /** The fight as it stands. */
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, terms), rewinds })
@@ -88,6 +94,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         }
       }
       case 'rpg/leave': return { state: without(state) }
+      case 'rpg/pace': return { state: { ...state, pace: command.pace } }
       default: return refuse('That isn’t something you can do in a fight.')
     }
   },

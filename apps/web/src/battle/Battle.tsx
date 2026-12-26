@@ -1,42 +1,49 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rules/battle, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signHelps, signs, take, CHARGE_MAX, SIGN_COST, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, MISSIONS, openings, ordered, playTurn, prepare, reachable, replay, result, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Approach, type Fight, type Forecast, type Job, type Kit, type Option, type Order, type Part, type Report, type State, type Tile, type Turn } from '@cyber/rules/battle'
+import { aimedAt, at, canUse, fieldTiles, jobs, jobsOf, lineTiles, shellTiles, signHelps, signs, take, CHARGE_MAX, SIGN_COST, chargedStrikes, coverBetween, flooded, forecast, harmed, isCrewTurn, isGuest, openings, ordered, playTurn, reachable, reopen, replay, reportOf, same, setupOf, shielded, sideOf, standing, step, strikes, throws, toward, unitOf, weaponOf, worthOf, type Aim, type Fight, type Forecast, type Job, type Option, type Order, type Pace, type Part, type SavedFight, type State, type Tile, type Turn } from '@cyber/rules/battle'
+import type { BattleReport } from '@luismlorenzana/uma-engine'
+import { SettingsRows, Sheet } from '@luismlorenzana/uma-engine/react'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BoardView, type Marked } from './board/scene'
+import { CastContext, useCast, type Cast } from './cast'
 import { Director, type Pop } from './director'
 import { before as statesOf, helpFor, turnThatMattered, wasPoor, type Help } from './lesson'
+import { Channel, NO_VOICE, type Voice } from './radio'
 import { SILENT, type Sounds } from './sound'
 import { stagingOf, type Line, type Say, type Staging } from './staging'
-import { Bench } from './ui/bench'
-import { Hangar } from './ui/hangar'
 import { Doll } from './ui/doll'
 import { Orders } from './ui/orders'
-import { Card, Face, Goal, JobPanel, Opening, Pips, Preview, Radio, Strip } from './ui/parts'
+import { Card, Face, Goal, JobPanel, Opening, Pips, Preview, Radio, Says, Strip } from './ui/parts'
 import { CutIn, SignPanel } from './ui/sign'
-import { ASK, CHARGED, FOUND, JOB, nameOf, NOBODY, partName, signName } from './words'
+import { ASK, CHARGED, FOUND, JOB, NOBODY, PART, partName, signName } from './words'
 import './ui/rpg.css'
 
-export interface Saved { kit: Kit; turns: readonly Turn[]; rewinds: number }
+/** Where a fight's kept as it's played: the save, or a page's own memory. */
+export interface Keep { turn(turn: Turn): void; back(to: number): void; again(): void; pace(pace: Pace): void }
 export interface BattleProps {
-  encounter: string
-  seed?: number
-  /** A fight already under way: the player's turns so far, and how many they've taken back. */
-  saved?: Saved
-  /** How it went on the bridge, if that's how they came. */
-  approach?: Approach | undefined
-  /** What they've brought home so far, for the bench. */
-  kept?: readonly string[]
-  /** The rigs they went out in last time, and somewhere to keep this time's. */
-  rigs?: Kit | undefined
-  onRigs?: (kit: Kit) => void
-  /** The mission's seats and whose they are; a seat with no Heroine isn't in the report. */
-  who: Readonly<Record<string, string>>
+  /** How it began, and the turns so far. Read once: another fight is another `<Battle>`. */
+  fight: SavedFight
+  cast: Cast
+  keep: Keep
+  /** It's over, and the player's seen it. Lost, it's only told when they've had enough of it. */
+  onDone: (report: BattleReport) => void
+  /** Puts it down for now. It's kept. */
+  onLeave?: () => void
+  /** What everybody has to say. */
+  voice?: Voice
+  /** No pack behind it, so a mission's own lines are heard. */
+  invented?: boolean
+  /** They've been taught this one before, so nobody explains it again. */
+  plain?: boolean
+  pace?: Pace
+  /** Less movement. */
+  still?: boolean
+  /** Her own picture, for the moments that are hers alone. */
+  portrait?: (heroine: string) => ReactNode
   sounds?: Sounds
   tier?: TierName
-  /** After every turn, so a phone that closes the app opens it at the same one. */
-  onTurn?: (saved: Saved) => void
-  onDone: (report: Report) => void
+  /** Leaves a way in for whoever's testing. */
   debug?: boolean
 }
 interface Plan { to: Tile; option: Option | null; part?: Part; hold: readonly string[]; /** Spends a Charge on her weapon's charged move. */ charged?: boolean; /** Opens this woman's Collar. */ open?: string; /** What the unit on her back does. */ job?: Job; /** Where her signature's pointed. */ sign?: Aim }
@@ -57,20 +64,19 @@ function chargedOf(s: State, id: string, o: Option) {
   return move && move !== 'lunge' && chargedStrikes(s, id, o.target).some((k) => k.arm === o.arm && same(k.to, o.to)) ? { move, free: true } : null
 }
 
-/** A mission with a bench starts there; a fight already under way doesn't go back to it. */
 export function Battle(props: BattleProps) {
-  const [kit, setKit] = useState<Kit | null>(() => props.saved?.kit ?? (MISSIONS[props.encounter]?.bench || MISSIONS[props.encounter]?.hangar ? null : {}))
-  if (!kit && MISSIONS[props.encounter]!.hangar) return <div className="rg rg-title"><Hangar encounter={props.encounter} kept={props.kept ?? []} last={props.rigs} onTry={() => props.sounds?.play('part.fit')} onReady={(k) => { props.sounds?.play('turn.confirm'); props.onRigs?.(k); setKit(k) }} /></div>
-  if (!kit) return <div className="rg rg-title"><Bench encounter={props.encounter} kept={!!props.kept?.includes(`arm/${MISSIONS[props.encounter]!.bench!.arm}`)} onTry={() => props.sounds?.play('part.fit')} onReady={(k) => { props.sounds?.play('turn.confirm'); setKit(k) }} /></div>
-  return <Field {...props} kit={kit} />
+  /** Another go at drawing the board, after one that didn't come or was lost. */
+  const [round, setRound] = useState(0), [broken, setBroken] = useState(false)
+  if (broken) return <div className="rg rg-title"><div role="alert"><h2>The board won’t draw on this phone right now.</h2><p>Your place in the fight is kept.</p><div><button type="button" className="rg-act" data-main onClick={() => { setBroken(false); setRound(round + 1) }}>Try again</button>{props.onLeave && <button type="button" className="rg-act" onClick={props.onLeave}>Come back to it later</button>}</div></div></div>
+  return <CastContext.Provider value={props.cast}><Field key={round} {...props} onBroken={() => setBroken(true)} /></CastContext.Provider>
 }
 
-function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT, tier = 'medium', onTurn, onDone, debug }: BattleProps & { kit: Kit }) {
-  const staging = stagingOf(encounter)
+function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice = NO_VOICE, invented = false, plain = false, pace = 'full', still = false, portrait, sounds = SILENT, tier = 'medium', debug }: BattleProps & { onBroken: () => void }) {
+  const encounter = saved.encounter, staging = stagingOf(encounter), nameOf = useCallback((id: string) => who(id).name, [who])
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<BoardView | null>(null), director = useRef<Director | null>(null)
-  const [fight, setFight] = useState<Fight>(() => { const f = saved ? replay(encounter, seed, saved.turns, kit, approach) : prepare(encounter, seed, kit, approach); return { ...f, rewinds: saved?.rewinds ?? 0 } })
-  const latest = useRef(fight)
+  const [fight, setFight] = useState<Fight>(() => reopen(saved))
+  const latest = useRef(fight), ours = useRef(new Set(Object.keys(saved.who)))
   /** What the page shows: the fight as far as it's been played out. */
   const [shown, setShown] = useState<State>(fight.state)
   const [stage, setStage] = useState<Stage>('opening')
@@ -84,42 +90,46 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   const [line, setLine] = useState<Line | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [pops, setPops] = useState<Pop[]>([])
-  const [em, setEm] = useState(14)
+  /** How many faces the turn strip has room for. */
+  const [faces, setFaces] = useState(8)
   const [cancelled, setCancelled] = useState(false)
+  const [paused, setPaused] = useState(false)
   /** Whether each of the player's turns so far could still be won from. */
   const known = useRef<(boolean | undefined)[]>([])
-  const said = useRef(new Set<string>()), heads = useRef(new Map<string, HTMLDivElement>()), quiet = useRef(0), count = useRef(0)
+  const channel = useRef<Channel>(null as never)
+  channel.current ??= new Channel(staging, voice, { invented, plain })
+  const heads = useRef(new Map<string, HTMLDivElement>()), quiet = useRef(0), count = useRef(0)
 
-  const say = useCallback((all: readonly Say[]) => {
-    const next = all.map((x) => (typeof x === 'string' ? { line: x, who: staging.lines[x]!.who } : x)).find((x) => !said.current.has(x.line))
+  const hear = useCallback((next: Line | null) => {
     if (!next) return
-    said.current.add(next.line)
     sounds.play('radio.open')
-    setLine({ who: next.who, says: staging.lines[next.line]!.says })
+    setLine(next)
     window.clearTimeout(quiet.current)
     quiet.current = window.setTimeout(() => setLine(null), 3800)
-  }, [sounds, staging])
+  }, [sounds])
+  const say = useCallback((all: readonly Say[]) => hear(channel.current.say(all)), [hear])
   useEffect(() => () => window.clearTimeout(quiet.current), [])
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1500); return () => window.clearTimeout(t) }, [toast])
 
   // --- The board, for as long as the screen is up
   useEffect(() => {
-    const v = new BoardView(canvas.current!, latest.current.state.mission, latest.current.state, tier, staging.build)
+    const box = canvas.current!
+    let v: BoardView
+    // A phone that won't give it a picture gets told so, and the fight's kept.
+    try { v = new BoardView({ canvas: box, mission: latest.current.state.mission, state: latest.current.state, build: staging.build, cast: who, tier, still }) } catch (error) { console.warn('No board:', error); onBroken(); return }
     view.current = v
-    director.current = new Director(v, sounds, {
-      // Words stay clear of the strip across the top, and inside the frame.
-      pop: (raw) => { const { clientWidth: wide, clientHeight: high } = canvas.current!, p = raw.tone === 'call' ? { ...raw, x: Math.max(wide * 0.1, Math.min(wide * 0.9, raw.x)), y: Math.max(high * 0.27, raw.y) } : raw; count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
-      cancelled: () => setCancelled(true),
-      clear: () => setPops([]),
-      cut: (id) => { setCut(id); window.setTimeout(() => setCut(null), 1250) },
-    }, staging)
     v.onFrame = () => { for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` } }
-    const size = () => { const box = canvas.current!; setEm(Math.max(11.5, Math.min(22, Math.min(box.clientHeight / 27.5, box.clientWidth / 58)))); v.resize() }
-    size()
-    const watch = new ResizeObserver(size)
-    watch.observe(canvas.current!)
+    const measure = () => v.resize()
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    // The phone took the picture back while the game was away. It's drawn again from where things stand.
+    let gone = 0
+    const lost = (e: Event) => { e.preventDefault(); gone = window.setTimeout(onBroken, 4000) }, back = () => { window.clearTimeout(gone); v.sync(latest.current.state) }
+    box.addEventListener('webglcontextlost', lost); box.addEventListener('webglcontextrestored', back)
     v.start()
     let live = true
+    direct(v)
     const open = async () => {
       director.current!.heat(latest.current.state)
       if (!latest.current.turns.length) await v.cameraReveal(staging.reveal)
@@ -128,14 +138,34 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
       if (!latest.current.turns.length) say([...(staging.opens?.(latest.current.state) ?? []), 'start'])
     }
     void open()
-    return () => { live = false; watch.disconnect(); v.dispose(); view.current = null; sounds.hum(0); sounds.music(0) }
+    return () => { live = false; window.clearTimeout(gone); box.removeEventListener('webglcontextlost', lost); box.removeEventListener('webglcontextrestored', back); watch.disconnect(); v.dispose(); view.current = null; sounds.hum(0); sounds.music(0) }
     // The board is built once. Another fight is another <Battle>.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /** Whoever shows what happened, at the speed that's been asked for. */
+  function direct(v: BoardView) {
+    director.current = new Director(v, sounds, {
+      // Words stay clear of the strip across the top, and inside the frame.
+      pop: (raw) => { const { clientWidth: wide, clientHeight: high } = canvas.current!, p = raw.tone === 'call' ? { ...raw, x: Math.max(wide * 0.1, Math.min(wide * 0.9, raw.x)), y: Math.max(high * 0.27, raw.y) } : raw; count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...p, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) },
+      cancelled: () => setCancelled(true),
+      clear: () => setPops([]),
+      cut: (id) => { setCut(id); window.setTimeout(() => setCut(null), 1250) },
+    }, staging, pace)
+  }
+  useEffect(() => { if (view.current) direct(view.current) }, [pace]) // eslint-disable-line react-hooks/exhaustive-deps -- the rest is made once
+  // --- The stylesheet sizes everything from the frame and the player's own text size. The strip only has to know what's left for it.
+  useEffect(() => {
+    const box = root.current!, measure = () => setFaces(Math.max(5, Math.min(8, Math.floor((box.clientWidth / Number.parseFloat(getComputedStyle(box).fontSize || '14') - 35) / 3))))
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box); if (box.querySelector('.rg-probe')) watch.observe(box.querySelector('.rg-probe')!)
+    return () => watch.disconnect()
   }, [])
 
   /** Everything's been shown: over to the player, or to how it ended. */
   function settle(f: Fight) {
     setShown(f.state); setPlan(null); setTarget(null); setOrders([]); setJob(null)
+    setCancelled(f.state.mission.counts.length > 0 && !f.state.counts.length && !f.state.over)
     setStage(!f.state.over ? 'choose' : f.state.over.won ? 'won' : 'lost')
   }
 
@@ -159,6 +189,7 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   const full = choosing && acting && unitOf(shown, acting).charge >= SIGN_COST ? setupOf(shown.mission, acting).signature : undefined
   const guest = !!acting && isGuest(shown, acting)
   const cast = useMemo(() => (choosing ? castOf(shown, plan) : null), [choosing, shown, plan])
+  const signed = (id: string) => signName(who(id), setupOf(shown.mission, id).signature!.shape)
 
   const good = choosing ? help?.tile ?? null : null
 
@@ -169,7 +200,7 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     if (!choosing || !acting) { v.overlay([]); return }
     const { goal } = shown.mission, out = guest && goal.kind === 'rescue' ? goal.exit : [], marks: Marked[] = []
     if (job === 'sign') {
-      const from = plan?.to ?? at(unitOf(shown, acting)), where = (a: Aim): Tile[] => (a.kind === 'line' ? lineTiles(shown, from, a.dir) : a.kind === 'field' ? [a.at] : [at(unitOf(shown, a.unit))]), on = plan?.sign
+      const from = plan?.to ?? at(unitOf(shown, acting)), where = (a: Aim): Tile[] => (a.kind === 'line' ? lineTiles(shown, from, a.dir) : a.kind === 'field' ? [a.at] : 'unit' in a ? [at(unitOf(shown, a.unit))] : []), on = plan?.sign
       const lit = new Map(aims.flatMap(where).map((t) => [t.join(), t] as const))
       for (const tile of lit.values()) marks.push({ tile, kind: aims[0]?.kind === 'field' ? 'reach' : 'use' })
       if (on?.kind === 'leap') for (const a of aims) if (a.kind === 'leap' && a.unit === on.unit) marks.push({ tile: a.at, kind: 'side' })
@@ -179,10 +210,10 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     }
     const onJob = job ? tasks.filter((t) => t.kind === job) : null
     if (onJob) {
-      const lit = new Map(onJob.map((t) => { const tile = 'at' in t ? t.at : at(unitOf(shown, t.unit)); return [tile.join(), tile] as const }))
+      const lit = new Map(onJob.flatMap((t) => { const tile = 'at' in t ? t.at : 'unit' in t ? at(unitOf(shown, t.unit)) : null; return tile ? [[tile.join(), tile] as const] : [] }))
       for (const tile of lit.values()) marks.push({ tile, kind: job === 'shell' ? 'reach' : 'use' })
       if (plan?.job?.kind === 'shell') for (const tile of shellTiles(shown, plan.job.at)) marks.push({ tile, kind: 'danger' })
-      const on = plan?.job && ('at' in plan.job ? plan.job.at : at(unitOf(shown, plan.job.unit)))
+      const on = plan?.job && ('at' in plan.job ? plan.job.at : 'unit' in plan.job ? at(unitOf(shown, plan.job.unit)) : null)
       if (on) marks.push({ tile: on, kind: 'here' })
       v.overlay(marks)
       return
@@ -237,7 +268,7 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   /** A tap while she's picking something for her job: whoever it lands on, or the tile. */
   function pickJob(hit: { unit?: string; tile?: Tile }) {
     const mine = tasks.filter((t) => t.kind === job), on = hit.tile && shown.units.find((u) => u.here && same(at(u), hit.tile!))?.id
-    const of = (who: string | undefined) => mine.filter((t) => ('at' in t ? !!hit.tile && same(t.at, hit.tile) : t.unit === who)), first = of(hit.unit ?? on)
+    const of = (whom: string | undefined) => mine.filter((t) => ('at' in t ? !!hit.tile && same(t.at, hit.tile) : 'unit' in t && t.unit === whom)), first = of(hit.unit ?? on)
     // Whoever's in front may not be who it's for: somebody kneeling behind her is on the tile that was tapped.
     const found = first.length ? first : of(on)
     // Of the parts that need mending, the one that's lost the most, and an arm with something in it before an empty one.
@@ -248,10 +279,10 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   }
   /** The same, for her signature. A leap asks twice at most: who, and then where she comes down. */
   function pickSign(hit: { unit?: string; tile?: Tile }) {
-    const from = plan?.to ?? at(unitOf(shown, acting!)), tile = hit.tile, on = plan?.sign, stood = (id: string) => at(unitOf(shown, id))
+    const from = plan?.to ?? at(unitOf(shown, acting!)), tile = hit.tile, on = plan?.sign, stoodAt = (id: string) => at(unitOf(shown, id))
     const worth = (a: Aim) => worthOf(shown, { unit: acting!, to: from, sign: a }), best = (all: readonly Aim[]) => (all.length ? all.reduce((a, b) => (worth(b) > worth(a) ? b : a)) : undefined)
     const down = on?.kind === 'leap' && tile ? best(aims.filter((a) => a.kind === 'leap' && a.unit === on.unit && same(a.at, tile))) : undefined
-    const next = down ?? best(aims.filter((a) => (a.kind === 'line' ? lineTiles(shown, from, a.dir).some((t) => (tile && same(t, tile)) || (hit.unit && same(t, stood(hit.unit)))) : a.kind === 'field' ? !!tile && same(a.at, tile) : a.unit === hit.unit || (!!tile && same(tile, stood(a.unit))))))
+    const next = down ?? best(aims.filter((a) => (a.kind === 'line' ? lineTiles(shown, from, a.dir).some((t) => (tile && same(t, tile)) || (hit.unit && same(t, stoodAt(hit.unit)))) : a.kind === 'field' ? !!tile && same(a.at, tile) : 'unit' in a && (a.unit === hit.unit || (!!tile && same(tile, stoodAt(a.unit)))))))
     if (!next) { setToast(ASK[setupOf(shown.mission, acting!).signature!.shape]); return }
     sounds.play('tile.pick')
     setPlan({ to: from, option: null, hold: [], sign: next })
@@ -272,7 +303,7 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     const door = doors.find((o) => o.whom === id && plan && same(o.to, plan.to)) ?? doors.find((o) => o.whom === id)
     // She's right there and the Collar can come off: that's what tapping her means, until it's tapped again.
     if (door && plan?.open !== id) { sounds.play('tile.pick'); setTarget(id); setPlan({ to: door.to, option: null, hold: [], open: id }); return }
-    const all = waysTo(shown, acting!, id), here = plan && bestArm(all.filter((o) => same(o.to, plan.to))), option = here || (all[0] && bestArm(all.filter((o) => same(o.to, all[0]!.to))))
+    const all = waysTo(shown, acting!, id), stay = plan && bestArm(all.filter((o) => same(o.to, plan.to))), option = stay || (all[0] && bestArm(all.filter((o) => same(o.to, all[0]!.to))))
     if (!option) { setTarget(null); setPlan(null); setToast('Too far this turn'); sounds.play('hit.dull'); return }
     sounds.play('tile.pick')
     setTarget(id); setPlan({ to: option.to, option, hold: [], ...bestPart(option) })
@@ -295,15 +326,16 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   const spend = () => { sounds.play(plan?.charged ? 'tile.pick' : `charge.1`); setPlan((p) => p && { ...p, charged: !p.charged }) }
   const holdBack = (id: string) => { sounds.play('tile.pick'); setPlan((p) => p && { ...p, hold: p.hold.includes(id) ? p.hold.filter((x) => x !== id) : [...p.hold, id] }) }
 
-  async function go(plain: Turn) {
-    const turn: Turn = orders.length ? { ...plain, orders } : plain
+  async function go(alone: Turn) {
+    const turn: Turn = orders.length ? { ...alone, orders } : alone
     const v = view.current, d = director.current
     if (!v || !d || stage !== 'choose') return
     sounds.play('turn.confirm')
     const before = latest.current, poor = wasPoor(before.state, turn)
     const { fight: next, played } = playTurn(before, turn)
     latest.current = next
-    setFight(next); onTurn?.({ kit, turns: next.turns, rewinds: next.rewinds })
+    // Kept before it's shown: closing the game now comes back to the turn after.
+    setFight(next); keep.turn(turn)
     setStage('playing'); v.overlay([]); v.showGhost(before.state, turn.unit, null, 'N', false); v.sync(before.state)
     for (const p of played) {
       if (view.current !== v) return
@@ -312,13 +344,13 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     }
     if (view.current !== v) return
     // Looking to the end of the fight takes a moment, so it's done here, while nothing's moving.
-    const aid = next.state.over ? null : helpFor(next.state, poor)
+    const aid = next.state.over || plain ? null : helpFor(next.state, poor)
     known.current[next.turns.length] = !aid?.late
     setHelp(aid)
     settle(next)
-    if (next.state.over) setLine(null)
-    if (next.state.over) sounds.play(next.state.over.won ? 'music.won' : 'music.lost')
-    else say([...(aid?.late ? ['late' as const] : []), ...staging.onPlayed(played)])
+    if (next.state.over) { setLine(null); sounds.play(next.state.over.won ? 'music.won' : 'music.lost'); return }
+    const lesson = channel.current.say([...(aid?.late ? ['late' as const] : []), ...staging.onPlayed(played)])
+    hear(lesson ?? channel.current.call(next.state.mission, played, ours.current))
   }
   function takeBack(n: number) {
     const v = view.current
@@ -326,20 +358,20 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     sounds.play('rewind')
     const next = step(latest.current, { rewind: n })
     latest.current = next
-    setFight(next); onTurn?.({ kit, turns: next.turns, rewinds: next.rewinds })
+    setFight(next); keep.back(n)
     v.sync(next.state); director.current!.heat(next.state)
-    setHelp(helpFor(next.state, true)); settle(next)
+    setHelp(plain ? null : helpFor(next.state, true)); settle(next)
   }
   function again() {
-    const next = prepare(encounter, seed, kit, approach)
+    const f = latest.current, next = replay(f.mission, f.seed, [], f.kit, f.approach, f.crew, f.terms)
     latest.current = next
-    setFight(next); known.current = []; onTurn?.({ kit, turns: [], rewinds: 0 }); view.current!.sync(next.state); director.current!.heat(next.state); setHelp(null); settle(next)
+    setFight(next); known.current = []; keep.again(); view.current!.sync(next.state); director.current!.heat(next.state); setHelp(null); settle(next)
   }
 
   useEffect(() => {
     if (!debug) return
-    /** Steps the board by hand: a hidden page draws no frames of its own. */
-    const run = async (ms: number) => { for (let left = ms; left > 0; left -= 16) { view.current?.step(16); await Promise.resolve(); await Promise.resolve(); if (left % 160 < 16) await new Promise((r) => setTimeout(r, 0)) } }
+    /** Steps the board by hand: a hidden page draws no frames of its own, and a slow machine needn't draw them all. */
+    const run = async (ms: number) => { for (let left = ms; left > 0; left -= 16) { view.current?.step(16, left % 320 < 16 || left <= 16); await Promise.resolve(); await Promise.resolve(); if (left % 160 < 16) await new Promise((done) => setTimeout(done, 0)) } }
     Object.assign(window, { __rpg: { run, get view() { return view.current }, get fight() { return latest.current }, tile: (x: number, z: number) => view.current!.tilePoint([x, z]), unit: (id: string) => view.current!.point(id, 'core') } })
   }, [debug])
 
@@ -347,46 +379,60 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
   const calm = useMemo(() => (choosing && orders.length ? ordered(shown, orders) : shown), [choosing, orders, shown])
   /** The same strike with her other arm. */
   const other = plan?.option ? ways.find((o) => same(o.to, plan.to) && o.arm !== plan.option!.arm) : undefined
-  const report = stage === 'won' || stage === 'asked' ? result(fight, who) : null
-  const back = fight.state.mission.rewinds - fight.rewinds
+  const over = stage === 'won' || stage === 'asked' || stage === 'lost', report = over ? reportOf(fight, saved.who) : null
+  const last = useMemo(() => (stage === 'won' ? channel.current.last() : null), [stage]), ending = useRef<Line | null>(null)
+  if (last) ending.current = last
+  const back = fight.state.mission.rewinds - fight.rewinds, canBack = fight.turns.length > 0 && back > 0
   const hurt = shown.units.filter((u) => u.here && !u.kneels && (Object.keys(u.hp) as Part[]).some((p) => u.hp[p] < setupOf(shown.mission, u.id).hp[p]))
-  return <div className="rg" ref={root} style={{ fontSize: em }} data-stage={stage}>
-    <canvas ref={canvas} aria-label="The port, with everyone on it" onClick={(e) => tap(e.nativeEvent.offsetX, e.nativeEvent.offsetY)} />
+  // Four buttons at most: with a switch, a charged move, another arm or a strike on offer, going back can wait.
+  const crowded = [chip, handy.length, other, plan?.option].filter(Boolean).length > 1
+  return <div className="rg" ref={root} data-stage={stage} data-still={still || undefined}>
+    <i className="rg-probe" aria-hidden />
+    <canvas ref={canvas} aria-label="The board, with everyone on it" onClick={(e) => tap(e.nativeEvent.offsetX, e.nativeEvent.offsetY)} />
     {hurt.map((u) => <div key={u.id} className="rg-over" ref={(el) => { if (el) heads.current.set(u.id, el); else heads.current.delete(u.id) }}><Doll mission={shown.mission} id={u.id} hp={u.hp} small /></div>)}
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
-      <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={em * 58 < 760 ? 7 : 8} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} /></div>
+      <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={faces} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} />{!shown.over && <button type="button" className="rg-pause" aria-label="Pause" onClick={() => setPaused(true)}><i /></button>}</div>
       {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} />}
-      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}{full && <button type="button" className="rg-sign" data-idle={!aims.length || undefined} aria-pressed={job === 'sign'} onClick={() => (aims.length || job === 'sign' ? toggleJob('sign') : setToast(NOBODY[full.shape]))}><b>{signName(acting)}{!aims.length && <small>{NOBODY[full.shape]}</small>}</b><Pips n={3} /></button>}</Card>}
+      {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !plan.option} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={job === k} disabled={!tasks.some((t) => t.kind === k)} onClick={() => toggleJob(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}{full && <button type="button" className="rg-sign" data-idle={!aims.length || undefined} aria-pressed={job === 'sign'} onClick={() => (aims.length || job === 'sign' ? toggleJob('sign') : setToast(NOBODY[full.shape]))}><b>{signed(acting)}{!aims.length && <small>{NOBODY[full.shape]}</small>}</b><Pips n={3} /></button>}</Card>}
       {choosing && acting && plan?.sign && <SignPanel state={shown} id={acting} from={plan.to} cues={take(shown, turnOf(shown, plan)).cues} />}
-      {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} other={other && (() => { sounds.play('tile.pick'); setPlan({ to: other.to, option: other, hold: [], ...bestPart(other) }) })} />}
+      {choosing && cast && plan?.option && <Preview state={shown} option={plan.option} cast={cast} held={plan.hold} onAim={aimPart} onHold={holdBack} />}
       {choosing && plan?.job && <JobPanel state={shown} job={plan.job} hits={harmed(shown, turnOf(shown, plan))} onPart={(part) => { sounds.play('tile.pick'); setPlan((p) => (p?.job?.kind === 'mend' ? { ...p, job: { ...p.job, part } } : p)) }} />}
       {choosing && acting && plan?.open && <Opening whom={plan.open} charge={unitOf(shown, acting).charge} />}
       {choosing && acting && <div className="rg-actions">
-        {/* Four buttons at most: with a switch, a charged move and a strike on offer, going back can wait. */}
-        {!(chip && handy.length) && (help || fight.rewinds > 0) && fight.turns.length > 0 && back > 0 && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{back} left</small></button>}
+        {!crowded && (help || fight.rewinds > 0) && canBack && <button type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{Number.isFinite(back) ? `${back} left` : 'any time'}</small></button>}
         <button type="button" className="rg-act" data-main={(plan && !target && !plan.job && !plan.sign) || undefined} onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)) })}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}<small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small></button>
         {handy.map((k) => { const hit = harmed(shown, { unit: acting!, to: here!, use: k.id }), foes = hit.filter((x) => sideOf(shown, x.unit) === 'foe').length; return <button key={k.id} type="button" className="rg-act" data-use onClick={() => void go({ unit: acting!, to: here!, use: k.id })}>{k.does === 'live' ? 'Drop the cable' : 'Drop the load'}<small>hits {foes}{hit.length > foes ? `, and ${hit.length - foes} of yours` : ''}</small></button> })}
-        {plan?.sign && acting && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>{signName(acting)}</button>}
+        {plan?.sign && acting && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>{signed(acting)}</button>}
         {job && plan?.job && <button type="button" className="rg-act" data-main onClick={() => void go(turnOf(shown, plan))}>{JOB[plan.job.kind].go}</button>}
         {plan?.open && <button type="button" className="rg-act" data-main data-wins onClick={() => void go(turnOf(shown, plan))}>Open it</button>}
+        {other && <button type="button" className="rg-act" data-arm onClick={() => { sounds.play('tile.pick'); setPlan({ to: other.to, option: other, hold: [], ...bestPart(other) }) }}>{PART[setupOf(shown.mission, acting).arms[other.arm]!]!.name}<small>instead</small></button>}
         {chip && <button type="button" className="rg-act" data-charge aria-pressed={!!cast?.charged} disabled={!chip.free} onClick={spend}><span>{CHARGED[chip.move].name}<Pips n={1} of={1} /></span><small>{CHARGED[chip.move].does}</small></button>}
         {plan?.option && <button type="button" className="rg-act" data-main data-wins={cast?.wins || undefined} onClick={() => void go(turnOf(shown, plan))}>Strike</button>}
       </div>}
       {toast && <div className="rg-toast" role="status">{toast}</div>}
     </div>}
-    {cut && <CutIn key={cut} id={cut} />}
-    {stage === 'lost' && <Lost fight={fight} staging={staging} known={known.current} left={back} onBack={takeBack} onAgain={again} />}
-    {stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); setStage('asked') }} />}
-    {stage === 'asked' && report && <div className="rg-sheet"><div>
-      <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={staging.lines[staging.last.line]!.who} /><h2>“{staging.lines[staging.last.line]!.says}”</h2></div>
+    {cut && <CutIn key={cut} id={cut} says={signed(cut)} picture={who(cut).heroine && portrait?.(who(cut).heroine!)} />}
+    {stage === 'lost' && <Lost fight={fight} staging={staging} known={known.current} left={back} onBack={takeBack} onAgain={again} onLeave={() => onDone(report!)} />}
+    {stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
+    {stage === 'asked' && report && ending.current && <div className="rg-sheet"><div>
+      <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={ending.current.who} /><h2>“<Says line={ending.current.says} />”</h2></div>
       <button type="button" className="rg-act" data-main onClick={() => onDone(report)}>{staging.last.button}</button>
     </div></div>}
+    {paused && <Sheet title={staging.title} onClose={() => setPaused(false)}>
+      <div className="ue-row"><button type="button" className="ue-button" data-main onClick={() => setPaused(false)}>Go on</button>
+        {canBack && choosing && <button type="button" className="ue-button" onClick={() => { setPaused(false); takeBack(fight.turns.length - 1) }}>Take the last turn back</button>}
+        {fight.turns.length > 0 && choosing && <button type="button" className="ue-button" onClick={() => { setPaused(false); again() }}>Start again</button>}
+        {onLeave && <button type="button" className="ue-button" onClick={onLeave}>Come back to it later</button>}</div>
+      <div className="ue-setting"><span>A turn plays</span><div className="ue-segments" role="group" aria-label="How a turn plays">{(['full', 'quick', 'off'] as const).map((p) => <button key={p} type="button" aria-pressed={pace === p} onClick={() => keep.pace(p)}>{PACES[p]}</button>)}</div></div>
+      <SettingsRows />
+    </Sheet>}
   </div>
 }
+const PACES: Readonly<Record<Pace, string>> = { full: 'In full', quick: 'Quicker', off: 'From up here' }
 
-function Won({ report, staging, onKeep }: { report: Report; staging: Staging; onKeep: () => void }) {
-  const found = report.found.flatMap((f) => FOUND[f.id] ?? [])
+function Won({ report, staging, onKeep }: { report: BattleReport; staging: Staging; onKeep: () => void }) {
+  const found = (report.found ?? []).flatMap((f) => FOUND[f.id] ?? [])
   return <div className="rg-sheet"><div>
     <h2>{staging.won.title}</h2>
     <p>{staging.won.text}</p>
@@ -396,19 +442,20 @@ function Won({ report, staging, onKeep }: { report: Report; staging: Staging; on
 }
 
 /** Losing is where Rewind is learned: the turn that mattered is offered first (§5). */
-function Lost({ fight, staging, known, left, onBack, onAgain }: { fight: Fight; staging: Staging; known: readonly (boolean | undefined)[]; left: number; onBack: (n: number) => void; onAgain: () => void }) {
+function Lost({ fight, staging, known, left, onBack, onAgain, onLeave }: { fight: Fight; staging: Staging; known: readonly (boolean | undefined)[]; left: number; onBack: (n: number) => void; onAgain: () => void; onLeave: () => void }) {
+  const cast = useCast(), nameOf = (id: string) => cast(id).name
   const best = useMemo(() => turnThatMattered(fight, known), [fight, known]), states = useMemo(() => statesOf(fight), [fight]), list = useRef<HTMLDivElement>(null)
   // The one that mattered is the one in view.
   useEffect(() => { const box = list.current, row = box?.children[best] as HTMLElement | undefined; if (box && row) box.scrollTop = row.offsetTop - box.offsetTop - row.offsetHeight }, [best])
   const did = (t: Turn, i: number) => {
     const s = states[i]!
-    if (t.sign) return `used ${signName(t.unit)}`
+    if (t.sign) return `used ${signName(cast(t.unit), t.sign.kind)}`
     if (t.job) return `used ${JOB[t.job.kind].name}${'unit' in t.job && t.job.unit !== t.unit ? ` on ${sideOf(s, t.job.unit) === 'crew' ? nameOf(t.job.unit) : `the ${nameOf(t.job.unit).toLowerCase()}`}` : ''}`
     if (t.use) return s.mission.switches!.find((k) => k.id === t.use)!.does === 'live' ? 'dropped the cable' : 'dropped the load'
     if (t.open) return `opened the ${nameOf(t.open).toLowerCase()}’s Collar`
     if (!t.strike) return isGuest(s, t.unit) ? 'walked' : 'held'
-    const cast = forecast(s, t as Turn & { strike: NonNullable<Turn['strike']> }), part = cast.parts[0]
-    return `${cast.charged ? `used ${CHARGED[cast.charged].name}` : 'struck'}${cast.charged ? ' on' : ''} the ${nameOf(t.strike.target).toLowerCase()}${part ? `, ${partName(s.mission, t.strike.target, part.part)} −${part.was - part.now}` : ''}`
+    const cast_ = forecast(s, t as Turn & { strike: NonNullable<Turn['strike']> }), part = cast_.parts[0]
+    return `${cast_.charged ? `used ${CHARGED[cast_.charged].name}` : 'struck'}${cast_.charged ? ' on' : ''} the ${nameOf(t.strike.target).toLowerCase()}${part ? `, ${partName(s.mission, t.strike.target, part.part)} −${part.was - part.now}` : ''}`
   }
   const { title, text } = staging.lost(fight.state.over as { won: false; why: 'count' })
   return <div className="rg-sheet"><div>
@@ -417,6 +464,6 @@ function Lost({ fight, staging, known, left, onBack, onAgain }: { fight: Fight; 
     {left > 0 && <div className="rg-turns" ref={list}>{fight.turns.map((t, i) => <button key={i} type="button" className="rg-turn" data-best={i === best || undefined} onClick={() => onBack(i)}>
       <Face id={t.unit} /><b>{i + 1}. {nameOf(t.unit)} {did(t, i)}</b>{i === best && <small>This one mattered</small>}
     </button>)}</div>}
-    <button type="button" className="rg-act" onClick={onAgain}>Start again</button>
+    <div className="rg-row"><button type="button" className="rg-act" onClick={onAgain}>Start again</button><button type="button" className="rg-act" onClick={onLeave}>Leave it there</button></div>
   </div></div>
 }

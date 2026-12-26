@@ -15,6 +15,7 @@ export const LAZY_MODULES = [
   'uma-stage/dist/esm/sprites/actor.js',
   '@firebase/auth/dist/',
   'packages/rules/battle/battle.ts',
+  'apps/web/src/battle/Battle.tsx',
 ]
 
 export function entrySrc(html) {

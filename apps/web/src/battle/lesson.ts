@@ -1,7 +1,7 @@
 // How a fight teaches (§5): it shows, it never stops you, and it says each thing once. A brighter tile after a turn that
 // could have gone much better; the truth when it's too late; and, once it's lost, the turn that mattered. What's said on the
 // channel, and when, is each mission's own (./staging).
-import { advice, outlook, prepare, step, wayOut, worthOf, type Fight, type State, type Tile, type Turn } from '@cyber/rules/battle'
+import { advice, outlook, replay, step, wayOut, worthOf, type Fight, type State, type Tile, type Turn } from '@cyber/rules/battle'
 
 /** A turn this far short of the best one is worth a hint next time. */
 const POOR = 8
@@ -19,7 +19,7 @@ export function helpFor(s: State, poor: boolean): Help | null {
 }
 /** How things stood before each of the player's turns. */
 export function before(f: Fight): State[] {
-  let g = prepare(f.mission, f.seed, f.kit)
+  let g = replay(f.mission, f.seed, [], f.kit, f.approach, f.crew, f.terms)
   return f.turns.map((t) => { const { state } = g; g = step(g, t); return state })
 }
 /** The last of the player's turns it could still be won from: the one the rewind offers first. `known` is what looking ahead

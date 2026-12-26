@@ -4,7 +4,8 @@ import { aimedAt, at, same, setupOf, SIGN_COST, signHelps, signs, unitOf, type S
 import { buildLock } from '../board/lock'
 import type { Say, Staging } from './index'
 
-const WHO = { her: 'night-ferry', blade: 'tin-comet', gun: 'brass-kettle', net: 'paper-static', med: 'sunday-rain' }, CREW = new Set(Object.keys(WHO))
+const CREW = new Set(['her', 'blade', 'gun', 'net', 'med'])
+const BOARDER = { name: 'Boarder', cloth: { suit: '#2f5f8c', trim: '#b0e0ff', skin: '#c9b4ad', hair: '#6b3a34', kin: false, glow: '#ff5a4d' } }
 const gate = (s: State) => unitOf(s, 'gate').hp.core, share = (s: State) => gate(s) / setupOf(s.mission, 'gate').hp.core
 /** Rounds until then, the one under way included. */
 const rounds = (s: State, time: number) => Math.max(1, Math.ceil((time - s.time) / 100))
@@ -18,7 +19,7 @@ const cannon = (s: State) => s.counts.find((c) => aimedAt(s, c.id).some((t) => s
 export const DRY_LOCK: Staging = {
   title: 'The dry lock',
   intro: 'A hauler with its gate down, and half a port trying to get aboard. Hold it for five rounds. You’re close enough to be heard now, so say something.',
-  who: WHO,
+  names: { 'boat-1': BOARDER, 'boat-2': BOARDER, 'boat-3': BOARDER },
   build: buildLock,
   // On the arm that matters, and then down the line it's pointing.
   reveal: { unit: 'lieutenant', elevation: 21, azimuth: 34, distance: 12, from: [-1.6, 0.7, 0], drift: -4.6 },
@@ -45,6 +46,7 @@ export const DRY_LOCK: Staging = {
     won: { who: 'med', says: 'A hundred and forty aboard. I counted.' },
   },
   opens: (s) => (falling(s) ? ['shells'] : []),
+  pieces: { late: 'late' },
   onLook: (s, turn, cast) => (!turn.strike || !cast ? [] : [...(cast.charged ? [{ line: cast.charged, who: turn.unit }] : []), ...(turn.strike.target === 'lieutenant' && cannon(s) ? ['aimed'] : [])]),
   onPlayed(played) {
     const out: Say[] = [], after = played.at(-1)!.state, cues = played.flatMap((p) => p.cues), c = cannon(after)

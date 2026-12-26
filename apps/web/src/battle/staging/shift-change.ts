@@ -4,7 +4,8 @@ import { at, distance, fromSide, isGuest, OPEN_COST, openings, reachable, same, 
 import { buildPlatform } from '../board/platform'
 import type { Say, Staging } from './index'
 
-const HER = 'dockhand', WHO = { her: 'night-ferry', blade: 'tin-comet', gun: 'brass-kettle' }, CREW = new Set(Object.keys(WHO))
+const HER = 'dockhand', CREW = new Set(['her', 'blade', 'gun'])
+const RELIEF = { name: 'Next shift', cloth: { suit: '#7d4bb0', trim: '#e2c8ff', skin: '#c9b4ad', hair: '#6b3a34', kin: false, glow: '#ff5a4d' } }
 /** How far along she's been marched, and in how many of her turns she's on the car. */
 function march(s: State): { share: number; turns: number } {
   const u = unitOf(s, HER), { route, march: pace } = setupOf(s.mission, HER).collar!, here = route.findIndex((t) => same(t, at(u))), left = route.length - 1 - here
@@ -14,7 +15,7 @@ function march(s: State): { share: number; turns: number } {
 export const SHIFT_CHANGE: Staging = {
   title: 'Shift change',
   intro: 'They change the guard at two. For a few minutes there are only four, and a dockhand in a Collar who never signed on for this.',
-  who: WHO,
+  names: { [HER]: { name: 'Dockhand', cloth: { suit: '#8a8f3c', trim: '#f4ffa8', skin: '#e2b48c', hair: '#4a3426', kin: true, glow: '#dfff7a' } }, near: { name: 'Escort' }, relief: RELIEF, 'relief-2': RELIEF },
   build: buildPlatform,
   reveal: { unit: HER, elevation: 15, azimuth: 8, distance: 8.6, from: [0, 0.9, 0], drift: 1.2 },
   lines: {
@@ -35,6 +36,7 @@ export const SHIFT_CHANGE: Staging = {
     late: { who: 'her', says: 'That might’ve cost us. Take it back?' },
     won: { who: HER, says: 'Nobody’s ever come back for one of us.' },
   },
+  pieces: { late: 'late' },
   onLook(s, turn, cast) {
     if (turn.open) return [{ line: 'behind', who: turn.unit }]
     if (!turn.strike) return []

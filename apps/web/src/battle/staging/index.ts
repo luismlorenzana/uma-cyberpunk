@@ -3,10 +3,12 @@
 import type { Ending, Forecast, Mission, Played, State, Turn } from '@cyber/rules/battle'
 import type { Place } from '../board/builder'
 import type { Reveal } from '../board/scene'
+import type { Seat } from '../cast'
 import { DRY_LOCK } from './dry-lock'
 import { LAST_LIFT } from './last-lift'
 import { SHIFT_CHANGE } from './shift-change'
 
+/** Something said on the channel, and the seat it comes from. */
 export interface Line { who: string; says: string }
 /** A line to say, by its name. `who` when it depends on who's there. */
 export type Say = string | { line: string; who: string }
@@ -14,12 +16,14 @@ export interface Staging {
   title: string
   /** Before it starts. */
   intro: string
-  /** The mission's seats and whose they are, in the slice. A seat with no Heroine isn't in the report. */
-  who: Readonly<Record<string, string>>
+  /** What people are called in this place, when it isn't what they're carrying. */
+  names?: Readonly<Record<string, Partial<Seat>>>
   build: (m: Mission) => Place
   reveal: Reveal
-  /** The channel: one short line the first time something matters, eight words at most (§5). Stand-ins until the story's own. */
+  /** The channel: one short line the first time something matters, eight words at most (§5). Only the invented fight says these. */
   lines: Readonly<Record<string, Line>>
+  /** Which of them her own story has, and what each is called there. She says that instead. */
+  pieces?: Readonly<Record<string, string>>
   /** What's worth saying before anybody moves, ahead of `start`. */
   opens?(s: State): Say[]
   /** What there is to say about a turn she's only looking at. */

@@ -8,7 +8,7 @@ it plays uma-engine's invented scene.
 |---|---|
 | `src/settings.ts` | The game's words, and its parts in order: Life, the battle, pictures drawn by code |
 | `src/look.css` | What this game adds to uma-engine's Cyberpunk theme: the magenta, and the title |
-| `src/battle/extension.tsx` | Where the battle plugs in, once it's there ([#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223)) |
+| [`src/battle/`](src/battle/README.md) | The fight: its board, its taps, what's said on the channel, and how to open any of them while you're building |
 | `src/Game.tsx` | The shell, dressed |
 | `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, from `infra/site.sh` |
 | `scripts/check-words.mjs`, `scripts/check-feel.mjs` | What holds it to uma-platform's `docs/ux.md`: the words, with `lint`, and every screen played in Chrome, with `build` |

@@ -1,7 +1,7 @@
 // A fight in the save: kept by its turns, read back exactly, and handed to the story and to Life when it's over.
 import { createRules, Refusal, story, viewBond, type GameEvent, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
-import { playTurn, reopen, replay, rpg, seatsOf, unitOf, wayOut, type Fight, type RpgCommand, type RpgState } from './index'
+import { paceOf, playTurn, reopen, replay, rpg, seatsOf, unitOf, wayOut, type Fight, type RpgCommand, type RpgState } from './index'
 
 /** Life, as far as a fight needs it: how close everybody is, and what it hears. */
 const heard: GameEvent[] = []
@@ -54,6 +54,10 @@ describe('a fight in the save', () => {
     expect(reopen(mine(save).fight!).state).toEqual(before.state)
     expect(before.state.mission.units.find((u) => u.id === 'her')!.rig!.core).toBe('light')
     close = 60
+  })
+  it('plays all of it the first time, quicker after a win, and as asked from then on', () => {
+    const save = send(begin(), FIRST), won = send(save, ...turns(finish(reopen(mine(save).fight!))), { type: 'rpg/finish' })
+    expect([save, won, send(won, { type: 'rpg/pace', pace: 'off' })].map((s) => paceOf(mine(s)))).toEqual(['full', 'quick', 'off'])
   })
   it('says no in words a player can read, and changes nothing', () => {
     const save = begin(), no = (now: Save, c: RpgCommand) => { try { send(now, c); return null } catch (e) { return e instanceof Refusal ? e.message : e } }
