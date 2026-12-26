@@ -5,12 +5,12 @@ take the game's name from [game.env](../apps/api/game.env), so they're the same 
 
 | Piece | Name | Notes |
 |---|---|---|
-| **API** | Cloud Run `<short>-api` and `<short>-api-dev` | One for each channel, `prod` and `dev`. `<short>` is `farm`, `quest` or `cyber` |
+| **API** | Cloud Run `<short>-api` | Once the game has one. `<short>` is `farm`, `quest` or `cyber` |
 | **Content** | `gs://uma-<game>-content` | The API reads `release/<channel>/` and nothing else |
 | **Saves** | `gs://uma-<game>-saves` | `saves/<channel>/<account>.json.gz`. Every older copy is kept |
 | **Runtime account** | `<short>-api-runtime` | Writes the save bucket, reads released content |
-| **Deployer** | `<short>-deploy` | Pushes images, replaces the two services and deploys the site. Only `main` can be it |
-| **Site** | `uma-<game>` | Its live address, and no other |
+| **Deployer** | `<short>-deploy` | Deploys the site, and the API once there is one. Only `main` can be it |
+| **Site** | `uma-<game>` | The live site. There's no other |
 | **Images** | Artifact Registry `<short>` | The last 3 are kept |
 
 ## The scripts
@@ -18,32 +18,29 @@ take the game's name from [game.env](../apps/api/game.env), so they're the same 
 | Script | What it does | Who runs it |
 |---|---|---|
 | [bootstrap.sh](bootstrap.sh) | Makes what's missing in the table above. It deletes nothing | On the owner's word only: it creates cloud pieces and changes grants |
-| [site.sh](site.sh) | Makes what's around the site: the site, the web app's sign-in, and GitHub's one way in, from `main`, for the deployer. What's there is left as it is | On the owner's word only, after `bootstrap.sh` |
-| [push-image.sh](push-image.sh) | Builds the API's image and pushes it | `live.yml`, once there's an API |
-| [deploy-api.sh](deploy-api.sh) | Puts an image on one channel, then checks that the right build answers and that strangers get a 401 | `live.yml`, on `prod`, once there's an API |
-| [deploy-web.sh](deploy-web.sh) | Puts the built game on its live site, then checks what answers | `live.yml` alone |
+| [push-image.sh](push-image.sh) | Builds the API's image and pushes it | `live.yml` |
+| [deploy-api.sh](deploy-api.sh) | Puts an image on the API, then checks that the right build answers and that strangers get a 401 | `live.yml` |
+| [deploy-web.sh](deploy-web.sh) | Puts the built game on its site, with or without an API behind it, then checks what answers | `live.yml` |
 
-## What goes where, and when
+## Going live
 
-| When | Where it goes | Its API and pack | By |
-|---|---|---|---|
-| **A pull request** | Nowhere. It's checked | None | `check.yml` |
-| **A merge to `main`** | Nowhere. It's checked | None | `check.yml` |
-| **Going live,** at each milestone's stop and at launch | The live site. It's tagged `live-<day>-<n>`, with notes from the pull requests since the last time | `<short>-api`, the `prod` pack, once there's an API | `live.yml`, by hand |
-| **Going back** | The live site, on an earlier build | The same | `live.yml`, with that build's tag |
+**Production is the only place there is.** A pull request and a merge to `main` run the check and deploy nothing. The owner plays the live
+game, and every other check is ours, here and in CI.
 
-- **The game is built once a run,** and what was checked is what's deployed.
-- **Production has one way in.** `live.yml` won't start without the owner's yes, in their words and with its day, and the scripts refuse
-  `prod` and `live` from anywhere else.
-- **A game can go live before it has an API.** Until `API_ENABLED` is `true` in the repository's variables, only the site goes up. The game
+| When | What | How |
+|---|---|---|
+| **Each milestone's stop, and launch** | `main` goes live. It's tagged `live-<day>-<n>`, with notes from the pull requests since the last time | `gh workflow run live.yml -f what=M1 -f owners_yes="…, 2027-01-31"` |
+| **Going back** | An earlier build goes live again, and nothing's tagged | The same, with `-f back_to=live-2027-01-31-4` |
+
+- **It has one way in.** `live.yml` won't start without the owner's yes, in their words and with its day, and the scripts refuse to run
+  from anywhere else. No pull request has a way into the cloud.
+- **A game goes live before it has an API.** Until `API_ENABLED` is `true` in the repository's variables, only the site goes up. The game
   plays its invented scene, saves on the device and says it's offline. It needs nothing that isn't in the cloud already: the site, the
-  deployer and its way in from `main` have been there since the placeholder. After `bootstrap.sh`, set the variable, and the next time the
-  API goes live first.
-- **There's no staging and no preview** (the owner, 26 December): going live is the only deploy. `site.sh` prints the two variables it
-  needs, `WIF_PROVIDER` and `DEPLOY_SA`, and both are set.
-- **A Hosting right is for the whole project:** Firebase has none for one site. Only `main` can be the account that has it.
+  deployer and its way in from `main` have been there since the placeholder.
+- **The API is a later yes of the owner's.** It's how the released packs reach a game. `bootstrap.sh` makes its pieces, then the variable
+  turns it on, and the next time the API goes live first.
 
-**The site still serves its placeholder** until `live.yml` first runs.
+**Live since 26 December 2026,** at M1's stop (`live-2026-12-26-1`), as a site with no API.
 
 Cloud Run's settings are in one place, [names.sh](names.sh): no instance while nobody plays, one at most, 1 CPU, 512 MB, 40
 requests at once and 30 seconds each.

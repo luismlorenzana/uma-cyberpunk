@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Makes this game's cloud pieces for its API, in the shared project: two private buckets, the runtime account and its
-# grants, the image repository, and a service for each channel. Safe to run again: it looks before it makes anything, and
+# grants, the image repository, and the service. Safe to run again: it looks before it makes anything, and
 # it deletes nothing. It costs next to nothing while nobody plays (README.md has the table).
 #
 # It creates cloud pieces and changes grants, so it runs on the owner's word only, with the owner's login, and never
@@ -56,18 +56,15 @@ cat > "${POLICY_FILE}" <<'JSON'
 JSON
 gcloud artifacts repositories set-cleanup-policies "${IMAGES}" --location="${REGION}" --policy="${POLICY_FILE}" --no-dry-run >/dev/null
 
-# --- 4. A service for each channel, on Google's sample image until its first deploy, and the deployer's rights ----
+# --- 4. The service, on Google's sample image until its first deploy, and the deployer's rights ----------------------
 gcloud artifacts repositories add-iam-policy-binding "${IMAGES}" --location="${REGION}" --member="serviceAccount:${DEPLOY_SA}" \
   --role="roles/artifactregistry.writer" >/dev/null
 gcloud iam service-accounts add-iam-policy-binding "${RUNTIME_SA}" --member="serviceAccount:${DEPLOY_SA}" \
   --role="roles/iam.serviceAccountUser" >/dev/null
-for channel in dev prod; do
-  service="$(service_of "${channel}")"
-  if gcloud run services describe "${service}" --region="${REGION}" >/dev/null 2>&1; then say "service ${service} exists"
-  else
-    gcloud run deploy "${service}" --image=us-docker.pkg.dev/cloudrun/container/hello "${RUN_SETTINGS[@]}" >/dev/null
-    say "created service ${service}"
-  fi
-  gcloud run services add-iam-policy-binding "${service}" --region="${REGION}" --member="serviceAccount:${DEPLOY_SA}" \
-    --role="roles/run.admin" >/dev/null
-done
+if gcloud run services describe "${SERVICE}" --region="${REGION}" >/dev/null 2>&1; then say "service ${SERVICE} exists"
+else
+  gcloud run deploy "${SERVICE}" --image=us-docker.pkg.dev/cloudrun/container/hello "${RUN_SETTINGS[@]}" >/dev/null
+  say "created service ${SERVICE}"
+fi
+gcloud run services add-iam-policy-binding "${SERVICE}" --region="${REGION}" --member="serviceAccount:${DEPLOY_SA}" \
+  --role="roles/run.admin" >/dev/null
