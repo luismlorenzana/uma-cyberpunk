@@ -6,7 +6,7 @@ import { foeTurn } from './brain'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT } from './missions/last-lift'
 import { SHIFT_CHANGE } from './missions/shift-change'
-import { CORES, rigged, unfit, type Grown } from './rig'
+import { CORES, eased, rigged, unfit, type Grown } from './rig'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
@@ -56,7 +56,8 @@ export function playTurn(fight: Fight, turn: Turn): { fight: Fight; played: Play
 /** Her setup with what she was given: a whole rig from the Hangar, or just an arm from a bench. */
 function outfit(u: UnitSetup, given: Kit[string] | undefined, grown: Grown | undefined): UnitSetup {
   if (!u.rig) return given ? { ...u, arms: { left: given.left ?? u.arms.left, right: given.right ?? u.arms.right } } : u
-  const rig = { ...u.rig, ...given }, why = unfit(rig, grown)
+  // Nobody's sent out in more than she can carry. What you've put on her yourself is up to you, so that's refused.
+  const rig = given ? { ...u.rig, ...given } : eased(u.rig, grown), why = unfit(rig, grown)
   if (why) throw new RpgError(`${u.id}: ${why}`)
   // What she came with is on her already, so she's built again from where she stood.
   return rigged({ ...u, charge: u.charge - (CORES[u.rig.core].charge ?? 0) }, rig, grown)

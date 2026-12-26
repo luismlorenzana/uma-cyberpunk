@@ -69,8 +69,11 @@ export const MEND = 10
 export const RAISE_SHARE = 0.25
 /** Signatures: what one costs, how far each shape reaches, and what each twist is worth. */
 export const SIGN_COST = 3
-export const SIGN_REACH = { line: 6, leap: 5, swap: 5, mark: 5, field: 3 } as const
-export const SIGN_POWER = { line: 18, leap: 20, arms: 9 } as const
+export const SIGN_REACH = { line: 6, leap: 5, swap: 5, pull: 5, throw: 3, mark: 5, field: 3 } as const
+export const SIGN_POWER = { line: 18, cone: 16, ring: 16, leap: 20, throw: 14, pull: 14, push: 12, arms: 9, legs: 9 } as const
+/** How far a push signature sends her, and how long a bared one stays bared. */
+export const SIGN_PUSH = 3
+export const BARE_FOR = 100
 export const MARK_SHARE = 1.5
 export const MARK_FOR = 100
 export const SIGN_DELAY = 50

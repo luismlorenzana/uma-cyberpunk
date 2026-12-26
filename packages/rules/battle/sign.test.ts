@@ -1,7 +1,7 @@
 // Signatures (docs/rpg/definition.md §9): five moves by hand, and every pair of a shape and a twist by machine, because 200
 // Heroines will be dealt from them.
 import { describe, expect, it } from 'vitest'
-import { begin, canSign, forecast, play, prepare, signHelps, signs, take, turnsOf, unitOf, type Aim, type Mission, type Part, type Shape, type Signature, type State, type Tile, type Twist, type UnitSetup } from './index'
+import { begin, canSign, flooded, forecast, groundAt, play, prepare, shielded, SHAPES, signHelps, signs, take, turnsOf, TWISTS, unitOf, type Aim, type Mission, type Part, type Shape, type Signature, type State, type Tile, type Twist, type UnitSetup } from './index'
 
 const HP: Record<Part, number> = { core: 30, left: 12, right: 12, legs: 14 }
 const rig = (id: string, side: 'crew' | 'foe', at: Tile, more: Partial<UnitSetup> = {}): UnitSetup => ({ id, side, at, face: side === 'crew' ? 'N' : 'S', hp: HP, arms: { left: null, right: 'rifle' }, charge: 1, move: 4, climb: 1, every: 100, first: side === 'crew' ? 0 : 50, reactions: [], ...more })
@@ -64,8 +64,53 @@ describe('the five', () => {
   })
 })
 
+describe('the other five shapes', () => {
+  const spot = (s: State, id: string) => [unitOf(s, id).x, unitOf(s, id).z]
+  it('a cone takes everybody in the eight tiles in front of her', () => {
+    const s = board([her('cone', 'later'), rig('x', 'foe', [2, 5]), rig('y', 'foe', [5, 4], { first: 60 }), rig('z', 'foe', [3, 3], { first: 70 })]), { state } = does(s, { kind: 'cone', dir: 'N' })
+    expect(['x', 'y', 'z'].map((id) => Object.values(unitOf(state, id).hp).some((n, i) => n < Object.values(HP)[i]!))).toEqual([true, true, false])
+  })
+  it('a ring takes everybody round her, corners too, and nobody of yours', () => {
+    const s = board([her('ring', 'sooner', [3, 3]), rig('b', 'crew', [3, 4], { first: 80 }), rig('x', 'foe', [2, 2]), rig('y', 'foe', [4, 3], { first: 60 }), rig('z', 'foe', [3, 1], { first: 70 })]), { state } = does(s, { kind: 'ring' })
+    expect([unitOf(state, 'x').hp.legs, unitOf(state, 'z').hp.core, unitOf(state, 'b').hp.core].slice(1)).toEqual([30, 30])
+    expect(['x', 'y'].every((id) => Object.values(unitOf(state, id).hp).reduce((a, b) => a + b, 0) < 68)).toBe(true)
+    expect(unitOf(state, 'a').next).toBe(50)
+  })
+  it('a throw puts whoever’s beside her on any free tile within three, and a drop makes it worse', () => {
+    const heights = [...Array(6).fill('1111111'), '1000000'], s = board([her('throw', 'later', [1, 5]), rig('x', 'foe', [2, 5]), rig('y', 'foe', [6, 0], { first: 60 })], { heights })
+    const { state } = does(s, { kind: 'throw', unit: 'x', at: [3, 6] })
+    expect([spot(state, 'x'), unitOf(state, 'x').hp.legs, unitOf(state, 'x').hp.core]).toEqual([[3, 6], 0, 30])
+    expect(unitOf(does(s, { kind: 'throw', unit: 'x', at: [3, 4] }).state, 'x').hp.legs).toBe(0)
+    expect(canSign(s, 'a', [1, 5], { kind: 'throw', unit: 'x', at: [6, 5] })).toBe(false)
+    expect(canSign(s, 'a', [1, 5], { kind: 'throw', unit: 'y', at: [3, 4] })).toBe(false)
+  })
+  it('a pull brings her in from five tiles off, with her back to you', () => {
+    const s = board([her('pull', 'spill', [3, 6]), rig('x', 'foe', [3, 2], { charge: 2 }), rig('y', 'foe', [0, 0], { first: 60 })]), { state } = does(s, { kind: 'pull', unit: 'x' })
+    expect([spot(state, 'x'), unitOf(state, 'x').face, unitOf(state, 'x').charge]).toEqual([[3, 5], 'N', 0])
+    const between = board([her('pull', 'spill', [3, 6]), rig('x', 'foe', [3, 2]), rig('y', 'foe', [3, 4], { first: 60 })])
+    expect(canSign(between, 'a', [3, 6], { kind: 'pull', unit: 'x' })).toBe(false)
+  })
+  it('a push sends her three tiles, and nobody anchored goes anywhere', () => {
+    const s = (more: Partial<UnitSetup> = {}) => board([her('push', 'later', [3, 5]), rig('x', 'foe', [3, 4], more)])
+    const { state } = does(s(), { kind: 'push', unit: 'x' })
+    expect([spot(state, 'x'), unitOf(state, 'x').hp.core]).toEqual([[3, 1], 18])
+    expect(signs(s({ steady: true }), 'a')).toEqual([])
+  })
+})
+
+describe('the other five twists', () => {
+  const mark = (twist: Twist, more: Partial<UnitSetup> = {}, rest: Partial<Mission> = {}) => { const s = board([her('mark', twist), rig('x', 'foe', [3, 3], more), rig('y', 'foe', [0, 0], { first: 60 })], rest); return does(s, { kind: 'mark', unit: 'x' }).state }
+  it('bare: no shield or cover is any use to her for a round', () => {
+    const s = mark('bare', { arms: { left: 'shield', right: null } })
+    expect([shielded(s, unitOf(s, 'x'), 'front'), shielded({ ...s, time: 100 }, unitOf(s, 'x'), 'front')]).toEqual([false, true])
+  })
+  it('burn: the floor under her is on fire', () => { expect(groundAt(mark('burn'), [3, 3])).toBe('fire') })
+  it('soak: it runs out all round her, and she can’t move for a turn', () => { const s = mark('soak'); expect([flooded(s).length, unitOf(s, 'x').pinned]).toEqual([5, true]) })
+  it('legs: nine, where the shape doesn’t hit them itself', () => { expect(unitOf(mark('legs'), 'x').hp.legs).toBe(5) })
+  it('sooner: her own turn comes back half a round early', () => { expect(unitOf(mark('sooner'), 'a').next).toBe(50) })
+})
+
 describe('any shape with any twist', () => {
-  const SHAPES: Shape[] = ['line', 'leap', 'swap', 'mark', 'field'], TWISTS: Twist[] = ['later', 'arms', 'shelter', 'spill', 'mend']
   const pairs = SHAPES.flatMap((shape) => TWISTS.map((twist): Signature => ({ shape, twist })))
   /** A crowd round her, everybody a little hurt and the foes holding Charge, so every twist has something to do. */
   const crowd = ({ shape, twist }: Signature) => {
@@ -76,9 +121,11 @@ describe('any shape with any twist', () => {
   it.each(pairs)('$shape, then $twist: can be used, does its twist, and costs three', (pair) => {
     const s = crowd(pair), aims = signs(s, 'a')
     expect(aims.length).toBeGreaterThan(0)
-    const kinds = new Set(aims.flatMap((aim) => { const { state, cues } = does(s, aim); expect(unitOf(state, 'a').charge).toBe(0); return cues.map((c) => c.kind) }))
-    const shows = { later: 'later', arms: 'hit', shelter: 'walled', spill: 'charge', mend: 'mend' } as const
-    expect(kinds).toContain(shows[pair.twist])
+    const cues = aims.flatMap((aim) => { const { state, cues: said } = does(s, aim); expect(unitOf(state, 'a').charge).toBe(0); return said })
+    // On an arm, on the Legs, or a word of its own.
+    const shows = { later: 'later', sooner: 'sooner', bare: 'bared', burn: 'ground', soak: 'pinned', shelter: 'walled', spill: 'charge', mend: 'mend' } as const
+    if (pair.twist === 'arms' || pair.twist === 'legs') expect(cues.some((c) => c.kind === 'hit' && c.by === 'sign' && (pair.twist === 'legs' ? c.part === 'legs' : c.part === 'left' || c.part === 'right'))).toBe(true)
+    else expect(cues.map((c) => c.kind)).toContain(shows[pair.twist])
   })
   it('leaves nobody on the same tile or off the board, and never touches the state it was given', () => {
     for (const pair of pairs) {

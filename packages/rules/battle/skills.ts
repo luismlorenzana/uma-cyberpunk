@@ -2,6 +2,7 @@
 // her back, as far as she's got in it, and one more from any job in her Chip. What each does is where it happens: in `strike.ts`,
 // `reach.ts` and `turn.ts`.
 import { distance, fromSide, setupOf, unitOf } from './board'
+import { reachMore } from './sheet'
 import type { BackId, From, Rig, State, Tile, Unit, UnitSetup } from './types'
 
 export const JOB_SKILLS = {
@@ -37,7 +38,7 @@ export function sideOn(s: State, target: Unit, where: Tile): From {
   return (from === 'left' || from === 'right') && target.still && has(s, target.id, 'unflanked') ? 'front' : from
 }
 /** How far her hands reach across the board: jamming, locking, throwing a switch. */
-export const handsOf = (s: State, id: string, reach: number): number => (has(s, id, 'jam') || has(s, id, 'lock') || has(s, id, 'take-over') ? reach + (has(s, id, 'far-hands') ? 2 : 0) : 0)
+export const handsOf = (s: State, id: string, reach: number): number => (has(s, id, 'jam') || has(s, id, 'lock') || has(s, id, 'take-over') ? reach + (has(s, id, 'far-hands') ? 2 : 0) + reachMore(setupOf(s.mission, id).wit) : 0)
 /** Used up for the mission. */
 export const spentOnce = (s: State, id: string, what: string): boolean => unitOf(s, id).once.includes(what)
 export const within = (a: Tile, b: Tile, n: number): boolean => distance(a, b) <= n

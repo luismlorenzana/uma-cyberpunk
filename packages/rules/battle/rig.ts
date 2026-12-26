@@ -1,6 +1,7 @@
 // What a rig is made of, and what it makes of her (docs/rpg/definition.md §8). Five slots with a weight, and a
 // Chip that has none. What she carries decides how she moves. Every number for parts is here.
 import { crewHas } from './growth'
+import { carryMore, PLAIN_STATS, quickWitted, speedShare, staminaShare, type Sheet } from './sheet'
 import { knows, skillsIn, type Ranks } from './skills'
 import { ARMS, MARKS } from './tuning'
 import type { ArmId, BackId, CoreId, LegsId, Mark, Part, Rig, UnitSetup } from './types'
@@ -22,8 +23,8 @@ export type WeightClass = 'light' | 'medium' | 'heavy'
 export const CLASSES: Readonly<Record<WeightClass, { move: number; every: number; climb: number }>> = { light: { move: 1, every: 90, climb: 2 }, medium: { move: 0, every: 100, climb: 1 }, heavy: { move: -1, every: 112, climb: 1 } }
 
 /** What the crew's level and she herself bring to any rig. */
-export interface Grown { level?: number; ranks?: Ranks; /** On top of what everybody can carry. */ carry?: number }
-const carryOf = ({ level = 1, carry = 0 }: Grown) => CARRY + crewHas(level).carry + carry
+export interface Grown { level?: number; ranks?: Ranks; sheet?: Sheet }
+const carryOf = ({ level = 1, sheet }: Grown) => CARRY + crewHas(level).carry + (sheet ? carryMore(sheet.stats) : 0)
 
 export function weigh(rig: Rig, grown: Grown = {}): { weight: number; class: WeightClass; over: boolean } {
   const weight = CORES[rig.core].weight + LEGS[rig.legs].weight + BACKS[rig.back].weight + (rig.left ? ARM_WEIGHT[rig.left] ?? 0 : 0) + (rig.right ? ARM_WEIGHT[rig.right] ?? 0 : 0), most = carryOf(grown), share = weight / most
@@ -37,14 +38,24 @@ export function unfit(rig: Rig, grown: Grown = {}): string | null {
   return [rig.left, rig.right].some((a) => a && ARMS[a].weapon) ? null : 'She’d have nothing to strike with.'
 }
 
+/** That rig, or the nearest to it she can carry: a lighter Core first, then plain Legs, then without the second arm. */
+export function eased(rig: Rig, grown: Grown = {}): Rig {
+  const steps: ((r: Rig) => Rig)[] = [(r) => ({ ...r, core: 'light' }), (r) => ({ ...r, legs: 'walkers' }), (r) => (r.right && ARMS[r.right].weapon ? { ...r, left: null } : { ...r, right: null })]
+  let next = rig
+  for (const step of steps) { if (!weigh(next, grown).over) break; next = step(next) }
+  return next
+}
+
 /** Her setup with that rig on. Where she stands and when she starts are the mission's. */
 export function rigged(base: UnitSetup, rig: Rig, grown: Grown = {}): UnitSetup {
-  const core = CORES[rig.core], legs = LEGS[rig.legs], { class: weight } = weigh(rig, grown), c = CLASSES[weight], more = crewHas(grown.level ?? 1).health
-  const takes = (hp: number, part: Part) => Math.round(hp * MARKS[rig.marks?.[part] ?? 1]) + more
+  const core = CORES[rig.core], legs = LEGS[rig.legs], { class: weight } = weigh(rig, grown), c = CLASSES[weight], more = crewHas(grown.level ?? 1).health, { sheet } = grown, stats = sheet?.stats ?? PLAIN_STATS
+  const takes = (hp: number, part: Part) => Math.round(hp * MARKS[rig.marks?.[part] ?? 1] * staminaShare(stats)) + more
+  const starts = base.charge + (core.charge ?? 0) + (sheet?.habit === 'comes-ready' ? 1 : 0)
   return {
     ...base, rig, back: rig.back, arms: { left: rig.left, right: rig.right },
-    hp: { core: takes(core.hp, 'core'), left: takes(ARM_HP, 'left'), right: takes(ARM_HP, 'right'), legs: takes(legs.hp, 'legs') }, charge: base.charge + (core.charge ?? 0),
-    move: legs.move + c.move, every: c.every, climb: rig.back === 'thruster' ? 3 : c.climb,
+    hp: { core: takes(core.hp, 'core'), left: takes(ARM_HP, 'left'), right: takes(ARM_HP, 'right'), legs: takes(legs.hp, 'legs') }, charge: sheet && quickWitted(stats.wit) ? Math.max(2, starts) : starts,
+    move: legs.move + c.move, every: Math.round(c.every * speedShare(stats)), climb: (rig.back === 'thruster' ? 3 : c.climb) + (sheet?.habit === 'climber' ? 1 : 0),
+    ...(sheet && { signature: sheet.signature, habit: sheet.habit, guts: stats.guts, wit: stats.wit, ...(sheet.habit === 'first-in' && { first: 0 }) }),
     ...(rig.marks && { marks: { left: rig.marks.left ?? 1, right: rig.marks.right ?? 1 } }), ...(grown.ranks && { skills: skillsIn(rig, grown.ranks) }),
     ...(legs.steady || weight === 'heavy' ? { steady: true as const } : {}), ...(legs.reach && { reach: legs.reach }), ...(legs.hovers && { hovers: true as const }), ...(weight === 'heavy' && { bulky: true as const }),
   }

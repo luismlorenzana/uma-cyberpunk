@@ -1,19 +1,20 @@
 import { aimedAt, at, atPar, behind, braced, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { armedWith, isGun, lunges, reachable, tilesOf, watchTiles, weaponOf } from './reach'
+import { does, PATIENT, ROLL } from './sheet'
 import { handsOf, has, skillsOf, within, type Skill } from './skills'
 import { canSign, sign } from './sign'
 import { blast, canSmash, charge, checkStrike, dealt, drag, exchange, hit, linger, push, shieldArm, shock, smash } from './strike'
 import { age, around, floorOf, laid, lifted, pour, smokeBetween } from './terrain'
 import { liveGround } from './ground'
 import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
-import { PARTS, RpgError, type Cue, type Dir, type Job, type Mission, type Order, type Part, type State, type Tile, type Turn, type Unit } from './types'
+import { PARTS, RpgError, type Cue, type Dir, type Job, type Mission, type Order, type Part, type State, type SwitchSetup, type Tile, type Turn, type Unit } from './types'
 
 export interface Took { state: State; cues: Cue[] }
 
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, still: true, plunge: 0, locked: null, taken: null, watching: null, once: [] })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
   }
@@ -31,7 +32,7 @@ export function begin(mission: Mission, seed: number): Took {
 
 /** Everyone who takes turns, soonest first. A tie goes to the crew, then to the mission's order. */
 function order(s: State): Unit[] {
-  const rank = (u: Unit) => s.mission.units.findIndex((x) => x.id === u.id) + (sideOf(s, u.id) === 'crew' ? 0 : 1000)
+  const rank = (u: Unit) => s.mission.units.findIndex((x) => x.id === u.id) + (sideOf(s, u.id) === 'crew' ? 0 : 1000) - (!u.begun && does(s, u.id, 'first-in') ? 5000 : 0)
   return s.units.filter((u) => !u.kneels && !u.left && !setupOf(s.mission, u.id).fixed).sort((a, b) => a.next - b.next || rank(a) - rank(b))
 }
 
@@ -247,9 +248,11 @@ export function take(before: State, turn: Turn): Took {
   s.turns += 1
   u.pinned = false
   u.still = !moved
+  u.begun = true
   u.plunge = 0
   if (u.taken === 'turn') u.taken = null
-  u.next += setupOf(s.mission, u.id).every * (acts || moved ? 1 : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
+  u.next += setupOf(s.mission, u.id).every * (acts || moved ? 1 : does(s, u.id, 'patient') ? PATIENT : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
+  if (does(s, u.id, 'on-a-roll') && cues.some((c) => c.kind === 'break' && sideOf(s, c.target) !== sideOf(s, u.id))) u.next -= ROLL
   return { state: s, cues }
 }
 /** The tiles she could go on to after that turn, or none if it doesn't let her. */
@@ -286,10 +289,12 @@ function open(s: State, u: Unit, t: Unit, cues: Cue[]) {
   t.next = s.time + FREED_SOON
   s.happened.push({ kind: 'opened', by: u.id, whom: t.id })
 }
+/** Some people never pay for a door. */
+export const switchCost = (s: State, unit: string, w: SwitchSetup): number => ((w.does === 'door' || w.does === 'lift') && does(s, unit, 'knows-the-door') ? 0 : w.cost)
 /** Whether she could throw that switch from `where`: beside it, with the Charge, and with something for it to do. */
 export function canUse(s: State, unit: string, where: Tile, what: string): boolean {
   const w = s.mission.switches?.find((k) => k.id === what)
-  return !!w && !s.used.includes(w.id) && (sideOf(s, unit) === 'crew' || !!w.anyone) && !isGuest(s, unit) && unitOf(s, unit).charge >= w.cost && (distance(where, w.at) <= (has(s, unit, 'jam') ? handsOf(s, unit, DECK_REACH) : 0) || (distance(where, w.at) === 1 && Math.abs(heightAt(s.mission, where) - heightAt(s.mission, w.at)) <= 1))
+  return !!w && !s.used.includes(w.id) && (sideOf(s, unit) === 'crew' || !!w.anyone) && !isGuest(s, unit) && unitOf(s, unit).charge >= switchCost(s, unit, w) && (distance(where, w.at) <= (has(s, unit, 'jam') ? handsOf(s, unit, DECK_REACH) : 0) || (distance(where, w.at) === 1 && Math.abs(heightAt(s.mission, where) - heightAt(s.mission, w.at)) <= 1))
     // A cable with nothing to run through does nothing.
     && (w.does !== 'live' || liveGround(s.ground, { ...floorOf(s), cables: [w.at] }).length > 1)
 }
@@ -297,7 +302,8 @@ function use(s: State, u: Unit, what: string, cues: Cue[]) {
   const w = s.mission.switches!.find((k) => k.id === what)!
   u.face = toward(at(u), w.at)
   cues.push({ kind: 'face', unit: u.id, face: u.face })
-  if (w.cost) { u.charge -= w.cost; cues.push({ kind: 'charge', unit: u.id, now: u.charge, why: 'spent' }) }
+  const cost = switchCost(s, u.id, w)
+  if (cost) { u.charge -= cost; cues.push({ kind: 'charge', unit: u.id, now: u.charge, why: 'spent' }) }
   cues.push({ kind: 'use', unit: u.id, what })
   const tiles = w.tiles ?? []
   charge(s, u.id, cues, () => {

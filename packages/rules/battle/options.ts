@@ -76,7 +76,7 @@ export function jobs(s: State, id: string, where: Tile = at(unitOf(s, id))): Job
  * moves two people, but that only matters if it leaves a wall, or if one of them has a foe beside her. */
 export function signHelps(s: State, id: string, where: Tile, aim: Aim): boolean {
   const { cues } = take(s, { unit: id, to: where, sign: aim }), after = cues.slice(cues.findIndex((c) => c.kind === 'sign') + 1)
-  if (after.some((c) => c.kind === 'hit' || c.kind === 'marked' || c.kind === 'later' || c.kind === 'mend' || c.kind === 'walled' || (c.kind === 'charge' && c.why === 'spilled'))) return true
+  if (after.some((c) => c.kind === 'hit' || c.kind === 'marked' || c.kind === 'later' || c.kind === 'mend' || c.kind === 'walled' || c.kind === 'sooner' || c.kind === 'bared' || c.kind === 'pinned' || (c.kind === 'charge' && c.why === 'spilled'))) return true
   return aim.kind === 'swap' && [where, at(unitOf(s, aim.unit))].some((t) => foesBeside(s, id, t).length > 0)
 }
 /** Whoever's standing right beside that tile, and not on her side. */
