@@ -102,6 +102,8 @@ export interface UnitSetup {
   tier?: 'voice' | 'lieutenant' | 'herald' | 'queen'
   /** Which of the ninety she is, for her name and her lines. */
   slot?: string
+  /** She's been beaten before, and she remembers it (`returned`). */
+  again?: true
   /** How her people fight (`foes.ts`). */
   way?: Way
   /** One of the rank and file who sing. */
@@ -153,6 +155,8 @@ export interface CountSetup {
   /** A shot down the line she faces, this many tiles long, instead of `tiles`. She braces for it, so she doesn't walk; push
    * her and the line goes with her. Whoever's on it takes `power` to the Core, whichever side she's on. */
   line?: number
+  /** Or it follows somebody: whoever one of them is duelling and the four tiles beside her, or the ways out they've left open. */
+  on?: 'duel' | 'exit'
   power?: number
 }
 
@@ -191,7 +195,7 @@ export type Goal =
   /** Open her Collar and walk her to an `exit`, before she's marched to the end of her route. */
   | { kind: 'rescue'; unit: string; exit: readonly Tile[] }
   /** Bring this one down, or drive her off. */
-  | { kind: 'beat'; unit: string }
+  | { kind: 'beat'; unit: string; /** And before this. */ by?: number }
   /** Keep this standing until then. */
   | { kind: 'hold'; unit: string; until: number }
 

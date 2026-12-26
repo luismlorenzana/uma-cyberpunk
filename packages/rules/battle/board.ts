@@ -41,6 +41,9 @@ export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar
 /** Where a big attack would land if it went off now: down the line she faces, or on its own tiles. */
 export function aimedAt(s: State, count: string): readonly Tile[] {
   const c = s.mission.counts.find((k) => k.id === count)!
+  const beside = ([x, z]: Tile): Tile[] => ([[x, z], [x, z - 1], [x + 1, z], [x, z + 1], [x - 1, z]] as Tile[]).filter((t) => inside(s.mission, t))
+  if (c.on === 'duel') { const them = s.duel && s.units.find((u) => u.id === s.duel!.whom); return them && them.here ? beside(at(them)) : [] }
+  if (c.on === 'exit') return (s.mission.exits ?? []).filter((e) => !s.sealed.includes(e.id)).flatMap((e) => e.tiles.flatMap(beside))
   if (!c.line) return c.tiles
   const u = unitOf(s, c.unit), [dx, dz] = STEP[u.face]
   return Array.from({ length: c.line }, (_, i): Tile => [u.x + dx * (i + 1), u.z + dz * (i + 1)]).filter((t) => inside(s.mission, t))

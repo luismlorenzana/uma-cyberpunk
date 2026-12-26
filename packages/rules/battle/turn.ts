@@ -43,7 +43,7 @@ function coming(s: State): { kind: 'count' | 'change' | 'end'; id: string; at: n
   return [
     ...changes.filter((c) => !s.changed.includes(c.id)).map((c) => ({ kind: 'change' as const, id: c.id, at: c.at })),
     ...s.counts.map((c) => ({ kind: 'count' as const, id: c.id, at: c.at })),
-    ...(goal.kind === 'hold' ? [{ kind: 'end' as const, id: goal.unit, at: goal.until }] : []),
+    ...(goal.kind === 'hold' ? [{ kind: 'end' as const, id: goal.unit, at: goal.until }] : goal.kind === 'beat' && goal.by ? [{ kind: 'end' as const, id: goal.unit, at: goal.by }] : []),
   ].sort((a, b) => a.at - b.at)
 }
 /** A big attack goes off: on everyone in its way at once, hers or yours. */
@@ -52,7 +52,8 @@ function land(s: State, id: string, cues: Cue[]) {
   s.counts = s.counts.filter((c) => c.id !== id)
   cues.push({ kind: 'blow', count: id, tiles })
   if (s.mission.goal.kind === 'cancel' && s.mission.goal.count === id) s.over = { won: false, why: 'count' }
-  if (setup.power) for (const u of standing(s).filter((o) => tiles.some((t) => same(t, at(o))))) dealt(s, 'blow', setup.unit, u, 'core', setup.power, false, cues)
+  // One that follows somebody around is aimed by whoever sent it, so she's never under it herself.
+  if (setup.power) for (const u of standing(s).filter((o) => !(setup.on && o.id === setup.unit) && tiles.some((t) => same(t, at(o))))) dealt(s, 'blow', setup.unit, u, 'core', setup.power, false, cues)
   if (!s.over) blast(s, setup.unit, tiles, setup.power ?? 0, cues)
 }
 
@@ -144,7 +145,7 @@ function advance(s: State, cues: Cue[]) {
       s.time = next.at
       age(s, cues)
       lift(s, cues)
-      if (next.kind === 'end') s.over = { won: true }
+      if (next.kind === 'end') s.over = s.mission.goal.kind === 'beat' ? { won: false, why: 'count' } : { won: true }
       else if (next.kind === 'change') {
         s.changed.push(next.id); cues.push({ kind: 'change', change: next.id })
         const { flood, pours, shells } = s.mission.changes!.find((c) => c.id === next.id)!

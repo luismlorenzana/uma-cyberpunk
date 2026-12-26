@@ -6,13 +6,14 @@ import { foeTurn } from './brain'
 import { onTerms, type Terms } from './difficulty'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT } from './missions/last-lift'
+import { CHALLENGE, CONDUCTOR, LAST_WAY } from './missions/leads'
 import { SHIFT_CHANGE } from './missions/shift-change'
 import { CORES, eased, rigged, unfit, type Grown } from './rig'
 import { RESONANCE_BAR } from './tuning'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
-export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK }
+export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK, [CHALLENGE.id]: CHALLENGE, [LAST_WAY.id]: LAST_WAY, [CONDUCTOR.id]: CONDUCTOR }
 
 /** What each of yours brings to her rig, by the seat she's in. */
 export type Crew = Readonly<Record<string, Grown>>
