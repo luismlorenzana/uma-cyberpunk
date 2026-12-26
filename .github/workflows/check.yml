@@ -1,8 +1,7 @@
 name: Check
 
 # Every pull request, and every merge to main: types, words, tests, the build, the first load's budget, and the game played at a
-# phone's size. Then that build goes to an address of its own for a pull request, or to staging for a merge, once STAGING_ENABLED
-# is `true` (infra/README.md). Production is live.yml's alone.
+# phone's size. It deploys nothing: production is live.yml's alone, at a milestone's stop.
 
 on:
   push:
@@ -37,78 +36,3 @@ jobs:
       - run: pnpm test:ci
       - name: Build, and check the first load's budget
         run: pnpm build
-      # Built once: the jobs below put this very build where it goes.
-      - uses: actions/upload-artifact@v7
-        if: vars.STAGING_ENABLED == 'true'
-        with:
-          name: web
-          path: apps/web/dist
-          retention-days: 1
-
-  # A pull request's own address, for a week. One from a fork has no way in, so it gets none.
-  preview:
-    name: Preview
-    needs: check
-    if: vars.STAGING_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v8
-        with:
-          name: web
-          path: apps/web/dist
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.PREVIEW_WIF_PROVIDER }}
-          service_account: ${{ vars.PREVIEW_SA }}
-      - name: Put it on its own address, and say where
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NUMBER: ${{ github.event.number }}
-        run: |
-          URL="$(bash infra/deploy-web.sh preview "${NUMBER}" | tail -1)"
-          gh pr comment "${NUMBER}" --edit-last --create-if-none --body "**Play this pull request:** ${URL} (for a week)"
-
-  # What's on main, on the staging address with the dev pack.
-  staging:
-    name: Staging
-    needs: check
-    if: vars.STAGING_ENABLED == 'true' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: staging
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      packages: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v8
-        with:
-          name: web
-          path: apps/web/dist
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: ${{ vars.DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
-      - name: The API, then the site
-        env:
-          ALLOWED_EMAIL: ${{ vars.ALLOWED_EMAIL }}
-        run: |
-          IMAGE="$(bash infra/push-image.sh "${GITHUB_SHA}")"
-          bash infra/deploy-api.sh "${IMAGE}" dev "${GITHUB_SHA}"
-          bash infra/deploy-web.sh staging "${GITHUB_SHA}" | tail -1 >> "${GITHUB_STEP_SUMMARY}"
