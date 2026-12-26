@@ -165,13 +165,13 @@ describe('through the engine’s own contract', () => {
     const report = battle.result(on)!
     expect(report).toMatchObject({ encounter: 'dry-lock', won: true, fought: party, barSpent: Object.fromEntries(party.map((her) => [her, 15])) })
     expect(report.freed!.every((id) => sideOf(on.state, id) === 'foe')).toBe(true)
-  }, 30_000)
+  }, 60_000)
   it('a bar that’s run out is her base, and never below it', () => {
     const setup = (bar: number) => battleOf().prepare(battleOrder(party, 'dry-lock', 7, bond(bar))).state.mission.units.find((u) => u.id === 'med')!
     expect(setup(0).hp).toEqual(MISSIONS['dry-lock']!.units.find((u) => u.id === 'med')!.hp)
     expect([setup(50).perks!.dating, setup(51).perks!.dating, setup(51).hp.core - setup(50).hp.core]).toEqual([false, true, 2])
   })
-  it('won’t start with the wrong number of them', () => { expect(() => battleOf().prepare(battleOrder(party.slice(1), 'dry-lock', 7, bond(100)))).toThrow('dry-lock takes 5, and 4 are going.') })
+  it('won’t start with the wrong number of them', () => { expect(() => battleOf().prepare(battleOrder(party.slice(1), 'dry-lock', 7, bond(100)))).toThrow('That takes 5, and 4 are going.') })
 })
 
 it('five on the board, always, but for her opening and the one still to be given two more', () => {

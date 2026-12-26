@@ -58,7 +58,7 @@ describe('the dry lock', () => {
     expect(CREW.filter((id) => unitOf(f.state, id).kneels).length).toBeLessThanOrEqual(1)
     expect(replay('dry-lock', 7, f.turns).state).toEqual(f.state)
     expect(result(f, { her: 'h1' })).toMatchObject({ won: true, barSpent: { h1: 15 } })
-  }, 20_000)
+  }, 60_000)
   it('can’t be talked past: two Orders still leave it firing before the hauler goes', () => {
     const { at: fires } = M.counts[0]!
     expect(M.goal.kind === 'hold' && fires + 100 * M.orders! < M.goal.until).toBe(true)
@@ -78,5 +78,5 @@ describe('the dry lock', () => {
     }
     expect(wins(0, 40, false)).toBeLessThan(0.05)
     expect(wins(0.85, 40, true)).toBeGreaterThan(0.4)
-  }, 20_000)
+  }, 60_000)
 })

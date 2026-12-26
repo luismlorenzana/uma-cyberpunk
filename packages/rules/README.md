@@ -11,6 +11,5 @@ no clock, so the same seed and the same turns always give the same answer.
 pnpm --filter @cyber/rules test
 ```
 
-A rule cites the spec page it comes from (`docs/`), never a record id. **Still to come:** the battle's slice of the save, a
-uma-engine `Module` with the id `rpg`, which arrives with the screen that plays a fight
-([#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223)).
+A rule cites the spec page it comes from (`docs/`), never a record id. The battle's part of the save is a uma-engine `Module` with
+the id `rpg` (`battle/save.ts`). The app loads it as the game opens, outside the first load.

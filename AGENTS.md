@@ -56,9 +56,9 @@ Node 22, at 22.18 or later, and pnpm 10. Without Node 22, pnpm brings it, a comm
 |---|---|
 | `pnpm install` | Install the workspace |
 | `pnpm dev` | The app on http://127.0.0.1:5214, with its API on 8121. Alone, the app says it's offline and plays on |
-| `pnpm lint` | Type-check every package |
+| `pnpm lint` | Type-check every package, and read every word a player could see (`apps/web/scripts/check-words.mjs`) |
 | `pnpm test` | The script checks (size, versions, private content, hosting site, icons), then every package's Vitest |
-| `pnpm build` | Build the app, and check its first load against the budget |
+| `pnpm build` | Build the app, check its first load against the budget, and play it in Chrome against [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md) (`apps/web/scripts/check-feel.mjs`) |
 | `node scripts/make-icons.mjs <logo.png>` | Export the app's icons from the private approved logo |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer, from the story home (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json` |
 

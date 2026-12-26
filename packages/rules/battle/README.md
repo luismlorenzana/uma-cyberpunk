@@ -1,9 +1,9 @@
 # The battle rules
 
-`@cyber/rules/battle` is [the battle spec](../../../docs/rpg/definition.md) as code: pure and seeded. Only `contract.ts` knows
-uma-engine, and only its types.
-Names, pictures and sounds are the app's. The same mission, seed and turns always give the same fight, so a save keeps
-only the turns. Every number is in `tuning.ts` and `rig.ts`.
+`@cyber/rules/battle` is [the battle spec](../../../docs/rpg/definition.md) as code: pure and seeded. Two files know
+uma-engine: `contract.ts`, and only its types, and `save.ts`, the battle's part of the save. Names, pictures and sounds are the
+app's. The same mission, seed and turns always give the same fight, so a save keeps only the turns, and reads a whole fight back
+in a few milliseconds. Every number is in `tuning.ts` and `rig.ts`.
 
 ```bash
 pnpm --filter @cyber/rules test

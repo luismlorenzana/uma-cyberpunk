@@ -77,7 +77,8 @@ at most five in a hundred.
 | **The last way** | 86% | 72% | 44% |
 | **The conductor**, by a crew with three ranks in its jobs | 85% | 72% | 61% |
 
-That's the game's own player, right 17 turns in 20, over 100 fights each. Nobody has played them yet.
+That's the game's own player, right 17 turns in 20, over 100 fights each. All three play in [the app](../apps/web/src/battle/README.md), and no person has
+timed one yet.
 
 **Still to come** ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)): the Heralds who hold the capitals, and the Queens. The third act's fights are for ten, on two linked boards. This is one of
 the two boards, and [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) links them.

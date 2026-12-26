@@ -1,6 +1,5 @@
 // The battle as uma-engine's contract has it: `prepare`, `step`, `result` (uma-platform's docs/ecosystem/contracts.md). The order brings
-// who's going, their bonds, the encounter and the seed. The rest is this game's own, from its own part of the save. This is the one
-// file here that knows the engine, and only its types.
+// who's going, their bonds, the encounter and the seed. The rest is this game's own, from its own part of the save (`save.ts`).
 import type { Battle, BattleOrder, BattleReport, BondView, HeroineId } from '@luismlorenzana/uma-engine'
 import type { Approach } from './approach'
 import { MISSIONS, prepare, result, step, type Crew, type Fight, type Move } from './battle'
@@ -21,8 +20,8 @@ export interface Going extends Fight {
   who: Readonly<Record<string, HeroineId>>
 }
 
-/** The seats a mission has for yours, in its own order. */
-export const seatsOf = (encounter: string): string[] => (MISSIONS[encounter]?.units ?? []).filter((u) => u.side === 'crew' && !u.fixed).map((u) => u.id)
+/** The seats a mission has for yours, in its own order. Whoever lives there has her own. */
+export const seatsOf = (encounter: string): string[] => (MISSIONS[encounter]?.units ?? []).filter((u) => u.side === 'crew' && !u.fixed && !u.local).map((u) => u.id)
 
 function crewOf(seats: readonly string[], { party, bonds }: BattleOrder, own: (her: HeroineId) => Own): { crew: Crew; kit: Kit } {
   const seatOf = (her: HeroineId) => seats[party.indexOf(her)], bondOf = (her: HeroineId): BondView | undefined => bonds.find((b) => b.heroine === her)
@@ -44,7 +43,7 @@ export function battleOf(own: (her: HeroineId) => Own = () => ({}), terms?: Term
   return {
     prepare(order) {
       const seats = seatsOf(order.encounter)
-      if (order.party.length !== seats.length || new Set(order.party).size !== seats.length) throw new RpgError(`${order.encounter} takes ${seats.length}, and ${order.party.length} are going.`)
+      if (order.party.length !== seats.length || new Set(order.party).size !== seats.length) throw new RpgError(`That takes ${seats.length}, and ${order.party.length} ${order.party.length === 1 ? 'is' : 'are'} going.`)
       const { crew, kit } = crewOf(seats, order, own)
       return { ...prepare(order.encounter, order.seed, kit, approach, crew, terms), who: Object.fromEntries(seats.map((seat, i) => [seat, order.party[i]!])) }
     },

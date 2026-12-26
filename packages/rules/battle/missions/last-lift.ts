@@ -18,7 +18,7 @@ export const LAST_LIFT: Mission = {
   units: [
     { id: 'her', side: 'crew', at: [2, 5], face: 'N', hp: { core: 30, left: 12, right: 12, legs: 14 }, arms: { left: null, right: 'rifle' },
       charge: 1, move: 4, climb: 1, every: 100, first: 0, reactions: ['join'] },
-    { id: 'hand', side: 'crew', at: [4, 5], face: 'N', hp: { core: 30, left: 12, right: 12, legs: 14 }, arms: { left: null, right: 'blade' },
+    { id: 'hand', side: 'crew', local: true, at: [4, 5], face: 'N', hp: { core: 30, left: 12, right: 12, legs: 14 }, arms: { left: null, right: 'blade' },
       charge: 1, move: 4, climb: 1, every: 100, first: 66, reactions: ['join'] },
     { id: 'soldier', side: 'foe', at: [3, 4], face: 'S', hp: { core: 18, left: 8, right: 8, legs: 10 }, arms: { left: 'shield', right: 'machine-gun' },
       charge: 1, move: 3, climb: 1, every: 100, first: 33, reactions: ['counter'], guards: 'machine' },

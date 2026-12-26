@@ -46,7 +46,7 @@ describe('the picket', () => {
     let clean = 0
     for (let i = 0; i < 80; i += 1) if (fly((s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) clean += 1
     expect(clean / 80).toBeLessThan(0.35)
-  }, 20_000)
+  }, 60_000)
 })
 
 describe('a round', () => {

@@ -1,0 +1,49 @@
+// What a mission is on screen, apart from its rules: its place, its goal in words, what's said on the channel and when, and
+// how it ends. One file a mission, so the battle screen knows none of them by name.
+import type { Ending, Forecast, Mission, Played, State, Turn } from '@cyber/rules/battle'
+import type { Place } from '../board/builder'
+import type { Reveal } from '../board/scene'
+import type { Seat } from '../cast'
+import { DRY_LOCK } from './dry-lock'
+import { LAST_LIFT } from './last-lift'
+import { CHALLENGE, CONDUCTOR, LAST_WAY } from './leads'
+import { SHIFT_CHANGE } from './shift-change'
+
+/** Something said on the channel, and the seat it comes from. */
+export interface Line { who: string; says: string }
+/** A line to say, by its name. `who` when it depends on who's there. */
+export type Say = string | { line: string; who: string }
+export interface Staging {
+  title: string
+  /** Before it starts. */
+  intro: string
+  /** What people are called in this place, when it isn't what they're carrying. */
+  names?: Readonly<Record<string, Partial<Seat>>>
+  build: (m: Mission) => Place
+  reveal: Reveal
+  /** The channel: one short line the first time something matters, eight words at most (§5). Only the invented fight says these. */
+  lines: Readonly<Record<string, Line>>
+  /** Which of them her own story has, and what each is called there. She says that instead. */
+  pieces?: Readonly<Record<string, string>>
+  /** What's worth saying before anybody moves, ahead of `start`. */
+  opens?(s: State): Say[]
+  /** What there is to say about a turn she's only looking at. */
+  onLook(s: State, turn: Turn, cast: Forecast | null): Say[]
+  /** What there is to say about turns that have just been played. */
+  onPlayed(played: readonly Played[]): Say[]
+  /** The goal, and how long there is. `off` once a big attack's been stopped. */
+  goal(s: State, off: boolean): { want: string; now: string }
+  /** 0 to 1: how close it is to going wrong. The music follows it. */
+  tension(s: State): number
+  /** A hum under the music, that climbs with it. */
+  hums?: true
+  /** What's on the turn strip that isn't anybody's turn, by its id. */
+  cards?: Readonly<Record<string, string>>
+  won: { title: string; text: string }
+  /** The last word, and what the player says to it. */
+  last: { line: string; button: string }
+  lost(ending: Extract<Ending, { won: false }>): { title: string; text: string }
+}
+
+export const STAGINGS: Readonly<Record<string, Staging>> = { 'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK, 'the-challenge': CHALLENGE, 'the-last-way': LAST_WAY, 'the-conductor': CONDUCTOR }
+export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

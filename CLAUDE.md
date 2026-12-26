@@ -17,8 +17,8 @@
     ([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). It plays an invented scene until a first pack is
     released, and nothing deploys it yet ([uma-platform #288](https://github.com/luismlorenzana/uma-platform/issues/288)).
   - `packages/rules`: the game's rules, pure, with their tests in CI. `battle/README.md` there says what's built of the spec.
-  - `harvest/`: the fights' screens, kept from the old game. It isn't built. The packet that takes a piece moves it into the
-    app and deletes its folder, and `harvest/` is empty by launch.
+  - `harvest/`: the Hangar's and the bridge's screens, kept from the old game. It isn't built. The packet that takes a piece
+    moves it into the app and deletes its folder, and `harvest/` is empty by launch.
   - `docs/rpg/`: the battle spec. `apps/placeholder/`: what the site serves. `scripts/`: the checks and the icon maker.
 - **The old game's code is gone** ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)). If something seems to be
   missing, it was left out on purpose: that issue's table says why. Don't look for it in git history.
