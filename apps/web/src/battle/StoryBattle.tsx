@@ -48,7 +48,7 @@ export default function StoryBattle({ encounter, heroine, onDone }: StoryBattleP
   if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void partyFor(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>
   if (!mine && !ready && party && mission.bench) return <CastContext.Provider value={castOf(mission, STAGINGS[encounter]!.names)}><div className="rg rg-title"><Bench encounter={encounter} kept={!!rpg.bag[`arm/${mission.bench.arm}`]} onTry={() => sounds.play('part.fit')} onReady={start} /></div></CastContext.Provider>
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  return <Battle fight={ready.fight} cast={ready.cast} voice={ready.voice} invented={sample} plain={!!rpg.won[encounter]} pace={paceOf(rpg)} keep={keep} still={settings.still} sounds={sounds} debug={dev}
+  return <Battle fight={ready.fight} cast={ready.cast} voice={ready.voice} invented={sample} plain={!!rpg.won[encounter]} pace={paceOf(rpg)} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
     portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her, mood: 'determined' }} />} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return
