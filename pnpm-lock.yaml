@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@luismlorenzana/uma-engine':
-        specifier: 1.3.0
-        version: 1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 1.8.0
+        version: 1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       sharp:
         specifier: 0.34.5
         version: 0.34.5
@@ -58,14 +58,14 @@ importers:
         specifier: workspace:*
         version: link:../../packages/rules
       '@luismlorenzana/uma-engine':
-        specifier: 1.3.0
-        version: 1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 1.8.0
+        version: 1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@luismlorenzana/uma-kit':
-        specifier: 1.1.0
-        version: 1.1.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-engine@1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 1.2.0
+        version: 1.2.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-engine@1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       '@luismlorenzana/uma-life':
-        specifier: 2.2.0
-        version: 2.2.0(@luismlorenzana/uma-engine@1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 3.4.0
+        version: 3.4.0(@luismlorenzana/uma-engine@1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@luismlorenzana/uma-stand-in-art':
         specifier: 2.0.0
         version: 2.0.0
@@ -122,8 +122,8 @@ importers:
   packages/rules:
     dependencies:
       '@luismlorenzana/uma-engine':
-        specifier: 1.3.0
-        version: 1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 1.8.0
+        version: 1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/node':
         specifier: ^22.20.2
@@ -1346,16 +1346,16 @@ packages:
     resolution: {integrity: sha512-Wlr5LcDv0yw/Usicle53uuz1Qrl5xb6J2bvNfgMjR3rev7bPDJ33sTi2p+0WWBt/9VFmbnZWxTfWbTRN3ao++A==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-data/1.12.0/d530cb0cb1d9155b025d86d9521f18e86cf9d8d1}
     engines: {node: '>=20'}
 
-  '@luismlorenzana/uma-engine@1.3.0':
-    resolution: {integrity: sha512-ApKfS7kmtBaOZDiafmyc2Iunt8IrzRz7zaf9yviIh3URV7MfawAg1gQOQVzeMNAt4PAuVd4We8fue771GZozcg==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-engine/1.3.0/c41d547b358eaded8a596d33b2814751a3130422}
+  '@luismlorenzana/uma-engine@1.8.0':
+    resolution: {integrity: sha512-ZKDYA3m5J1bn2MBHb13R78oxL9y2cuASSwLHOgJG+O+J5ezDEBL2+l4cmKHGw/qsmVcmg3brky5iJP/hiGzprQ==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-engine/1.8.0/fefa22a77e1897d2a327d2fd721e11258e775af3}
     engines: {node: '>=20'}
     peerDependencies:
       dexie: ^4.4.6
       react: ^19.3.0
       react-router: ^7.18.3
 
-  '@luismlorenzana/uma-kit@1.1.0':
-    resolution: {integrity: sha512-5hAJPD2wASajha3v4bQhV8wT6Olhgzj/1fEnbRQ5MOK4XRVLOvVcQ7w8jzJZWegxlSZBbgYA6/m3HFfQxJrAKw==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-kit/1.1.0/fb8fe6fe10fef6d2df5bbaf210baacf4a37c1b1d}
+  '@luismlorenzana/uma-kit@1.2.0':
+    resolution: {integrity: sha512-5ZtjhwVGcXgKiiNkvfQzN8wyMtZZvGpCMjhYfFHoHzI7PpC0ZhgQKwARJ3OD+A6gHrfm0qir/rsiFxn9gG4zYw==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-kit/1.2.0/c580143e12fc055ef20de6d4dbc6ec4e4b236186}
     peerDependencies:
       '@luismlorenzana/uma-data': ^1.0.0
       '@luismlorenzana/uma-engine': ^1.2.0
@@ -1364,23 +1364,14 @@ packages:
       react: ^19.3.0
       react-dom: ^19.3.0
       react-router: ^7.18.3
-    peerDependenciesMeta:
-      '@luismlorenzana/uma-data':
-        optional: true
-      '@luismlorenzana/uma-engine':
-        optional: true
-      firebase:
-        optional: true
+      typescript: '>=5.9'
 
-  '@luismlorenzana/uma-life@2.2.0':
-    resolution: {integrity: sha512-YTwxsNRWONdlQAo9TPe2eLnZs7n15AQTGh89Qo0Yensij1L8iezh62sMoGvdNBlJXpfxNbX6y85fa9lBpxa7RA==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-life/2.2.0/26bf1df73e596ac183ee1cd74487e9cdb6818f05}
+  '@luismlorenzana/uma-life@3.4.0':
+    resolution: {integrity: sha512-DsA9ay3Eht4vd7nOp6JZjJoS038bTeZC+FyONXdU9D1DbD0krf0tX55WLGwPh2vkHHii+85miwZ0vlGi3EZiaA==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-life/3.4.0/d437db96cc054461fe0bbf0c68f8213ccc4a7997}
     engines: {node: '>=20'}
     peerDependencies:
-      '@luismlorenzana/uma-engine': ^1.3.0
+      '@luismlorenzana/uma-engine': ^1.8.0
       react: ^19.3.0
-    peerDependenciesMeta:
-      react:
-        optional: true
 
   '@luismlorenzana/uma-server@1.0.1':
     resolution: {integrity: sha512-5Srl4KVLQFlSIJAxLaMUIdhKV6fAPjb+6Nt3i486DNPj0izAD8DZvIVt3LkBU/Q73/OVpr/yoaSj0FPkSTGyzA==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-server/1.0.1/c49a94de2714e01d17ec43408ff193ef86a8a3b9}
@@ -5162,10 +5153,9 @@ snapshots:
   '@js-sdsl/ordered-map@4.4.2':
     optional: true
 
-  '@luismlorenzana/uma-data@1.12.0':
-    optional: true
+  '@luismlorenzana/uma-data@1.12.0': {}
 
-  '@luismlorenzana/uma-engine@1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@luismlorenzana/uma-engine@1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@fontsource-variable/alegreya': 5.3.1
       '@fontsource-variable/cinzel': 5.3.1
@@ -5176,21 +5166,20 @@ snapshots:
       react: 19.3.1
       react-router: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  '@luismlorenzana/uma-kit@1.1.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-engine@1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@luismlorenzana/uma-kit@1.2.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-engine@1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)':
     dependencies:
+      '@luismlorenzana/uma-data': 1.12.0
+      '@luismlorenzana/uma-engine': 1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      firebase: 12.19.0
       motion: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-router: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    optionalDependencies:
-      '@luismlorenzana/uma-data': 1.12.0
-      '@luismlorenzana/uma-engine': 1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      firebase: 12.19.0
+      typescript: 5.9.3
 
-  '@luismlorenzana/uma-life@2.2.0(@luismlorenzana/uma-engine@1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@luismlorenzana/uma-life@3.4.0(@luismlorenzana/uma-engine@1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@luismlorenzana/uma-engine': 1.3.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-    optionalDependencies:
+      '@luismlorenzana/uma-engine': 1.8.0(dexie@4.4.7)(react-router@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
   '@luismlorenzana/uma-server@1.0.1(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.15(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.15)(@nestjs/platform-express@11.2.15)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)':

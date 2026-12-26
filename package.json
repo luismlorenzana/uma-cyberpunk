@@ -9,13 +9,13 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build && node scripts/check-size.mjs apps/web/dist",
+    "build": "turbo run build && node scripts/check-size.mjs apps/web/dist && pnpm --filter web feel",
     "lint": "turbo run lint",
     "test": "node --test scripts/*.test.mjs && turbo run test",
     "test:ci": "node --test scripts/*.test.mjs && turbo run test --concurrency=1"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "1.3.0",
+    "@luismlorenzana/uma-engine": "1.8.0",
     "sharp": "0.34.5",
     "turbo": "^2.10.13"
   },

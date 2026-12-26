@@ -11,6 +11,7 @@ it plays uma-engine's invented scene.
 | `src/battle/extension.tsx` | Where the battle plugs in, once it's there ([#223](https://github.com/luismlorenzana/uma-cyberpunk/issues/223)) |
 | `src/Game.tsx` | The shell, dressed |
 | `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, from `infra/site.sh` |
+| `scripts/check-words.mjs`, `scripts/check-feel.mjs` | What holds it to uma-platform's `docs/ux.md`: the words, with `lint`, and every screen played in Chrome, with `build` |
 | `src/friends-only.test.ts` | A Heroine the content marks as not courted gets no courting picture, whatever's asked for |
 | `public/icons/` | The approved emblem at each size, from `scripts/make-icons.mjs` |
 

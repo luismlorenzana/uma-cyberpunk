@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "1.3.0"
+    "@luismlorenzana/uma-engine": "1.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
