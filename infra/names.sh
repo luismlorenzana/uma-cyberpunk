@@ -14,7 +14,6 @@ CONTENT_BUCKET="uma-${GAME}-content"
 SAVE_BUCKET="uma-${GAME}-saves"
 RUNTIME_SA="${SHORT}-api-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
 DEPLOY_SA="${SHORT}-deploy@${PROJECT_ID}.iam.gserviceaccount.com"
-PREVIEW_SA="${SHORT}-preview@${PROJECT_ID}.iam.gserviceaccount.com"
 SITE="uma-${GAME}"
 export CLOUDSDK_CORE_PROJECT="${PROJECT_ID}"
 

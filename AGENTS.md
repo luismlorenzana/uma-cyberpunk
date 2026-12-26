@@ -36,10 +36,9 @@ packets. Read this before changing anything.
 - **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json` and
   any production config. Run `infra/site.sh` or `infra/bootstrap.sh` only when a packet says so. GCP project `uma-rpg` also
   runs other apps: never touch their pieces.
-- **A merge deploys nothing yet.** `check.yml` puts pull requests and `main` on addresses of their own only once
-  `STAGING_ENABLED` is set. Production is `live.yml`'s alone: the coordinating session starts it at a milestone's stop, on the
-  owner's yes ([what goes where](infra/README.md#what-goes-where-and-when)). Never start it yourself, or publish through Cloud
-  Run or Firebase directly.
+- **A merge deploys nothing,** and there's no staging and no preview. Production is `live.yml`'s alone: the coordinating session
+  starts it at a milestone's stop, on the owner's yes ([what goes where](infra/README.md#what-goes-where-and-when)). Never
+  start it yourself, or publish through Cloud Run or Firebase directly.
 - **Never import from uma-rpg, uma-racer, uma-quest or uma-farm.** Shared code comes from `@luismlorenzana/*`
   packages.
 - **No server ever writes into a save.**
