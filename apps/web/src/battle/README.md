@@ -38,7 +38,7 @@ What her story could still add is in [#253](https://github.com/luismlorenzana/um
 
 ## Looking at it
 
-- **In the story:** a new game's second scene ends in the first fight.
+- **In the story:** a new game's second scene ends in the first fight, and with no pack the invented scene has it in the middle.
 - **Any fight, as often as you like:** open the game once with `?dev=1`, then go to `/rpg`. Nothing there is saved.
 - **`window.__rpg`** is there on that device, and in a browser a script drives: `run(ms)` steps the board by hand when a page draws no frames, and `unit(id)` and
   `tile(x, z)` say where to tap.
@@ -47,6 +47,6 @@ What her story could still add is in [#253](https://github.com/luismlorenzana/um
   fight, wins it, plays all six to their ends by turns picked at random to find anything the board can't show, and holds every
   screen to
   [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md). It runs with `build`.
-- **`pnpm --filter web play --packs <folder>`** plays the game from its title as a person would, in real time and with real presses, and
-  wins and loses the first fight on the way. `--record <folder> --fight` keeps five pictures of it. A pack's pictures and words stay out
+- **`pnpm --filter web play`** plays the game from its title as a person would, in real time and with real presses, and
+  wins and loses the first fight on the way. It runs with `build`, on the invented story; `--packs <folder>` plays a real one. `--record <folder> --fight` keeps five pictures of it. A pack's pictures and words stay out
   of git.

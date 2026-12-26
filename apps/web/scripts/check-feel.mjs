@@ -1,11 +1,11 @@
 // Plays the game in a real Chrome from its title to the day and every page in its menu, then through its fights, at both phone sizes, with
 // the smallest and the largest text, and holds each screen to uma-platform's docs/ux.md: thumbs, covered and cut-off words, contrast,
 // names to read aloud, and stillness for whoever asked for it. It runs with `build`, on a build of its own with nobody signed in.
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
+import { chrome, WELL } from './fight.mjs'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
 const ALLOW = []
@@ -21,6 +21,19 @@ const ready = async (page) => {
 }
 const enter = async (page, title) => { await page.go('/rpg'); await page.until('.rg-title nav button'); await button(page, title) }
 
+/** The first fight, from its first turn to the screen that says it's won. */
+const win = async (page) => {
+  for (const [who, from] of WELL) { await touch(page, who); await touch(page, from); await page.until('.rg-preview'); await button(page, 'Strike'); await ready(page) }
+  await page.until('.rg[data-stage="won"]')
+}
+/** The page, for the kit's walk through the opening: her first scene has a fight in it, and it's won and left the moment one opens. */
+const fighting = (page) => ({ ...page, async press(selector) {
+  if (!await page.has('.ue-fight')) return page.press(selector)
+  await ready(page); await win(page)
+  await page.press('.rg-sheet [data-main]'); await page.until('.rg[data-stage="asked"]'); await page.press('.rg-sheet [data-main]')
+  await page.until('.ue-scene')
+  return true
+} })
 /** The first fight, lost by standing still and then won the way it teaches (docs/rpg/definition.md §5). */
 const firstFight = async (page) => {
   await enter(page, 'The last lift'); await ready(page); await page.look('the first fight')
@@ -30,9 +43,7 @@ const firstFight = async (page) => {
   for (let i = 0; i < 9 && !await page.has('.rg[data-stage="lost"]'); i++) { await button(page, 'Hold'); await ready(page) }
   await page.until('.rg-turns'); await page.look('a lost fight')
   await button(page, 'Start again'); await ready(page)
-  const strikes = [['soldier', [2, 3]], ['soldier', [4, 3]], ['machine', [4, 1]], ['machine', [3, 1]]]
-  for (const [who, from] of strikes) { await touch(page, who); await touch(page, from); await page.until('.rg-preview'); await button(page, 'Strike'); await ready(page) }
-  await page.until('.rg[data-stage="won"]'); await page.look('a fight that’s won')
+  await win(page); await page.look('a fight that’s won')
 }
 /** The other two, as far as their first turn: a bench, somebody in a Collar, all five with their jobs, and the Captain's Orders. */
 const nextFights = async (page) => {
@@ -71,22 +82,12 @@ const toTheEnd = async (page, title, learned, seed) => {
   })()`)
 }
 const walk = async (page) => {
-  await opening(page)
+  await opening(fighting(page))
   await page.go('/?dev=1'); await page.until('.ue-title button')
   await firstFight(page)
   await nextFights(page)
   await everythingLearned(page)
   for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
-}
-
-/** The Chrome to use. A machine in CI has no graphics card, and Chrome only draws WebGL in software when it's told it may. */
-function chrome(folder) {
-  const found = findChrome()
-  if (!process.env.CI || !found) return found
-  mkdirSync(folder, { recursive: true })
-  const script = resolve(folder, 'chrome-in-software.sh')
-  writeFileSync(script, `#!/bin/sh\nexec "${found}" --enable-unsafe-swiftshader --use-angle=swiftshader "$@"\n`, { mode: 0o755 })
-  return script
 }
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/feel')
