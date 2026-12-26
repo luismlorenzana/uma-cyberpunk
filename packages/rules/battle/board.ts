@@ -1,4 +1,5 @@
 import type { Dir, From, Mission, Side, State, Tile, Unit, UnitSetup } from './types'
+import { MARKS } from './tuning'
 import { RpgError } from './types'
 
 export const DIRS: readonly Dir[] = ['N', 'E', 'S', 'W']
@@ -23,13 +24,16 @@ export function unitOf(s: State, id: string): Unit {
   if (!u) throw new RpgError(`No unit ${id}`)
   return u
 }
+/** What falls, burns and blows up, at this mission's Mark. */
+export const atPar = (s: State, n: number): number => Math.round(n * MARKS[s.mission.mark ?? 1])
 export const standing = (s: State) => s.units.filter((u) => u.here && !u.kneels)
 /** Everyone still on a tile: a Heroine kneels where she is, and the Choir's own come apart into light. */
 export const present = (s: State) => s.units.filter((u) => u.here && (!u.kneels || sideOf(s, u.id) === 'crew'))
-/** Whose side she's on now. A Collared woman is theirs until it opens, and yours after. */
+/** Whose side she's on now. A Collared woman is theirs until it opens, and yours after. A machine is whoever's running it. */
 export function sideOf(s: State, id: string): Side {
-  const setup = setupOf(s.mission, id)
-  return setup.collar && !unitOf(s, id).held ? 'crew' : setup.side
+  const setup = setupOf(s.mission, id), { held, taken } = unitOf(s, id)
+  if (taken) return setup.side === 'crew' ? 'foe' : 'crew'
+  return setup.collar && !held ? 'crew' : setup.side
 }
 /** Freed, and being walked out: she moves, and does nothing else. */
 export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar && !unitOf(s, id).held

@@ -1,24 +1,32 @@
-import { at, distance, fromSide, setupOf, sideOf, standing, unitOf } from './board'
-import { armedWith, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
-import { aimable, canSmash, hoseTarget, showing } from './strike'
-import { canJob, canOpen, canUse, jobsOf, take } from './turn'
-import { CHARGED_COST } from './tuning'
+import { at, distance, DIRS, setupOf, sideOf, standing, unitOf } from './board'
+import { armedWith, isGun, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
+import { has, sideOn } from './skills'
+import { armFor, canSmash, hoseTarget, runTo, targetable } from './strike'
+import { canJob, canOpen, canUse, dropped, jobsOf, take } from './turn'
+import { CALL_COST, CHARGED_COST } from './tuning'
 import { PARTS, type Aim, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
 
 /** One way for her to strike someone: where from, with which arm, and what she could aim at from there. */
-export interface Option extends Step { target: string; arm: ArmSide; from: From; parts: Part[]; charged?: true }
+export interface Option extends Step { target: string; arm: ArmSide; from: From; parts: Part[]; charged?: true; called?: true; /** She comes down behind this foe first. */ drop?: string }
 
 /** Every way she could strike this turn, the least walking first. */
-export function strikes(s: State, id: string, target?: string): Option[] {
+export const strikes = (s: State, id: string, target?: string): Option[] => ways(s, id, reachable(s, id), {}, target).sort((a, b) => a.path.length - b.path.length)
+function ways(s: State, id: string, steps: readonly Step[], how: { charged?: true; called?: true }, target?: string): Option[] {
   const side = sideOf(s, id), arms = armedWith(s, id)
   const foes = standing(s).filter((u) => sideOf(s, u.id) !== side && (!target || u.id === target))
-  return reachable(s, id).flatMap((step) => foes.flatMap((f) => arms.flatMap((arm): Option[] => {
-    if (!reaches(s, weaponOf(s, id, arm)!, step.to, at(f))) return []
-    const from = fromSide(f, step.to)
-    const parts = aimable(weaponOf(s, id, arm)!, showing(f, from))
-    return parts.length ? [{ ...step, target: f.id, arm, from, parts }] : []
-  }))).sort((a, b) => a.path.length - b.path.length)
+  return steps.flatMap((step) => arms.flatMap((arm) => {
+    const w = armFor(s, id, step.to, { arm, ...how })!
+    return foes.flatMap((f): Option[] => {
+      if (!reaches(s, w, step.to, at(f))) return []
+      const parts = targetable(s, f, step.to, w, how.called)
+      return parts.length ? [{ ...step, target: f.id, arm, from: sideOn(s, f, step.to), parts, ...how }] : []
+    })
+  }))
 }
+/** Every way she could call it: any part, whichever side she's on. */
+export const calls = (s: State, id: string, target?: string): Option[] => (has(s, id, 'call-it') && unitOf(s, id).charge >= CALL_COST ? ways(s, id, reachable(s, id), { called: true }, target).filter((o) => { const w = weaponOf(s, id, o.arm)!; return isGun(w) && w.pattern !== 'all' }) : [])
+/** Every way she could come down behind somebody and strike. */
+export const dropIns = (s: State, id: string): Option[] => (has(s, id, 'drop-in') ? standing(s).flatMap((f) => { const there = dropped(s, id, f.id), to = there && at(unitOf(there, id)); return there && to ? ways(there, id, [{ to, path: [at(unitOf(s, id)), to] }], {}).map((o) => ({ ...o, drop: f.id })) : [] }) : [])
 
 /** The tile a tap on an enemy proposes: the nearest she can strike from. Finding a better side is the game (RG2). */
 export const nearestStrike = (s: State, id: string, target: string): Option | null => strikes(s, id, target)[0] ?? null
@@ -29,16 +37,13 @@ export function chargedStrikes(s: State, id: string, target?: string): Option[] 
   if (!setupOf(s.mission, id).charged || unitOf(s, id).charge < CHARGED_COST) return []
   const plain = strikes(s, id, target)
   return armedWith(s, id).flatMap((arm): Option[] => {
-    const w = weaponOf(s, id, arm)!, side = sideOf(s, id)
+    const w = weaponOf(s, id, arm)!
     if (w.charged === 'pin' || w.charged === 'blast' || w.charged === 'launch') return plain.filter((o) => o.arm === arm).map((o) => ({ ...o, charged: true }))
+    if (w.charged === 'run') return plain.filter((o) => o.arm === arm && runTo(s, id, o.to, unitOf(s, o.target))).map((o) => ({ ...o, charged: true }))
+    if (w.charged === 'sweep') return ways(s, id, reachable(s, id), { charged: true }, target).filter((o) => o.arm === arm)
     if (w.charged === 'hose') return plain.filter((o) => o.arm === arm && hoseTarget(s, id, { target: o.target, arm }, o.to)).map((o) => ({ ...o, charged: true }))
     if (w.charged !== 'lunge') return []
-    const foes = standing(s).filter((u) => sideOf(s, u.id) !== side && (!target || u.id === target))
-    return lunges(s, id).flatMap((step) => foes.flatMap((f): Option[] => {
-      if (!reaches(s, w, step.to, at(f))) return []
-      const from = fromSide(f, step.to), parts = showing(f, from)
-      return parts.length ? [{ ...step, target: f.id, arm, from, parts, charged: true }] : []
-    }))
+    return ways(s, id, lunges(s, id), { charged: true }, target).filter((o) => o.arm === arm)
   }).sort((a, b) => a.path.length - b.path.length)
 }
 
@@ -59,6 +64,9 @@ export function jobs(s: State, id: string, where: Tile = at(unitOf(s, id))): Job
   const all = jobsOf(s, id).flatMap((kind): Job[] => {
     if (kind === 'wall' || kind === 'shell') return tilesOf(s).map((t) => ({ kind, at: t }))
     if (kind === 'mend') return s.units.flatMap((u) => PARTS.map((part): Job => ({ kind, unit: u.id, part })))
+    if (kind === 'watch') return DIRS.map((face) => ({ kind, face }))
+    if (kind === 'blackout') return [{ kind }]
+    if (kind === 'lock') return s.units.flatMap((u) => (['right', 'left'] as const).map((arm): Job => ({ kind, unit: u.id, arm })))
     return s.units.map((u): Job => ({ kind, unit: u.id }))
   })
   return all.filter((job) => canJob(s, id, where, job))

@@ -4,9 +4,10 @@
 //
 // G is how often a player makes a good choice, and otherwise taps at random, mostly at somebody. A good choice is the best one
 // this turn, or with AHEAD=1 the one that wins from there, which is slower. Every change to a rule or a number is measured here
-// before and after, on the same seeds.
+// before and after, on the same seeds. KIT and CREW are JSON, by seat: KIT='{"blade":{"right":"lance"}}' changes a rig, and
+// CREW='{"net":{"ranks":{"deck":5}}}' says how far she's got.
 import { expect, it } from 'vitest'
-import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Fight, type Kit, type State, type Turn } from './index'
+import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Crew, type Fight, type Kit, type State, type Turn } from './index'
 import { roll } from './rng'
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
@@ -19,8 +20,8 @@ const careful = (good: number, i: number) => (s: State): Turn => {
 }
 function fight(mission: string, player: (s: State) => Turn, seed: number): Fight {
   // At a bench, everybody takes the arm in turn.
-  const { bench } = MISSIONS[mission]!, kit: Kit = bench ? { [bench.seats[seed % bench.seats.length]!]: { [bench.side]: bench.arm } } : {}
-  let f = prepare(mission, seed, kit)
+  const { bench } = MISSIONS[mission]!, kit: Kit = env.KIT ? JSON.parse(env.KIT) as Kit : bench ? { [bench.seats[seed % bench.seats.length]!]: { [bench.side]: bench.arm } } : {}
+  let f = prepare(mission, seed, kit, undefined, env.CREW ? JSON.parse(env.CREW) as Crew : undefined)
   while (!f.state.over && f.turns.length < 80) f = step(f, player(f.state))
   return f
 }

@@ -6,17 +6,21 @@ import { foeTurn } from './brain'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT } from './missions/last-lift'
 import { SHIFT_CHANGE } from './missions/shift-change'
-import { rigged, unfit } from './rig'
+import { CORES, rigged, unfit, type Grown } from './rig'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
 export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK }
 
+/** What each of yours brings to her rig, by the seat she's in. */
+export type Crew = Readonly<Record<string, Grown>>
 export interface Fight {
   mission: string
   seed: number
   /** What went on at the bench. */
   kit: Kit
+  /** How far each of them has got. Left out, they've only what their rigs do. */
+  crew?: Crew | undefined
   /** How it went on the bridge, if they came that way. */
   approach?: Approach | undefined
   /** The player's turns. */
@@ -50,21 +54,22 @@ export function playTurn(fight: Fight, turn: Turn): { fight: Fight; played: Play
 }
 
 /** Her setup with what she was given: a whole rig from the Hangar, or just an arm from a bench. */
-function outfit(u: UnitSetup, given: Kit[string] | undefined): UnitSetup {
+function outfit(u: UnitSetup, given: Kit[string] | undefined, grown: Grown | undefined): UnitSetup {
   if (!u.rig) return given ? { ...u, arms: { left: given.left ?? u.arms.left, right: given.right ?? u.arms.right } } : u
-  const rig = { ...u.rig, ...given }, why = unfit(rig)
+  const rig = { ...u.rig, ...given }, why = unfit(rig, grown)
   if (why) throw new RpgError(`${u.id}: ${why}`)
-  return rigged(u, rig)
+  // What she came with is on her already, so she's built again from where she stood.
+  return rigged({ ...u, charge: u.charge - (CORES[u.rig.core].charge ?? 0) }, rig, grown)
 }
 
-export function prepare(mission: string, seed: number, kit: Kit = {}, approach?: Approach): Fight {
+export function prepare(mission: string, seed: number, kit: Kit = {}, approach?: Approach, crew?: Crew): Fight {
   const alone = MISSIONS[mission]
   if (!alone) throw new RpgError(`There’s no mission called ${mission}.`)
   const plain = approach ? below(alone, approach) : alone
   for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)
-  const m: Mission = { ...plain, units: plain.units.map((u) => outfit(u, kit[u.id])) }
+  const m: Mission = { ...plain, units: plain.units.map((u) => outfit(u, kit[u.id], crew?.[u.id])) }
   const { state } = begin(m, seed)
-  return { mission, seed, kit, ...(approach && { approach }), turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
+  return { mission, seed, kit, ...(crew && { crew }), ...(approach && { approach }), turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }
 
 export function step(fight: Fight, move: Move): Fight {
@@ -73,10 +78,10 @@ export function step(fight: Fight, move: Move): Fight {
   if (fight.rewinds >= fight.state.mission.rewinds) throw new RpgError('No more turns to take back.')
   if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= fight.turns.length) throw new RpgError('There’s no such turn.')
   const turns = fight.turns.slice(0, move.rewind)
-  return { ...replay(fight.mission, fight.seed, turns, fight.kit, fight.approach), rewinds: fight.rewinds + 1 }
+  return { ...replay(fight.mission, fight.seed, turns, fight.kit, fight.approach, fight.crew), rewinds: fight.rewinds + 1 }
 }
 
-export const replay = (mission: string, seed: number, turns: readonly Turn[], kit: Kit = {}, approach?: Approach): Fight => turns.reduce<Fight>(step, prepare(mission, seed, kit, approach))
+export const replay = (mission: string, seed: number, turns: readonly Turn[], kit: Kit = {}, approach?: Approach, crew?: Crew): Fight => turns.reduce<Fight>(step, prepare(mission, seed, kit, approach, crew))
 
 /** What the fight hands back, in the shape of uma-engine's `BattleReport`. `who` maps the mission's seats to Heroines. */
 export interface Report {

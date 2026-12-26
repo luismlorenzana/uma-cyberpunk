@@ -1,14 +1,15 @@
 // How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
 // neither knows a number the player can't see.
-import { aimedAt, at, behind, distance, fromSide, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { aimedAt, at, behind, distance, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
 import { signs } from './sign'
 import { OPEN_COST, SIGN_COST } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
-import { chargedStrikes, jobs, openings, smashes, strikes, throws, type Option } from './options'
+import { calls, chargedStrikes, dropIns, jobs, openings, smashes, strikes, throws, type Option } from './options'
 import { groundAt, isLive } from './terrain'
-import { aimable, blowFrom, closest, showing, shielded } from './strike'
+import { sideOn } from './skills'
+import { aimable, blowFrom, closest, showing, shielded, targetable } from './strike'
 import { jobsOf, play, take } from './turn'
-import type { Cue, Part, State, Tile, Turn } from './types'
+import type { Cue, Job, Part, State, Tile, Turn } from './types'
 
 const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
 
@@ -22,6 +23,9 @@ function harm(s: State, cues: readonly Cue[], side: string): number {
     if (c.kind === 'rise') worth += 16
     if (c.kind === 'later') worth += 5
     if (c.kind === 'marked') worth += 7
+    if (c.kind === 'locked') worth += weaponOf(s, c.unit, c.arm) ? 5 : 2
+    if (c.kind === 'taken') worth += 14
+    if (c.kind === 'quiet') worth += 2 * standing(s).filter((u) => sideOf(s, u.id) === c.side && u.charge > 0).length
     if (c.kind !== 'hit' && c.kind !== 'break') continue
     // Harm to somebody in a Collar gains nobody anything but her weapon, and she'll need her Legs.
     if (unitOf(s, c.target).held) {
@@ -89,7 +93,7 @@ function goodGround(s: State, id: string): Tile[] {
   const t = unitOf(s, goal.unit), out: Tile[] = []
   const arms = (['right', 'left'] as const).flatMap((a) => weaponOf(s, id, a) ?? [])
   s.mission.heights.forEach((row, z) => [...row].forEach((_, x) => {
-    const from = fromSide(t, [x, z])
+    const from = sideOn(s, t, [x, z])
     if (!shielded(s, t, from) && showing(t, from).includes(goal.part) && arms.some((w) => reaches(s, w, [x, z], at(t)))) out.push([x, z])
   }))
   return out
@@ -154,16 +158,16 @@ export function turnsOf(s: State): Turn[] {
   const id = s.acting!
   const holds = reachable(s, id).map((p): Turn => ({ unit: id, to: p.to }))
   const strike = (o: Option) => (weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts)
-    .map((part): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }) } }))
-  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...smashes(s, id).map(({ to, prop, arm }): Turn => ({ unit: id, to, smash: { prop, arm } })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
+    .map((part): Turn => ({ unit: id, to: o.to, ...(o.drop && { drop: o.drop }), strike: { target: o.target, arm: o.arm, ...(part && { part }), ...(o.charged && { charged: true }), ...(o.called && { called: true }) } }))
+  return [...strikes(s, id).flatMap(strike), ...chargedStrikes(s, id).flatMap(strike), ...calls(s, id).flatMap(strike), ...dropIns(s, id).flatMap(strike), ...openings(s, id).map((o): Turn => ({ unit: id, to: o.to, open: o.whom })), ...throws(s, id).map((o): Turn => ({ unit: id, to: o.to, use: o.what })), ...smashes(s, id).map(({ to, prop, arm }): Turn => ({ unit: id, to, smash: { prop, arm } })), ...jobTurns(s, id), ...signTurns(s, id), ...holds]
 }
-/** Her job, from wherever it does something: a shell on somebody, a jam, a mend. A wall is left to the player, because what
- * it's worth is what doesn't happen next. */
+/** Her job, from wherever it does something: a shell on somebody, a jam, a mend. A wall, a watch and a bash that only shoves are
+ * left to the player, because what they're worth is what doesn't happen next. */
 function jobTurns(s: State, id: string): Turn[] {
-  const does = jobsOf(s, id)
-  if (!does.length || does.some((k) => k === 'wall')) return []
+  const does: readonly Job['kind'][] = jobsOf(s, id).filter((k) => k !== 'wall' && k !== 'watch')
+  if (!does.length) return []
   const foes = standing(s).filter((u) => sideOf(s, u.id) === 'foe')
-  return reachable(s, id).flatMap((p) => jobs(s, id, p.to).filter((j) => j.kind !== 'shell' || foes.some((f) => same(at(f), j.at))).map((job): Turn => ({ unit: id, to: p.to, job })))
+  return reachable(s, id).flatMap((p) => jobs(s, id, p.to).filter((j) => does.includes(j.kind) && (j.kind !== 'shell' || foes.some((f) => same(at(f), j.at)))).map((job): Turn => ({ unit: id, to: p.to, job })))
 }
 /** Her signature, from where she is, and a line from anywhere she can walk to. A swap is left to the player: what it's worth
  * is who's in trouble. */
@@ -180,10 +184,10 @@ function likelyTurns(s: State): Turn[] {
   const all = turnsOf(s)
   if (s.mission.goal.kind !== 'hold' || all.length <= LIKELY * 2) return all
   const guess = (t: Turn): number => {
-    if (t.job) return t.job.kind === 'raise' ? 30 : t.job.kind === 'mend' ? 5 + (unitOf(s, t.job.unit).hp[t.job.part] === 0 ? 8 : 0) : t.job.kind === 'jam' ? 3 * unitOf(s, t.job.unit).charge : 10
+    if (t.job) return t.job.kind === 'raise' ? 30 : t.job.kind === 'mend' ? 5 + (unitOf(s, t.job.unit).hp[t.job.part] === 0 ? 8 : 0) : t.job.kind === 'jam' ? 3 * unitOf(s, t.job.unit).charge : t.job.kind === 'take-over' ? 20 : t.job.kind === 'lock' || t.job.kind === 'bash' ? 4 : 10
     if (!t.strike) return 0
-    const { target, arm, part } = t.strike, u = unitOf(s, target), w = weaponOf(s, t.unit, arm)!, blow = blowFrom(s, w, t.to, u, 'strike')
-    const parts = w.pattern === 'all' ? aimable(w, showing(u, blow.from)) : [part ?? closest(u, aimable(w, showing(u, blow.from)))]
+    const { target, arm, part } = t.strike, u = unitOf(s, target), w = weaponOf(s, t.unit, arm, t.to)!, blow = blowFrom(s, w, t.to, u, 'strike')
+    const seen = targetable(s, u, t.to, w, t.strike.called), parts = w.pattern === 'all' ? seen : [part ?? closest(u, seen)]
     const sum = parts.reduce((n, p) => n + Math.min(blow.amount, u.hp[p]) + (u.hp[p] <= blow.amount ? BREAK_WORTH[p] + 4 : 0), 0)
     return sum + (t.strike.charged ? 1 : 0) - (u.charge && blow.from !== 'back' ? 3 : 0)
   }
