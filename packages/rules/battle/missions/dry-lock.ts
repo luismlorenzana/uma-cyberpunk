@@ -44,6 +44,14 @@ export const DRY_LOCK: Mission = {
   ],
   counts: [{ id: 'cannon', unit: 'lieutenant', part: 'right', at: 290, tiles: [], line: 10, power: 46 }],
   goal: { kind: 'hold', unit: 'gate', until: 500 },
+  // Two fewer of them on Story. On Hard there's a third wave with the second, and she lines the cannon up again.
+  fewer: ['front-3', 'late-2'],
+  more: [
+    { ...GUARD, id: 'late-3', at: [10, 3], face: 'W', arms: { left: 'shield', right: 'machine-gun' }, first: 165, arrives: true },
+    { ...GUARD, ...LIGHT, id: 'late-4', at: [10, 5], face: 'W', arms: { left: null, right: 'rifle' }, first: 170, arrives: true },
+  ],
+  again: [{ id: 'cannon-2', unit: 'lieutenant', part: 'right', at: 430, tiles: [], line: 10, power: 46 }],
+  landing: [[1, 2]],
   changes: [{ id: 'water', at: 240, flood: BASIN }],
   switches: [{ id: 'cable', at: [7, 1], cost: 1, does: 'live' }, { id: 'crane', at: [4, 1], cost: 1, does: 'drop', tiles: [[6, 3], [6, 4]] }],
   orders: 2,

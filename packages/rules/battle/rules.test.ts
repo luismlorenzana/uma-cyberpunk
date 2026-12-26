@@ -128,7 +128,10 @@ describe('Cover (RG6)', () => {
     const { state, cues } = struck(guard())
     expect(cues).toContainEqual({ kind: 'cover', unit: 'g', whom: 'a' })
     expect([unitOf(state, 'a').hp.core, unitOf(state, 'g').hp.core, unitOf(state, 'g').charge]).toEqual([30, 25, 0])
-    expect(state.happened).toEqual([{ kind: 'covered', by: 'g', whom: 'a' }])
+    // Worth talking about only when it would have broken something.
+    expect(state.happened).toEqual([])
+    const thin = take(start(board([foe, { ...hers, hp: { ...HP, core: 9 } }, guard()])), { unit: 'x', to: [3, 0], strike: { target: 'a', arm: 'right', part: 'core' } }).state
+    expect(thin.happened).toEqual([{ kind: 'covered', by: 'g', whom: 'a' }])
   })
   it('not without a Charge, a shield, or being beside her', () => {
     for (const g of [guard({ charge: 0 }), guard({ arms: arms('rifle') }), guard({ at: [5, 3] })]) expect(unitOf(struck(g).state, 'a').hp.core).toBe(20)

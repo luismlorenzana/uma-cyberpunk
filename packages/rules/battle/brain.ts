@@ -2,7 +2,7 @@
 // neither knows a number the player can't see.
 import { aimedAt, at, behind, distance, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
 import { signs } from './sign'
-import { OPEN_COST, SIGN_COST } from './tuning'
+import { OPEN_COST, SIGN_COST, TEMPER } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
 import { calls, chargedStrikes, dropIns, jobs, openings, smashes, strikes, throws, type Option } from './options'
 import { groundAt, isLive } from './terrain'
@@ -41,6 +41,11 @@ function harm(s: State, cues: readonly Cue[], side: string): number {
   return worth
 }
 
+/** On Story they leave whoever's hurt alone, and on Hard they finish her. */
+function mood(s: State, target: string): number {
+  const { temper } = s.mission
+  return temper && unitOf(s, target).hp.core < setupOf(s.mission, target).hp.core * TEMPER.hurt ? TEMPER[temper] : 1
+}
 /** A foe's turn. The same state always gives the same one. */
 export function foeTurn(s: State): Turn {
   const id = s.acting!, side = sideOf(s, id), { guards, escort } = setupOf(s.mission, id)
@@ -58,7 +63,7 @@ export function foeTurn(s: State): Turn {
     const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts
     for (const part of picks) {
       const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
-      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : 1) + stay(o.to) - 0.01 * o.path.length)
+      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : 1) * mood(s, o.target) + stay(o.to) - 0.01 * o.path.length)
     }
   }
   // A terminal that's theirs to throw as well, if it hurts you more than it hurts them.

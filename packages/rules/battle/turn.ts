@@ -1,4 +1,4 @@
-import { aimedAt, at, atPar, behind, braced, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
+import { solid, aimedAt, at, atPar, behind, braced, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { armedWith, isGun, lunges, reachable, tilesOf, watchTiles, weaponOf } from './reach'
 import { does, PATIENT, ROLL } from './sheet'
 import { handsOf, has, skillsOf, within, type Skill } from './skills'
@@ -6,7 +6,7 @@ import { canSign, sign } from './sign'
 import { blast, canSmash, charge, checkStrike, dealt, drag, exchange, hit, linger, push, shieldArm, shock, smash } from './strike'
 import { age, around, floorOf, laid, lifted, pour, smokeBetween } from './terrain'
 import { liveGround } from './ground'
-import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
+import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, ORBIT, OUT_AFTER, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
 import { PARTS, RpgError, type Cue, type Dir, type Job, type Mission, type Order, type Part, type State, type SwitchSetup, type Tile, type Turn, type Unit } from './types'
 
 export interface Took { state: State; cues: Cue[] }
@@ -14,7 +14,7 @@ export interface Took { state: State; cues: Cue[] }
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, plunge: 0, locked: null, taken: null, watching: null, once: [] })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
   }
@@ -55,21 +55,57 @@ function land(s: State, id: string, cues: Cue[]) {
   if (!s.over) blast(s, setup.unit, tiles, setup.power ?? 0, cues)
 }
 
+const VOICE: readonly Order['kind'][] = ['go-now', 'hold-that-thought', 'call-her-name']
+/** The nine tiles a strike from orbit marks. */
+export const orbitTiles = (s: State, [x, z]: Tile): Tile[] => [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx): Tile => [x + dx, z + dz])).filter((t) => inside(s.mission, t))
+const clear = (s: State, t: Tile) => inside(s.mission, t) && !solid(s).some((k) => same(k, t)) && !s.cover.some((c) => same(c.at, t)) && !present(s).some((u) => same(at(u), t))
+/** Why the Captain can't say that now, or null. */
+export function cantSay(s: State, o: Order): string | null {
+  if (s.orders < 1) return 'The Captain has no Orders left.'
+  if (!VOICE.includes(o.kind) && !s.mission.calls?.includes(o.kind)) return 'There’s nobody aboard to do that yet.'
+  if (o.kind === 'hold-that-thought') return s.counts.some((k) => k.id === o.count) ? null : 'There’s nothing to hold.'
+  if (o.kind === 'strike-from-orbit') return inside(s.mission, o.at) ? null : 'That’s off the map.'
+  if (o.kind === 'drop-a-wall') {
+    const [a, b, c] = o.tiles, row = o.tiles.length === 3 && [0, 1].some((k) => a![k] === b![k] && b![k] === c![k] && Math.abs(a![1 - k]! - b![1 - k]!) === 1 && b![1 - k]! - a![1 - k]! === c![1 - k]! - b![1 - k]!)
+    return row && o.tiles.every((t) => clear(s, t)) ? null : 'It needs three clear tiles in a row.'
+  }
+  const u = s.units.find((x) => x.id === o.unit), yours = !!u && u.here && sideOf(s, u.id) === 'crew' && !setupOf(s.mission, u.id).fixed
+  if (o.kind === 'pull-her-out') return yours && u.kneels ? null : 'She doesn’t need pulling out.'
+  if (!yours || u.kneels || u.id === s.acting) return 'She can’t go now.'
+  return o.kind === 'go-now' || (setupOf(s.mission, u.id).perks?.trueLove && !u.once.includes('trueLove')) ? null : 'Her name isn’t yours to call today.'
+}
+/** Stands somebody up at a quarter of her Core. */
+function stand(s: State, t: Unit, cues: Cue[]) {
+  const setup = setupOf(s.mission, t.id)
+  t.kneels = false; t.knelt = null; t.hp.core = Math.ceil(setup.hp.core * RAISE_SHARE); t.charge = 0; t.next = s.time + setup.every
+  cues.push({ kind: 'rise', unit: t.id })
+}
 /** What the Captain says, before she moves. */
 function command(s: State, orders: readonly Order[], cues: Cue[]) {
   for (const o of orders) {
-    if (s.orders < 1) throw new RpgError('The Captain has no Orders left.')
-    if (o.kind === 'go-now') {
-      const u = s.units.find((x) => x.id === o.unit)
-      if (!u || !u.here || u.kneels || u.id === s.acting || sideOf(s, u.id) !== 'crew' || setupOf(s.mission, u.id).fixed) throw new RpgError('She can’t go now.')
-      u.next = s.time
-    } else {
-      const c = s.counts.find((k) => k.id === o.count)
-      if (!c) throw new RpgError('There’s nothing to hold.')
-      c.at += THOUGHT
-    }
+    const why = cantSay(s, o)
+    if (why) throw new RpgError(why)
     s.orders -= 1
     cues.push({ kind: 'order', order: o })
+    if (o.kind === 'go-now') unitOf(s, o.unit).next = s.time
+    else if (o.kind === 'hold-that-thought') s.counts.find((k) => k.id === o.count)!.at += THOUGHT
+    // It's on the strip from now, like anything else that's coming down.
+    else if (o.kind === 'strike-from-orbit') s.mission = { ...s.mission, changes: [...(s.mission.changes ?? []), { id: `orbit-${s.orders}`, at: s.time + ORBIT.after, shells: { tiles: orbitTiles(s, o.at), power: atPar(s, ORBIT.power) } }] }
+    else if (o.kind === 'drop-a-wall') for (const [i, t] of o.tiles.entries()) { const id = `drop-${s.orders}-${i}`; s.cover.push({ id, hp: atPar(s, WALL_HP), at: t }); cues.push({ kind: 'walled', cover: id, at: t }) }
+    else if (o.kind === 'pull-her-out') {
+      const t = unitOf(s, o.unit), was = at(t)
+      ;[t.x, t.z] = (s.mission.landing ?? [setupOf(s.mission, t.id).at])[0]!
+      t.here = false
+      const to = roomBy(s, t)
+      ;[t.x, t.z] = to; t.here = true
+      cues.push({ kind: 'move', unit: t.id, path: [was, to], leap: true })
+      stand(s, t, cues)
+    } else {
+      const u = unitOf(s, o.unit)
+      u.next = s.time; u.charge = CHARGE_MAX; u.resonant = true; u.once.push('trueLove')
+      s.happened.push({ kind: 'resonance', by: u.id })
+      cues.push({ kind: 'resonance', unit: u.id }, { kind: 'charge', unit: u.id, now: u.charge, why: 'given' })
+    }
   }
 }
 /** How things would stand once those Orders were given, for the turn strip. */
@@ -84,7 +120,12 @@ const copy = (s: State): State => ({
   happened: [...s.happened], found: [...s.found], changed: [...s.changed], used: [...s.used], dropped: [...s.dropped],
 })
 
+/** Whoever's been down two rounds is lifted out, and she's at dinner. */
+function lift(s: State, cues: Cue[]) {
+  for (const u of s.units) if (u.kneels && u.here && u.knelt !== null && s.time >= u.knelt + OUT_AFTER && sideOf(s, u.id) === 'crew' && !setupOf(s.mission, u.id).fixed) { u.here = false; cues.push({ kind: 'lifted', unit: u.id }) }
+}
 /** Any of yours still on her feet. A guest, a gate and a borrowed machine don't count. */
+const isSeat = (s: State, id: string) => { const setup = setupOf(s.mission, id); return setup.side === 'crew' && !setup.fixed }
 const anyUp = (s: State) => standing(s).some((u) => sideOf(s, u.id) === 'crew' && !u.taken && !isGuest(s, u.id) && !setupOf(s.mission, u.id).fixed)
 /** On to whoever is next, or to whatever lands first. */
 function advance(s: State, cues: Cue[]) {
@@ -101,6 +142,7 @@ function advance(s: State, cues: Cue[]) {
       if (owner?.locked && owner.locked === count!.part) { s.counts.find((c) => c.id === next.id)!.at = owner.next + 1; continue }
       s.time = next.at
       age(s, cues)
+      lift(s, cues)
       if (next.kind === 'end') s.over = { won: true }
       else if (next.kind === 'change') {
         s.changed.push(next.id); cues.push({ kind: 'change', change: next.id })
@@ -118,6 +160,7 @@ function advance(s: State, cues: Cue[]) {
     }
     s.time = who.next
     age(s, cues)
+    lift(s, cues)
     s.acting = who.id
     cues.push({ kind: 'turn', unit: who.id })
     if (!who.here) {
@@ -132,7 +175,8 @@ function advance(s: State, cues: Cue[]) {
     return
   }
   s.acting = null
-  cues.push({ kind: 'over', ending: s.over })
+  if (s.over!.won) { const up = standing(s).filter((u) => isSeat(s, u.id)); if (up.length === 1 && s.units.filter((u) => isSeat(s, u.id)).length > 1) s.happened.push({ kind: 'last-standing', by: up[0]!.id }) }
+  cues.push({ kind: 'over', ending: s.over! })
 }
 
 /** Where somebody arriving can stand: her own tile, or the nearest one free on the same level. */
@@ -245,11 +289,13 @@ export function take(before: State, turn: Turn): Took {
   }
   linger(s, u, cues)
   bay(s, u, cues)
+  if (turn.next) pickNext(s, u, turn.next, cues)
   s.turns += 1
   u.pinned = false
   u.still = !moved
   u.begun = true
   u.plunge = 0
+  u.resonant = false
   if (u.taken === 'turn') u.taken = null
   u.next += setupOf(s.mission, u.id).every * (acts || moved ? 1 : does(s, u.id, 'patient') ? PATIENT : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
   if (does(s, u.id, 'on-a-roll') && cues.some((c) => c.kind === 'break' && sideOf(s, c.target) !== sideOf(s, u.id))) u.next -= ROLL
@@ -261,6 +307,18 @@ export function afterwards(s: State, turn: Turn): readonly { to: Tile; path: rea
   return !state.over && !u.kneels && u.here && goesOn(state, plain, cues) ? reachable(state, turn.unit, AFTER_MOVE) : []
 }
 
+/** “Your turn”: once a mission she picks who goes after her, wherever that woman was on the strip. */
+export const canPick = (s: State, id: string, whom: string): boolean => {
+  const t = s.units.find((u) => u.id === whom)
+  return !!setupOf(s.mission, id).perks?.trusted && !unitOf(s, id).once.includes('trusted') && !!t && t.here && !t.kneels && whom !== id && isSeat(s, whom)
+}
+function pickNext(s: State, u: Unit, whom: string, cues: Cue[]) {
+  if (s.over) return
+  if (!canPick(s, u.id, whom)) throw new RpgError('She can’t pick her.')
+  u.once.push('trusted')
+  unitOf(s, whom).next = s.time
+  cues.push({ kind: 'picked', unit: u.id, whom })
+}
 /** Mends one part, up to what it takes when it's whole. */
 function mend(s: State, t: Unit, part: Part, by: number, cues: Cue[]) {
   const was = t.hp[part]
@@ -372,9 +430,8 @@ function work(s: State, u: Unit, job: Job, cues: Cue[]) {
   // A turret has nowhere to go, so it stays yours.
   if (job.kind === 'take-over') { t.taken = setupOf(s.mission, t.id).move > 0 ? 'turn' : 'mission'; t.watching = null; cues.push({ kind: 'taken', unit: t.id, by: u.id }); return }
   if (job.kind === 'raise') {
-    t.kneels = false; t.hp.core = Math.ceil(setupOf(s.mission, t.id).hp.core * RAISE_SHARE); t.charge = 0; t.next = s.time + setupOf(s.mission, t.id).every
     s.happened.push({ kind: 'raised', by: u.id, whom: t.id })
-    cues.push({ kind: 'rise', unit: t.id })
+    stand(s, t, cues)
   } else mend(s, t, job.part, atPar(s, MEND), cues)
   if (has(s, u.id, 'gives-charge') && t.id !== u.id) earn(t, 1, 'given', cues)
 }
@@ -383,6 +440,8 @@ function arrive(s: State, u: Unit, cues: Cue[]) {
   const { goal, prizes = [] } = s.mission
   if (goal.kind === 'rescue' && goal.unit === u.id) {
     if (u.held ? same(at(u), setupOf(s.mission, u.id).collar!.route.at(-1)!) : goal.exit.some((t) => same(t, at(u)))) s.over = u.held ? { won: false, why: 'taken' } : { won: true }
+    // Whoever walked her out is whoever's nearest when she gets there.
+    if (s.over?.won) { const by = standing(s).filter((o) => isSeat(s, o.id)).sort((a, b) => distance(at(a), at(u)) - distance(at(b), at(u)))[0]; if (by) s.happened.push({ kind: 'carried', by: by.id, whom: u.id }) }
     return
   }
   const prize = prizes.find((p) => same(p.at, at(u)) && !s.found.includes(p.id))

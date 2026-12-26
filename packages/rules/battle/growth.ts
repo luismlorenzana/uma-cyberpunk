@@ -25,6 +25,9 @@ export const ACT_FLOOR: Readonly<Record<1 | 2 | 3 | 4, Rank>> = { 1: 1, 2: 1, 3:
 export const OWN_JOB = 1.5
 export const ABOARD = 0.5
 export type Practice = Readonly<Partial<Record<BackId, number>>>
+/** Missions together before each partner rank. It's the missions and nothing else: no tier moves it, and it moves no tier. */
+export const PARTNER_AT: readonly number[] = [2, 6, 12]
+export const partnerRank = (missions: number): 0 | 1 | 2 | 3 => PARTNER_AT.filter((n) => missions >= n).length as 0 | 1 | 2 | 3
 /** After a mission. `role` is where she's quickest to learn. */
 export const practised = (was: Practice, job: BackId, role: BackId, went: boolean): Practice => ({ ...was, [job]: (was[job] ?? 0) + (went ? 1 : ABOARD) * (job === role ? OWN_JOB : 1) })
 export const ranksOf = (practice: Practice, act: 1 | 2 | 3 | 4): Ranks => Object.fromEntries((Object.keys(JOB_SKILLS) as BackId[]).map((job) => [job, Math.max(ACT_FLOOR[act], RANK_AT.filter((n) => (practice[job] ?? 0) >= n).length)]))

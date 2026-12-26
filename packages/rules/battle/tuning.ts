@@ -78,8 +78,21 @@ export const MARK_SHARE = 1.5
 export const MARK_FOR = 100
 export const SIGN_DELAY = 50
 export const SIGN_MEND = 10
-/** How much later "Hold that thought" makes a big attack. */
+/** How much later "Hold that thought" makes a big attack, and how much later they all are on Story. */
 export const THOUGHT = 100
+export const STORY_LATER = 100
+/** From orbit: nine tiles, a round after it's asked for, on anyone. */
+export const ORBIT = { power: 14, after: 100 } as const
+/** A pair's own move, each of them. */
+export const PAIR_SHARE = 1.5
+/** In step: a Charge more, and this much more in each part. */
+export const IN_STEP = 2
+/** What calling her name takes from her bar, on top of the mission. */
+export const RESONANCE_BAR = 20
+/** Whoever's knelt is lifted out after two rounds. */
+export const OUT_AFTER = 200
+/** What a foe makes of somebody who's already hurt, on Story and on Hard, and what counts as hurt. */
+export const TEMPER = { gentle: 0.5, fierce: 1.5, hurt: 0.6 } as const
 /** Opening a Collar takes this much, so somebody has to have saved it. */
 export const OPEN_COST = 2
 /** How soon a freed woman gets her first turn. */

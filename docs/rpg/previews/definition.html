@@ -241,7 +241,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   </div>
   <div class="grid g2">
     <div class="card"><h3>What you break, you can't take home</h3><p class="soft">After a mission you keep two parts from the foes you brought down, out of the parts still whole. A Lieutenant's cannon arm is one of a kind. Break it now, or get behind her and keep it?</p></div>
-    <div class="card"><h3>Her job is on her back</h3><p class="soft">Bulwark: Vanguard. Thruster: Striker. Launcher: Gunner. Deck: Netrunner. Med: Medic. Any Heroine can wear any of them, and skills learned in one can be carried into another.</p></div>
+    <div class="card"><h3>Her job is on her back</h3><p class="soft">A Bulwark holds the line, a Thruster gets round it, a Launcher shoots over it, a Deck hacks it, and a Med mends what it did. Any Heroine can wear any of them, and skills learned in one can be carried into another.</p></div>
   </div>
 </section>
 
@@ -570,7 +570,7 @@ const PARTS={
  legs:['Legs',{runners:['Runners',2],walkers:['Walkers',2],anchors:['Anchors',4],hovers:['Hovers',3]}],
  back:['Back unit',{bulwark:['Bulwark',3],thruster:['Thruster',2],launcher:['Launcher',4],deck:['Deck',2],med:['Med',2]}]}
 const R={core:'frame',right:'rifle',left:'shield',legs:'walkers',back:'med'},CARRY=15
-const JOB={bulwark:['Vanguard','puts up a wall beside her'],thruster:['Striker','climbs three levels in a step'],launcher:['Gunner','drops three shells a mission, over anything'],deck:['Netrunner','jams foes and throws switches from four tiles off'],med:['Medic','mends a part, or stands someone up']}
+const JOB={bulwark:['Bulwark','puts up a wall beside her'],thruster:['Thruster','climbs three levels in a step'],launcher:['Launcher','drops three shells a mission, over anything'],deck:['Deck','jams foes and throws switches from four tiles off'],med:['Med','mends a part, or stands someone up']}
 const ARM={rifle:'picks one part at 2 to 4 tiles',mg:'hits every part she’s shown, at 1 to 3',blade:'picks one part, up close, for 14',maul:'goes for Legs or Core and pushes',scatter:'hits two parts side by side, at 1 to 2',none:'leaves that hand free',shield:'halves hits from the front and can Cover'}
 const LEG={runners:['fast and thin',1],walkers:['steady',0],anchors:['can’t be pushed, shoots a tile further',-1],hovers:['ignores fire and water, can’t use cover',0]}
 function drawRig(){$('rigPick').innerHTML=Object.entries(PARTS).map(([slot,[name,opts]])=>`<div class="field"><span>${name}</span><div class="seg">${Object.entries(opts).map(([id,[t,w]])=>`<button data-slot="${slot}" data-id="${id}" aria-pressed="${R[slot]===id}">${t} <span class="soft">${w}</span></button>`).join('')}</div></div>`).join('')
@@ -588,7 +588,7 @@ $('rigPick').addEventListener('click',e=>{const b=e.target.closest('button');if(
 drawRig()
 
 /* ---------- Two hundred Heroines ---------- */
-const ROLES=['Vanguard','Striker','Gunner','Netrunner','Medic'],STAT=['Speed','Stamina','Power','Guts','Wit']
+const ROLES=['Bulwark','Thruster','Launcher','Deck','Med'],STAT=['Speed','Stamina','Power','Guts','Wit']
 const STATSAY={Speed:'her turns come round first',Stamina:'every part takes more',Power:'she carries a heavy rig as if it were light',Guts:'she can survive one Core break',Wit:'she starts with two Charge'}
 const LOW={Speed:'waits longest for her turn',Stamina:'can’t take many hits',Power:'has to travel light',Guts:'shouldn’t be the one who Covers',Wit:'hacks from close up'}
 const HABIT=['+1 Move on her first turn','+1 Move starting beside a crewmate','climbs one level more','+2 Move under half Core','hits harder from above','hits harder if the foe hasn’t moved','hits harder for each crewmate beside the target','hits harder on an unhurt part','one free Cover','counters from behind too','starts with one more Charge','keeps her Charge when a part breaks','a Wait brings her back even sooner','acts sooner after a break','acts first in round one','acts next when her partner kneels','fire doesn’t touch her','shoots through smoke','live floors charge her','doors and lifts cost nothing']

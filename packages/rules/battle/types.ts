@@ -6,6 +6,8 @@ import type { HabitId } from './sheet'
 import type { Skill, SkillId } from './skills'
 
 export type Side = 'crew' | 'foe'
+/** The bond's four, as every game names them. Here they're Got you, Your turn, In step and Resonance. */
+export type Perk = 'friend' | 'trusted' | 'dating' | 'trueLove'
 /** N is the back of the board (row 0), S faces the camera. x grows east, z grows south. */
 export type Dir = 'N' | 'E' | 'S' | 'W'
 export type Tile = readonly [x: number, z: number]
@@ -106,6 +108,10 @@ export interface UnitSetup {
   wit?: number
   /** Who she's partners with, and how far (§10). */
   partners?: Readonly<Record<string, 1 | 2 | 3>>
+  /** The partners she's made a pair move with in some other fight, so the first is only told once. */
+  moved?: readonly string[]
+  /** What the two of you have, as far as it's lit today (§11). It's read, never worked out. */
+  perks?: Readonly<Partial<Record<Perk, boolean>>>
   /** Nobody shoves her. */
   steady?: true
   /** How much further her long guns reach. */
@@ -160,8 +166,10 @@ export interface Above {
  * thrown. `lift`: takes `tiles`, and whoever's on them, to level `to`. `dark`: the lights go out for a round. `airlock`: drags
  * everyone on `tiles` two tiles toward the first of them. */
 export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. */ anyone?: true }
-/** What the Captain can say, by voice alone (RG18). Free, on any of your turns. */
+/** What the Captain can say (RG18, §12). Free, on any of your turns. The first two need only a voice, the next three a room
+ * aboard, and the last her. */
 export type Order = { kind: 'go-now'; unit: string } | { kind: 'hold-that-thought'; count: string }
+  | { kind: 'strike-from-orbit'; at: Tile } | { kind: 'drop-a-wall'; tiles: readonly Tile[] } | { kind: 'pull-her-out'; unit: string } | { kind: 'call-her-name'; unit: string }
 
 /** Something a shot can be hidden behind. It takes what it stops, and goes when that's spent. A barrel or a pipe `holds`
  * something, can be struck itself, and spills it over its own tile and the four beside it. */
@@ -195,8 +203,17 @@ export interface Mission {
   goal: Goal
   changes?: readonly ChangeSetup[]
   switches?: readonly SwitchSetup[]
-  /** How many Orders the Captain has. */
+  /** How many Orders the Captain has, and what the ship adds to the two that need only a voice. */
   orders?: number
+  calls?: readonly Order['kind'][]
+  /** Where somebody pulled out comes back in. Left out, it's where she started. */
+  landing?: readonly Tile[]
+  /** For Story, who isn't there. For Hard, who is as well, and the Lieutenant's second attack (`difficulty.ts`). */
+  fewer?: readonly string[]
+  more?: readonly UnitSetup[]
+  again?: readonly CountSetup[]
+  /** Whether they leave the hurt alone, or go for them. */
+  temper?: 'gentle' | 'fierce'
   prizes?: readonly Prize[]
   /** One arm to put on somebody before it starts, and who could wear it. */
   bench?: { arm: ArmId; side: ArmSide; seats: readonly string[] }
@@ -252,6 +269,10 @@ export interface Unit {
   watching: Dir | null
   /** What she can only do once a mission, and has. */
   once: string[]
+  /** When she knelt, until she's stood up or lifted out. */
+  knelt: number | null
+  /** You've called her name, and this is her turn. */
+  resonant: boolean
 }
 
 export type Ending = { won: true } | { won: false; why: 'count' | 'all-down' | 'taken' | 'hurt' | 'fell' }
@@ -301,6 +322,8 @@ export interface Strike {
   charged?: true
   /** Spends one to pick any part, whichever side she's on. */
   called?: true
+  /** Their own move, with this partner. A Charge each. */
+  pair?: string
 }
 /** What the unit on her back does, for a Charge or two. `wall`: cover on a tile beside her. `shell`: Core and Legs on five
  * tiles, whoever's there. `jam`: spills a foe's Charge. `mend`: a part of somebody beside her, or her own. `raise`: a
@@ -309,15 +332,19 @@ export interface Strike {
  * round. */
 export type Job = { kind: 'bash'; unit: string } | { kind: 'watch'; face: Dir } | { kind: 'lock'; unit: string; arm: ArmSide } | { kind: 'take-over'; unit: string } | { kind: 'blackout' } | { kind: 'wall'; at: Tile } | { kind: 'shell'; at: Tile } | { kind: 'jam'; unit: string } | { kind: 'mend'; unit: string; part: Part } | { kind: 'raise'; unit: string }
 /** One turn: where she ends, what she strikes from there, and which way she faces if she strikes nothing. */
-export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** Strikes a barrel or a pipe instead of anybody. */ smash?: { prop: string; arm: ArmSide }; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; /** Lands behind this foe first, for a Charge. */ drop?: string; /** Two more tiles afterwards, when what she did has earned them. */ then?: Tile; face?: Dir }
+export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** Strikes a barrel or a pipe instead of anybody. */ smash?: { prop: string; arm: ArmSide }; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; /** Lands behind this foe first, for a Charge. */ drop?: string; /** Two more tiles afterwards, when what she did has earned them. */ then?: Tile; /** “Your turn”: who she picks to go after her. */ next?: string; face?: Dir }
 
 /** The last three are nobody's strike: a push, the ground, and a big attack landing. */
-export type HitBy = 'strike' | 'join' | 'counter' | 'watch' | 'shell' | 'sign' | 'push' | 'ground' | 'blow'
+export type HitBy = 'strike' | 'join' | 'counter' | 'watch' | 'pair' | 'shell' | 'sign' | 'push' | 'ground' | 'blow'
 export type Cue =
   | { kind: 'turn'; unit: string }
   | { kind: 'arrive'; unit: string; at: Tile }
   | { kind: 'leave'; unit: string }
   | { kind: 'order'; order: Order }
+  | { kind: 'resonance'; unit: string }
+  | { kind: 'picked'; unit: string; whom: string }
+  | { kind: 'pair'; unit: string; with: string }
+  | { kind: 'lifted'; unit: string }
   | { kind: 'push'; unit: string; by: string; path: readonly Tile[]; /** Levels she fell. */ fell: number; into: string | null }
   | { kind: 'change'; change: string }
   | { kind: 'ground'; /** Every tile that's different now, and what lies there. */ tiles: readonly { at: Tile; kind: GroundKind | null }[] }

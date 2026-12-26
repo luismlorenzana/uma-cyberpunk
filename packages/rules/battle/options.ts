@@ -1,7 +1,7 @@
 import { at, distance, DIRS, setupOf, sideOf, standing, unitOf } from './board'
 import { armedWith, isGun, lunges, reachable, reaches, tilesOf, weaponOf, type Step } from './reach'
 import { has, sideOn } from './skills'
-import { armFor, canSmash, hoseTarget, runTo, targetable } from './strike'
+import { armFor, canSmash, hoseTarget, pairArm, runTo, targetable } from './strike'
 import { canJob, canOpen, canUse, dropped, jobsOf, take } from './turn'
 import { CALL_COST, CHARGED_COST } from './tuning'
 import { PARTS, type Aim, type ArmSide, type From, type Job, type Part, type State, type Tile } from './types'
@@ -27,6 +27,9 @@ function ways(s: State, id: string, steps: readonly Step[], how: { charged?: tru
 export const calls = (s: State, id: string, target?: string): Option[] => (has(s, id, 'call-it') && unitOf(s, id).charge >= CALL_COST ? ways(s, id, reachable(s, id), { called: true }, target).filter((o) => { const w = weaponOf(s, id, o.arm)!; return isGun(w) && w.pattern !== 'all' }) : [])
 /** Every way she could come down behind somebody and strike. */
 export const dropIns = (s: State, id: string): Option[] => (has(s, id, 'drop-in') ? standing(s).flatMap((f) => { const there = dropped(s, id, f.id), to = there && at(unitOf(there, id)); return there && to ? ways(there, id, [{ to, path: [at(unitOf(s, id)), to] }], {}).map((o) => ({ ...o, drop: f.id })) : [] }) : [])
+
+/** Every way she could make a move with a partner, and which of them. */
+export const pairMoves = (s: State, id: string, target?: string): (Option & { pair: string })[] => Object.keys(setupOf(s.mission, id).partners ?? {}).flatMap((pair) => strikes(s, id, target).filter((o) => pairArm(s, id, pair, o.target, o.to)).map((o) => ({ ...o, pair })))
 
 /** The tile a tap on an enemy proposes: the nearest she can strike from. Finding a better side is the game (RG2). */
 export const nearestStrike = (s: State, id: string, target: string): Option | null => strikes(s, id, target)[0] ?? null
