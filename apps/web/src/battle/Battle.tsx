@@ -314,10 +314,16 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
   // Going back is in the pause as well, so it's the first to give way.
   const kinds = buttons.map((b) => (b as { key: string }).key).join(), most = room.of === kinds ? room.n : ROW
   const row = buttons.slice(0, most), above = buttons.slice(most).filter((b) => (b as { key?: string }).key !== 'back')
-  // A crew that's learned a lot has a wide card. Whatever would run into it goes up as well.
+  // A crew that's learned a lot has a wide card. Whatever would run into it goes up as well. The shell's buttons ease into a new text size, so
+  // both go on growing after they're drawn, and they're watched until they've stopped.
   useLayoutEffect(() => {
     const card = root.current?.querySelector<HTMLElement>('.rg-card'), acts = root.current?.querySelector<HTMLElement>('.rg-actions:not(.rg-above)')
-    if (card && acts && most > 1 && acts.offsetLeft < card.offsetLeft + card.offsetWidth + 4) setRoom({ of: kinds, n: most - 1 })
+    if (!card || !acts || most < 2) return
+    const fit = () => { if (acts.offsetLeft < card.offsetLeft + card.offsetWidth + 4) setRoom({ of: kinds, n: most - 1 }) }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(card); watch.observe(acts)
+    return () => watch.disconnect()
   })
   const mended = plan?.job?.kind === 'mend' ? plan.job : null, locked = plan?.job?.kind === 'lock' ? plan.job : null, subject = mended ?? locked
   return <div className="rg" ref={root} data-stage={stage} data-still={still || undefined}>
