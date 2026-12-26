@@ -5,6 +5,7 @@ import { signs } from './sign'
 import { OPEN_COST, SIGN_COST, TEMPER } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
 import { calls, chargedStrikes, dropIns, jobs, openings, smashes, strikes, throws, type Option } from './options'
+import { openExits, wayOf } from './foes'
 import { groundAt, isLive } from './terrain'
 import { sideOn } from './skills'
 import { aimable, blowFrom, closest, showing, shielded, targetable } from './strike'
@@ -56,10 +57,18 @@ export function foeTurn(s: State): Turn {
   const kept = s.mission.goal.kind === 'hold' ? s.mission.goal.unit : null
   const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
   const post = ward && (close ? behind(ward) : at(ward))
-  const stay = (to: Tile) => (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
+  // Whoever's shut the other ways out is waiting by the last.
+  const door = wayOf(s, id) === 'seal' && s.sealed.length > 0 ? openExits(s)[0]?.tiles : undefined
+  const crowd = (to: Tile) => (door ? -0.6 * Math.min(...door.map((t) => distance(to, t))) : 0)
+  const stay = (to: Tile) => crowd(to) + (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
   let best: { turn: Turn; worth: number } | null = null
   const weigh = (turn: Turn, worth: number) => { if (!best || worth > best.worth + 1e-9) best = { turn, worth } }
-  for (const o of strikes(s, id)) {
+  // A duel's between two: she goes for the one she picked, and the others leave them to it.
+  const { duel } = s, mine = (target: string) => !duel || (duel.by === id ? target === duel.whom : target !== duel.whom || wayOf(s, id) !== 'duel')
+  const runs = setupOf(s.mission, id).runs, ordered = runs ? machineTurn(s, id, runs) : null
+  if (ordered) return ordered
+  const all = strikes(s, id), fair = all.filter((o) => mine(o.target))
+  for (const o of fair.length || duel?.by === id ? fair : all) {
     const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts
     for (const part of picks) {
       const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
@@ -70,11 +79,25 @@ export function foeTurn(s: State): Turn {
   for (const o of throws(s, id)) { const turn: Turn = { unit: id, to: o.to, use: o.what }, does = harm(s, take(s, turn).cues, side); if (does > 0) weigh(turn, does + stay(o.to) - 0.01 * o.path.length) }
   if (best) return (best as { turn: Turn }).turn
   // Nothing to strike with, or nobody in reach: get in someone's way.
-  const crew = freed ? [freed] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side)
+  const crew = freed ? [freed] : duel?.by === id ? [unitOf(s, duel.whom)] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side)
   for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length - (step.path.some((t) => isLive(s, t)) || groundAt(s, step.to) === 'fire' ? 4 : 0))
   return best!.turn
 }
 
+/** A machine's turn: its one order, which anybody can read off it. It never does anything else. */
+function machineTurn(s: State, id: string, runs: 'guard' | 'march' | 'shoot'): Turn {
+  const u = unitOf(s, id), { guards, beat = [] } = setupOf(s.mission, id), near = (all: Option[]) => [...all].sort((a, b) => distance(at(unitOf(s, a.target)), at(u)) - distance(at(unitOf(s, b.target)), at(u)) || a.path.length - b.path.length)[0]
+  const steps = reachable(s, id), hit = (o: Option): Turn => ({ unit: id, to: o.to, strike: { target: o.target, arm: o.arm } })
+  if (runs === 'march') {
+    // On to the next stop, and round again. Whoever's in reach from there gets it.
+    const i = beat.findIndex((t) => same(t, at(u))), to = beat[(i + 1) % beat.length], step = to && steps.find((p) => same(p.to, to)), there = step?.to ?? at(u), o = near(strikes(s, id).filter((k) => same(k.to, there)))
+    return o ? hit(o) : { unit: id, to: there }
+  }
+  const post = runs === 'guard' && guards ? unitOf(s, guards) : null, may = strikes(s, id).filter((o) => !post || distance(o.to, at(post)) <= 1), o = near(may)
+  if (o) return hit(o)
+  const goal = post ?? standing(s).filter((x) => sideOf(s, x.id) !== sideOf(s, id)).sort((a, b) => distance(at(a), at(u)) - distance(at(b), at(u)))[0]
+  return { unit: id, to: goal ? [...steps].sort((a, b) => distance(a.to, at(goal)) - distance(b.to, at(goal)) || a.path.length - b.path.length)[0]!.to : at(u) }
+}
 /** A Collar's turn: on along the route, and whoever's in the way gets struck. She never chooses, so she can be read. */
 function marchedTurn(s: State, id: string): Turn {
   const u = unitOf(s, id), { route } = setupOf(s.mission, id).collar!, to = u.pinned ? at(u) : marched(s, id).at(-1)!.to
@@ -89,6 +112,7 @@ function marchedTurn(s: State, id: string): Turn {
 function goalCount(s: State) {
   const { goal, counts } = s.mission
   if (goal.kind === 'cancel') return counts.find((c) => c.id === goal.count)
+  if (goal.kind === 'beat') { const c = s.counts.find((k) => counts.find((x) => x.id === k.id)!.unit === goal.unit); return c && counts.find((k) => k.id === c.id) }
   const hers = goal.kind === 'hold' ? at(unitOf(s, goal.unit)) : null
   const c = hers && s.counts.find((k) => aimedAt(s, k.id).some((t) => same(t, hers)))
   return c ? counts.find((k) => k.id === c.id) : undefined
@@ -146,12 +170,13 @@ export function worthOf(s: State, turn: Turn): number {
   const { state, cues } = take(s, turn)
   if (state.over) return state.over.won ? 1000 : -1000
   if (s.mission.goal.kind === 'rescue') return harm(s, cues, 'crew') + hope(state) - hope(s)
-  if (s.mission.goal.kind === 'hold') {
+  if (s.mission.goal.kind === 'hold' || s.mission.goal.kind === 'beat') {
     const foes = standing(state).filter((u) => sideOf(state, u.id) === 'foe'), me = unitOf(state, turn.unit)
     // Wearing down the part that's going to fire counts for more, because it's the only thing on the board with a clock on it.
     const wear = s.counts.reduce((n, c) => { const k = s.mission.counts.find((x) => x.id === c.id)!; return n + unitOf(s, k.unit).hp[k.part] - unitOf(state, k.unit).hp[k.part] }, 0)
+    const { goal: aim } = s.mission, hers = aim.kind === 'beat' ? 0.5 * (unitOf(s, aim.unit).hp.core - unitOf(state, aim.unit).hp.core) : 0
     const ground = goodGround(state, turn.unit), far = ground.length ? Math.min(...ground.map((t) => distance(t, at(me)))) : 0
-    return harm(s, cues, 'crew') + threat(s) - threat(state) + 0.8 * wear - 0.9 * far - (foes.length ? 0.4 * Math.min(...foes.map((f) => distance(at(f), at(me)))) : 0)
+    return harm(s, cues, 'crew') + threat(s) - threat(state) + 0.8 * wear + hers - 0.9 * far - (foes.length ? 0.4 * Math.min(...foes.map((f) => distance(at(f), at(me)))) : 0)
   }
   const goal = goalCount(s)
   const onGoal = goal ? unitOf(s, goal.unit).hp[goal.part] - unitOf(state, goal.unit).hp[goal.part] : 0
@@ -189,7 +214,7 @@ function signTurns(s: State, id: string): Turn[] {
 const LIKELY = 16
 function likelyTurns(s: State): Turn[] {
   const all = turnsOf(s)
-  if (s.mission.goal.kind !== 'hold' || all.length <= LIKELY * 2) return all
+  if ((s.mission.goal.kind !== 'hold' && s.mission.goal.kind !== 'beat') || all.length <= LIKELY * 2) return all
   const guess = (t: Turn): number => {
     if (t.job) return t.job.kind === 'raise' ? 30 : t.job.kind === 'mend' ? 5 + (unitOf(s, t.job.unit).hp[t.job.part] === 0 ? 8 : 0) : t.job.kind === 'jam' ? 3 * unitOf(s, t.job.unit).charge : t.job.kind === 'take-over' ? 20 : t.job.kind === 'lock' || t.job.kind === 'bash' ? 4 : 10
     if (!t.strike) return 0

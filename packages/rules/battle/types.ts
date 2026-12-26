@@ -1,6 +1,7 @@
 // The battle's data. A frozen mission plus the player's moves is the whole fight: replaying them gives the same state every
 // time, so a save keeps nothing else. Names, pictures and sounds stay in the app; a unit here is an id.
 
+import type { Way } from './foes'
 import type { Ground, GroundKind } from './ground'
 import type { HabitId } from './sheet'
 import type { Skill, SkillId } from './skills'
@@ -98,7 +99,16 @@ export interface UnitSetup {
   /** The Mark of each arm, for how hard it hits. */
   marks?: Readonly<Partial<Record<ArmSide, Mark>>>
   /** Who she is among them, for how hard an arm is to lock. */
-  tier?: 'lieutenant' | 'herald' | 'queen'
+  tier?: 'voice' | 'lieutenant' | 'herald' | 'queen'
+  /** Which of the ninety she is, for her name and her lines. */
+  slot?: string
+  /** How her people fight (`foes.ts`). */
+  way?: Way
+  /** One of the rank and file who sing. */
+  sings?: true
+  /** A machine's one order: keep by what it `guards`, walk its `beat`, or shoot whoever's nearest. */
+  runs?: 'guard' | 'march' | 'shoot'
+  beat?: readonly Tile[]
   /** Nobody's in it, so it can be taken over. One that can't walk stays taken. */
   machine?: true
   signature?: Signature
@@ -180,6 +190,8 @@ export type Goal =
   | { kind: 'cancel'; count: string }
   /** Open her Collar and walk her to an `exit`, before she's marched to the end of her route. */
   | { kind: 'rescue'; unit: string; exit: readonly Tile[] }
+  /** Bring this one down, or drive her off. */
+  | { kind: 'beat'; unit: string }
   /** Keep this standing until then. */
   | { kind: 'hold'; unit: string; until: number }
 
@@ -203,6 +215,8 @@ export interface Mission {
   goal: Goal
   changes?: readonly ChangeSetup[]
   switches?: readonly SwitchSetup[]
+  /** The ways out of the place, for somebody who'd shut them. */
+  exits?: readonly { id: string; tiles: readonly Tile[] }[]
   /** How many Orders the Captain has, and what the ship adds to the two that need only a voice. */
   orders?: number
   calls?: readonly Order['kind'][]
@@ -273,6 +287,14 @@ export interface Unit {
   knelt: number | null
   /** You've called her name, and this is her turn. */
   resonant: boolean
+  /** Nobody can aim at her from a distance. */
+  hidden: boolean
+  /** She's dropped her armour. */
+  fast: boolean
+  /** Which half of her time she's on, for whoever conducts. */
+  beat: boolean
+  /** What's been broken, in order. */
+  broken: Part[]
 }
 
 export type Ending = { won: true } | { won: false; why: 'count' | 'all-down' | 'taken' | 'hurt' | 'fell' }
@@ -288,7 +310,10 @@ export interface State {
   units: Unit[]
   /** Counts still running. */
   counts: { id: string; at: number }[]
-  cover: { id: string; hp: number; at: Tile; holds?: 'oil' | 'water' }[]
+  cover: { id: string; hp: number; at: Tile; holds?: 'oil' | 'water'; /** Somebody's shut a way out with it. It can be struck, like a barrel. */ shut?: true }[]
+  /** Who one of them has picked to fight, and which ways out they've shut. */
+  duel: { by: string; whom: string } | null
+  sealed: string[]
   /** What lies on the ground now (`terrain.ts`). */
   ground: Ground
   /** Whose turn it is, or null once it's over. */
@@ -345,6 +370,13 @@ export type Cue =
   | { kind: 'picked'; unit: string; whom: string }
   | { kind: 'pair'; unit: string; with: string }
   | { kind: 'lifted'; unit: string }
+  | { kind: 'challenge'; unit: string; whom: string }
+  | { kind: 'sealed'; unit: string; exit: string }
+  | { kind: 'conducts'; unit: string; whom: string }
+  | { kind: 'sheds'; unit: string }
+  | { kind: 'decoy'; unit: string; from: Tile; at: Tile }
+  | { kind: 'shrugs'; unit: string; part: Part }
+  | { kind: 'seen' | 'hides'; unit: string }
   | { kind: 'push'; unit: string; by: string; path: readonly Tile[]; /** Levels she fell. */ fell: number; into: string | null }
   | { kind: 'change'; change: string }
   | { kind: 'ground'; /** Every tile that's different now, and what lies there. */ tiles: readonly { at: Tile; kind: GroundKind | null }[] }

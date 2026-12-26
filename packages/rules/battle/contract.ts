@@ -6,6 +6,7 @@ import type { Approach } from './approach'
 import { MISSIONS, prepare, result, step, type Crew, type Fight, type Move } from './battle'
 import { sideOf, setupOf } from './board'
 import type { Terms } from './difficulty'
+import { fateOf } from './foes'
 import type { Grown } from './rig'
 import { RpgError, type Kit, type Rig } from './types'
 
@@ -52,7 +53,7 @@ export function battleOf(own: (her: HeroineId) => Own = () => ({}), terms?: Term
       const said = result(going, going.who)
       if (!said) return null
       // Theirs who knelt or were freed. The Collared woman was never one of them.
-      const { state } = going, freed = state.over?.won ? state.units.filter((u) => u.kneels && sideOf(state, u.id) === 'foe' && !setupOf(state.mission, u.id).fixed && !setupOf(state.mission, u.id).machine).map((u) => u.id) : []
+      const { state } = going, freed = state.over?.won ? state.units.filter((u) => u.kneels && sideOf(state, u.id) === 'foe' && fateOf(setupOf(state.mission, u.id)) === 'freed').map((u) => setupOf(state.mission, u.id).slot ?? u.id) : []
       return { encounter: said.encounter, won: said.won, fought: said.fought, barSpent: said.barSpent, moments: said.moments, found: said.found, ...(freed.length && { freed }) }
     },
   }

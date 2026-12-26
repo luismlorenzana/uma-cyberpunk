@@ -10,4 +10,5 @@ One page for each system: `docs/<system>.md`. Code and tests cite these pages by
 
 | Page | System |
 |---|---|
+| [foes.md](foes.md) | Who you fight: the ranks, each people's one way, and what becomes of them |
 | [rpg/definition.md](rpg/definition.md) | The battle: on the ground, from the bridge, and what goes between them. [With things to try](rpg/previews/definition.html) |

@@ -27,7 +27,7 @@ export function unitOf(s: State, id: string): Unit {
 /** What falls, burns and blows up, at this mission's Mark. */
 export const atPar = (s: State, n: number): number => Math.round(n * MARKS[s.mission.mark ?? 1])
 export const standing = (s: State) => s.units.filter((u) => u.here && !u.kneels)
-/** Everyone still on a tile: a Heroine kneels where she is, and the Choir's own come apart into light. */
+/** Everyone still on a tile. A Heroine kneels where she is. A foe who's beaten has gone, home or into light (`foes.ts`). */
 export const present = (s: State) => s.units.filter((u) => u.here && (!u.kneels || sideOf(s, u.id) === 'crew'))
 /** Whose side she's on now. A Collared woman is theirs until it opens, and yours after. A machine is whoever's running it. */
 export function sideOf(s: State, id: string): Side {
