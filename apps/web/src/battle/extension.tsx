@@ -7,5 +7,5 @@ export default {
   // The story's word for a fight, and ours. Her Errand ends in the last lift (docs/rpg/definition.md §5).
   battle: { load: () => import('./StoryBattle'), fights: { opening: 'last-lift' } },
   // For whoever's building the game. It isn't in the menu, and sends a player back to the day.
-  screens: [{ path: 'rpg', title: 'Every fight', load: () => import('./Fights') }],
+  screens: [{ path: 'rpg', title: 'Every fight', menu: false, load: () => import('./Fights') }],
 } satisfies Extension

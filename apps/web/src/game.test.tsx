@@ -50,5 +50,7 @@ it('plays its opening, survives a reload in the middle, and comes to the day and
   expect(played.cameBackAt).toBe(played.leftAt)
   expect(played.end).toBe(WORDS.tiers.met)
   expect(played.menu).toEqual(expect.arrayContaining(['Everyone', 'Journal', 'Settings', 'Title']))
+  // The page that opens any fight is for whoever's building the game.
+  expect(played.menu).not.toContain('Every fight')
   expect((await indexedDB.databases()).map((db) => db.name)).toEqual([`uma-${GAME}-v1`])
 })
