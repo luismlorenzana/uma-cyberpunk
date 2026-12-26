@@ -40,6 +40,8 @@ Its tests are `rpg.test.tsx`: 34, all passing when it moved here.
   was written before it.
 - **What a beaten soldier does.** Here she comes apart into light. Check it against "Foes beaten" in `pages/combat.md` and
   the fates in `games/cyberpunk/foes.md`.
+- **The rules have grown since.** No screen here shows ground that changes, the new terminals, or anything she's learned: a skill's
+  button, a Chip, a second move. `painted`, `afterwards`, `calls`, `dropIns` and `smashes` say what there is to show.
 - **Every radio line is a stand-in,** eight words at most. The pack's own calls replace them.
 
 ## What playing it showed

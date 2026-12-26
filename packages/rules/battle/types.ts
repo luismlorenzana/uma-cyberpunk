@@ -2,6 +2,7 @@
 // time, so a save keeps nothing else. Names, pictures and sounds stay in the app; a unit here is an id.
 
 import type { Ground, GroundKind } from './ground'
+import type { Skill, SkillId } from './skills'
 
 export type Side = 'crew' | 'foe'
 /** N is the back of the board (row 0), S faces the camera. x grows east, z grows south. */
@@ -13,20 +14,46 @@ export type ArmSide = 'left' | 'right'
 /** Which side of the target the attacker stands on (RG2). `left` and `right` are the target's own. */
 export type From = 'front' | 'left' | 'right' | 'back'
 
-export type ArmId = 'rifle' | 'machine-gun' | 'scattergun' | 'blade' | 'maul' | 'loader' | 'shield' | 'plate' | 'cannon'
-/** `one` hits a part the attacker picks, `two` that part and the one next to it, `all` every part she's shown. */
-export type Pattern = 'one' | 'two' | 'all'
+export type ArmId = 'rifle' | 'machine-gun' | 'scattergun' | 'blade' | 'maul' | 'flamer' | 'lance' | 'loader' | 'shield' | 'plate' | 'cannon'
+/** `one` hits a part the attacker picks, `two` that part and the one next to it, `all` every part she's shown. `cone` hits
+ * everybody in front of her, yours too, and `line` one part each on two foes in a row. */
+export type Pattern = 'one' | 'two' | 'all' | 'cone' | 'line'
 /** What one Charge buys on her own turn (§4). `lunge`: two more tiles in a line first, past anyone's zone. `pin`: the target
- * can't move on her next turn. `hose`: a second target beside the first. `blast` and `launch`: push her one tile, or two. */
-export type Charged = 'lunge' | 'pin' | 'hose' | 'blast' | 'launch'
-export interface Weapon { power: number; range: readonly [min: number, max: number]; pattern: Pattern; charged?: Charged; /** The only parts it can hit. */ only?: readonly Part[] }
-export interface Arm { weapon?: Weapon; /** Halves hits from the front and from its own side. */ shield?: true }
+ * can't move on her next turn. `hose`: a second target beside the first. `blast` and `launch`: push her one tile, or two.
+ * `sweep`: a cone twice as wide. `run`: she runs them through and ends up behind them. */
+export type Charged = 'lunge' | 'pin' | 'hose' | 'blast' | 'launch' | 'sweep' | 'run'
+export interface Weapon {
+  power: number
+  range: readonly [min: number, max: number]
+  pattern: Pattern
+  charged?: Charged
+  /** The only parts it can hit. */
+  only?: readonly Part[]
+  /** A sweep. */
+  wide?: true
+  /** What she's learned, as it bears on this strike: more from height, and the levels she's just dropped. */
+  high?: true
+  plunge?: number
+}
+export interface Arm { weapon?: Weapon; /** Halves hits from the front and from its own side. */ shield?: true; /** It takes both arms, and either one breaking is the end of it. */ both?: true }
+/** Four of them, one an act, each about a fifth stronger than the last. Foes keep pace, so the sums stay small. */
+export type Mark = 1 | 2 | 3 | 4
 
 export type CoreId = 'light' | 'frame' | 'plated' | 'reactor'
 export type LegsId = 'walkers' | 'runners' | 'anchors' | 'hovers'
 /** The unit on her back is her job (RG12). */
 export type BackId = 'bulwark' | 'thruster' | 'launcher' | 'deck' | 'med'
-export interface Rig { core: CoreId; left: ArmId | null; right: ArmId | null; legs: LegsId; back: BackId }
+export interface Rig {
+  core: CoreId
+  left: ArmId | null
+  right: ArmId | null
+  legs: LegsId
+  back: BackId
+  /** One skill she's learned, from any job. */
+  chip?: SkillId
+  /** The Mark of each part. Left out, it's the first. */
+  marks?: Readonly<Partial<Record<Part, Mark>>>
+}
 
 /** Her signature is one of each (§9). The shape says who it touches, the twist what it does to them. */
 export type Shape = 'line' | 'leap' | 'swap' | 'mark' | 'field'
@@ -61,6 +88,14 @@ export interface UnitSetup {
   /** What she's built from, when she came out of the Hangar (`rig.ts`). The rest of this block follows from it. */
   rig?: Rig
   back?: BackId
+  /** What she's learned. Left out, it's only what the unit on her back does (`skills.ts`). */
+  skills?: readonly Skill[]
+  /** The Mark of each arm, for how hard it hits. */
+  marks?: Readonly<Partial<Record<ArmSide, Mark>>>
+  /** Who she is among them, for how hard an arm is to lock. */
+  tier?: 'lieutenant' | 'herald' | 'queen'
+  /** Nobody's in it, so it can be taken over. One that can't walk stays taken. */
+  machine?: true
   signature?: Signature
   /** Nobody shoves her. */
   steady?: true
@@ -160,6 +195,8 @@ export interface Mission {
   hangar?: true
   /** Fought from the bridge first, this is what it's fought under. */
   above?: Above
+  /** What falls, burns and blows up keeps pace with everybody's parts. */
+  mark?: Mark
   /** What it takes out of each Heroine's bar. The first fight takes nothing. */
   bar?: number
   rewinds: number
@@ -190,6 +227,18 @@ export interface Unit {
   shells: number
   /** Everything that hits her does half as much again, until then. */
   marked: number
+  /** She didn't move on her last turn. */
+  still: boolean
+  /** The levels she's dropped so far this turn. */
+  plunge: number
+  /** An arm that's off until her next turn. */
+  locked: ArmSide | null
+  /** Somebody else is running it: for its next turn, or for good. */
+  taken: 'turn' | 'mission' | null
+  /** The way she's watching. The first foe to walk into it is hit. */
+  watching: Dir | null
+  /** What she can only do once a mission, and has. */
+  once: string[]
 }
 
 export type Ending = { won: true } | { won: false; why: 'count' | 'all-down' | 'taken' | 'hurt' | 'fell' }
@@ -224,6 +273,8 @@ export interface State {
   dropped: Tile[]
   /** Orders left. */
   orders: number
+  /** Nobody on that side answers until then. */
+  quiet: { side: Side; until: number } | null
 }
 
 export interface Strike {
@@ -235,16 +286,20 @@ export interface Strike {
   hold?: readonly string[]
   /** Spends one Charge on the weapon's charged move. */
   charged?: true
+  /** Spends one to pick any part, whichever side she's on. */
+  called?: true
 }
 /** What the unit on her back does, for a Charge or two. `wall`: cover on a tile beside her. `shell`: Core and Legs on five
  * tiles, whoever's there. `jam`: spills a foe's Charge. `mend`: a part of somebody beside her, or her own. `raise`: a
- * crewmate who knelt stands up. */
-export type Job = { kind: 'wall'; at: Tile } | { kind: 'shell'; at: Tile } | { kind: 'jam'; unit: string } | { kind: 'mend'; unit: string; part: Part } | { kind: 'raise'; unit: string }
+ * crewmate who knelt stands up. `bash`: a shove with a shield arm. `watch`: she covers what's in front of her until her next
+ * turn. `lock`: one arm's off until its owner's next turn. `take-over`: a machine is yours. `blackout`: no foe answers for a
+ * round. */
+export type Job = { kind: 'bash'; unit: string } | { kind: 'watch'; face: Dir } | { kind: 'lock'; unit: string; arm: ArmSide } | { kind: 'take-over'; unit: string } | { kind: 'blackout' } | { kind: 'wall'; at: Tile } | { kind: 'shell'; at: Tile } | { kind: 'jam'; unit: string } | { kind: 'mend'; unit: string; part: Part } | { kind: 'raise'; unit: string }
 /** One turn: where she ends, what she strikes from there, and which way she faces if she strikes nothing. */
-export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** Strikes a barrel or a pipe instead of anybody. */ smash?: { prop: string; arm: ArmSide }; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; face?: Dir }
+export interface Turn { unit: string; to: Tile; strike?: Strike; /** Opens this woman's Collar, from behind her. */ open?: string; /** Throws a switch beside her. */ use?: string; /** Strikes a barrel or a pipe instead of anybody. */ smash?: { prop: string; arm: ArmSide }; job?: Job; /** Her signature. */ sign?: Aim; /** What the Captain says first. */ orders?: readonly Order[]; /** Lands behind this foe first, for a Charge. */ drop?: string; /** Two more tiles afterwards, when what she did has earned them. */ then?: Tile; face?: Dir }
 
 /** The last three are nobody's strike: a push, the ground, and a big attack landing. */
-export type HitBy = 'strike' | 'join' | 'counter' | 'shell' | 'sign' | 'push' | 'ground' | 'blow'
+export type HitBy = 'strike' | 'join' | 'counter' | 'watch' | 'shell' | 'sign' | 'push' | 'ground' | 'blow'
 export type Cue =
   | { kind: 'turn'; unit: string }
   | { kind: 'arrive'; unit: string; at: Tile }
@@ -262,14 +317,17 @@ export type Cue =
   | { kind: 'marked'; unit: string }
   | { kind: 'later'; unit: string }
   | { kind: 'walled'; cover: string; at: Tile }
-  | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'spent' | 'spilled' }
-  | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number }
+  | { kind: 'charge'; unit: string; now: number; why: 'turn' | 'hold' | 'given' | 'spent' | 'spilled' }
+  | { kind: 'move'; unit: string; path: readonly Tile[]; /** How many of the last steps were a lunge. */ lunge?: number; /** She came down there without walking. */ leap?: true }
   | { kind: 'face'; unit: string; face: Dir }
   | { kind: 'attack'; by: HitBy; unit: string; target: string; arm: ArmSide; from: From; /** Whatever stands in the way of it. */ cover: string | null; smoke?: true }
   | { kind: 'hit'; by: HitBy; unit: string; target: string; part: Part; amount: number; was: number; now: number; /** Halved by a shield, a plate or cover. */ dull: boolean }
   | { kind: 'charged'; unit: string; move: Charged }
   | { kind: 'cover'; unit: string; whom: string }
   | { kind: 'pinned'; unit: string }
+  | { kind: 'locked'; unit: string; arm: ArmSide }
+  | { kind: 'taken'; unit: string; by: string }
+  | { kind: 'quiet'; side: Side }
   | { kind: 'open'; unit: string; whom: string }
   | { kind: 'prize'; unit: string; prize: string }
   | { kind: 'break'; target: string; part: Part }

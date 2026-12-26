@@ -206,8 +206,8 @@ A Netrunner's hacks work every time and cost Charge by rank. She needs no line o
 | Hack | Cost | Does |
 |---|---|---|
 | **Jam** | 1 | Spills a foe's Charge |
-| **Lock** | 1 a guard, 2 a Lieutenant, 3 a Herald | One arm is off until her next turn. A Queen can't be locked |
-| **Take over** | 1 | A machine is yours for one turn; a turret for the mission |
+| **Lock** | 1 a guard, 2 a Lieutenant, 3 a Herald | One arm is off until her next turn: no shield, no answer, no joining in. A big attack held in it waits until she's had that turn. A Queen can't be locked |
+| **Take over** | 1 | A machine is yours for its next turn; a turret, which can't walk, for the mission |
 | **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks. Anybody beside one can throw it; a Netrunner does it from where she is |
 
 ### Ground that changes
@@ -483,7 +483,7 @@ arm is its weapon**: break the arm, lose the gun, no explanation needed.
 | **Core** | Frame, light, plated, reactor | Health against weight. The reactor starts with a Charge and is the weakest |
 | **Legs** | Walkers, runners, anchors, hovers | Runners are fast and thin. Anchors can't be pushed and shoot a tile further. Hovers ignore the ground and can't use cover |
 | **Back unit** | Bulwark, Thruster, Launcher, Deck, Med | **This is her job** |
-| **Chip** | One learned skill from any job | |
+| **Chip** | One learned skill from any job | It weighs nothing |
 
 **Every arm hits differently:**
 
@@ -494,9 +494,9 @@ arm is its weapon**: break the arm, lose the gun, no explanation needed.
 | **Scattergun** | 1–2 | Two parts next to each other | 8 each | **Blast:** pushes her one tile |
 | **Blade** | 1 | One part you choose | 14 | **Lunge:** two tiles in a line first |
 | **Maul** | 1 | Legs or Core | 12 | **Launch:** pushes her two tiles |
-| **Flamer** | 1–2, a cone | Everyone's Legs, and it lights the ground | 6 | **Sweep:** twice as wide |
-| **Lance** (both arms) | 1–2, a line | One part each on two foes | 16 | **Run through:** ends behind them |
-| **Shield** | – | Halves hits from the front and its own side, and can Cover | – | **Bash:** pushes one tile |
+| **Flamer** | 1–2, a cone: the tile in front and the three beyond | Everyone's Legs, yours too, and it lights the ground. Nobody can step in front of it | 6 | **Sweep:** eight tiles, not four |
+| **Lance** (both arms) | 1–2, along a row | One part each on two foes. Either arm breaking ends it | 16 | **Run through:** ends behind them, if there's room, so neither can answer |
+| **Shield** | – | Halves hits from the front and its own side, and can Cover | – | **Bash:** pushes one tile. It's an act of its own |
 | **Launcher** (back) | 3–6, over walls | Core and Legs on five tiles | 6 each | Three shots a mission, one Charge each |
 
 **Weight is the real choice.** Every part has a weight, and she carries what her Power allows. What's left over decides how
@@ -508,11 +508,11 @@ she moves:
 | **Medium** | Up to 85% | – | – |
 | **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
 
-**What's built now.** Five slots: the Chip waits for job ranks. She carries 15, and each part's weight is on its card.
+**The parts,** and what they weigh. She carries 15, and a little more as the crew's level goes up (section 10).
 
 | Slot | Parts, with their weight |
 |---|---|
-| **Arms** | Blade 2 · rifle, machine gun, scattergun, shield 3 · maul 4 |
+| **Arms** | Blade 2 · rifle, machine gun, scattergun, shield 3 · maul, flamer, lance 4 |
 | **Core** | Light 2 (24) · frame 3 (30) · reactor 4 (22, and a Charge) · plated 5 (40). In brackets, what it takes |
 | **Legs** | Walkers 2 · runners 2 · hovers 3 · anchors 4 |
 | **Back** | Thruster, Deck, Med 2 · Bulwark 3 · Launcher 4 |
@@ -529,6 +529,10 @@ the arms you leave whole turn up on the shelf.
 | **Launcher** | Three shells a mission: Core and Legs, on five tiles, over anything, yours too | 1 |
 | **Deck** | Spills a foe's Charge from four tiles off, and throws switches from there | 1 |
 | **Med** | Mends 10 on a part of whoever's beside her, even a broken one; or stands somebody up at a quarter | 1, or 2 |
+
+**The flamer and the lance** came later, measured the same way over 120 fights each. As the five come it's 63%. A flamer on one of them
+wins 55% to 68%, and a lance 53% to 68%, but for one: take the blade off whoever leaps, and it's 23% and 35%. All
+flamers win one in ten, because nothing they do stops a cannon.
 
 **No rig is the answer.** I had the game's own player fight the dry lock 200 times in each of 21 set-ups, making a good
 choice three turns in four. They won between 61% and 79% of the time, and 68% as they come. All light Cores won most, but
@@ -547,8 +551,9 @@ be off by six points or so.
 the parts still whole. A Lieutenant's arm is one of a kind. So "break the cannon now" and "get behind her and keep the
 cannon" are both right, on different days.
 
-**Two things to count:** credits and parts. Parts come in four **Marks**, one an act, each about a fifth stronger; foes
-follow the same table, so numbers stay small enough to add up in your head.
+**Two things to count:** credits and parts. Parts come in four **Marks**, one an act, each about a fifth stronger: 1, 1.2, 1.45
+and 1.75 times the first, in what they take and how hard they hit. Foes follow the same table, and so does whatever falls,
+burns or blows up, so a fight is as many hits long as it was and numbers stay small enough to add up in your head.
 
 ## 9. Two hundred Heroines, none of them the same
 
@@ -618,22 +623,43 @@ can you say why in one sentence?*
 
 | Grows | Whose | How | What it gives |
 |---|---|---|---|
-| **Crew level**, 1–20 | Everyone's at once | Story missions | Mostly room: one more to carry, a new Order, a landing tile. Rarely health |
-| **Job rank**, 1–5 | Hers, in each job | Going on missions in it; those on the ship earn half | One skill a rank |
+| **Crew level**, 1–20 | Everyone's at once | Story missions, one each | Mostly room: a landing tile eight times, one more of a part on the shelf five times, one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
+| **Job rank**, 1–5 | Hers, in each job | Going on missions in it: 3, 7, 12 and 18 of them. Her own job goes half as fast again, and those on the ship earn half | One skill a rank |
 | **Partner rank**, 0–3 | A pair's | Going on missions together | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
 
 **One crew level, because there are 200 of them.** A favourite you meet in Act III fights beside the first five that same
-day, and her job ranks start at a floor that rises with the acts. Nobody grinds and nobody's left behind.
+day, and her job ranks start at a floor that rises with the acts: 1, 1, 2, then 3. Nobody grinds and nobody's left behind.
 
 **Jobs are the Back unit.** Any Heroine can wear any of them. Her story role is where she's quickest to learn.
 
 | Rank | Vanguard · Bulwark | Striker · Thruster | Gunner · Launcher | Netrunner · Deck | Medic · Med |
 |---|---|---|---|---|---|
-| **1** | **Wall:** put up cover beside her | **Jump:** over anything, three levels | **Watch:** the first to enter her cone is hit | **Jam** and terminals | **Mend:** a part back to half |
+| **1** | **Wall:** put up cover beside her | **Jump:** over anything, three levels | **Watch:** the first to enter her cone is hit | **Jam** and terminals | **Mend:** 10 on a part |
 | **2** | Covers from two tiles away | Ignores zones | One tile further if she didn't move | **Lock** | **Raise:** stand someone up |
 | **3** | Bash costs nothing | Harder for each level she drops | Her rifle goes through to the next | **Take over** | Moves two after a Mend |
 | **4** | Can't be flanked if she didn't move | Moves two after a break | More from height | Two tiles further | Gives a Charge |
 | **5** | **Not today:** takes a crewmate's Rig Break on herself | **Drop in:** lands behind anyone she can see | **Call it:** any part, from any side | **Blackout:** no foe answers for a round | **Field bay:** mends whoever ends beside her |
+
+**Where a skill needed a number,** this is it:
+
+| Skill | Exactly |
+|---|---|
+| **Covers from two tiles away** | Only for a blow that would break something. Covering everything from there got her broken first, and the crew won less with it than without |
+| **Can't be flanked** | From either side she's hit as if from the front, shield and all, until she moves. From behind she's still open |
+| **Not today** | Once a mission, from anywhere: the blow lands on her own Core |
+| **Harder for each level she drops** | A quarter a level, on the strike she makes that turn |
+| **Moves two after a break, or a Mend** | Two more tiles, once she's done it |
+| **Drop in** | One Charge, up to six tiles, and she can still strike. Not at somebody hidden in smoke |
+| **Watch** | One Charge and the turn. It covers what's in front of her, as far as her gun reaches, until her next turn, for one shot |
+| **Her rifle goes through** | To the next foe behind, two tiles on at most |
+| **More from height** | 40% a level, up to 80% |
+| **Call it** | One Charge, on top of the shot |
+| **Blackout** | Two Charge. Nobody of theirs answers, joins or Covers |
+| **Gives a Charge** | To whoever she's just mended or stood up |
+| **Field bay** | 5 on the worst part of whoever ends her turn beside her |
+
+**What ranks are worth:** at the dry lock, the player who's right three turns in four wins 49% with everybody at rank 1 and 82% at
+rank 5. The first rank doesn't have Raise yet, which is most of what rank 2 adds.
 
 Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it.
 

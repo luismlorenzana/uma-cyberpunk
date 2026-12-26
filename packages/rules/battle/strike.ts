@@ -1,11 +1,12 @@
 // One attack from start to finish: the strike, whoever joins it, and the answer. The forecast runs this same code on a
 // copy, which is why it can promise what it shows.
-import { fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
+import { atPar, fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
 import { lands } from './luck'
-import { armedWith, coverBetween, reaches, weaponOf } from './reach'
+import { armedWith, coneTiles, coverBetween, crosses, isGun, reaches, weaponOf } from './reach'
+import { has, sideOn, within } from './skills'
 import { crack, groundAt, isLive, liveTiles, pour, smokeBetween } from './terrain'
-import { ARMS, BELOW_SHARE, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, JOIN_SHARE, JOINERS, MARK_SHARE, PUSH, SHIELD_SHARE, SHOCK } from './tuning'
-import { RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
+import { ARMS, BELOW_SHARE, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FAR_COVER, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, HIGH_MOST, HIGH_SHARE, CALL_COST, JOIN_SHARE, JOINERS, MARK_SHARE, PLUNGE_SHARE, PUSH, SHIELD_SHARE, SHOCK, THROUGH } from './tuning'
+import { PARTS, RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
 
 /** What an attacker on that side can hit. A broken arm leaves that side of the Core open; a broken part is gone; and a
  * Collared woman's Core is never a target. */
@@ -21,21 +22,23 @@ export const aimable = (w: Weapon, seen: readonly Part[]): Part[] => (w.only ? s
 export function shielded(s: State, u: Unit, from: From): boolean {
   return (['left', 'right'] as const).some((arm) => {
     const held = setupOf(s.mission, u.id).arms[arm]
-    return !!held && !!ARMS[held].shield && u.hp[arm] > 0 && (from === 'front' || from === arm)
+    return !!held && !!ARMS[held].shield && u.hp[arm] > 0 && u.locked !== arm && (from === 'front' || from === arm)
   })
 }
 
 export interface Blow { from: From; dull: boolean; amount: number; cover: string | null; smoke: boolean }
-const heightShare = (rise: number) => (rise < 0 ? BELOW_SHARE : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise))
+const heightShare = (rise: number, high = false) => (rise < 0 ? BELOW_SHARE : high ? Math.min(HIGH_MOST, HIGH_SHARE * rise) : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise))
+/** The parts somebody on that tile could aim at with that. Called, it's any of them. */
+export const targetable = (s: State, t: Unit, where: Tile, w: Weapon, called = false): Part[] => aimable(w, called ? PARTS.filter((p) => t.hp[p] > 0 && !(p === 'core' && t.held)) : showing(t, sideOn(s, t, where)))
 /** What one hit from there does to one part, whoever it is. */
 export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: HitBy, facing?: From): Blow {
-  const from = facing ?? fromSide(target, where)
+  const from = facing ?? sideOn(s, target, where)
   const rise = heightAt(s.mission, where) - heightAt(s.mission, at(target))
-  const height = heightShare(rise)
+  const height = heightShare(rise, w.high), plunge = by === 'strike' ? 1 + PLUNGE_SHARE * (w.plunge ?? 0) : 1
   const guard = shielded(s, target, from), cover = setupOf(s.mission, target.id).hovers ? null : coverBetween(s, where, at(target))
   // One thing in the way is as good as two.
   const smoke = !cover && smokeBetween(s, where, at(target))
-  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * (guard ? SHIELD_SHARE : 1) * (cover || smoke ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1))
+  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * plunge * (guard ? SHIELD_SHARE : 1) * (cover || smoke ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1))
   return { from, dull: guard || !!cover || smoke, cover, smoke, amount: Math.max(1, by === 'join' ? Math.floor(full * JOIN_SHARE) : full) }
 }
 
@@ -47,21 +50,23 @@ export const closest = (u: Unit, parts: readonly Part[]): Part => parts.reduce((
 export function joiners(s: State, striker: string, target: string, part?: Part): { unit: string; arm: ArmSide; part: Part }[] {
   const side = sideOf(s, striker), t = unitOf(s, target)
   // Nobody piles on somebody who's being made to do it.
-  if (t.held) return []
+  if (t.held || hushed(s, side)) return []
   const out: { unit: string; arm: ArmSide; part: Part }[] = []
   for (const u of standing(s)) {
     if (u.id === striker || sideOf(s, u.id) !== side || u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')) continue
     const arm = armedWith(s, u.id).find((a) => reaches(s, weaponOf(s, u.id, a)!, at(u), at(t)))
     if (!arm) continue
-    const seen = aimable(weaponOf(s, u.id, arm)!, showing(t, fromSide(t, at(u))))
+    const seen = targetable(s, t, at(u), weaponOf(s, u.id, arm)!)
     if (seen.length) out.push({ unit: u.id, arm, part: part && seen.includes(part) ? part : closest(t, seen) })
     if (out.length === JOINERS) break
   }
   return out
 }
 
-function spend(s: State, u: Unit, cues: Cue[]) {
-  u.charge -= 1
+/** Somebody's blacked them out, so none of them answers. */
+const hushed = (s: State, side: string) => !!s.quiet && s.quiet.side === side && s.quiet.until > s.time
+function spend(s: State, u: Unit, cues: Cue[], n = 1) {
+  u.charge -= n
   cues.push({ kind: 'charge', unit: u.id, now: u.charge, why: 'spent' })
 }
 
@@ -70,6 +75,7 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
   if (t.charge > 0) { t.charge = 0; cues.push({ kind: 'charge', unit: t.id, now: 0, why: 'spilled' }) }
   if (part === 'core') {
     t.kneels = true
+    t.taken = t.watching = null
     cues.push({ kind: 'kneel', unit: t.id })
     const { goal } = s.mission
     if (goal.kind !== 'cancel' && goal.unit === t.id) s.over = { won: false, why: goal.kind === 'rescue' ? 'hurt' : 'fell' }
@@ -87,6 +93,15 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
 /** Harm landing on one part, whatever sent it. Says whether the part broke. */
 export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, amount: number, dull: boolean, cues: Cue[], led = unit): boolean {
   const was = t.hp[part], took = Math.min(was, amount)
+  // “Not today”: the blow that would have broken her Core lands on somebody else's, wherever she is.
+  const saver = part === 'core' && amount >= was && !setupOf(s.mission, t.id).fixed ? standing(s).find((u) => u.id !== t.id && sideOf(s, u.id) === sideOf(s, t.id) && has(s, u.id, 'not-today') && !u.once.includes('not-today')) : undefined
+  if (saver) {
+    saver.once.push('not-today')
+    cues.push({ kind: 'cover', unit: saver.id, whom: t.id })
+    s.happened.push({ kind: 'covered', by: saver.id, whom: t.id })
+    dealt(s, by, unit, saver, part, amount, dull, cues, led)
+    return false
+  }
   t.hp[part] = was - took
   cues.push({ kind: 'hit', by, unit, target: t.id, part, amount: took, was, now: t.hp[part], dull })
   const broke = t.hp[part] === 0
@@ -109,7 +124,7 @@ const legsOf = (u: Unit): Part => (u.hp.legs > 0 ? 'legs' : 'core')
 const clearOf = (s: State, u: Unit) => { const setup = setupOf(s.mission, u.id); return !!setup.hovers || !!setup.fixed }
 /** She's gone through live ground. */
 export function shock(s: State, by: string, u: Unit, tiles: readonly Tile[], cues: Cue[]): void {
-  if (!s.over && !gone(u) && !clearOf(s, u) && tiles.some((t) => isLive(s, t))) dealt(s, 'ground', by, u, 'core', SHOCK, false, cues)
+  if (!s.over && !gone(u) && !clearOf(s, u) && tiles.some((t) => isLive(s, t))) dealt(s, 'ground', by, u, 'core', atPar(s, SHOCK), false, cues)
 }
 /** Changes the ground, and shocks whoever's standing where it's just gone live. */
 export function charge(s: State, by: string | null, cues: Cue[], how: () => void): void {
@@ -128,7 +143,7 @@ export function blast(s: State, by: string | null, tiles: readonly Tile[], power
 /** What the ground does to whoever ends her turn on it. Live ground has already had her if she walked in. */
 export function linger(s: State, u: Unit, cues: Cue[]): void {
   if (s.over || gone(u) || clearOf(s, u)) return
-  if (groundAt(s, at(u)) === 'fire') dealt(s, 'ground', u.id, u, legsOf(u), BURN, false, cues)
+  if (groundAt(s, at(u)) === 'fire') dealt(s, 'ground', u.id, u, legsOf(u), atPar(s, BURN), false, cues)
   if (!cues.some((c) => c.kind === 'hit' && c.by === 'ground' && c.target === u.id && c.part === 'core')) shock(s, u.id, u, [at(u)], cues)
 }
 /** An open airlock drags everyone in its line toward it, the nearest first. Whoever can't be shoved stays put. */
@@ -164,15 +179,15 @@ export function push(s: State, by: string, t: Unit, from: Tile, tiles: number, c
   ;[t.x, t.z] = path.at(-1)!
   cues.push({ kind: 'push', unit: t.id, by, path, fell, into: into?.id ?? null })
   // A fall and a bump both land on the Legs, or on the Core once those are gone.
-  if (fell) dealt(s, 'push', by, t, legsOf(t), FALL * fell, false, cues)
-  if (into) { if (!gone(t)) dealt(s, 'push', by, t, legsOf(t), BUMP, false, cues); if (!s.over && !gone(into)) dealt(s, 'push', by, into, legsOf(into), BUMP, false, cues) }
+  if (fell) dealt(s, 'push', by, t, legsOf(t), atPar(s, FALL) * fell, false, cues)
+  if (into) { if (!gone(t)) dealt(s, 'push', by, t, legsOf(t), atPar(s, BUMP), false, cues); if (!s.over && !gone(into)) dealt(s, 'push', by, into, legsOf(into), atPar(s, BUMP), false, cues) }
   if (path.length > 1) shock(s, by, t, [at(t)], cues)
 }
 
 /** One weapon's hits on one target. Says whether anything broke. What comes of it is told of whoever `led` the attack. */
-function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pick: Part | undefined, cues: Cue[], led = unit, facing?: From): boolean {
+export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pick: Part | undefined, cues: Cue[], led = unit, facing?: From, called = false): boolean {
   const a = unitOf(s, unit), t = unitOf(s, target), w = weaponOf(s, unit, arm)!
-  const blow = blowFrom(s, w, at(a), t, by, facing), seen = aimable(w, showing(t, blow.from))
+  const blow = blowFrom(s, w, at(a), t, by, facing), seen = facing ? aimable(w, showing(t, facing)) : targetable(s, t, at(a), w, called)
   if (!seen.length) return false
   cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover, ...(blow.smoke && { smoke: true as const }) })
   const first = pick && seen.includes(pick) ? pick : closest(t, seen)
@@ -198,31 +213,62 @@ export function smash(s: State, u: Unit, { prop, arm }: { prop: string; arm: Arm
   charge(s, u.id, cues, () => crack(s, prop, Math.floor(power * (1 + heightShare(heightAt(s.mission, at(u)) - heightAt(s.mission, c.at)))), cues))
 }
 
+/** The other foe a lance takes with that one: whoever else is in the row. */
+export function rowMate(s: State, unit: string, where: Tile, target: Unit): Unit | null {
+  const [dx, dz] = STEP[toward(where, at(target))], side = sideOf(s, unit)
+  return [1, 2].flatMap((n) => standing(s).filter((u) => u.id !== target.id && sideOf(s, u.id) !== side && same(at(u), [where[0] + dx * n, where[1] + dz * n]) && Math.abs(heightAt(s.mission, at(u)) - heightAt(s.mission, where)) <= 1))[0] ?? null
+}
+/** Where running them through leaves her: the first tile past the last of them, if there's room. */
+export function runTo(s: State, unit: string, where: Tile, target: Unit): Tile | null {
+  const [dx, dz] = STEP[toward(where, at(target))], mate = rowMate(s, unit, where, target)
+  const n = Math.max(distance(where, at(target)), mate ? distance(where, at(mate)) : 0) + 1, to: Tile = [where[0] + dx * n, where[1] + dz * n]
+  return inside(s.mission, to) && !wallsFor(s, unit).has(keyOf(...to)) && !present(s).some((u) => u.id !== unit && same(at(u), to)) && Math.abs(heightAt(s.mission, to) - heightAt(s.mission, where)) <= 1 ? to : null
+}
+/** The next foe a rifle shot carries on to, past the one it's for. */
+function beyond(s: State, unit: string, target: Unit): Unit | null {
+  const a = at(unitOf(s, unit)), t = at(target), long = Math.hypot(t[0] - a[0], t[1] - a[1]), side = sideOf(s, unit)
+  const past: Tile = [t[0] + ((t[0] - a[0]) / long) * (THROUGH + 1), t[1] + ((t[1] - a[1]) / long) * (THROUGH + 1)]
+  return standing(s).filter((u) => u.id !== target.id && sideOf(s, u.id) !== side && !u.held && distance(at(u), t) <= THROUGH && crosses(at(u), t, past)).sort((x, y) => distance(at(x), t) - distance(at(y), t))[0] ?? null
+}
+/** What she'd strike with from there: a sweep reaches wider. */
+export function armFor(s: State, unit: string, where: Tile, { arm, charged }: Pick<Strike, 'arm' | 'charged'>): Weapon | null {
+  const w = weaponOf(s, unit, arm, where)
+  return w && charged && w.charged === 'sweep' ? { ...w, wide: true } : w
+}
 export function checkStrike(s: State, unit: string, where: Tile, strike: Strike): void {
-  const t = s.units.find((u) => u.id === strike.target), w = weaponOf(s, unit, strike.arm)
+  const t = s.units.find((u) => u.id === strike.target), w = armFor(s, unit, where, strike), { charge: pips } = unitOf(s, unit)
   if (!t || !t.here || t.kneels || sideOf(s, t.id) === sideOf(s, unit)) throw new RpgError('There’s nobody to strike there.')
   if (!w) throw new RpgError('That arm has nothing to strike with.')
   if (!reaches(s, w, where, at(t))) throw new RpgError('She can’t reach from there.')
-  const seen = aimable(w, showing(t, fromSide(t, where)))
+  if (strike.called && !(has(s, unit, 'call-it') && isGun(w) && w.pattern !== 'all')) throw new RpgError('She can’t call it with that.')
+  const seen = targetable(s, t, where, w, strike.called)
   if (!seen.length) throw new RpgError('There’s nothing there she’d want to hit.')
-  if (strike.charged && (!w.charged || !setupOf(s.mission, unit).charged || unitOf(s, unit).charge < CHARGED_COST)) throw new RpgError('She hasn’t the Charge for that.')
+  if ((strike.charged && (!w.charged || !setupOf(s.mission, unit).charged)) || pips < (strike.charged ? CHARGED_COST : 0) + (strike.called ? CALL_COST : 0)) throw new RpgError('She hasn’t the Charge for that.')
+  if (strike.charged && w.charged === 'run' && !runTo(s, unit, where, t)) throw new RpgError('There’s no room behind them.')
   if (strike.part && w.pattern !== 'all' && !seen.includes(strike.part)) throw new RpgError('That part can’t be hit from there.')
 }
 
 /** A heavy rig takes the first one between her turns for nothing. */
 const freeCover = (s: State, u: Unit) => !!setupOf(s.mission, u.id).bulky && !u.covered
+/** The arm she could shove or cover with, or null. */
+export const shieldArm = (s: State, u: Unit): ArmSide | null => (['left', 'right'] as const).find((arm) => { const held = setupOf(s.mission, u.id).arms[arm]; return !!held && !!ARMS[held].shield && u.hp[arm] > 0 && u.locked !== arm }) ?? null
 /** Who'd step in front of a strike on `target`: somebody beside her with a shield arm, a Charge, and nothing already in the way. */
-export function coverFor(s: State, striker: string, target: string): Unit | null {
+/** Whether that strike would break anything of hers. */
+function breaks(s: State, striker: string, t: Unit, { arm, part, called }: Pick<Strike, 'arm' | 'part' | 'called'>): boolean {
+  const w = weaponOf(s, striker, arm)!, where = at(unitOf(s, striker)), seen = targetable(s, t, where, w, called), { amount } = blowFrom(s, w, where, t, 'strike')
+  return (w.pattern === 'all' ? seen : [part && seen.includes(part) ? part : closest(t, seen)]).some((p) => t.hp[p] <= amount)
+}
+export function coverFor(s: State, striker: string, target: string, strike?: Pick<Strike, 'arm' | 'part' | 'called'>): Unit | null {
   const t = unitOf(s, target), side = sideOf(s, target)
-  if (shielded(s, t, fromSide(t, at(unitOf(s, striker))))) return null
+  if (hushed(s, side) || shielded(s, t, sideOn(s, t, at(unitOf(s, striker))))) return null
   return standing(s).find((u) => u.id !== target && sideOf(s, u.id) === side && (u.charge > 0 || freeCover(s, u)) && setupOf(s.mission, u.id).reactions.includes('cover')
-    && distance(at(u), at(t)) === 1 && Math.abs(heightAt(s.mission, at(u)) - heightAt(s.mission, at(t))) <= 1
-    && (['left', 'right'] as const).some((arm) => { const held = setupOf(s.mission, u.id).arms[arm]; return !!held && !!ARMS[held].shield && u.hp[arm] > 0 })) ?? null
+    // From further off she only comes for a blow that would break something. Taking them all is how she'd be broken herself.
+    && (distance(at(u), at(t)) === 1 || (has(s, u.id, 'far-cover') && within(at(u), at(t), FAR_COVER) && !!strike && breaks(s, striker, t, strike))) && Math.abs(heightAt(s.mission, at(u)) - heightAt(s.mission, at(t))) <= 1 && shieldArm(s, u)) ?? null
 }
 /** A hose's second target: whoever stands beside the first and is still in reach. */
 export function hoseTarget(s: State, unit: string, strike: Pick<Strike, 'target' | 'arm'>, where: Tile = at(unitOf(s, unit))): string | null {
-  const w = weaponOf(s, unit, strike.arm)!, t = unitOf(s, strike.target), side = sideOf(s, unit)
-  return standing(s).find((u) => u.id !== t.id && sideOf(s, u.id) !== side && !u.held && distance(at(u), at(t)) === 1 && reaches(s, w, where, at(u)) && showing(u, fromSide(u, where)).length > 0)?.id ?? null
+  const w = weaponOf(s, unit, strike.arm, where)!, t = unitOf(s, strike.target), side = sideOf(s, unit)
+  return standing(s).find((u) => u.id !== t.id && sideOf(s, u.id) !== side && !u.held && distance(at(u), at(t)) === 1 && reaches(s, w, where, at(u)) && showing(u, sideOn(s, u, where)).length > 0)?.id ?? null
 }
 
 /** The whole exchange, on `s` as it stands after the move. */
@@ -230,9 +276,11 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   const a = unitOf(s, unit), t = unitOf(s, strike.target)
   a.face = toward(at(a), at(t))
   cues.push({ kind: 'face', unit, face: a.face })
-  const move = strike.charged ? weaponOf(s, unit, strike.arm)!.charged! : null
+  const where = at(a), w = armFor(s, unit, where, strike)!, move = strike.charged ? w.charged! : null
   if (move) { spend(s, a, cues); cues.push({ kind: 'charged', unit, move }) }
-  const guard = coverFor(s, unit, t.id)
+  if (strike.called) spend(s, a, cues, CALL_COST)
+  // Nobody can step in front of a fire.
+  const guard = w.pattern === 'cone' ? null : coverFor(s, unit, t.id, strike)
   if (guard) {
     // She steps in front and takes it on her own front, shield up. That ends the exchange: nobody joins, nobody answers.
     if (!freeCover(s, guard)) spend(s, guard, cues)
@@ -243,7 +291,8 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
     hit(s, 'strike', unit, strike.arm, guard.id, strike.part, cues, unit, 'front')
     return
   }
-  let broke = hit(s, 'strike', unit, strike.arm, t.id, strike.part, cues)
+  const mate = w.pattern === 'line' ? rowMate(s, unit, where, t) : has(s, unit, 'through') && setupOf(s.mission, unit).arms[strike.arm] === 'rifle' ? beyond(s, unit, t) : null, past = move === 'run' ? runTo(s, unit, where, t) : null
+  let broke = hit(s, 'strike', unit, strike.arm, t.id, strike.part, cues, unit, undefined, strike.called)
   const aimed = cues.reduce<Part | undefined>((p, c) => (c.kind === 'hit' && c.by === 'strike' && c.target === t.id ? p ?? c.part : p), undefined)
   if (move === 'blast' && !s.over) blast(s, unit, [at(t)], 0, cues)
   if ((move === 'blast' || move === 'launch') && !s.over && !gone(t) && !setupOf(s.mission, t.id).fixed) push(s, unit, t, at(a), PUSH[move], cues)
@@ -252,16 +301,30 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
     const beside = hoseTarget(s, unit, strike)
     if (beside) hit(s, 'strike', unit, strike.arm, beside, undefined, cues)
   }
+  if (mate && !s.over && !gone(mate)) hit(s, 'strike', unit, strike.arm, mate.id, undefined, cues)
+  if (w.pattern === 'cone') {
+    // Everybody in it, yours too, and then the floor.
+    const tiles = coneTiles(s, where, a.face, w.wide)
+    for (const u of standing(s)) if (!s.over && u.id !== unit && u.id !== t.id && !setupOf(s.mission, u.id).fixed && tiles.some((k) => same(k, at(u))) && Math.abs(heightAt(s.mission, at(u)) - heightAt(s.mission, where)) <= 1) hit(s, 'strike', unit, strike.arm, u.id, undefined, cues)
+    if (!s.over) charge(s, unit, cues, () => pour(s, tiles, 'fire', cues))
+  }
+  if (past && !s.over) {
+    ;[a.x, a.z] = past
+    cues.push({ kind: 'move', unit, path: [where, past], lunge: distance(where, past) })
+    if (!gone(t)) { a.face = toward(past, at(t)); cues.push({ kind: 'face', unit, face: a.face }) }
+    shock(s, unit, a, [past], cues)
+    if (s.over || gone(a)) return
+  }
   // A joiner keeps her Charge when what they were after is already broken.
   for (const j of joiners(s, unit, t.id, aimed)) {
     if (s.over || gone(t) || broke || strike.hold?.includes(j.unit)) continue
     spend(s, unitOf(s, j.unit), cues)
     broke = hit(s, 'join', j.unit, j.arm, t.id, j.part, cues, unit) || broke
   }
-  if (s.over || gone(t) || t.charge < 1 || fromSide(t, at(a)) === 'back' || !setupOf(s.mission, t.id).reactions.includes('counter')) return
+  if (s.over || gone(t) || t.charge < 1 || hushed(s, sideOf(s, t.id)) || fromSide(t, at(a)) === 'back' || !setupOf(s.mission, t.id).reactions.includes('counter')) return
   const arm = armedWith(s, t.id).find((x) => reaches(s, weaponOf(s, t.id, x)!, at(t), at(a)))
   if (!arm) return
   spend(s, t, cues)
-  const best = showing(a, fromSide(a, at(t))).find((p) => (p === 'left' || p === 'right') && weaponOf(s, a.id, p))
+  const best = showing(a, sideOn(s, a, at(t))).find((p) => (p === 'left' || p === 'right') && weaponOf(s, a.id, p))
   hit(s, 'counter', t.id, arm, a.id, best, cues)
 }

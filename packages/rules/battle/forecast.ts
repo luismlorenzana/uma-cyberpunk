@@ -1,6 +1,7 @@
 // What a turn will do, read off the turn itself (RG3). Nothing here works a number out: it plays the turn on a copy and
 // says what happened.
-import { aimedAt, at, fromSide, same, unitOf } from './board'
+import { aimedAt, at, same, unitOf } from './board'
+import { sideOn } from './skills'
 import type { GroundKind } from './ground'
 import { liveTiles } from './terrain'
 import { take } from './turn'
@@ -25,6 +26,8 @@ export interface Forecast {
   /** The charged move this spends, and whoever a hose catches beside her. */
   charged: Charged | null
   also: { unit: string; parts: PartChange[]; breaks: Part[]; kneels: boolean } | null
+  /** Everybody else the same strike hits, for something that takes in more than two. Yours are in it as well. */
+  others: { unit: string; parts: PartChange[]; breaks: Part[]; kneels: boolean }[]
   /** Where a shove leaves her, and what stopped her. */
   pushes: { tiles: number; fell: number; into: string | null } | null
   /** A big attack that was going to hit what you're keeping, and now wouldn't. */
@@ -66,18 +69,18 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
   const broken = (id: string) => cues.flatMap((c) => (c.kind === 'break' && c.target === id ? [c.part] : []))
   const answered = cues.some((c) => c.kind === 'attack' && c.by === 'counter')
   const cancel = cues.find((c) => c.kind === 'cancel'), cover = cues.find((c) => c.kind === 'cover'), charged = cues.find((c) => c.kind === 'charged')
-  const other = cues.find((c) => c.kind === 'attack' && c.by === 'strike' && c.target !== target && !cover)
+  const rest = [...new Set(cover ? [] : cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' && c.target !== target ? [c.target] : [])))]
   const push = cues.find((c) => c.kind === 'push')
   const told = (id: string) => ({ unit: id, parts: changes(id), breaks: broken(id), kneels: unitOf(state, id).kneels })
   return {
-    target, where: turn.to, from: fromSide(unitOf(s, target), turn.to),
+    target, where: turn.to, from: sideOn(s, unitOf(s, target), turn.to),
     parts: changes(target), breaks: broken(target), kneels: unitOf(state, target).kneels,
     by: cues.flatMap((c) => (c.kind === 'hit' && c.by !== 'counter' && c.target === target ? [{ unit: c.unit, by: c.by, part: c.part, amount: c.amount }] : [])),
     joins: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'join' ? [c.unit] : [])),
     answer: answered ? { parts: changes(turn.unit), breaks: broken(turn.unit), kneels: unitOf(state, turn.unit).kneels } : null,
     covers: cover?.kind === 'cover' ? told(cover.unit) : null,
     charged: charged?.kind === 'charged' ? charged.move : null,
-    also: other?.kind === 'attack' ? told(other.target) : null,
+    also: rest[0] ? told(rest[0]) : null, others: rest.map(told),
     pushes: push?.kind === 'push' ? { tiles: push.path.length - 1, fell: push.fell, into: push.into } : null,
     spares: s.counts.find((c) => aims(s, c.id) && state.counts.some((k) => k.id === c.id) && !aims(state, c.id))?.id ?? null,
     cancels: cancel?.kind === 'cancel' ? cancel.count : null,

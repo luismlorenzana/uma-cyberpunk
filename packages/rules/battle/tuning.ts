@@ -1,6 +1,6 @@
 // Every number the rules use (docs/rpg/definition.md §4 and §8). Change one here and the forecast, the result, the AI and
 // the page all follow.
-import type { Arm, ArmId, From } from './types'
+import type { Arm, ArmId, From, Mark } from './types'
 
 export const CHARGE_MAX = 3
 /** A turn without a strike earns this much more. */
@@ -41,7 +41,25 @@ export const DRAG = 2
 export const DARK_FOR = 100
 export const DARK_REACH = 2
 /** What each job costs, and how far it reaches. */
-export const JOB_COST = { wall: 1, shell: 1, jam: 1, mend: 1, raise: 2 } as const
+export const JOB_COST = { wall: 1, shell: 1, jam: 1, mend: 1, raise: 2, bash: 1, watch: 1, lock: 1, 'take-over': 1, blackout: 2 } as const
+/** An arm of somebody who matters takes more to lock. A Queen's can't be. */
+export const LOCK_COST = { guard: 1, lieutenant: 2, herald: 3 } as const
+export const QUIET_FOR = 100
+/** What a skill is worth: each level dropped, each level above and the most of it, a call, a landing, tiles after a break or a
+ * Mend, how far off she can Cover, and what a field bay mends. */
+export const PLUNGE_SHARE = 0.25
+export const HIGH_SHARE = 0.4
+export const HIGH_MOST = 0.8
+export const CALL_COST = 1
+export const DROP_COST = 1
+export const DROP_REACH = 6
+export const AFTER_MOVE = 2
+export const FAR_COVER = 2
+export const BAY = 5
+/** How far past her a rifle shot carries. */
+export const THROUGH = 2
+/** Each Mark against the first. What falls, burns and blows up follows the mission's own. */
+export const MARKS: Readonly<Record<Mark, number>> = { 1: 1, 2: 1.2, 3: 1.45, 4: 1.75 }
 export const WALL_HP = 10
 export const SHELL = { power: 6, range: [3, 6], shots: 3 } as const
 /** A Deck jams, and throws a switch, from this far off. */
@@ -72,6 +90,8 @@ export const ARMS: Readonly<Record<ArmId, Arm>> = {
   blade: { weapon: { power: 14, range: [1, 1], pattern: 'one', charged: 'lunge' } },
   scattergun: { weapon: { power: 8, range: [1, 2], pattern: 'two', charged: 'blast' } },
   maul: { weapon: { power: 12, range: [1, 1], pattern: 'one', charged: 'launch', only: ['legs', 'core'] } },
+  flamer: { weapon: { power: 6, range: [1, 2], pattern: 'cone', charged: 'sweep', only: ['legs'] } },
+  lance: { weapon: { power: 16, range: [1, 2], pattern: 'line', charged: 'run' }, both: true },
   /** What a dockhand's work rig lifts crates with. */
   loader: { weapon: { power: 9, range: [1, 1], pattern: 'one' } },
   shield: { shield: true },
