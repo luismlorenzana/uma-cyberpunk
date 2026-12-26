@@ -1,7 +1,7 @@
 # Uma Cyberpunk's RPG · the definition
 
 > **Status: 21 December 2026, being built.** Three fights play from start to finish: The last lift, Shift change and The dry
-> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rpg`, which starts from
+> lock (section 17 says how to open them). The program took my picks on the four taste calls, and each stays easy to change (section 18). The live game and `packages/battle` stay as they are; this describes `packages/rules/battle`, which starts from
 > the best of it. Every number is a first number, to be settled by playing the slice. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
@@ -806,7 +806,7 @@ Speeds: full, quick (the default after the first time), off. Enemy turns play fa
 ### The moments that need a sound
 
 **Sound is off for now,** on the owner's word: no music, no effects, and no button for either. One switch turns it all back
-on, `SOUND_ON` in `apps/web/src/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
+on, `SOUND_ON` in `harvest/rpg/sound.ts`. While it's off, no audio is ever opened. The list below waits for that day.
 
 **So everything a sound would say is on the screen as well:**
 
@@ -863,8 +863,7 @@ terrain, the AI's frame). Attacks, rigs, Charge, objectives and the bridge are n
 ## 17. The slice
 
 At `/next/rpg` once the shell is in this game: loaded only when opened, not linked from the live game, its own save.
-**Until then** it has its own door in development: run `cyber-web` and open `http://localhost:5214/src/rpg/dev/`. It isn't in
-any build, so the live app can't reach it.
+**Until then** its screens wait in [`harvest/rpg/`](../../harvest/rpg/README.md), with a page that opens every fight.
 
 | Piece | What it is |
 |---|---|
@@ -956,9 +955,9 @@ The program took my picks so the slice could start. Each one lives in a single p
 
 | | Being built | The other way | What tips it | Where to change it |
 |---|---|---|---|---|
-| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rpg/src/luck.ts`, one function |
+| **1. Dice (RG3)** | None | Front Mission's bursts, with each shot rolling where it lands | Do you enjoy the gamble, or does a miss just annoy you? | `packages/rules/battle/src/luck.ts`, one function |
 | **2. The ten (RG5)** | Two fives, two boards | All ten on one, 20 minutes or more | Is seeing all ten together worth the slower turns? | The mission's list of seats |
-| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `apps/web/src/rpg/view.ts` |
+| **3. The camera (RG22)** | One good view | Quarter turns, as in Triangle Strategy | Is turning the board part of the pleasure? | `harvest/rpg/view.ts` |
 | **4. Levels (RG16)** | One for the whole crew | Each her own, so favourites pull ahead | Do you want to raise one woman, or have all 200 ready? | One table, with the Hangar |
 
 ## Sources

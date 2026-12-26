@@ -1,0 +1,40 @@
+// This game's entry: sign-in, then the shell all three games share, with this game's look and words.
+import '@luismlorenzana/uma-engine/engine.css'
+import '@luismlorenzana/uma-engine/themes/cyberpunk.css'
+import '@luismlorenzana/uma-life/life.css'
+import '@luismlorenzana/uma-life/cyberpunk.css'
+import { NextApp } from '@luismlorenzana/uma-engine/react'
+import { samplePack } from '@luismlorenzana/uma-engine/sample'
+import { idToken, useAuth } from '@luismlorenzana/uma-kit/auth'
+import { BootGates, UpdateNotice } from '@luismlorenzana/uma-kit/places'
+import { KitStage } from '@luismlorenzana/uma-kit/ui'
+import { use } from 'react'
+import { FIREBASE, signInEnabled } from './firebase-config'
+import { EXTENSIONS, GAME, WORDS } from './settings'
+
+/** An invented scene, played until a stand-in story is published. */
+const sample = samplePack(GAME)
+const boot = async () => ({ firstLaunch: false })
+
+async function headers(): Promise<Record<string, string>> {
+  const token = await idToken(FIREBASE)
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+export default function NextGame() {
+  const auth = useAuth()
+  const { ref, read } = use(sample)
+  // Never run a production build signed out: every API call would fail.
+  if (import.meta.env.PROD && !signInEnabled) return <p role="alert">This build is missing its sign-in configuration.</p>
+  return (
+    <>
+      <UpdateNotice />
+      <BootGates auth={auth} boot={boot} words={{ name: WORDS.title, tagline: WORDS.tagline }}>
+        {auth.user && (
+          <NextApp game={GAME} words={WORDS} extensions={EXTENSIONS} owner={auth.user.uid} headers={headers} sample={{ ref, read }}
+            dress={(layout, children) => <KitStage layout="landscape" turn={layout.turned ? 90 : 0}>{children}</KitStage>} />
+        )}
+      </BootGates>
+    </>
+  )
+}

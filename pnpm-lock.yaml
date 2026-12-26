@@ -81,9 +81,6 @@ importers:
       '@cyber/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@cyber/rpg':
-        specifier: workspace:*
-        version: link:../../packages/rpg
       '@luismlorenzana/uma-art':
         specifier: 2.29.0
         version: 2.29.0
@@ -195,7 +192,7 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)
 
-  packages/rpg:
+  packages/rules/battle:
     devDependencies:
       '@types/node':
         specifier: ^22.20.2
