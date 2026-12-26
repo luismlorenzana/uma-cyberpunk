@@ -229,15 +229,17 @@ function Field({ encounter, seed = 1, saved, approach, kit, who, sounds = SILENT
     // She's in front of a tile you could walk to. The first tap means her; the same tap again means what's behind her.
     const behind = hit.unit === target && !lit && !!hit.tile && !unitOf(shown, target!).held && !same(hit.tile, at(unitOf(shown, target!))) && paths.some((p) => same(p.to, hit.tile!))
     if (behind) { sounds.play('tile.pick'); setTarget(null); setPlan({ to: hit.tile!, option: null, hold: [] }); return }
-    // Somebody else's body in front of a lit tile only counts if she could be struck from anywhere.
-    const blocks = lit && !!target && hit.unit !== target && !waysTo(shown, acting, hit.unit ?? target).length
+    // Somebody else's body in front of a tile she could go to only counts if there's something she could do to her.
+    const blocks = !!hit.unit && hit.unit !== target && !!hit.tile && (lit || paths.some((p) => same(p.to, hit.tile!))) && !doors.some((o) => o.whom === hit.unit) && !waysTo(shown, acting, hit.unit).length
     if (hit.unit && !guest && !blocks && (hit.unit !== target || !lit)) { aimAt(hit.unit); return }
     if (hit.tile) stand(hit.tile)
   }
   /** A tap while she's picking something for her job: whoever it lands on, or the tile. */
   function pickJob(hit: { unit?: string; tile?: Tile }) {
-    const mine = tasks.filter((t) => t.kind === job), who = hit.unit ?? (hit.tile && shown.units.find((u) => u.here && same(at(u), hit.tile!))?.id)
-    const found = mine.filter((t) => ('at' in t ? !!hit.tile && same(t.at, hit.tile) : t.unit === who))
+    const mine = tasks.filter((t) => t.kind === job), on = hit.tile && shown.units.find((u) => u.here && same(at(u), hit.tile!))?.id
+    const of = (who: string | undefined) => mine.filter((t) => ('at' in t ? !!hit.tile && same(t.at, hit.tile) : t.unit === who)), first = of(hit.unit ?? on)
+    // Whoever's in front may not be who it's for: somebody kneeling behind her is on the tile that was tapped.
+    const found = first.length ? first : of(on)
     // Of the parts that need mending, the one that's lost the most, and an arm with something in it before an empty one.
     const hp = (t: Job) => (t.kind !== 'mend' ? 0 : unitOf(shown, t.unit).hp[t.part] / setupOf(shown.mission, t.unit).hp[t.part] - ((t.part === 'left' || t.part === 'right') && setupOf(shown.mission, t.unit).arms[t.part] ? 0.15 : 0)), best = found.sort((a, b) => hp(a) - hp(b))[0]
     if (!best) { setToast(JOB[job as Job['kind']].ask); return }
