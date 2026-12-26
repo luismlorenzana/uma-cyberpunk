@@ -145,7 +145,8 @@ p.rg-answer { margin: .4em -.6em 0; padding: .25em .6em .3em; display: grid; gri
 .rg-found[data-many] div { display: flex; flex-wrap: wrap; gap: .1em .9em } .rg-found[data-many] p { width: 100% }
 @keyframes rg-fade { from { opacity: 0 } }
 /* Less movement: everything still says what it says, and nothing goes on moving. */
-.rg[data-still], .rg[data-still] * { animation-iteration-count: 1 !important; animation-duration: .01s !important; transition-duration: .01s !important }
+/* No transition, rather than a short one: a duration on everything would ease every size and colour there is, a level at a time. */
+.rg[data-still], .rg[data-still] * { animation-iteration-count: 1 !important; animation-duration: .01s !important; transition: none !important }
 .rg[data-still] .rg-pop { animation-duration: .9s !important; animation-name: rg-still !important } .rg[data-still] .rg-cut { animation: rg-still-cut 1.25s both !important } .rg[data-still] .rg-cut * { animation: none !important }
 @keyframes rg-still { 0%, 85% { opacity: 1; transform: translate(-50%, -95%) } 100% { opacity: 0; transform: translate(-50%, -95%) } } @keyframes rg-still-cut { 0%, 88% { opacity: 1 } 100% { opacity: 0 } }
 .rg-title { font-size: calc(clamp(12px, min(3.85cqh, 1.85cqw), 17px) * var(--grow, 1)); display: grid; place-items: center; background: radial-gradient(90% 120% at 70% 20%, #1b2c4a, #080d17 70%) }
