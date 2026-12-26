@@ -37,6 +37,9 @@ export const SHIFT_CHANGE: Mission = {
     { ...GUARD, ...LIGHT, id: 'relief-2', at: [9, 5], face: 'W', arms: { left: null, right: 'rifle' }, first: 290, arrives: true },
   ],
   counts: [],
+  // On Story nobody's on the ledge and the second relief never comes. On Hard there's a fifth guard on the way out from the start.
+  fewer: ['watch', 'relief-2'],
+  more: [{ ...GUARD, id: 'back', at: [2, 5], face: 'W', arms: { left: 'shield', right: 'machine-gun' }, first: 50 }],
   goal: { kind: 'rescue', unit: 'dockhand', exit: [[0, 4], [0, 5]] },
   prizes: [{ id: 'legs/runners', at: [8, 1] }],
   bench: { arm: 'shield', side: 'left', seats: ['her', 'blade', 'gun'] },

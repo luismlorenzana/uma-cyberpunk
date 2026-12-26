@@ -41,7 +41,9 @@ Its tests are `rpg.test.tsx`: 34, all passing when it moved here.
 - **What a beaten soldier does.** Here she comes apart into light. Check it against "Foes beaten" in `pages/combat.md` and
   the fates in `games/cyberpunk/foes.md`.
 - **The rules have grown since.** No screen here shows ground that changes, the new terminals, or anything she's learned: a skill's
-  button, a Chip, a second move. `painted`, `afterwards`, `calls`, `dropIns` and `smashes` say what there is to show.
+  button, a Chip, a second move, a pair's, or who goes next. Nor do they call a name or give the ship's Orders. `painted`,
+  `afterwards`, `calls`, `dropIns`, `smashes`, `pairMoves`, `canPick` and `cantSay` say what there is to show, and `battleOf`
+  starts a fight from the engine's order.
 - **Every radio line is a stand-in,** eight words at most. The pack's own calls replace them.
 
 ## What playing it showed

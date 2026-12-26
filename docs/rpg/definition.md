@@ -7,10 +7,11 @@
 > changed. Every number is a first number, settled by playing. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
 
-**Where the canon differs, it wins.** Two places do so far. There are always five on the board, except in her opening
-(`games/cyberpunk/power.md`), so Shift change needs two more seats
-([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)). And the five roles go by the unit on her back:
-Bulwark, Thruster, Launcher, Deck and Med, not the five names used here.
+**Where the canon differs, it wins.** Two places do so far, both in `games/cyberpunk/power.md`. There are always five on the
+board, except in her opening, so Shift change needs two more seats
+([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)). And the Captain gives two Orders a mission, so there's no
+third: what the ship's Uplink gives instead is for the ship's own page
+([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220)).
 
 ## The short answer
 
@@ -110,7 +111,7 @@ flowchart LR
 | **A yard** | Workshop | The next Mark of parts (section 8) |
 | **A clinic** | Med bay | The Order **Pull her out** |
 | **A gun platform** | Battery | The Order **Strike from orbit** |
-| **A relay** | Uplink | A third Order each mission |
+| **A relay** | Uplink | Still to choose: the canon keeps you at two Orders |
 | **A flight field** | Flight deck | More landing tiles, and one swap with someone on the ship mid-mission |
 | **A power station** | Reactor | One more Power each round on the bridge |
 
@@ -165,7 +166,7 @@ So a fight has an order to it: come from the side to take the gun, then use the 
 | **Legs** | She moves one tile, can't climb, and her turns come a quarter later |
 | **Core** | **Rig Break.** She kneels |
 
-Both sides play by this. When it's your Heroine's rifle arm, she fights on with what's left, and the way back is a Medic.
+Both sides play by this. When it's your Heroine's rifle arm, she fights on with what's left, and the way back is a Med.
 
 **On paper:** a rifle does 10, and a crew arm has 12. From the front that's two shots. From the side it's 12 and one shot
 breaks it. A guard's Core has 18: a blade from behind does 21.
@@ -177,7 +178,7 @@ breaks it. A guard's Core has 18: a blade from behind does 21.
 | **Height** | Four levels. Each level above her is +25%, up to +50%; below her is −25%. Long weapons reach one tile further for each level |
 | **Cover** | Real things: a crate, a low wall, a parked loader. A shot that crosses one does half. It breaks after 10 damage. Two levels up, or the other side, and it doesn't help her |
 | **Pushing** | Mauls, shields and blasts push. Off a ledge is 6 to the Legs for each level. Into someone, 4 to both |
-| **Zones** | Walking next to a standing foe stops you. Strikers can learn to ignore it |
+| **Zones** | Walking next to a standing foe stops you. A Thruster can learn to ignore it |
 
 ### Charge: spend it or hold it
 
@@ -201,14 +202,14 @@ Core. That one rule replaces the old game's two kinds of link. The forecast show
 
 ### Tech
 
-A Netrunner's hacks work every time and cost Charge by rank. She needs no line of sight.
+A Deck's hacks work every time and cost Charge by rank. She needs no line of sight.
 
 | Hack | Cost | Does |
 |---|---|---|
 | **Jam** | 1 | Spills a foe's Charge |
 | **Lock** | 1 a guard, 2 a Lieutenant, 3 a Herald | One arm is off until her next turn: no shield, no answer, no joining in. A big attack held in it waits until she's had that turn. A Queen can't be locked |
 | **Take over** | 1 | A machine is yours for its next turn; a turret, which can't walk, for the mission |
-| **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks. Anybody beside one can throw it; a Netrunner does it from where she is |
+| **Terminals** | 1 | Doors, lifts, cranes, lights, airlocks. Anybody beside one can throw it; a Deck does it from where she is |
 
 ### Ground that changes
 
@@ -645,14 +646,14 @@ can you say why in one sentence?*
 |---|---|---|---|
 | **Crew level**, 1–20 | Everyone's at once | Story missions, one each | Mostly room: a landing tile eight times, one more of a part on the shelf five times, one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
 | **Job rank**, 1–5 | Hers, in each job | Going on missions in it: 3, 7, 12 and 18 of them. Her own job goes half as fast again, and those on the ship earn half | One skill a rank |
-| **Partner rank**, 0–3 | A pair's | Going on missions together | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
+| **Partner rank**, 0–3 | A pair's | Going on missions together: 2, 6 and 12 of them | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
 
 **One crew level, because there are 200 of them.** A favourite you meet in Act III fights beside the first five that same
 day, and her job ranks start at a floor that rises with the acts: 1, 1, 2, then 3. Nobody grinds and nobody's left behind.
 
 **Jobs are the Back unit.** Any Heroine can wear any of them. Her story role is where she's quickest to learn.
 
-| Rank | Vanguard · Bulwark | Striker · Thruster | Gunner · Launcher | Netrunner · Deck | Medic · Med |
+| Rank | Bulwark | Thruster | Launcher | Deck | Med |
 |---|---|---|---|---|---|
 | **1** | **Wall:** put up cover beside her | **Jump:** over anything, three levels | **Watch:** the first to enter her cone is hit | **Jam** and terminals | **Mend:** 10 on a part |
 | **2** | Covers from two tiles away | Ignores zones | One tile further if she didn't move | **Lock** | **Raise:** stand someone up |
@@ -681,6 +682,9 @@ day, and her job ranks start at a floor that rises with the acts: 1, 1, 2, then 
 **What ranks are worth:** at the dry lock, the player who's right three turns in four wins 49% with everybody at rank 1 and 82% at
 rank 5. The first rank doesn't have Raise yet, which is most of what rank 2 adds.
 
+**A pair move** is both of them at once, from where they stand, on the same part of one foe. Each hits half as hard again,
+nobody Covers her and nobody answers. It takes a Charge each, once a mission.
+
 Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it.
 
 ## 11. What a bond does here
@@ -690,14 +694,22 @@ above 75, the same in all three games. This is what each does in a battle, once 
 
 | Tier | Perk | In the battle |
 |---|---|---|
-| **Friend** | **Got you** | She Covers the crewmate beside her, no Charge and no shield needed |
+| **Friend** | **Got you** | She takes the blow that would have broken the Core of the crewmate beside her, no Charge and no shield needed |
 | **Trusted** | **Your turn** | At the end of her turn she picks who goes next, wherever that woman was on the strip |
-| **Dating** | **In step** | While it's lit: she starts with one more Charge, and each part takes 2 more |
-| **True Love** | **Resonance** | You call her name. She acts now with full Charge, and everyone in reach joins her, partners or not |
+| **Dating** | **In step** | While it's lit, all mission: she starts with one more Charge, and each part takes 2 more |
+| **True Love** | **Resonance** | You call her name, and it's one of your two Orders. She acts now with full Charge, and everyone in reach joins her, partners or not, whatever Charge they have left |
 
 **Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
 mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it.
+
+**The battle never works a bond out.** It reads which perks are lit from uma-engine's `BondView`
+([the shared contract](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/contracts.md)), and plays through
+its `prepare`, `step` and `result` (`contract.ts`).
+
+**One to watch when people play:** with "In step" on all five, foes have 13% less Core left after a round at the dry lock, and
+after three rounds the crew has 16% more of theirs. Yet the simulator's players win it no more often. They spend the Charge going
+forward, and the boarders get the gate. If people do the same, the perk wants another shape.
 
 **What we hand back** is the contract's `BattleReport`. A moment says what kind it was, who did it (`by`) and for `whom` or
 against which `foe`; never a line. Life turns them into scenes:
@@ -714,15 +726,15 @@ against which `foe`; never a line. Life turns them into scenes:
 
 ## 12. Your part: the Captain's Orders
 
-You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** three with the Uplink, given on
+You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** given on
 any of your turns, free. Until the ship reaches her at the end of Act I, you have the two that need only a voice:
 
 | Order | From | Does |
 |---|---|---|
 | **Go now** | Your voice, from the start | Someone's next turn comes at once |
 | **Hold that thought** | Your voice, from the start | A big attack's countdown is one turn longer |
-| **Strike from orbit** | Battery | Marks nine tiles; lands next round, on anyone |
-| **Drop a wall** | Flight deck | Three tiles of cover |
+| **Strike from orbit** | Battery | Marks nine tiles; 14 to the Core a round later, on anyone |
+| **Drop a wall** | Flight deck | Cover on three clear tiles in a row |
 | **Pull her out** | Med bay | Someone kneeling stands at a quarter, beside your landing |
 | **Call her name** | Her True Love | Resonance |
 
@@ -805,7 +817,7 @@ The keel is for ships that stay and fight: Capitals and up.
 
 ## 14. Losing, difficulty and never dying
 
-- **Nobody dies**. At Core 0 she kneels. A Medic or an Order can stand her up; after two rounds the ship lifts her out,
+- **Nobody dies**. At Core 0 she kneels. A Med or an Order can stand her up; after two rounds the ship lifts her out,
   and she's at dinner.
 - **Rewind.** The game replays exactly, so you can go back to the start of any of your turns. This is the net under "no
   dice": a mistake is a thing you learn from, not twenty minutes gone.
@@ -817,10 +829,17 @@ The keel is for ships that stay and fight: Capitals and up.
 |---|---|---|---|
 | **Rewinds** | As many as you like | 3 a mission | 1 |
 | **Foes** | They don't gang up on the hurt | They do what they'd do | They hold Charge for you, and finish the hurt |
-| **Big attacks** | One turn longer to answer | As written | As written, and Lieutenants have two |
-| **On the board** | Fewer guards | As written | One more group |
+| **Big attacks** | A round longer to answer | As written | As written, and Lieutenants have two |
+| **On the board** | Fewer guards | As written | One more group, and every foe comes in with a Charge more |
 
-Never more health on the enemy. Change it at any briefing.
+Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard.
+
+**How far apart they are,** for a careful player on her first try, and nobody wins any of them by waiting:
+
+| | Story | Standard | Hard |
+|---|---|---|---|
+| **The dry lock** | 91% | 74% | 53% |
+| **Shift change** | 98% | 72% | 63% |
 
 **What Standard should feel like,** measured with the simulator and then by hand: a careful player wins first time about three
 times in four, someone kneels in about one mission in two, and a squad that only waits always loses.
@@ -938,7 +957,7 @@ The rules of every piece below are in `packages/rules/battle`, and its screens a
 
 | Piece | What it is |
 |---|---|
-| **Five Heroines, invented names** | **Brass Kettle**, Vanguard: *swap, then shelter*. **Tin Comet**, Striker: *leap, then harder on arms*. **Night Ferry**, Gunner: *line, then they act later*. **Paper Static**, Netrunner: *mark, then spills Charge*. **Sunday Rain**, Medic: *field, then mends*. Their own names for them: Behind me, Falling star, Last call, Got your number, Breathing room |
+| **Five Heroines, invented names** | **Brass Kettle**, Bulwark: *swap, then shelter*. **Tin Comet**, Thruster: *leap, then harder on arms*. **Night Ferry**, Launcher: *line, then they act later*. **Paper Static**, Deck: *mark, then spills Charge*. **Sunday Rain**, Med: *field, then mends*. Their own names for them: Behind me, Falling star, Last call, Got your number, Breathing room |
 | **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |

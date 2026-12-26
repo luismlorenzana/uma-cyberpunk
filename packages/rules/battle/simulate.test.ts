@@ -5,9 +5,9 @@
 // G is how often a player makes a good choice, and otherwise taps at random, mostly at somebody. A good choice is the best one
 // this turn, or with AHEAD=1 the one that wins from there, which is slower. Every change to a rule or a number is measured here
 // before and after, on the same seeds. KIT and CREW are JSON, by seat: KIT='{"blade":{"right":"lance"}}' changes a rig, and
-// CREW='{"net":{"ranks":{"deck":5}}}' says how far she's got.
+// CREW='{"net":{"ranks":{"deck":5}}}' says how far she's got. TERMS='{"difficulty":"hard"}' is the briefing's.
 import { expect, it } from 'vitest'
-import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Crew, type Fight, type Kit, type State, type Turn } from './index'
+import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Crew, type Fight, type Kit, type State, type Terms, type Turn } from './index'
 import { roll } from './rng'
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
@@ -15,13 +15,14 @@ const env = (globalThis as { process?: { env: Record<string, string | undefined>
 /** Somebody who chooses well that often. The same player in every test that says so. */
 const careful = (good: number, i: number) => (s: State): Turn => {
   if (roll('good', s.turns, 'player', 'choice', i) < good) return (env.AHEAD ? wayOut(s) : advice(s)).turn
-  const all = turnsOf(s), hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
+  // SLIPS=plain: a mistake is a poor move or a poor strike, and never Charge thrown away.
+  const every = turnsOf(s), all = env.SLIPS === 'plain' ? every.filter((t) => !t.sign && !t.job && !t.use && !t.strike?.charged && !t.strike?.called && !t.drop) : every, hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
   return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
 }
 function fight(mission: string, player: (s: State) => Turn, seed: number): Fight {
   // At a bench, everybody takes the arm in turn.
   const { bench } = MISSIONS[mission]!, kit: Kit = env.KIT ? JSON.parse(env.KIT) as Kit : bench ? { [bench.seats[seed % bench.seats.length]!]: { [bench.side]: bench.arm } } : {}
-  let f = prepare(mission, seed, kit, undefined, env.CREW ? JSON.parse(env.CREW) as Crew : undefined)
+  let f = prepare(mission, seed, kit, undefined, env.CREW ? JSON.parse(env.CREW) as Crew : undefined, env.TERMS ? JSON.parse(env.TERMS) as Terms : undefined)
   while (!f.state.over && f.turns.length < 80) f = step(f, player(f.state))
   return f
 }

@@ -12,6 +12,9 @@
     "lint": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@luismlorenzana/uma-engine": "1.3.0"
+  },
   "devDependencies": {
     "@types/node": "^22.20.2",
     "typescript": "~5.9.3",

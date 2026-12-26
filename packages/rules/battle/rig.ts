@@ -3,7 +3,7 @@
 import { crewHas } from './growth'
 import { carryMore, PLAIN_STATS, quickWitted, speedShare, staminaShare, type Sheet } from './sheet'
 import { knows, skillsIn, type Ranks } from './skills'
-import { ARMS, MARKS } from './tuning'
+import { ARMS, IN_STEP, MARKS } from './tuning'
 import type { ArmId, BackId, CoreId, LegsId, Mark, Part, Rig, UnitSetup } from './types'
 
 export const CORES: Readonly<Record<CoreId, { hp: number; weight: number; /** Charge she starts with, on top. */ charge?: number }>> = {
@@ -23,7 +23,16 @@ export type WeightClass = 'light' | 'medium' | 'heavy'
 export const CLASSES: Readonly<Record<WeightClass, { move: number; every: number; climb: number }>> = { light: { move: 1, every: 90, climb: 2 }, medium: { move: 0, every: 100, climb: 1 }, heavy: { move: -1, every: 112, climb: 1 } }
 
 /** What the crew's level and she herself bring to any rig. */
-export interface Grown { level?: number; ranks?: Ranks; sheet?: Sheet }
+export interface Grown {
+  level?: number
+  ranks?: Ranks
+  sheet?: Sheet
+  /** Who of the others here she's partners with, by seat, and who she's made a pair move with before. */
+  partners?: UnitSetup['partners']
+  moved?: UnitSetup['moved']
+  /** What's lit between you. */
+  perks?: UnitSetup['perks']
+}
 const carryOf = ({ level = 1, sheet }: Grown) => CARRY + crewHas(level).carry + (sheet ? carryMore(sheet.stats) : 0)
 
 export function weigh(rig: Rig, grown: Grown = {}): { weight: number; class: WeightClass; over: boolean } {
@@ -48,13 +57,14 @@ export function eased(rig: Rig, grown: Grown = {}): Rig {
 
 /** Her setup with that rig on. Where she stands and when she starts are the mission's. */
 export function rigged(base: UnitSetup, rig: Rig, grown: Grown = {}): UnitSetup {
-  const core = CORES[rig.core], legs = LEGS[rig.legs], { class: weight } = weigh(rig, grown), c = CLASSES[weight], more = crewHas(grown.level ?? 1).health, { sheet } = grown, stats = sheet?.stats ?? PLAIN_STATS
+  const core = CORES[rig.core], legs = LEGS[rig.legs], { class: weight } = weigh(rig, grown), c = CLASSES[weight], inStep = !!grown.perks?.dating, more = crewHas(grown.level ?? 1).health + (inStep ? IN_STEP : 0), { sheet } = grown, stats = sheet?.stats ?? PLAIN_STATS
   const takes = (hp: number, part: Part) => Math.round(hp * MARKS[rig.marks?.[part] ?? 1] * staminaShare(stats)) + more
-  const starts = base.charge + (core.charge ?? 0) + (sheet?.habit === 'comes-ready' ? 1 : 0)
+  const starts = base.charge + (core.charge ?? 0) + (sheet?.habit === 'comes-ready' ? 1 : 0) + (inStep ? 1 : 0)
   return {
     ...base, rig, back: rig.back, arms: { left: rig.left, right: rig.right },
     hp: { core: takes(core.hp, 'core'), left: takes(ARM_HP, 'left'), right: takes(ARM_HP, 'right'), legs: takes(legs.hp, 'legs') }, charge: sheet && quickWitted(stats.wit) ? Math.max(2, starts) : starts,
     move: legs.move + c.move, every: Math.round(c.every * speedShare(stats)), climb: (rig.back === 'thruster' ? 3 : c.climb) + (sheet?.habit === 'climber' ? 1 : 0),
+    ...(grown.partners && { partners: grown.partners }), ...(grown.moved && { moved: grown.moved }), ...(grown.perks && { perks: grown.perks }),
     ...(sheet && { signature: sheet.signature, habit: sheet.habit, guts: stats.guts, wit: stats.wit, ...(sheet.habit === 'first-in' && { first: 0 }) }),
     ...(rig.marks && { marks: { left: rig.marks.left ?? 1, right: rig.marks.right ?? 1 } }), ...(grown.ranks && { skills: skillsIn(rig, grown.ranks) }),
     ...(legs.steady || weight === 'heavy' ? { steady: true as const } : {}), ...(legs.reach && { reach: legs.reach }), ...(legs.hovers && { hovers: true as const }), ...(weight === 'heavy' && { bulky: true as const }),

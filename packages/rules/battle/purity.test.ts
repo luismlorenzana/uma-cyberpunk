@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 const dir = join(__dirname)
 const sources = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+/** The one file that speaks uma-engine, and only its types. */
+const CONTRACT = 'contract.ts'
 
 describe('purity', () => {
   it('never rolls unseeded or reads the clock', () => {
@@ -14,8 +16,10 @@ describe('purity', () => {
       expect(text, file).not.toMatch(new RegExp([['Math', 'random'], ['Date', 'now'], ['performance', 'now']].map((p) => p.join('\\.')).join('|') + '|new Date'))
     }
   })
-  it('imports nothing but its own files', () => {
-    for (const file of sources) {
+  it('imports nothing but its own files, and the contract’s types', () => {
+    const engine = [...readFileSync(join(dir, CONTRACT), 'utf8').matchAll(/^import (type )?.*from '@[^']+'/gm)]
+    expect([engine.length, engine.every((m) => m[1])]).toEqual([1, true])
+    for (const file of sources.filter((f) => f !== CONTRACT)) {
       const from = [...readFileSync(join(dir, file), 'utf8').matchAll(/\bfrom '([^']+)'/g)].map((m) => m[1]!)
       expect(from.filter((path) => !path.startsWith('./')), file).toEqual([])
     }
