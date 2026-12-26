@@ -1,14 +1,26 @@
 # uma-cyberpunk — working notes for Claude
 
-- Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md` and
-  `docs/ecosystem/roadmap.md` (also on GitHub at `luismlorenzana/uma-platform`). uma-cyberpunk is uma-platform's
-  Phase 10.
-- **Start with your issue.** Every task is an [issue](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives.
-  [The four-act design](docs/design/campaign-rework.md) sets the game direction. Use [the systems plan](docs/technical/four-act-campaign.md),
-  your issue and the current manual. Earlier TC, BP and SB material supplies implementation history.
-- **Story, General Art, Character Art and Sprite Art have distinct delivery lanes.** Use the
-  [authoring contract](docs/design/campaign-art-delivery.md) and current workstream packets. All named Story and art material stays private.
-- **The [game manual](docs/game/README.md) records actual behavior.** Update it when a packet ships.
+## Where the game stands (25 December 2026)
+
+- **Offline, and restarting.** https://uma-cyberpunk.web.app serves `apps/placeholder/`, which clears any old copy from
+  a device. Both old apps (the ranked campaign and the installed edition), their API and their save database are
+  deleted, and so are their saves. Nothing old is supported.
+- **The new game is built from the packets:** [this repo's issues](https://github.com/luismlorenzana/uma-cyberpunk/issues),
+  in the waves [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)
+  gives. [The dispatch guide](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/dispatch.md) says
+  how a session sets up and claims one. **Start with your issue.** New work is a new issue here, with a wave, a track, a
+  game and a size label.
+- **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
+  from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
+- **The old code is prior art, not the spec.** `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `packages/rpg`,
+  `scenarios/`, `sim/` and every doc outside `docs/rpg/` stay only until the harvest
+  ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)) keeps what passes its test and deletes the rest.
+  The draft pull requests #185 and #192 are harvest sources: never merge them.
+
+## Rules
+
+- **There's no decision log.** A call the owner makes goes into its issue and the doc it changes, and the commit says
+  what changed and why.
 - **This game stands alone:** its own save, rules and economy. It reads master data from
   uma-platform by stable IDs only, and never imports from uma-rpg, uma-racer, uma-quest or uma-farm at runtime.
 - Shared changes (master data schema, shared packages such as `uma-kit` and `uma-stage`, original art) happen in a
@@ -16,12 +28,14 @@
   ([change protocol](https://github.com/luismlorenzana/uma-platform/blob/main/docs/change-protocol.md)), never a fork
   here.
 - **Original-game content never goes in git:** no master data, names, Uma art, guest-franchise rosters or art, or
-  stories.
-  - Stories are private, in the ignored `content/` and a private bucket once the cloud exists.
+  stories. All named story and art material stays private.
+  - Stories are private, in the ignored `content/` and the story home.
   - Uma sprites derive from original art, so they're private too: they live in master data's private release, never in
     uma-art or git. Guest heroines from other franchises follow the same rule.
   - Check `git status` before every commit. `scripts/check-private-content.test.mjs` runs in CI.
-- **Deliver through a branch and PR.** Use Conventional Commits and verify CI. Prior role-specific push and art assignment notes are superseded by the [repo instructions](AGENTS.md) and four-act contracts.
+- **Work on a branch and a pull request,** in Conventional Commits style, never a push to `main`. Merge your own once
+  CI passes. When Claude reviews a ChatGPT pull request, it sends back only must-fixes (a broken rule, original-game
+  content, a failing check, a real bug).
 
 ## Where a session may read
 
@@ -45,30 +59,38 @@
 - The three Uma games share one creative canon, in the private sibling workspace `../uma-canon` (not a git repo), kept
   by the **Uma Story Canon** session: the shared pages in `pages/`, and this game's own canon in `games/cyberpunk/`. Each
   page says how things are now; there's no decision log and no numbered calls. Read it in the canon viewer:
-  `node tools/canon-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4328. If `../uma-canon` is missing or stale, `node tools/canon-viewer/sync.mjs pull` in uma-platform brings it from its
-  bucket. Signed in anywhere: https://uma-platform.web.app/canon.
+  `node tools/canon-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4328. If `../uma-canon` is missing or
+  stale, `node tools/canon-viewer/sync.mjs pull` in uma-platform brings it from its bucket. Signed in anywhere:
+  https://uma-platform.web.app/canon.
 - The books live in the story home, the private sibling folder `../uma-story` (not git), kept in
-  `gs://uma-platform-content/uma-story/`: never committed here. This game's book has its own session (Uma Cyberpunk Story).
-  `node tools/story-viewer/sync.mjs pull` in uma-platform brings it (before work), `push` sends a change (after). Read it
-  in the story viewer, `node tools/story-viewer/serve.mjs` in uma-platform, then http://127.0.0.1:4329/#/books/cyberpunk,
-  or signed in anywhere at https://uma-platform.web.app/story.
+  `gs://uma-platform-content/uma-story/`: never committed here. This game's book has its own session (Uma Cyberpunk
+  Story). `node tools/story-viewer/sync.mjs pull` in uma-platform brings it (before work), `push` sends a change
+  (after). Read it in the story viewer, `node tools/story-viewer/serve.mjs` in uma-platform, then
+  http://127.0.0.1:4329/#/books/cyberpunk, or signed in anywhere at https://uma-platform.web.app/story.
 - Locally, `content/story-authoring/` links to this game's book, `../uma-story/books/cyberpunk/`. It holds `README.md`
   and `BOOK.json` (every path), `CANON.md` (where the canon is and how to read it) and the book. The game never reads the
-  home at run time: it plays the releases it compiles from the book and publishes to its own bucket. The book's gate runs
+  home at run time: the new game plays the checked packs uma-platform's content packs build from the book and the
+  golden stories ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)). The book's gate runs
   from here: `node --import tsx ../uma-story/books/cyberpunk/book/kit/ne-check.mjs`.
 - Read Cyberpunk's own canon before working on a story-facing system (combat, calendar, dates, romance, roster labels).
   Cite a canon page by its path, such as `games/cyberpunk/power.md`; never copy canon or story text into this repo.
+- **Code sessions never edit the canon or a book.** A canon question goes to the owner; a book's change goes to its
+  story session.
 - The map of every repo, path, session and release route is uma-platform's `docs/ecosystem`: locally,
   `../uma-platform/docs/ecosystem/README.md`.
 
 ## Autonomy: what you do without asking
 
 The owner gave every session full autonomy to commit, publish and deploy (2026-11-08). Do the work end to end:
-- **Commit on the approved branch and open a pull request** (Conventional Commits). Watch CI with
-  `gh run watch <id> -R luismlorenzana/uma-cyberpunk --exit-status` and fix failing verification on the branch.
-- **Write packets ahead:** a phase's packets before it starts, from the concept. Then work them in order, flag each done
-  (delete it, add a Done row).
+- **Branch, pull request, CI, merge** (Conventional Commits; `git status` first). Watch one CI run at a time with
+  `gh pr checks <n> --watch`, and fix forward on the branch if it fails. Until the launch packet
+  ([#231](https://github.com/luismlorenzana/uma-cyberpunk/issues/231)), every merge to `main` deploys only the
+  placeholder.
+- **Claim, then close:** claim a packet on its issue before you start, as the dispatch guide says, and close it with the
+  pull request that finishes it.
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
+- **Read the cloud freely** with the scoped gcloud (logs, describes). Never run `infra/bootstrap.sh`: it sets up the old
+  API, which was taken down. A packet that needs a cloud piece lists it.
 - **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
   Read them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
 
@@ -77,11 +99,13 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
   table;
 - making anything public: a repo, a bucket, a URL to private data.
 
-**Never:** change the active gcloud account, type credentials into a sign-in page, or commit original-game content.
+**Never:** change the active gcloud account, type credentials into a sign-in page, commit original-game content, or
+touch the dormant uma-rpg, uma-racer and uma-puzzle.
 
 ## How the owner works
 
-- **No open questions:** decide with a recommendation when a sensible default exists, and log it.
+- **No open questions:** decide with a recommendation when a sensible default exists, and write it in the doc it
+  changes. A canon question is the owner's: ask it, and build to the answer.
 - **Plain answers:** answer the literal question first. Prefer the smallest fix over a redesign, and use a task table
   when work spreads.
 - **Scope:** build the owner's spec literally, with no inherited filters. Deferred topics are discussion only.
@@ -89,22 +113,30 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
   console entry with no API. Ask for one in one line, with the link.
 - **Reviews and status messages:**
   - list every HTML page and doc as a clickable link;
-  - present every call (its id and one line), not highlights.
+  - present every call (its issue and one line), not highlights.
 - **Docs:** clear, visual, full depth, each with a desktop HTML page.
 - **Lean assets:** features first, and the cheapest art that looks fine; no heavy pipelines.
 - **Cloud cost up front:** a free-tier cost table whenever a cloud resource is added.
-- **Production saves** (from CY3): never move `save.account.updatedAt`, never write into a save from a server, and a
-  stale server date means stop and ask. These come from uma-rpg's 2026-10-30 incident, where a hand grant wiped unsynced
-  progress.
+- **Saves** (the new game's, from uma-platform's save packet,
+  [#275](https://github.com/luismlorenzana/uma-platform/issues/275)): never write into a save from a server, never move
+  a save's sync time by hand, and a stale server date means stop and ask. These come from uma-rpg's 2026-10-30
+  incident, where a hand grant wiped unsynced progress.
 
 ## Building and running
 
-The workspace's commands are in `AGENTS.md`; `.claude/launch.json` starts the API (`cyber-api`, :8121), the web app
-(`cyber-web`, :5214); the owner reads and judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in
-uma-platform, :4329/#/books/cyberpunk), beside the other two books. The preview pane can't screenshot WebGL: once the board arrives (CY7), check scenes headless through
-`?debug` and `step()` or on a canvas fallback, or ask the owner for a phone check. Never validate in the iOS Simulator
-.
+The workspace's commands are in `AGENTS.md`. Until the harvest, `.claude/launch.json` starts the old game's API
+(`cyber-api`, :8121) and web app (`cyber-web`, :5214), only to try a piece before keeping it. The new game's run setup
+comes with its scaffold ([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). The owner reads and
+judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in uma-platform, :4329/#/books/cyberpunk),
+beside the other two books. The preview pane can't screenshot WebGL: check scenes headless through `?debug` and
+`step()` or on a canvas fallback, or ask the owner for a phone check. Never validate in the iOS Simulator.
 
-**Never change the active gcloud account.** When the cloud exists (CY2), scope every command with
-`CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never type
-credentials into sign-in pages.
+## The cloud
+
+What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-cyberpunk`, serving the placeholder, and the empty
+image repository `cyber`. Cloud Run `cyber-api` and its save database were deleted on 25 December. The deploy workflow
+deploys only the placeholder.
+
+**Never change the active gcloud account.** Scope every command with
+`CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never touch
+another app's pieces in that project, or `art-private/` in any bucket. Never type credentials into sign-in pages.

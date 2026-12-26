@@ -1,45 +1,41 @@
 # uma-cyberpunk
 
-A personal sci-fi tactics RPG for landscape play on the owner’s iPhone Home Screen. The installed Campaign Edition follows 200 playable Umas in 40 parties through their home systems, the Homestretch, ten-seat expeditions and the finale. The earlier ranked campaign, with 50 independent Uma routes, keeps its own book and save.
+A personal sci-fi tactics RPG for landscape play on the owner's iPhone Home Screen: a ship's life, and tactical battles
+across five systems.
 
-**Current development.** The first two parties, from first meeting to ending ([the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in [the roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)'s order). Start with the [edition design](docs/design/campaign-edition.md) or its [visual guide](docs/design/previews/campaign-edition.html). The [implementation roadmap](docs/design/edition-implementation-roadmap.md) has the live counts and the 21 packages it was built from. The [design handbook](docs/design/previews/edition-handbook.html), [progression atlas](docs/design/previews/edition-progression.html) and [mechanics audit](docs/design/previews/edition-mechanics.html) were written for the earlier 50-party edition.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `apps/web` | `@cyber/web`: the Home Screen PWA (Vite, React 19, uma-kit), its save synced through the API |
-| `apps/api` | `@cyber/api`: NestJS 11 behind uma-server's owner guard: `/api/health`, `/api/save`, `/api/master/…` |
-| `packages/domain` | `@cyber/domain`: the game's rules and contracts (the save), pure, no I/O |
-| `packages/battle` | `@cyber/battle`: the battle rules, a pure seeded reducer with no dependencies, the forecast, the AI, the scenario format and the golden replays |
-| `scenarios/` | The simulator's and the sandbox's scenarios and their maps, stand-ins only |
-| `scripts/` | The checks (size, private content, hosting site, icons, manual pages) with tests; `sim/battle.ts`, the simulator |
-| `infra/bootstrap.sh`, `firebase.json` | The cloud in the `uma-rpg` project and the site ([infrastructure](docs/technical/infrastructure.md)) |
-| `.github/workflows/deploy.yml` | Verify on every push and pull request; deploy on `main` |
+**Where it stands (25 December 2026): offline, and restarting.** https://uma-cyberpunk.web.app serves a placeholder that
+clears any old copy from a device. Both old apps (the ranked campaign and the installed edition), their server and their
+saves are gone, and nothing old is supported. The new game is built from the shared canon and the packets in
+[the issues](https://github.com/luismlorenzana/uma-cyberpunk/issues), in the waves
+[uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives.
+[The dispatch guide](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/dispatch.md) says how a
+session takes one.
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | Start here: what's being built now, in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives |
-| [Edition design](docs/design/campaign-edition.md) | What is live, the play path, the four pillars and what comes next |
-| [Ranked four-act game design](docs/design/campaign-rework.md) | Live-book recruitment, rehabilitation, planetary liberation, expeditions and finale |
-| [Systems plan](docs/technical/four-act-campaign.md) | Graph, eligibility, ship context, ten-unit battles and fresh save |
-| [Authoring and delivery contract](docs/design/campaign-art-delivery.md) | Coverage, assets, Story, review and publishing |
-| [Earlier design](docs/design/concept.md) | Retired: it points to the story canon and the live design |
-| [Visual style](docs/design/art-direction.md) | Approved art treatment and references |
-| [docs/game/](docs/game/README.md) | The manual of the game as built, from CY3 |
+| [Issues](https://github.com/luismlorenzana/uma-cyberpunk/issues) | **Start here:** the packets, wave by wave |
+| [docs/rpg/definition.md](docs/rpg/definition.md) | The battle spec: the new game's missions, rigs, foes and the ship |
+| [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
+
+## The old game, until the harvest
+
+The rest of the tree is the old game: `apps/web`, `apps/api`, `packages/domain`, `packages/battle`, `packages/rpg`, `scenarios/`,
+`sim/`, `scripts/`, `infra/`, and every doc outside `docs/rpg/` (`docs/design/`, `docs/technical/`, `docs/game/`). It
+stays only until the harvest ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)) keeps what passes its
+four-part test, in `packages/rules` and `harvest/`, and deletes the rest. Read it as prior art, never as the spec. The
+draft pull requests [#185](https://github.com/luismlorenzana/uma-cyberpunk/pull/185) and
+[#192](https://github.com/luismlorenzana/uma-cyberpunk/pull/192) are harvest sources: never merge them.
 
 ## The other Uma repos
 
-- **uma-platform:** the cross-game plan (`docs/architecture.md`, `docs/ecosystem/roadmap.md`), master data, the shared packages (uma-data, uma-kit, uma-work, uma-server, uma-art, uma-stage), the Uma Ranker
-  with the franchise boards, and the Uma Platform app.
-- **uma-quest:** the HD-2D travelers RPG. Its stage is now `@luismlorenzana/uma-stage`, whose parts this game's battle
-  board builds on, and its wiring, save sync and story runner are what this game copies (the build plan).
-- **uma-rpg:** the live party RPG. Its GCP project hosts uma-quest's, uma-farm's and the platform app's cloud, and is
-  where this game's goes.
-- **uma-farm** and **uma-racer:** the farm and the racer. Nothing is shared with them at the start.
+- **uma-platform:** the shared libraries (uma-data, uma-kit, uma-stage, uma-server, uma-art and the rest), the Uma
+  Platform app, the tools and the cross-game roadmap.
+- **uma-farm** and **uma-quest:** the other two games, restarting the same way.
+- **uma-canon** and **uma-story:** private sibling folders, not git: the shared canon and the three books.
+- uma-rpg, uma-racer and uma-puzzle are dormant.
 
 ## Reading the story
 
