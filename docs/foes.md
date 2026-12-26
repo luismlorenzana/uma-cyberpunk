@@ -22,7 +22,7 @@
 | **Lieutenant** | One big attack on a countdown, held in one arm. At half her Core she leaves | Break the arm in time, or drive her off | Yes |
 | **A Lieutenant, back again** | The part you broke first is half as strong again. What's across from it paid: it's down to 70%. She stays to the end | Go for the part that paid | Yes |
 | **Herald** | Every other turn, one of her soldiers goes again. At half her Core she drops her shield, moves a tile further, and her turns come in 60% of the time | Cut her off from her soldiers. Then change your plan | Yes |
-| **Queen** | Her rig is part of the board, and you climb it | – | Not yet: the fourth act |
+| **Queen** | Her rig is part of the board, and you climb it | – | Not yet ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)) |
 
 **The Collared** are people made to fight, and never foes. The Collar is what's opened. That's the definition's
 [section 7](rpg/definition.md#7-who-you-fight).
@@ -59,5 +59,25 @@ A few women have a fate of their own after that, which is the story's to tell. N
 
 ## The three lead fights of the first release
 
-Still to come, in [#224](https://github.com/luismlorenzana/uma-cyberpunk/issues/224): `arclight.outer.lieutenant-1`,
-`arclight.inner.lieutenant-1` and `arclight.outer.herald-1`.
+Parties 1 and 2 face three foes with names. Each fight is her people's way made into a whole board, and it's won by bringing her
+down or driving her off before the count runs out.
+
+| Fight | Who | The board | Her big attack | What it asks |
+|---|---|---|---|---|
+| **The challenge** | `arclight.outer.lieutenant-1`, in the first act | An open yard, 10 × 8, with ledges behind her and a rise in the middle | Late in round three, on whoever she's duelling and the four tiles beside that one | Who fights her, and that everybody else keeps off while the cannon counts |
+| **The last way** | `arclight.inner.lieutenant-1`, in the first act | A wall right across, 10 × 8, with three ways through. She shuts the first before you've moved | Late in round three, on the last way she's left open | Go now, or break a way of your own |
+| **The conductor** | `arclight.outer.herald-1`, in the third act | A wide stage, 11 × 8, everybody at the third Mark | None of her own. The Lieutenant you drove off is back beside her with hers | The Herald, or the soldiers she keeps sending? And you know where the Lieutenant's thin |
+
+**How often a careful player wins, first try.** Somebody who waits, or runs straight at her, never does, and random taps win
+at most five in a hundred.
+
+| | Story | Standard | Hard |
+|---|---|---|---|
+| **The challenge** | 92% | 73% | 60% |
+| **The last way** | 86% | 72% | 44% |
+| **The conductor**, by a crew with three ranks in its jobs | 85% | 72% | 61% |
+
+That's the game's own player, right 17 turns in 20, over 100 fights each. Nobody has played them yet.
+
+**Still to come** ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)): the Heralds who hold the capitals, and the Queens. The third act's fights are for ten, on two linked boards. This is one of
+the two boards, and [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) links them.

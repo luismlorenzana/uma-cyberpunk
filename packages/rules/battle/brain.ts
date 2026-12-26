@@ -175,7 +175,7 @@ export function worthOf(s: State, turn: Turn): number {
     // Wearing down the part that's going to fire counts for more, because it's the only thing on the board with a clock on it.
     const wear = s.counts.reduce((n, c) => { const k = s.mission.counts.find((x) => x.id === c.id)!; return n + unitOf(s, k.unit).hp[k.part] - unitOf(state, k.unit).hp[k.part] }, 0)
     const { goal: aim } = s.mission, hers = aim.kind === 'beat' ? 0.5 * (unitOf(s, aim.unit).hp.core - unitOf(state, aim.unit).hp.core) : 0
-    const ground = goodGround(state, turn.unit), far = ground.length ? Math.min(...ground.map((t) => distance(t, at(me)))) : 0
+    const ground = goodGround(state, turn.unit), far = ground.length ? Math.min(...ground.map((t) => distance(t, at(me)))) : aim.kind === 'beat' ? 0.5 * distance(at(me), at(unitOf(state, aim.unit))) : 0
     return harm(s, cues, 'crew') + threat(s) - threat(state) + 0.8 * wear + hers - 0.9 * far - (foes.length ? 0.4 * Math.min(...foes.map((f) => distance(at(f), at(me)))) : 0)
   }
   const goal = goalCount(s)
