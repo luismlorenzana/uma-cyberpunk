@@ -102,6 +102,8 @@ export interface UnitSetup {
   tier?: 'voice' | 'lieutenant' | 'herald' | 'queen'
   /** Which of the ninety she is, for her name and her lines. */
   slot?: string
+  /** Somebody who lives there and lends a hand. She's on your side for this fight, and nobody's Heroine. */
+  local?: true
   /** She's been beaten before, and she remembers it (`returned`). */
   again?: true
   /** How her people fight (`foes.ts`). */
