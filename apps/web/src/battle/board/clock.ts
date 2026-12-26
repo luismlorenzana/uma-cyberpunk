@@ -7,6 +7,25 @@ export const smooth: Ease = (t) => t * t * (3 - 2 * t)
 export const out: Ease = (t) => 1 - (1 - t) ** 3
 export const back: Ease = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
 
+/** The longest step anything takes at once. */
+const STEP = 50
+/** The most that's caught up in one go. Longer than this, the phone was put down, and nothing should have happened meanwhile. */
+const MOST = 1000
+/**
+ * Lets the time since the last frame go by, however long that frame took to draw: in short steps, and only the last of them is drawn. A
+ * phone that draws slowly shows fewer pictures of a fight, and never a slower fight. Whatever waits on the clock goes on between the steps.
+ */
+export async function keepUp(ms: number, step: (ms: number, draw: boolean) => void, going: () => boolean = () => true): Promise<void> {
+  let left = Math.min(MOST, ms)
+  for (; left > STEP; left -= STEP) {
+    step(STEP, false)
+    // As many turns as it takes a cue inside a cue to begin the next one.
+    for (let i = 0; i < 6; i += 1) await Promise.resolve()
+    if (!going()) return
+  }
+  step(left, true)
+}
+
 interface Job { left: number; total: number; ease: Ease; each?: (t: number) => void; done: () => void }
 
 export class Clock {

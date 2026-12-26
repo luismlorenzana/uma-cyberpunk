@@ -5,7 +5,7 @@ import { SceneStage, type LookScene, type SceneLight, type TierName } from '@lui
 import { at, depthOf, heightAt, keyOf, setupOf, sideOf, widthOf, type Dir, type Ending, type Mission, type Part, type State, type Tile } from '@cyber/rules/battle'
 import type { Cast } from '../cast'
 import type { Sounds } from '../sound'
-import { Clock, linear, out, smooth, type Ease } from './clock'
+import { keepUp, Clock, linear, out, smooth, type Ease } from './clock'
 import { glow, mark, painted, type Mark } from './paint'
 import { Gate, Machine, Rig, type Person } from './people'
 import type { Pose } from './pixels'
@@ -114,9 +114,10 @@ export class BoardView {
       // At rest, 30 frames a second is plenty and the phone stays cool. Anything moving gets every frame.
       if (ms < 30 && !this.clock.busy && !this.sparks.length) return
       // A phone that can't hold 30 for a second and a half drops the post effects, once, and keeps its pace.
-      slow = ms > 38 && ms < 400 ? slow + ms : Math.max(0, slow - ms)
+      slow = ms > 38 && ms < 2000 ? slow + Math.min(ms, 400) : Math.max(0, slow - ms)
       if (slow > 1500 && this.stage.tier !== 'saver') { slow = 0; this.stage.useTier('saver'); this.stage.apply() }
-      this.step(Math.min(50, ms)); this.last = now
+      this.last = now
+      void keepUp(ms, (part, draw) => this.step(part, draw), () => this.raf !== 0)
     }
     this.raf = requestAnimationFrame(tick)
   }
