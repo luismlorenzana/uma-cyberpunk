@@ -66,7 +66,7 @@ export async function checkSize(distDir, budget = MAIN_JS_BUDGET, lazy = LAZY_MO
   try {
     chunks = JSON.parse(await readFile(resolve(distDir, '.vite/chunks.json'), 'utf8'))
   } catch {
-    throw new Error('Missing .vite/chunks.json (the chunkModules plugin in apps/web/vite.config.ts)')
+    throw new Error('Missing .vite/chunks.json (add the plugin in scripts/chunk-modules.mjs to the Vite build)')
   }
   const leaked = lazyInInitial(chunks, files, lazy)
   if (leaked.length > 0) throw new Error(`Initial JS renders modules that load on demand: ${leaked.join(', ')}`)
