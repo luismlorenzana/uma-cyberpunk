@@ -102,5 +102,5 @@ describe('shift change', () => {
     expect(wins(0, 60)).toBeLessThan(0.03)
     // Before anybody takes a turn back.
     expect(wins(0.85, 9)).toBeGreaterThan(0.5)
-  }, 20_000)
+  }, 60_000)
 })

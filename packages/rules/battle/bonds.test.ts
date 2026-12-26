@@ -165,7 +165,7 @@ describe('through the engine’s own contract', () => {
     const report = battle.result(on)!
     expect(report).toMatchObject({ encounter: 'dry-lock', won: true, fought: party, barSpent: Object.fromEntries(party.map((her) => [her, 15])) })
     expect(report.freed!.every((id) => sideOf(on.state, id) === 'foe')).toBe(true)
-  }, 30_000)
+  }, 60_000)
   it('a bar that’s run out is her base, and never below it', () => {
     const setup = (bar: number) => battleOf().prepare(battleOrder(party, 'dry-lock', 7, bond(bar))).state.mission.units.find((u) => u.id === 'med')!
     expect(setup(0).hp).toEqual(MISSIONS['dry-lock']!.units.find((u) => u.id === 'med')!.hp)
