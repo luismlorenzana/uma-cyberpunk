@@ -7,6 +7,7 @@ export { has, JOB_SKILLS, jobOf, knows, sideOn, skillsIn, skillsOf, type Rank, t
 export { checkCast, does, HABITS, PLAIN_STATS, SHAPES, STAT_TOTAL, STATS, TWISTS, type HabitId, type Sheet, type SheetProblem, type Stat, type Stats } from './sheet'
 export { ABOARD, ACT_FLOOR, CREW_MOST, crewHas, crewLevel, GAINS, OWN_JOB, PARTNER_AT, partnerRank, practised, RANK_AT, ranksOf, type Gain, type Practice } from './growth'
 export { battleOf, seatsOf, type Going, type Own } from './contract'
+export { decoyAt, fateOf, inVoice, leaderOf, openExits, returned, scars, slotOf, wayOf, WAYS, type Fate, type Rank as FoeRank, type Slot, type Way } from './foes'
 export { onTerms, ROOM_ORDER, type Difficulty, type Room, type Terms } from './difficulty'
 export { aimable, coverFor, hoseTarget, joiners, pairArm, partnersOf, rowMate, runTo, shielded, showing, targetable } from './strike'
 export { afterwards, begin, canJob, canOpen, canPick, canUse, cantSay, dropTo, jobCost, jobsOf, shellTiles, orbitTiles, ordered, play, switchCost, take, upcoming, type Took, type Upcoming } from './turn'

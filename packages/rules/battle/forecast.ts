@@ -34,6 +34,8 @@ export interface Forecast {
   spares: string | null
   /** A big attack that never comes. */
   cancels: string | null
+  /** The first blow at her lands on nothing, and this is where she'd really be. */
+  decoy: Tile | null
   /** What her strike has to go through: a crate, a drum, or `smoke`. */
   behind: string | null
   wins: boolean
@@ -84,6 +86,7 @@ export function forecast(s: State, turn: Turn & { strike: NonNullable<Turn['stri
     pushes: push?.kind === 'push' ? { tiles: push.path.length - 1, fell: push.fell, into: push.into } : null,
     spares: s.counts.find((c) => aims(s, c.id) && state.counts.some((k) => k.id === c.id) && !aims(state, c.id))?.id ?? null,
     cancels: cancel?.kind === 'cancel' ? cancel.count : null,
+    decoy: cues.flatMap((c) => (c.kind === 'decoy' ? [c.at] : []))[0] ?? null,
     behind: cues.flatMap((c) => (c.kind === 'attack' && c.by === 'strike' ? [c.cover ?? (c.smoke ? 'smoke' : null)] : []))[0] ?? null,
     wins: !!state.over?.won,
   }

@@ -1,20 +1,21 @@
 import { solid, aimedAt, at, atPar, behind, braced, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { armedWith, isGun, lunges, reachable, tilesOf, watchTiles, weaponOf } from './reach'
+import { inSight, inVoice, opens, wayOf } from './foes'
 import { does, PATIENT, ROLL } from './sheet'
 import { handsOf, has, skillsOf, within, type Skill } from './skills'
 import { canSign, sign } from './sign'
 import { blast, canSmash, charge, checkStrike, dealt, drag, exchange, hit, linger, push, shieldArm, shock, smash } from './strike'
 import { age, around, floorOf, laid, lifted, pour, smokeBetween } from './terrain'
 import { liveGround } from './ground'
-import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, ORBIT, OUT_AFTER, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
+import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FAST, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, ORBIT, OUT_AFTER, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
 import { PARTS, RpgError, type Cue, type Dir, type Job, type Mission, type Order, type Part, type State, type SwitchSetup, type Tile, type Turn, type Unit } from './types'
 
 export interface Took { state: State; cues: Cue[] }
 
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
-    mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, plunge: 0, locked: null, taken: null, watching: null, once: [] })),
+    mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null, duel: null, sealed: [],
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen', fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
   }
@@ -116,8 +117,8 @@ export function ordered(before: State, orders: readonly Order[]): State {
 }
 // The mission never changes, so only what does is copied.
 const copy = (s: State): State => ({
-  ...s, units: s.units.map((u) => ({ ...u, hp: { ...u.hp }, once: [...u.once] })), counts: s.counts.map((c) => ({ ...c })), cover: s.cover.map((c) => ({ ...c })),
-  happened: [...s.happened], found: [...s.found], changed: [...s.changed], used: [...s.used], dropped: [...s.dropped],
+  ...s, units: s.units.map((u) => ({ ...u, hp: { ...u.hp }, once: [...u.once], broken: [...u.broken] })), counts: s.counts.map((c) => ({ ...c })), cover: s.cover.map((c) => ({ ...c })),
+  happened: [...s.happened], found: [...s.found], changed: [...s.changed], used: [...s.used], dropped: [...s.dropped], sealed: [...s.sealed],
 })
 
 /** Whoever's been down two rounds is lifted out, and she's at dinner. */
@@ -133,7 +134,7 @@ function advance(s: State, cues: Cue[]) {
   // Nobody left to stop her, and nobody coming: she's as good as home, so nobody has to walk it.
   // The same goes for something you're keeping safe.
   const { goal } = s.mission
-  if (!s.over && goal.kind !== 'cancel' && !unitOf(s, goal.unit).held && !s.units.some((u) => !u.kneels && !u.left && (sideOf(s, u.id) === 'foe' || u.taken === 'turn'))) s.over = { won: true }
+  if (!s.over && goal.kind !== 'cancel' && goal.kind !== 'beat' && !unitOf(s, goal.unit).held && !s.units.some((u) => !u.kneels && !u.left && (sideOf(s, u.id) === 'foe' || u.taken === 'turn'))) s.over = { won: true }
   while (!s.over) {
     const who = order(s)[0]!, next = coming(s)[0]
     if (next && next.at <= who.next) {
@@ -171,7 +172,9 @@ function advance(s: State, cues: Cue[]) {
     who.covered = false
     who.locked = who.watching = null
     // A freed woman isn't fighting, and a held one isn't choosing: neither earns Charge.
-    if (!setupOf(s.mission, who.id).collar) earn(who, 1, 'turn', cues)
+    // A machine never holds any.
+    if (!setupOf(s.mission, who.id).collar && !setupOf(s.mission, who.id).machine) earn(who, inVoice(s, who) ? 2 : 1, 'turn', cues)
+    opens(s, who, cues)
     return
   }
   s.acting = null
@@ -202,7 +205,7 @@ function lookout(s: State, u: Unit, walked: Dir | null): Dir {
 /** Where she'd come down behind somebody, or null: a free tile, near enough, and nothing hiding who's there. */
 export function dropTo(s: State, id: string, whom: string): Tile | null {
   const u = unitOf(s, id), t = s.units.find((x) => x.id === whom)
-  if (!t || !t.here || t.kneels || t.held || sideOf(s, whom) === sideOf(s, id) || setupOf(s.mission, whom).fixed || !has(s, id, 'drop-in') || u.charge < DROP_COST || u.pinned || u.hp.legs <= 0) return null
+  if (!t || !t.here || t.kneels || t.held || sideOf(s, whom) === sideOf(s, id) || t.hidden || setupOf(s.mission, whom).fixed || !has(s, id, 'drop-in') || u.charge < DROP_COST || u.pinned || u.hp.legs <= 0) return null
   const to = behind(t)
   return within(at(u), at(t), DROP_REACH) && inside(s.mission, to) && !wallsFor(s, id).has(keyOf(...to)) && !present(s).some((o) => o.id !== id && same(at(o), to)) && !smokeBetween(s, at(u), at(t)) ? to : null
 }
@@ -233,6 +236,8 @@ function walk(s: State, u: Unit, path: readonly Tile[], how: { lunge?: number; l
     if (s.over || u.kneels || !u.here) return false
   }
   if (from < path.length - 1) go(path.length - 1)
+  // A straight run of two or more, and where she's been is frozen.
+  if (wayOf(s, u.id) === 'freeze' && path.length > 2 && (path.every((t) => t[0] === path[0]![0]) || path.every((t) => t[1] === path[0]![1]))) pour(s, path.slice(0, -1), 'ice', cues)
   u.plunge = Math.max(0, heightAt(s.mission, path[0]!) - heightAt(s.mission, path.at(-1)!))
   arrive(s, u, cues)
   shock(s, u.id, u, path.slice(1), cues)
@@ -293,11 +298,12 @@ export function take(before: State, turn: Turn): Took {
   s.turns += 1
   u.pinned = false
   u.still = !moved
+  if (wayOf(s, u.id) === 'unseen' && !u.hidden && !u.taken && !turn.strike && !u.kneels) { u.hidden = true; cues.push({ kind: 'hides', unit: u.id }) }
   u.begun = true
   u.plunge = 0
   u.resonant = false
   if (u.taken === 'turn') u.taken = null
-  u.next += setupOf(s.mission, u.id).every * (acts || moved ? 1 : does(s, u.id, 'patient') ? PATIENT : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER)
+  u.next += setupOf(s.mission, u.id).every * (acts || moved ? 1 : does(s, u.id, 'patient') ? PATIENT : HOLD_SOONER) * (u.hp.legs > 0 ? 1 : LAME_LATER) * (u.fast ? FAST : 1)
   if (does(s, u.id, 'on-a-roll') && cues.some((c) => c.kind === 'break' && sideOf(s, c.target) !== sideOf(s, u.id))) u.next -= ROLL
   return { state: s, cues }
 }
@@ -386,7 +392,7 @@ export function jobCost(s: State, id: string, job: Job): number {
   if (job.kind === 'bash') return has(s, id, 'free-bash') ? 0 : JOB_COST.bash
   if (job.kind !== 'lock') return JOB_COST[job.kind]
   const { tier } = setupOf(s.mission, job.unit)
-  return tier === 'queen' ? Infinity : LOCK_COST[tier ?? 'guard']
+  return tier === 'queen' ? Infinity : LOCK_COST[tier && tier !== 'voice' ? tier : 'guard']
 }
 /** Whether she could do that job from `where`. */
 export function canJob(s: State, id: string, where: Tile, job: Job): boolean {
@@ -398,7 +404,7 @@ export function canJob(s: State, id: string, where: Tile, job: Job): boolean {
   if (job.kind === 'blackout') return !(s.quiet && s.quiet.until > s.time)
   const t = unitOf(s, job.unit), setup = setupOf(s.mission, t.id), theirs = sideOf(s, t.id) !== sideOf(s, id)
   if (!t.here || setup.fixed) return false
-  const reached = !t.kneels && theirs && !t.held && distance(where, at(t)) <= handsOf(s, id, DECK_REACH)
+  const reached = !t.kneels && theirs && !t.held && inSight(t, where) && distance(where, at(t)) <= handsOf(s, id, DECK_REACH)
   if (job.kind === 'jam') return reached && t.charge > 0
   if (job.kind === 'lock') return reached && !!setup.arms[job.arm] && t.hp[job.arm] > 0 && t.locked !== job.arm
   if (job.kind === 'take-over') return reached && !!setup.machine && !t.taken
@@ -460,7 +466,7 @@ export function play(before: State, turn: Turn): Took {
 export interface Upcoming { kind: 'unit' | 'count' | 'change' | 'end'; id: string; at: number }
 /** The strip across the top: the next turns, with the big attacks between them. `after` shows it as a turn would leave it. */
 export function upcoming(s: State, n: number): Upcoming[] {
-  const clocks = order(s).map((u) => ({ id: u.id, at: u.next, every: setupOf(s.mission, u.id).every * (u.hp.legs > 0 ? 1 : LAME_LATER) }))
+  const clocks = order(s).map((u) => ({ id: u.id, at: u.next, every: setupOf(s.mission, u.id).every * (u.hp.legs > 0 ? 1 : LAME_LATER) * (u.fast ? FAST : 1) }))
   const out: Upcoming[] = []
   const events = coming(s)
   while (out.length < n && clocks.length) {

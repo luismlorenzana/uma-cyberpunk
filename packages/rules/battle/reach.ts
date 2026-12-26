@@ -1,6 +1,6 @@
 import { does, strideOf } from './sheet'
 import { has } from './skills'
-import { ARMS, DARK_REACH, LAME_MOVE, LONG_FROM, LUNGE, MARKS } from './tuning'
+import { ARMS, DARK_REACH, FAST_MOVE, LAME_MOVE, LONG_FROM, LUNGE, MARKS } from './tuning'
 import { at, braced, depthOf, DIRS, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, STEP, toward, unitOf, wallsFor, widthOf } from './board'
 import type { ArmSide, Dir, State, Tile, Weapon } from './types'
 
@@ -13,7 +13,7 @@ export function reachable(s: State, id: string, most = Infinity): Step[] {
   if (setup.fixed || u.pinned || braced(s, id)) return [start]
   if (u.held) return marched(s, id)
   const lame = u.hp.legs <= 0
-  const move = Math.min(most, lame ? Math.min(LAME_MOVE, setup.move) : setup.move + strideOf(s, id)), climb = lame ? 0 : setup.climb
+  const move = Math.min(most, lame ? Math.min(LAME_MOVE, setup.move) : setup.move + strideOf(s, id) + (u.fast ? FAST_MOVE : 0)), climb = lame ? 0 : setup.climb
   // Somebody who jumps goes over anything, but she can't come down on it.
   const walls = wallsFor(s, id), jumps = !lame && has(s, id, 'jump')
   const others = present(s).filter((o) => o.id !== id)
@@ -26,6 +26,8 @@ export function reachable(s: State, id: string, most = Infinity): Step[] {
     const next: Step[] = []
     for (const here of edge) {
       if (i > 0 && zones.some((z) => distance(at(z), here.to) === 1)) continue
+      // Nobody runs on ice but whoever laid it.
+      if (i > 0 && setup.way !== 'freeze' && !setup.hovers && s.ground[keyOf(...here.to)]?.kind === 'ice') continue
       for (const d of DIRS) {
         const to: Tile = [here.to[0] + STEP[d][0], here.to[1] + STEP[d][1]]
         const k = keyOf(...to)

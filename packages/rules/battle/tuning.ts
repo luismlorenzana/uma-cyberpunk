@@ -89,6 +89,14 @@ export const PAIR_SHARE = 1.5
 export const IN_STEP = 2
 /** What calling her name takes from her bar, on top of the mission. */
 export const RESONANCE_BAR = 20
+/** Foes (`foes.ts`): what a shut way out takes before it gives, how much sooner a Herald's turns come once she's dropped her
+ * armour and how much further she goes, how heavy a rebuilt part is and what paid for it, and how long ice lasts. */
+export const SEAL_HP = 14
+export const FAST = 0.6
+export const FAST_MOVE = 1
+export const HEAVIER = 1.5
+export const LIGHTER = 0.7
+export const ICE_FOR = 200
 /** Whoever's knelt is lifted out after two rounds. */
 export const OUT_AFTER = 200
 /** What a foe makes of somebody who's already hurt, on Story and on Hard, and what counts as hurt. */

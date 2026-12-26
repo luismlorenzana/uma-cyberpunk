@@ -455,7 +455,8 @@ she calls back, and the Life track takes over. The crane hand is from her port, 
 
 ## 7. Who you fight
 
-Each rank asks a different question.
+Each rank asks a different question. **[Who you fight](../foes.md) has the numbers,** each people's way and what becomes
+of them.
 
 | Rank | How she fights | What you learn to do |
 |---|---|---|
@@ -467,8 +468,9 @@ Each rank asks a different question.
 | **The Collared** | A person, made to fight. She goes where the Collar takes her, and you can see where. Her Core can't be your target | Get behind her with two Charge saved, open the Collar, walk her out |
 
 **Ten peoples, ten habits.** Each of the enemy's peoples brings one habit to every one of her units, so a system feels like
-itself: strikes from above · packs of three · floods the floor · burns it · leaves a decoy · picks one of you to duel ·
-charges in a line · hunts whoever's hurt · can't be seen until she hits · shrugs off her first break.
+itself. The canon's `games/cyberpunk/foes.md` settles nine: packs of three · floods the floor · burns it · leaves a decoy · picks
+one of you to duel · charges in a line and freezes it · can't be seen until she hits · shrugs off her first break · shuts
+every way out but one. The tenth is the book's to set.
 
 **The AI** keeps the old game's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
 weighs things its own way, and none of them knows anything you don't.
@@ -823,7 +825,8 @@ The keel is for ships that stay and fight: Capitals and up.
   dice": a mistake is a thing you learn from, not twenty minutes gone.
 - **A lost mission** offers: rewind, start again, or back to the ship. You keep what you earned and any parts you'd already
   salvaged in that Operation.
-- **Foes:** the Collared go free. The Choir's own come apart into light.
+- **Foes:** the Collared go free, and so does anybody of the ten peoples. Only the Choir itself ends, its machines and its ten
+  Queens, and they come apart into light.
 
 | | Story | Standard | Hard |
 |---|---|---|---|

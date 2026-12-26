@@ -1,6 +1,7 @@
 // Signature moves (docs/rpg/definition.md §9): a shape, which says who it touches, and a twist, which says what it does to
 // them. Three Charge. Every pair works, because a twist with nobody to land on lands on whoever's beside her.
 import { at, atPar, distance, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor, DIRS } from './board'
+import { inSight } from './foes'
 import { coneTiles, tilesOf } from './reach'
 import { sideOn } from './skills'
 import { blowFrom, charge, closest, dealt, push, shock, showing } from './strike'
@@ -46,7 +47,7 @@ export function canSign(s: State, id: string, where: Tile, aim: Aim): boolean {
   if (aim.kind === 'field') return inside(s.mission, aim.at) && distance(where, aim.at) <= SIGN_REACH.field
   if (aim.kind === 'swap') return aim.unit !== id && matesOf(s, id).some((u) => u.id === aim.unit && distance(where, at(u)) <= SIGN_REACH.swap)
   const t = foesOf(s, id).find((u) => u.id === aim.unit)
-  if (!t) return false
+  if (!t || !inSight(t, where)) return false
   if (aim.kind === 'mark') return distance(where, at(t)) <= SIGN_REACH.mark
   if (aim.kind === 'push') return moves(s, t) && distance(where, at(t)) === 1 && level(s, where, at(t))
   if (aim.kind === 'pull') return moves(s, t) && !!pulledTo(s, id, where, t)

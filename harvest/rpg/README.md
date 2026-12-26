@@ -38,8 +38,8 @@ Its tests are `rpg.test.tsx`: 34, all passing when it moved here.
   `pages/combat.md` allow fewer than five only in her opening. The canon wins, so #225 seats five there.
 - **Where each fight sits:** `games/cyberpunk/battle.md`, "The acts in Operations", gives the order. The spec's section 5
   was written before it.
-- **What a beaten soldier does.** Here she comes apart into light. Check it against "Foes beaten" in `pages/combat.md` and
-  the fates in `games/cyberpunk/foes.md`.
+- **What a beaten soldier does.** Here she comes apart into light, and the canon says she's freed and goes home. `fateOf` says
+  which: only machines and Queens come apart.
 - **The rules have grown since.** No screen here shows ground that changes, the new terminals, or anything she's learned: a skill's
   button, a Chip, a second move, a pair's, or who goes next. Nor do they call a name or give the ship's Orders. `painted`,
   `afterwards`, `calls`, `dropIns`, `smashes`, `pairMoves`, `canPick` and `cantSay` say what there is to show, and `battleOf`

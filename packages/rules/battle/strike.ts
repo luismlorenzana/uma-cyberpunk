@@ -2,6 +2,7 @@
 // copy, which is why it can promise what it shows.
 import { atPar, fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
 import { lands } from './luck'
+import { decoyAt, duelShare, inSight, packed, sheds, silenced, wayOf } from './foes'
 import { armedWith, coneTiles, coverBetween, crosses, isGun, reaches, weaponOf } from './reach'
 import { ABOVE, coverShare, does, EACH_FRIEND, hangsOn, STILL, UNHURT } from './sheet'
 import { has, sideOn, within } from './skills'
@@ -31,7 +32,7 @@ export function shielded(s: State, u: Unit, from: From): boolean {
 export interface Blow { from: From; dull: boolean; amount: number; cover: string | null; smoke: boolean }
 const heightShare = (rise: number, high = false) => (rise < 0 ? BELOW_SHARE : high ? Math.min(HIGH_MOST, HIGH_SHARE * rise) : Math.min(HEIGHT_MOST, HEIGHT_SHARE * rise))
 /** The parts somebody on that tile could aim at with that. Called, it's any of them. */
-export const targetable = (s: State, t: Unit, where: Tile, w: Weapon, called = false): Part[] => aimable(w, called ? PARTS.filter((p) => t.hp[p] > 0 && !(p === 'core' && t.held)) : showing(t, sideOn(s, t, where)))
+export const targetable = (s: State, t: Unit, where: Tile, w: Weapon, called = false): Part[] => !inSight(t, where) ? [] : aimable(w, called ? PARTS.filter((p) => t.hp[p] > 0 && !(p === 'core' && t.held)) : showing(t, sideOn(s, t, where)))
 /** What one hit from there does to one part, whoever it is. */
 export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: HitBy, facing?: From, share = by === 'join' ? JOIN_SHARE : 1): Blow {
   const from = facing ?? sideOn(s, target, where)
@@ -52,18 +53,19 @@ export const closest = (u: Unit, parts: readonly Part[]): Part => parts.reduce((
 export const partnersOf = (s: State, a: string, b: string): 0 | 1 | 2 | 3 => setupOf(s.mission, a).partners?.[b] ?? setupOf(s.mission, b).partners?.[a] ?? 0
 /** Who'd join a strike on that target, from where they stand now, in the order they'd go. When you've called her name it's
  * everybody who can reach, whatever they've got left. */
-export function joiners(s: State, striker: string, target: string, part?: Part): { unit: string; arm: ArmSide; part: Part }[] {
+export function joiners(s: State, striker: string, target: string, part?: Part): { unit: string; arm: ArmSide; part: Part; /** It takes nothing out of her. */ free: boolean }[] {
   const side = sideOf(s, striker), t = unitOf(s, target)
   // Nobody piles on somebody who's being made to do it.
   const { resonant } = unitOf(s, striker)
   if (t.held || (hushed(s, side) && !resonant)) return []
-  const out: { unit: string; arm: ArmSide; part: Part }[] = []
+  const out: { unit: string; arm: ArmSide; part: Part; free: boolean }[] = []
   for (const u of standing(s)) {
-    if (u.id === striker || sideOf(s, u.id) !== side || (!resonant && (u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')))) continue
+    const free = resonant || (packed(s, striker, t) && packed(s, u.id, t))
+    if (u.id === striker || sideOf(s, u.id) !== side || (!free && (u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')))) continue
     const arm = armedWith(s, u.id).find((a) => reaches(s, weaponOf(s, u.id, a)!, at(u), at(t)))
     if (!arm) continue
     const seen = targetable(s, t, at(u), weaponOf(s, u.id, arm)!)
-    if (seen.length) out.push({ unit: u.id, arm, part: part && seen.includes(part) ? part : closest(t, seen) })
+    if (seen.length) out.push({ unit: u.id, arm, part: part && seen.includes(part) ? part : closest(t, seen), free })
     if (out.length === JOINERS && !resonant) break
   }
   return out
@@ -78,6 +80,8 @@ function spend(s: State, u: Unit, cues: Cue[], n = 1) {
 
 function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
   cues.push({ kind: 'break', target: t.id, part })
+  t.broken.push(part)
+  if (setupOf(s.mission, t.id).tier === 'voice') silenced(s, t, cues)
   if (t.charge > 0 && !does(s, t.id, 'holds-on')) { t.charge = 0; cues.push({ kind: 'charge', unit: t.id, now: 0, why: 'spilled' }) }
   if (part === 'core') {
     t.kneels = true
@@ -91,7 +95,8 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
     // Whoever fights for her partner doesn't wait to be asked.
     for (const p of standing(s)) if (p.id !== s.acting && does(s, p.id, 'for-her-partner') && setupOf(s.mission, p.id).partners?.[t.id]) p.next = s.time
     const { goal } = s.mission
-    if (goal.kind !== 'cancel' && goal.unit === t.id) s.over = { won: false, why: goal.kind === 'rescue' ? 'hurt' : 'fell' }
+    if (goal.kind === 'beat' && goal.unit === t.id) s.over = { won: true }
+    else if (goal.kind !== 'cancel' && goal.kind !== 'beat' && goal.unit === t.id) s.over = { won: false, why: goal.kind === 'rescue' ? 'hurt' : 'fell' }
   }
   for (const c of [...s.counts]) {
     const setup = s.mission.counts.find((k) => k.id === c.id)!
@@ -107,6 +112,12 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
 export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, amount: number, dull: boolean, cues: Cue[], led = unit): boolean {
   const was = t.hp[part], took = Math.min(was, amount)
   if (part === 'core' && amount >= was && was > 1 && hangsOn(setupOf(s.mission, t.id).guts) && !t.once.includes('guts')) { t.once.push('guts'); return dealt(s, by, unit, t, part, was - 1, dull, cues, led) }
+  // The first break doesn't take.
+  if (amount >= was && was > 0 && wayOf(s, t.id) === 'shrug' && !t.once.includes('shrug')) {
+    t.once.push('shrug')
+    cues.push({ kind: 'shrugs', unit: t.id, part })
+    return was > 1 ? dealt(s, by, unit, t, part, was - 1, dull, cues, led) : false
+  }
   // “Not today”: the blow that would have broken her Core lands on somebody else's, wherever she is.
   const saver = part === 'core' && amount >= was && !setupOf(s.mission, t.id).fixed ? standing(s).find((u) => u.id !== t.id && sideOf(s, u.id) === sideOf(s, t.id) && has(s, u.id, 'not-today') && !u.once.includes('not-today')) : undefined
   if (saver) {
@@ -126,7 +137,10 @@ export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, am
     for (const c of s.counts.filter((k) => s.mission.counts.find((x) => x.id === k.id)!.unit === t.id)) cues.push({ kind: 'cancel', count: c.id })
     s.counts = s.counts.filter((k) => s.mission.counts.find((x) => x.id === k.id)!.unit !== t.id)
     cues.push({ kind: 'leave', unit: t.id })
+    if (s.mission.goal.kind === 'beat' && s.mission.goal.unit === t.id) s.over = { won: true }
   }
+  if (t.hidden && t.here) { t.hidden = false; cues.push({ kind: 'seen', unit: t.id }) }
+  sheds(s, t, cues)
   return broke
 }
 /** Knelt, or broken off and left: either way there's nobody there to hit. */
@@ -150,7 +164,7 @@ export function charge(s: State, by: string | null, cues: Cue[], how: () => void
 /** A blast on those tiles breaks open whatever holds something there, and lights any oil. */
 export function blast(s: State, by: string | null, tiles: readonly Tile[], power: number, cues: Cue[]): void {
   charge(s, by, cues, () => {
-    for (const c of s.cover.filter((k) => k.holds && tiles.some((t) => same(t, k.at)))) crack(s, c.id, power, cues)
+    for (const c of s.cover.filter((k) => (k.holds || k.shut) && tiles.some((t) => same(t, k.at)))) crack(s, c.id, power, cues)
     const oil = tiles.filter((t) => groundAt(s, t) === 'oil')
     if (oil.length) pour(s, oil, 'fire', cues)
   })
@@ -158,7 +172,7 @@ export function blast(s: State, by: string | null, tiles: readonly Tile[], power
 /** What the ground does to whoever ends her turn on it. Live ground has already had her if she walked in. */
 export function linger(s: State, u: Unit, cues: Cue[]): void {
   if (s.over || gone(u) || clearOf(s, u)) return
-  if (groundAt(s, at(u)) === 'fire' && !does(s, u.id, 'fireproof')) dealt(s, 'ground', u.id, u, legsOf(u), atPar(s, BURN), false, cues)
+  if (groundAt(s, at(u)) === 'fire' && !does(s, u.id, 'fireproof') && wayOf(s, u.id) !== 'burn') dealt(s, 'ground', u.id, u, legsOf(u), atPar(s, BURN), false, cues)
   if (!cues.some((c) => c.kind === 'hit' && c.by === 'ground' && c.target === u.id && c.part === 'core')) shock(s, u.id, u, [at(u)], cues)
 }
 /** An open airlock drags everyone in its line toward it, the nearest first. Whoever can't be shoved stays put. */
@@ -217,7 +231,7 @@ export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: str
   const parts = w.pattern === 'all' ? seen : w.pattern === 'two' ? [first, ...NEXT[first].filter((p) => seen.includes(p)).slice(0, 1)] : [first]
   let broke = false
   for (const [n, part] of parts.entries()) {
-    broke = dealt(s, by, unit, t, part, lands(Math.floor(blow.amount * habitShare(s, a, t, part) + 1e-9), { seed: s.seed, turn: s.turns, by: unit, target, part, n }), blow.dull, cues, led) || broke
+    broke = dealt(s, by, unit, t, part, lands(Math.max(1, Math.floor(blow.amount * habitShare(s, a, t, part) * duelShare(s, unit, target) + 1e-9)), { seed: s.seed, turn: s.turns, by: unit, target, part, n }), blow.dull, cues, led) || broke
     if (gone(t)) break
   }
   if (blow.cover) charge(s, led, cues, () => crack(s, blow.cover!, blow.amount, cues))
@@ -227,7 +241,7 @@ export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: str
 /** Whether she could strike that barrel or that pipe from `where`. A crate isn't worth a turn. */
 export function canSmash(s: State, unit: string, where: Tile, { prop, arm }: { prop: string; arm: ArmSide }): boolean {
   const c = s.cover.find((k) => k.id === prop), w = weaponOf(s, unit, arm)
-  return !!c?.holds && !!w && reaches(s, w, where, c.at)
+  return !!(c?.holds || c?.shut) && !!w && reaches(s, w, where, c.at)
 }
 export function smash(s: State, u: Unit, { prop, arm }: { prop: string; arm: ArmSide }, cues: Cue[]): void {
   const c = s.cover.find((k) => k.id === prop)!, { power } = weaponOf(s, u.id, arm)!
@@ -330,6 +344,15 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   if (move) { spend(s, a, cues); cues.push({ kind: 'charged', unit, move }) }
   if (strike.called) spend(s, a, cues, CALL_COST)
   // Nobody can step in front of a fire.
+  if (a.hidden) { a.hidden = false; cues.push({ kind: 'seen', unit }) }
+  // What was standing there wasn't her. Everybody's blow is spent on it.
+  const real = w.pattern === 'cone' ? null : decoyAt(s, t, where)
+  if (real) {
+    t.once.push('decoy')
+    cues.push({ kind: 'decoy', unit: t.id, from: at(t), at: real })
+    ;[t.x, t.z] = real
+    return
+  }
   if (strike.pair) { together(s, a, t, strike, cues); return }
   const steps = w.pattern === 'cone' ? null : coverFor(s, unit, t.id, strike), guard = steps ?? (w.pattern === 'cone' ? null : gotYou(s, unit, t, strike))
   if (guard) {
@@ -364,6 +387,7 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
     for (const u of standing(s)) if (!s.over && u.id !== unit && u.id !== t.id && !setupOf(s.mission, u.id).fixed && tiles.some((k) => same(k, at(u))) && Math.abs(heightAt(s.mission, at(u)) - heightAt(s.mission, where)) <= 1) hit(s, 'strike', unit, strike.arm, u.id, undefined, cues)
     if (!s.over) charge(s, unit, cues, () => pour(s, tiles, 'fire', cues))
   }
+  if (wayOf(s, unit) === 'burn' && !s.over) charge(s, unit, cues, () => pour(s, [at(t)], 'fire', cues))
   if (past && !s.over) {
     ;[a.x, a.z] = past
     cues.push({ kind: 'move', unit, path: [where, past], lunge: distance(where, past) })
@@ -374,7 +398,7 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   // A joiner keeps her Charge when what they were after is already broken.
   for (const j of joiners(s, unit, t.id, aimed)) {
     if (s.over || gone(t) || (broke && !a.resonant) || strike.hold?.includes(j.unit)) continue
-    if (!a.resonant) spend(s, unitOf(s, j.unit), cues)
+    if (!j.free) spend(s, unitOf(s, j.unit), cues)
     broke = hit(s, 'join', j.unit, j.arm, t.id, j.part, cues, { led: unit, ...(partnersOf(s, unit, j.unit) >= 1 && { share: 1 }) }) || broke
   }
   if (s.over || gone(t) || t.charge < 1 || hushed(s, sideOf(s, t.id)) || (fromSide(t, at(a)) === 'back' && !does(s, t.id, 'eyes-behind')) || !setupOf(s.mission, t.id).reactions.includes('counter')) return
