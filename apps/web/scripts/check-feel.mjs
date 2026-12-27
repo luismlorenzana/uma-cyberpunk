@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { chrome, WELL } from './fight.mjs'
+import { WELL } from './fight.mjs'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
 const ALLOW = []
@@ -13,6 +13,12 @@ const ALLOW = []
 /** A finger on the board: on somebody, by her id, or on a tile. */
 const touch = (page, at) => page.eval(`(() => { const p = ${typeof at === 'string' ? `__rpg.unit('${at}')` : `__rpg.tile(${at})`}, c = document.querySelector('.rg canvas'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y })) })()`)
 const button = (page, starts) => page.eval(`(() => { const b = [...document.querySelectorAll('.rg button')].find((k) => (k.getAttribute('aria-label') ?? k.textContent).startsWith(${JSON.stringify(starts)})); b?.click(); return !!b })()`)
+/** Closes a sheet, and waits for the step it takes back in the browser's history. One opened before that's done is shut again on a slow
+ * machine (uma-platform#361). */
+const shut = async (page) => {
+  await page.press('.ue-close')
+  await page.eval(`(async () => { for (let i = 0; i < 200 && history.state?.ueLayer; i++) await new Promise((r) => setTimeout(r, 20)) })()`)
+}
 /** Until it's the player's move, or it's over. The board's stepped by its own clock, so a machine that draws slowly takes no longer. */
 const ready = async (page) => {
   await page.until('.rg[data-stage]')
@@ -37,7 +43,7 @@ const fighting = (page) => ({ ...page, async press(selector) {
 /** The first fight, lost by standing still and then won the way it teaches (docs/rpg/definition.md §5). */
 const firstFight = async (page) => {
   await enter(page, 'The last lift'); await ready(page); await page.look('the first fight')
-  await button(page, 'Pause'); await page.until('.ue-sheet'); await page.look('a fight, paused'); await page.press('.ue-close')
+  await button(page, 'Pause'); await page.until('.ue-sheet'); await page.look('a fight, paused'); await shut(page)
   await touch(page, 'soldier'); await page.until('.rg-preview'); await page.look('what a strike would do')
   await touch(page, [2, 5]); await touch(page, [0, 5])
   for (let i = 0; i < 9 && !await page.has('.rg[data-stage="lost"]'); i++) { await button(page, 'Hold'); await ready(page) }
@@ -57,8 +63,8 @@ const nextFights = async (page) => {
 const everythingLearned = async (page) => {
   await page.go('/rpg'); await page.until('.rg-title nav button'); await button(page, 'Everything learned'); await button(page, 'The challenge'); await ready(page); await page.look('a crew that’s learned everything')
   await touch(page, 'left'); await page.until('.rg-preview'); await page.look('everything she could add to a strike')
-  await button(page, 'Orders'); await page.until('.rg-order-list'); await page.look('every Order there is'); await page.press('.ue-close')
-  await button(page, 'Your turn'); await page.until('.rg-next'); await page.look('who goes next'); await page.press('.ue-close')
+  await button(page, 'Orders'); await page.until('.rg-order-list'); await page.look('every Order there is'); await shut(page)
+  await button(page, 'Your turn'); await page.until('.rg-next'); await page.look('who goes next'); await shut(page)
   await touch(page, [5, 3]); await page.until('.rg-preview'); await page.look('a barrel to break'); await button(page, 'Break it'); await ready(page)
 }
 /** Every fight to its end, by turns picked at random from all there are, so there's nothing that can happen that the board can't show. What
@@ -96,7 +102,7 @@ else {
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
   await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
-  const { faults, screens } = await checkFeel({ dist, walk, allow: ALLOW, chrome: chrome(resolve(web, 'node_modules/.cache')) })
+  const { faults, screens } = await checkFeel({ dist, walk, allow: ALLOW, threeD: true })
   for (const fault of faults) console.error(sayFault(fault))
   console.log(`Feel: ${screens.length} screens at every size, ${faults.length} faults`)
   if (faults.length) process.exitCode = 1
