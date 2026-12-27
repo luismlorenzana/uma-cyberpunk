@@ -1,0 +1,22 @@
+.ue-root button.cp-open {
+  position: absolute; left: var(--l); bottom: calc(var(--b) + 5.5em);
+  background: var(--ue-accent); color: var(--ue-on-accent); min-height: 44px; padding-inline: 1em;
+}
+.cp-fault { position: absolute; inset: 40% 20% auto; padding: 1em; background: var(--ue-panel); }
+.cp-chapters {
+  position: absolute; inset: 0; padding: max(8px,var(--inset-top)) var(--r) max(8px,var(--inset-bottom)) var(--l);
+  background: linear-gradient(125deg,#091123 30%,#132941); color: #effaff;
+  display: flex; flex-direction: column; gap: .6em;
+}
+.cp-chapters header, .cp-route { display: flex; align-items: center; gap: .8em; }
+.cp-chapters header h1 { flex: 1; font: 700 1.28em var(--ue-display); }
+.cp-parties, .cp-route > div { display: grid; gap: .42em; overflow: auto; align-content: start; }
+.cp-parties { grid-template-columns: repeat(auto-fit,minmax(13em,1fr)); }
+.cp-route { flex: 1; min-height: 0; align-items: stretch; }
+.cp-route > div { flex: 1; }
+.ue-root .cp-chapters :is(.cp-parties,.cp-route) button {
+  display: flex; align-items: center; justify-content: space-between; text-align: left; min-height: 44px;
+  font: inherit; gap: .5em; background: #162e48; color: #ecfcff; border-left: .24em solid #56f9db; padding: .6em .8em;
+}
+.ue-root .cp-chapters button:disabled { border-color: #52637b; color: #c7ccda; background: #122238; }
+.cp-chapters small { font-size: .82em; color: #99e8ef; }

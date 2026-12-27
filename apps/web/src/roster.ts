@@ -1,0 +1,30 @@
+import { life, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import { arrivals } from './ship/ship'
+import type { StoryState } from '@luismlorenzana/uma-engine'
+
+/** docs/story.md. The pack's forty parties are numbered in adjacent pairs. Life keeps the personal road. */
+export function rosterAt(state: LifeState, aboard: ReadonlySet<number>) {
+  const bonds = { ...state.bonds }
+  for (const [id, entry] of Object.entries(state.cast)) {
+    if (!entry.party || !aboard.has(Math.ceil(entry.party / 2))) continue
+    bonds[id] = { ...(bonds[id] ?? STRANGER), aboard: true }
+  }
+  return { ...state, bonds }
+}
+
+export const roster: typeof life = {
+  ...life,
+  apply(state, order, world) {
+    if (order.type !== 'life/cast') return life.apply(state, order, world)
+    const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>
+      [id, entry.party ? { ...entry, waits: true as const } : entry]))
+    const reply = life.apply(state, { ...order, cast }, world)
+    return { ...reply, state: rosterAt(reply.state, arrivals(world.read<StoryState>('story'))) }
+  },
+  hear(state, event, world) {
+    const next = life.hear!(state, event, world)
+    if (event.type !== 'story/done') return next
+    const pair = /^pair\/(\d+)\/boarding\/scene$/.exec(event.scene)
+    return pair ? rosterAt(next, new Set([Number(pair[1])])) : next
+  },
+}

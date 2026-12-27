@@ -35,5 +35,17 @@ const standIns: Extension = {
 
 /** In order: the first that has a picture or a screen gives it. */
 const decks = lifeWith({ place: () => import('./ship/Deck') })
+const campaign: Extension = {
+  ...decks,
+  module: () => import('./roster').then(m => m.roster),
+  menu: [...decks.menu ?? [], { at: 'map', path: 'chapters', title: 'Chapters' }],
+  screens: [
+    ...decks.screens!.map(screen => ({ ...screen, load: async () => {
+      const [day, { withChapters }] = await Promise.all([screen.load(), import('./Campaign')])
+      return { default: withChapters(day.default) }
+    } })),
+    { path: 'chapters', title: 'Chapters', menu: false, load: () => import('./Campaign') },
+  ],
+}
 const ship: Extension = { id: 'ship', module: () => import('./ship/ship').then(m => m.ship) }
-export const EXTENSIONS: readonly Extension[] = [decks, ship, ...Object.values(battle).map((file) => file.default), standIns]
+export const EXTENSIONS: readonly Extension[] = [campaign, ship, ...Object.values(battle).map((file) => file.default), standIns]

@@ -1,0 +1,109 @@
+import { useGame } from '@luismlorenzana/uma-engine/react'
+import { hasPlayed, type Party, type StoryState } from '@luismlorenzana/uma-engine'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { intro, partiesOf, resume, routeFor, type Entry, type Route } from './chapters'
+import './chapters.css'
+
+function useReading() {
+  const { session, go, state } = useGame()
+  const story = state<StoryState>('story')
+  const active = useRef(false)
+  const [problem, say] = useState('')
+  async function play({ scene, heroine }: Entry) {
+    if (active.current) return
+    active.current = true
+    try {
+      const reply = await session.play(scene, heroine)
+      if (reply.ok) go('scene')
+      else say(reply.reason)
+    } catch {
+      say('Chapter unavailable. Try again.')
+    } finally { active.current = false }
+  }
+  return { story, play, problem }
+}
+
+/** A scene comes back to the day. A half-finished chapter goes straight to its next piece, even after a reload. */
+export function withChapters(Day: ComponentType) {
+  return function Campaign() {
+    const { library, path, person, go } = useGame()
+    const { story, play, problem } = useReading()
+    const page = path.startsWith('life/her/') ? path.split('/')[2] : undefined
+    const home = path === 'home' || path === 'life'
+    const opening = page && story && intro(story, page)
+    const last = story?.played.at(-1)
+    const underway = home && !!last && !story?.run && /^(story\/first-day\/|heroine\/[^/]+\/opening-1$|party\/\d+\/(strike|freed|lieutenant)\/)/.test(last.scene)
+    const [settled, settle] = useState<StoryState>()
+    useEffect(() => {
+      if (!story || !underway || settled === story) return
+      let live = true
+      void resume(library, story).then(next => {
+        if (!live) return
+        if (next) void play(next)
+        else settle(story)
+      }, () => { if (live) settle(story) })
+      return () => { live = false }
+    }, [library, story, underway, settled])
+    if (underway && settled !== story && !problem) return <div className="ue-wait" role="status"><i /></div>
+    return <>
+      <Day />
+      {page && person(page)?.party && <button className="ue-button cp-open" data-main data-chapter={opening ? 'solo' : 'party'}
+        onClick={() => opening ? void play({ scene: opening, heroine: page }) : go(`chapters/${person(page)?.party}`)}>
+        {opening ? 'Play chapter' : 'Party chapters'}
+      </button>}
+      {problem && <p role="alert" className="cp-fault">{problem}</p>}
+    </>
+  }
+}
+
+export default function Chapters() {
+  const { library, person, path, go } = useGame()
+  const { story, play, problem } = useReading()
+  const [parties, setParties] = useState<Party[]>()
+  const [routes, setRoutes] = useState<Route[]>()
+  const [failed, fail] = useState(false)
+  const n = Number(path.split('/')[1])
+  const party = parties?.find(p => p.number === n)
+  const first = story?.played.find(p => p.heroine)?.heroine
+  const current = first && person(first)?.party
+  useEffect(() => {
+    let live = true
+    void partiesOf(library).then(rows => { if (live) setParties(rows) }, () => { if (live) fail(true) })
+    return () => { live = false }
+  }, [library])
+  useEffect(() => {
+    let live = true
+    setRoutes(undefined)
+    if (party && story) void routeFor(library, story, party).then(rows => { if (live) setRoutes(rows) }, () => { if (live) fail(true) })
+    return () => { live = false }
+  }, [library, party, story])
+  if (!story) return null
+  const title = (p: Party) => p.name ?? `Party ${p.number}`
+  const order = (p: Party) => p.number === current ? 0 : p.number
+  const other = parties?.find(p => p.number === party?.sister)
+  return <section className="cp-chapters">
+    <header>
+      <button className="ue-button" onClick={() => go(party ? 'chapters' : 'home')}>Back</button>
+      <h1>{party ? title(party) : 'Chapters'}</h1>
+      {other && <button className="ue-button" onClick={() => go(`chapters/${other.number}`)}>{title(other)}</button>}
+    </header>
+    {(problem || failed) && <p role="alert">{problem || 'Couldn’t load the chapters. Try again.'}</p>}
+    {!parties && !failed && <div className="ue-wait"><i /></div>}
+    {parties?.length === 0 && <p>No parties yet.</p>}
+    {!party ? <div className="cp-parties">{parties?.slice().sort((a, b) => order(a) - order(b)).map(p =>
+      <button key={p.number} data-party={p.number} onClick={() => go(`chapters/${p.number}`)}>{title(p)}
+        <small>{p.members.filter(id => !intro(story, id)).length} / {p.members.length}</small>
+      </button>)}</div> :
+      <div className="cp-route">
+        <div>{party.members.map(id => {
+          const next = intro(story, id)
+          return <button key={id} data-solo={!!next} data-page={`life/her/${id}`} onClick={() => next ? void play({ scene: next, heroine: id }) : go(`life/her/${id}`)}>
+            {person(id)?.name}<small>{next ? hasPlayed(story, `heroine/${id}/opening-1`) ? 'Continue' : 'Start' : 'Her page'}</small>
+          </button>
+        })}</div>
+        <div>{routes?.map((r, i) => <button key={i} data-step={i} disabled={!r.next} onClick={() => r.next && void play(r.next)}>
+          {r.title}<small>{r.done ? 'Done' : r.next ? 'Play' : r.needs}</small>
+        </button>)}</div>
+      </div>}
+  </section>
+}
