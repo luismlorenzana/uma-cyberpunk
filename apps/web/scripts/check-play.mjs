@@ -32,6 +32,20 @@ const thumb = async (page, at) => {
   await page.touch('.play-thumb')
 }
 const STEPS = {
+  async more(page) {
+    await page.go('/home')
+    const deck = (id) => page.until(`[data-deck="${id}"] [data-ready]`)
+    await deck('bridge')
+    await page.touch('.cp-console button')
+    await page.until('.cp-chart li:nth-child(5)')
+    await page.touch('.cp-plan nav button')
+    await deck('passage')
+    await page.touch('[aria-label="Go to Launch bay"]')
+    await deck('bay')
+    await page.at('launch-bay')
+    await page.touch('.cp-console button')
+    if (!await page.has('.cp-plan h2')) throw new Error('The boat has no status')
+  },
   async fight(page, how) {
     await page.until('.rg[data-stage]')
     for (let turn = 0; turn < 12; turn++) {

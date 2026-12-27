@@ -1,0 +1,20 @@
+.cp-ship { position: absolute; inset: 0; background: #050d1d; }
+.cp-console {
+  position: absolute; right: calc(var(--r) + 3.8em); top: max(.8em, var(--inset-top)); z-index: 2;
+  max-height: 68%; overflow: auto; background: #08152bf5; color: #efffff;
+  border-left: 3px solid #5cfff0; box-shadow: 0 .4em 1.5em #0006;
+}
+.ue-root .cp-console button {
+  display: block; min-height: 44px; width: 100%; text-align: left; padding: .4em 1em;
+  font: inherit; color: #9ffff4; background: #19304a; border-bottom: 1px solid #4b637d;
+}
+.ue-root .cp-console button:active, .ue-root .cp-console button[aria-expanded=true] { background: #225376; color: white; }
+.ue-root .cp-console button:disabled { color: #bdc9d8; background: #1a2331; }
+.cp-plan { width: min(23em, 50vw); padding: .55em; }
+.cp-plan nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; }
+.cp-plan h2, .cp-plan p { font: inherit; padding: .6em; }
+.cp-chart { padding: 0; list-style: none; }
+.cp-chart li { display: flex; align-items: center; justify-content: space-between; padding: .45em; }
+.cp-chart li::before { content: ''; width: .7em; height: .7em; border-radius: 50%; background: #ff549e; box-shadow: 0 0 .55em #fa5799; }
+.cp-chart b { flex: 1; padding-inline: .7em; }
+.cp-chart small { color: #a3e8f1; }
