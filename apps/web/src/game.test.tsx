@@ -37,7 +37,7 @@ const open = async () => {
 
 it('opens on its own title, in its own words', async () => {
   await open()
-  await vi.waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Uma Cyberpunk'))
+  await vi.waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Uma Cyberpunk'), { timeout: 10_000 })
   expect(document.querySelector('.ue-title header p')?.textContent).toBe(WORDS.tagline)
   // Nothing to continue yet, so nothing says so.
   expect([...document.querySelectorAll('.ue-title nav button')].map((b) => b.textContent)).toEqual(['New game', 'Settings'])

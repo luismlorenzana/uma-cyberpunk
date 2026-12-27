@@ -1,7 +1,7 @@
 // This game's own words, and the parts it's made of.
 import type { ArtLayer } from '@luismlorenzana/uma-engine'
 import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
-import { lifeExtension } from '@luismlorenzana/uma-life/react'
+import { lifeWith } from '@luismlorenzana/uma-life/react'
 
 export const GAME = 'cyberpunk'
 
@@ -34,4 +34,6 @@ const standIns: Extension = {
 }
 
 /** In order: the first that has a picture or a screen gives it. */
-export const EXTENSIONS: readonly Extension[] = [lifeExtension, ...Object.values(battle).map((file) => file.default), standIns]
+const decks = lifeWith({ place: () => import('./ship/Deck') })
+const ship: Extension = { id: 'ship', module: () => import('./ship/ship').then(m => m.ship) }
+export const EXTENSIONS: readonly Extension[] = [decks, ship, ...Object.values(battle).map((file) => file.default), standIns]
