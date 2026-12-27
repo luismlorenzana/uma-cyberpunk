@@ -1,5 +1,8 @@
-.ue-root button.cp-open {
+.cp-open {
   position: absolute; left: var(--l); bottom: calc(var(--b) + 5.5em);
+  display: grid; gap: .4em;
+}
+.ue-root .cp-open button {
   background: var(--ue-accent); color: var(--ue-on-accent); min-height: 44px; padding-inline: 1em;
 }
 .cp-fault { position: absolute; inset: 40% 20% auto; padding: 1em; background: var(--ue-panel); }

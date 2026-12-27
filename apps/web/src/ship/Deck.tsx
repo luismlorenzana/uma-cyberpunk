@@ -98,7 +98,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             : <p>{life.part === 'second' ? 'No landing today' : 'Twice a week · Free watch'}</p>}
         </>}
         {here === 'port' && <button onClick={() => move('bay')}>Return aboard</button>}
-        {here === 'office' && <p>Off watch · Private</p>}
+        {here === 'office' && <button onClick={() => go('quarters')}>Shared quarters</button>}
         {hereNow.map(p => <button key={p.heroine} onClick={() => visit(p.heroine)}>{p.known ? name(p.heroine) : 'Someone new'} · {p.may ? 'Visit' : 'Page'}</button>)}
         {here === 'cabins' && <>
           <h2>Residents · {crew.length}</h2>

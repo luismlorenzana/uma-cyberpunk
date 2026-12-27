@@ -1,0 +1,20 @@
+.cp-home {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: .75em;
+  padding: max(.5em,var(--inset-top)) var(--r) max(.5em,var(--inset-bottom)) var(--l);
+  color: #e4f9ff; background: linear-gradient(116deg,#1f1532,#0c1b33 64%,#114354);
+}
+.cp-home > header { display: flex; gap: 1em; align-items: center; }
+.cp-home h1 { flex: 1; font: 700 1.25em var(--ue-display); }
+.cp-home h2 { font: 700 1.6em var(--ue-display); }
+.cp-room { display: grid; grid-template-columns: 29% 1fr; gap: 1.2em; min-height: 0; }
+.cp-room nav,.cp-entry { padding: .6em; overflow: auto; }
+.cp-entry { border-top: 3px solid #ff72ad; background: #0e192bc9; }
+.cp-entry small { display: block; color: #92fff1; padding: .4em 0; }
+.cp-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(11em,1fr)); gap: .5em; margin-top: .9em; }
+.ue-root .cp-home button {
+  min-height: 44px; padding: .55em .9em; background: #20354d; color: #e6f8ff; border: 1px solid #51769a;
+  font: inherit; text-align: start; overflow-wrap: anywhere;
+}
+.cp-room nav button { display: block; width: 100%; margin-bottom: .5em; }
+.ue-root .cp-home [aria-pressed=true] { background: #451a39; border-color: #ffa2cf; }
+.ue-root .cp-home [data-next] { background: #8bffe2; color: #081d30; }
