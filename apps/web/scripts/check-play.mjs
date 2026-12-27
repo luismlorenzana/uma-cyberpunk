@@ -139,7 +139,7 @@ if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no C
 else {
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  if (process.argv.includes('--week')) {
+  if (process.argv.includes('--week') || process.argv.includes('--endings')) {
     const { runWeek } = await import('./week.mjs')
     await runWeek(web, packs)
   } else {

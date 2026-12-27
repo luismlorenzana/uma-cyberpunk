@@ -21,6 +21,7 @@ const simulation = [
       const state = roster.start(world)
       for (const [i,id] of crew.entries()) {
         state.bonds[id] = { ...STRANGER, tier: i < 10 ? 'dating' : 'friend', steps: i < 10 ? 6 : 3,
+          dates: ${process.argv.includes('--endings') ? 5 : 0},
           ...(i < 10 && {aboard:true}) }
       }
       state.taught = ['page','opening-page','bar']
@@ -93,6 +94,10 @@ export async function runWeek(web, packs) {
     await touch('.ul-said .ul-main')
     await finish()
     console.log('Festival through dusk')
+    if (process.argv.includes('--endings')) {
+      await twoRoads({ page, life, move, touch, check, finish, send, wait })
+      return
+    }
     for (let d = 2; d <= 7; d++) {
       await page.until('.cp-ship')
       await check('Day ' + d, `${life}.day === ${d}`)
@@ -140,4 +145,43 @@ export async function runWeek(web, packs) {
     if (game.trouble.length) throw new Error('Browser error')
     console.log('Phone week passed')
   } finally { await game.close() }
+}
+
+// The fixture begins at Dating, with the five dates behind her. The save test plays the dates.
+async function twoRoads({ page, life, move, touch, check, finish, send, wait }) {
+  const saved = 'week.session.view().save.state'
+  for (let i = 0; i < 2; i++) {
+    await page.until('.cp-ship')
+    if (i) await send({ type: 'life/turn' })
+    else await touch('.ul-ticket')
+    await page.until('.ul-day[data-part=second]')
+    const id = await page.eval(`week.crew[${i}]`)
+    await move('/life/visit/' + id)
+    await touch('.ul-road')
+    await page.until('.ue-scene')
+    await finish()
+    await check('Log entry', `Object.keys(${saved}.logbook).length === ${i + 1}`)
+    await move('/life/her/' + id)
+    await touch('[data-home]')
+    await page.until('.cp-home')
+    await check('Residents', `document.querySelectorAll('.cp-room nav button').length === ${i + 1}`)
+    await touch('[data-next]')
+    await page.until('.ue-scene')
+    await finish()
+    await move('/quarters/' + id)
+    await touch('[data-replay]')
+    await page.until('.ue-scene')
+    await check('Read only', `!${saved}.story.run`)
+    await move('/quarters/' + id)
+    await touch('[data-next]')
+    await page.until('.ue-scene')
+    await finish()
+    await page.until('.cp-ship')
+    for (let d = 0; d < 7; d++) await send({ type: 'life/quiet-day' })
+    await check('A week later', `${life}.day === ${9 + i * 7} && ${life}.bonds[week.crew[${i}]].tier === 'true-love'`)
+    await wait(180)
+  }
+  await move('/quarters')
+  await page.until('.cp-room nav button:nth-child(2)')
+  console.log('Both weddings, both replay links, two weeks passed')
 }

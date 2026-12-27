@@ -7,6 +7,7 @@ import { canSee, contact } from './ship/watch'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import type { Ship } from './ship/ship'
 import './ship/watches.css'
+import { logOf } from './homeLife'
 
 function useReading() {
   const { session, go, state } = useGame()
@@ -62,10 +63,14 @@ export function withChapters(Day: ComponentType) {
     }
     return <>
       <Day />
-      {page && person(page)?.party && <button className="ue-button cp-open" data-main data-chapter={opening ? 'solo' : 'party'}
-        onClick={() => opening ? void play({ scene: opening, heroine: page }) : go(`chapters/${person(page)?.party}`)}>
-        {opening ? 'Play chapter' : 'Party chapters'}
-      </button>}
+      {page && person(page)?.party && <div className="cp-open">
+        <button className="ue-button" data-main data-chapter={opening ? 'solo' : 'party'}
+          onClick={() => opening ? void play({ scene: opening, heroine: page }) : go(`chapters/${person(page)?.party}`)}>
+          {opening ? 'Play chapter' : 'Party chapters'}
+        </button>
+        {life && story && logOf(life, story, page) && <button className="ue-button" data-home
+          onClick={() => go(`quarters/${page}`)}>Shared quarters</button>}
+      </div>}
       {problem && <p role="alert" className="cp-fault">{problem}</p>}
     </>
   }
