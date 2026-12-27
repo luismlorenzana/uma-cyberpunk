@@ -2,8 +2,9 @@
 
 ## Where the game stands (26 December 2026)
 
-- **Offline, and restarting.** https://uma-cyberpunk.web.app serves `apps/placeholder/`, which clears any old copy from
-  a device. Both old apps (the ranked campaign and the installed edition), their API and their save database are
+- **Live since M1's stop, and restarting.** https://uma-cyberpunk.web.app has served the new game since M1's stop on 26 December 2026
+  (`live-2026-12-26-1`), from the title to a won fight. It changes only at a milestone's stop, through `live.yml`.
+  Both old apps (the ranked campaign and the installed edition), their API and their save database are
   deleted, and so are their saves. Nothing old is supported.
 - **The new game is built from the packets:** [this repo's issues](https://github.com/luismlorenzana/uma-cyberpunk/issues),
   in the waves [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)
@@ -15,11 +16,11 @@
 - **What's here:**
   - `apps/web` and `apps/api`: the new game, started from uma-platform's skeleton
     ([#219](https://github.com/luismlorenzana/uma-cyberpunk/issues/219)). It plays an invented scene until a first pack is
-    released, and nothing deploys it yet ([uma-platform #288](https://github.com/luismlorenzana/uma-platform/issues/288)).
+    released. It's what the live site serves.
   - `packages/rules`: the game's rules, pure, with their tests in CI. `battle/README.md` there says what's built of the spec.
   - `harvest/`: the Hangar's and the bridge's screens, kept from the old game. It isn't built. The packet that takes a piece
     moves it into the app and deletes its folder, and `harvest/` is empty by launch.
-  - `docs/rpg/`: the battle spec. `apps/placeholder/`: what the site serves. `scripts/`: the checks and the icon maker.
+  - `docs/rpg/`: the battle spec. `scripts/`: the checks and the icon maker.
 - **The old game's code is gone** ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218)). If something seems to be
   missing, it was left out on purpose: that issue's table says why. Don't look for it in git history.
 
@@ -89,14 +90,13 @@
 
 The owner gave every session full autonomy to commit, publish and deploy (2026-11-08). Do the work end to end:
 - **Branch, pull request, CI, merge** (Conventional Commits; `git status` first). Watch one CI run at a time with
-  `gh pr checks <n> --watch`, and fix forward on the branch if it fails. Until the launch packet
-  ([#231](https://github.com/luismlorenzana/uma-cyberpunk/issues/231)), every merge to `main` deploys only the
-  placeholder.
+  `gh pr checks <n> --watch`, and fix forward on the branch if it fails. A merge to `main` runs the check and deploys nothing:
+  production changes only at a milestone's stop.
 - **Claim, then close:** claim a packet on its issue before you start, as the dispatch guide says, and close it with the
   pull request that finishes it.
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
-- **Read the cloud freely** with the scoped gcloud (logs, describes). Run `infra/site.sh` or `infra/bootstrap.sh`
-  only when a packet says so. A packet that needs a cloud piece lists it.
+- **Read the cloud freely** with the scoped gcloud (logs, describes). Run `infra/bootstrap.sh` only when a packet
+  says so. A packet that needs a cloud piece lists it.
 - **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
   Read them freely. Change one only for a step a packet names, following that repo's CLAUDE.md.
 
@@ -115,8 +115,10 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 - **Plain answers:** answer the literal question first. Prefer the smallest fix over a redesign, and use a task table
   when work spreads.
 - **Scope:** build the owner's spec literally, with no inherited filters. Deferred topics are discussion only.
-- **The owner runs nothing:** never hand them a command. Their steps are only what needs their hands: a review, a play, a
-  console entry with no API. Ask for one in one line, with the link.
+- **The owner runs nothing:** never hand them a command. Their steps are only what needs their hands: a review, a play of
+  the live game, a console entry with no API. Ask for one in one line, with the link.
+- **The owner tests only the live production games** (the owner, 26 December): never ask for a phone check, a preview
+  or staging. What a session can't check goes under "Not checked" in its report.
 - **Reviews and status messages:**
   - list every HTML page and doc as a clickable link;
   - present every call (its issue and one line), not highlights.
@@ -133,13 +135,13 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 The workspace's commands are in `AGENTS.md`, and `.claude/launch.json` starts the app (:5214) and its API (:8121). The owner
 reads and judges the story in **the story viewer** (`node tools/story-viewer/serve.mjs` in uma-platform,
 :4329/#/books/cyberpunk), beside the other two books. For a WebGL scene, check it headless through `?debug` and its step
-hook as well as by screenshot, or ask the owner for a phone check. Never validate in the iOS Simulator.
+hook as well as by screenshot, and put what you can't see that way under "Not checked". Never validate in the iOS Simulator.
 
 ## The cloud
 
-What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-cyberpunk`, serving the placeholder, and the empty
-image repository `cyber`. Cloud Run `cyber-api` and its save database were deleted on 25 December. The deploy workflow
-deploys only the placeholder.
+What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-cyberpunk`, serving the game, and the empty
+image repository `cyber`. Cloud Run `cyber-api` and its save database were deleted on 25 December. `live.yml` is the only
+deploy, run at a milestone's stop on the owner's yes; there's no staging and no preview.
 
 **Never change the active gcloud account.** Scope every command with
 `CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never touch

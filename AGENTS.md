@@ -1,7 +1,7 @@
 # AGENTS.md — guide for AI coding agents
 
 uma-cyberpunk is a personal sci-fi tactics RPG, played on the owner's iPhone as a landscape Home Screen app. **It's
-going live a milestone at a time:** the site serves a placeholder until the first one, and the new game is built from the
+going live a milestone at a time:** it has been live since M1's stop on 26 December, and the rest is built from the
 packets. Read this before changing anything.
 
 ## Read first
