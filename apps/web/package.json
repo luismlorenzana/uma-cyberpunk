@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@cyber/rules": "workspace:*",
-    "@luismlorenzana/uma-engine": "1.9.1",
-    "@luismlorenzana/uma-kit": "1.7.1",
+    "@luismlorenzana/uma-engine": "1.9.2",
+    "@luismlorenzana/uma-kit": "1.7.2",
     "@luismlorenzana/uma-life": "3.7.0",
     "@luismlorenzana/uma-stage": "0.13.0",
     "@luismlorenzana/uma-stand-in-art": "2.0.0",

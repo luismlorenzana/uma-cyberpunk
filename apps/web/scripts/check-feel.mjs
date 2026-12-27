@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { chrome, WELL } from './fight.mjs'
+import { WELL } from './fight.mjs'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
 const ALLOW = []
@@ -96,7 +96,7 @@ else {
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
   await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
-  const { faults, screens } = await checkFeel({ dist, walk, allow: ALLOW, chrome: chrome(resolve(web, 'node_modules/.cache')) })
+  const { faults, screens } = await checkFeel({ dist, walk, allow: ALLOW, threeD: true })
   for (const fault of faults) console.error(sayFault(fault))
   console.log(`Feel: ${screens.length} screens at every size, ${faults.length} faults`)
   if (faults.length) process.exitCode = 1
