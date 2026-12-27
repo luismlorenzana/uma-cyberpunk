@@ -24,8 +24,10 @@ const standIns: Extension = {
   id: 'stand-ins',
   layers: async (about) => {
     const [{ createStandIns }, { sketchLayer }] = await Promise.all([import('@luismlorenzana/uma-stand-in-art'), import('@luismlorenzana/uma-engine/sample')])
-    // Whoever the library restricts is drawn as a friend and never more.
-    const known = (id: string) => { const main = about.person(id)?.colour; return { ...(main && { theme: { main } }), courtshipRestricted: about.restrictsCourtship(id) } }
+    const known = (id: string) => {
+      const main = about.person(id)?.colour
+      return main ? { theme: { main } } : {}
+    }
     const sketch = sketchLayer(GAME)
     // The title is a place, not a person: the stand-ins would draw somebody nobody knows there.
     const title: ArtLayer = { source: 'stand-in', find: (key, slot) => (slot.kind === 'splash' && slot.subject === 'title' ? sketch.find(key, slot) : undefined) }
