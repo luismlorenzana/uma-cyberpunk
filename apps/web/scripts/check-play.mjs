@@ -1,7 +1,7 @@
 // Plays the game in a real Chrome the way a person does, from the title with a new save: her first scene, the first fight, her page, a
 // day on the calendar, then the app closed and opened. It fails when one of the first ten minutes' promises comes too late, and when
 // anything is gone afterwards. It runs with `build`, on a build of its own with nobody signed in.
-//   pnpm --filter web play [--tell] [--minutes] [--packs <folder>] [--record <folder> [--fight]]
+//   pnpm --filter web play [--tell] [--minutes] [--packs <folder> [--three]] [--record <folder> [--fight]]
 // `--tell` says every press and its minute. `--minutes` stops once the first ten are kept or missed. `--packs` plays real packs in
 // place of the invented story. `--record` keeps a picture of every screen, for the atlas, and `--fight` adds five of the first fight, for
 // somebody to look at. A real pack's stay out of git: they show the story. What it all means: uma-platform's docs/ux.md, "The playthrough".
@@ -14,6 +14,11 @@ import { WELL } from './fight.mjs'
 const option = (name) => { const at = process.argv.indexOf(name); return at < 0 ? undefined : resolve(process.env.INIT_CWD ?? '.', process.argv[at + 1]) }
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/play'), record = option('--record') ?? process.env.PLAY_RECORD, packs = option('--packs')
 const tell = process.argv.includes('--tell') ? console.log : undefined, only = process.argv.includes('--minutes') ? 'minutes' : undefined
+const series = process.argv.includes('--three')
+if (series && (!packs || !process.argv[process.argv.indexOf('--packs') + 1] || only || record || tell ||
+    ['--chapters', '--week', '--endings'].some(arg => process.argv.includes(arg))))
+  throw new Error('Use --three with --packs alone. Three full runs, with private text and captures kept out of the report.')
+if (series && !findChrome()) throw new Error('A phone run needs Chrome.')
 /** A picture of the fight. The atlas has one of its own, so it never asks for these. */
 const picture = async (page, name) => { if (record && process.argv.includes('--fight')) await page.at(`fight-${name}`) }
 
@@ -145,10 +150,25 @@ else {
   } else {
     await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
     if (process.argv.includes('--chapters')) await playChapters()
-    else {
-      const played = await checkPlaythrough({ dist, record, packs, tell, only, threeD: true, ...STEPS })
-      console.log(sayPlayed(played).join('\n'))
-      if (played.faults.length) process.exitCode = 1
-    }
+    else await openings()
+  }
+}
+
+async function openings() {
+  // Each call owns a browser and a fresh save. Keep the loss, the reloads and the visits in every run.
+  // Finish all three even if one misses a deadline. One fault fails the set.
+  for (let n = 1; n <= (series ? 3 : 1); n++) {
+    let begins
+    const played = await checkPlaythrough({
+      dist, record, packs, tell, only, threeD: true, ...STEPS,
+      async fight(page, how) {
+        if (how === 'well') begins ??= page.minutes()
+        return STEPS.fight(page, how)
+      },
+    })
+    if (series) console.log(`Run ${n} · first fight opens ${begins ?? 'unreached'} · ${played.faults.length} faults`)
+    const report = sayPlayed(played)
+    console.log((series ? report.filter(line => /^\s*by minute |^Play:/.test(line)) : report).join('\n'))
+    if (played.faults.length) process.exitCode = 1
   }
 }
