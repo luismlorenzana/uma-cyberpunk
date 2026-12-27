@@ -46,7 +46,7 @@ it('opens on its own title, in its own words', async () => {
 it('has nothing in its invented story that its author would have to fix', () => { expect(checkPieces(pieces())).toEqual([]) })
 
 it('shows a place behind the title, never somebody nobody has met', async () => {
-  const about = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, restrictsCourtship: () => false } as const
+  const about = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined } as const
   const slot = { kind: 'splash', subject: 'title' } as const
   const layers = (await Promise.all(EXTENSIONS.map(async (e) => (await e.layers?.(about))?.art ?? []))).flat()
   expect(layers.map((l) => l.find(artKey(slot), slot)?.url).find(Boolean)).toBe(sketchLayer(GAME).find(artKey(slot), slot)?.url)
