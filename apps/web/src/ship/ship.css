@@ -1,9 +1,10 @@
 .cp-ship { position: absolute; inset: 0; background: #050d1d; }
 .cp-console {
-  position: absolute; right: calc(var(--r) + 3.8em); top: max(.8em, var(--inset-top)); z-index: 2;
+  position: absolute; left: 50%; transform: translateX(-50%); top: max(.8em, var(--inset-top)); z-index: 2;
   max-height: 68%; overflow: auto; background: #08152bf5; color: #efffff;
   border-left: 3px solid #5cfff0; box-shadow: 0 .4em 1.5em #0006;
 }
+.cp-console:has(.cp-plan) { left: auto; right: calc(var(--r) + 4em); transform: none; max-height: 72%; }
 .ue-root .cp-console button {
   display: block; min-height: 44px; width: 100%; text-align: left; padding: .4em 1em;
   font: inherit; color: #9ffff4; background: #19304a; border-bottom: 1px solid #4b637d;

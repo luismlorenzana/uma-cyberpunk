@@ -42,6 +42,7 @@ const campaign: Extension = {
   module: () => import('./roster').then(m => m.roster),
   menu: [...decks.menu ?? [], { at: 'map', path: 'chapters', title: 'Chapters' }],
   screens: [
+    { path: 'watches', title: 'Watches', menu: false, load: () => import('./ship/Watches') },
     ...decks.screens!.map(screen => ({ ...screen, load: async () => {
       const [day, { withChapters }] = await Promise.all([screen.load(), import('./Campaign')])
       return { default: withChapters(day.default) }

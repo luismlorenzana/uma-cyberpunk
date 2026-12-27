@@ -3,10 +3,11 @@ import type { Library, StoryState } from '@luismlorenzana/uma-engine'
 import { PORT, SHIP, type LifeState } from '@luismlorenzana/uma-life'
 import type { DayPlaceProps } from '@luismlorenzana/uma-life/react'
 import { cardFigure, drawnKit, PlaceView } from '@luismlorenzana/uma-stage/place'
-import { use, useMemo, useState } from 'react'
+import { use, useEffect, useMemo, useState } from 'react'
 import { layout, roomOf, shore, titles } from './decks'
 import { arrivals, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
 import './ship.css'
+import { canSee, localDay, location } from './watch'
 
 const charts = new WeakMap<Library, ReturnType<typeof chart>>()
 function systemsOf(library: Library) {
@@ -23,6 +24,16 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const ship = state<Ship>('ship') ?? empty
   const story = state<StoryState>('story')
   const systems = use(systemsOf(library))
+  useEffect(() => {
+    const last = story?.played.at(-1)?.scene
+    const system = last && systems.find(s => s.last === last)
+    if (!system) return
+    const festival = localDay(life, system.id, system.name)
+    if (festival) {
+      const order = { type: 'life/keep-day', festival } as const
+      send(order)
+    }
+  }, [life, story, systems, send])
   const boarded = arrivals(story)
   const crew = passengers(life, boarded, systems)
   const destination = destinationOf(systems, life, story)
@@ -34,7 +45,9 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const here = shore.includes(room) === ashore ? room : ashore ? 'port' : 'bay'
   const place = decks.get(here)!
   const name = (id: string) => person(id)?.name ?? 'Crew member'
-  const local = people.filter(p => p.area === (ashore ? PORT : SHIP) && crew.includes(p.heroine) && p.doing !== 'work')
+  const local = people.filter(p => crew.includes(p.heroine) && canSee(life, p.heroine, ship.exchange))
+    .map(p => ({ ...p, ...location(life, p.heroine, ship.exchange) }))
+    .filter(p => p.area === (ashore ? PORT : SHIP))
   const hereNow = local.filter(p => roomOf(p, ship.rooms) === here)
   const visit = (id: string) => {
     if (hereNow.some(p => p.heroine === id && p.may)) onVisit(id)
@@ -50,8 +63,8 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const present = (id: string) => {
     const p = people.find(p => p.heroine === id)
     if (!p) return 'Away'
-    if (p.doing === 'work') return 'On watch'
-    return titles[roomOf(p, ship.rooms)]
+    if (!canSee(life, id, ship.exchange)) return 'On watch'
+    return titles[roomOf({ ...p, ...location(life, id, ship.exchange) }, ship.rooms)]
   }
   return <section className="cp-ship" data-deck={here} inert={busy}>
     <PlaceView place={place} title={titles[here]!} walker="captain" kits={kit} figures={figure}
@@ -61,6 +74,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     <aside className="cp-console">
       <button aria-expanded={panel} onClick={() => open(!panel)}>{titles[here]} · {panel ? 'Close' : 'Deck plan'}</button>
       {panel && <div className="cp-plan">
+        <button data-bill onClick={() => go('watches')}>Watches</button>
         <nav>{place.doors.map(({ id }) => <button key={id} onClick={() => move(id)}>{titles[id]} {count(id) || ''}</button>)}</nav>
         {here === 'bridge' && <>
           <h2>Star map</h2>

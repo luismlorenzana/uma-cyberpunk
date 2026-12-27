@@ -139,11 +139,16 @@ if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no C
 else {
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
-  if (process.argv.includes('--chapters')) await playChapters()
-  else {
-    const played = await checkPlaythrough({ dist, record, packs, tell, only, threeD: true, ...STEPS })
-    console.log(sayPlayed(played).join('\n'))
-    if (played.faults.length) process.exitCode = 1
+  if (process.argv.includes('--week')) {
+    const { runWeek } = await import('./week.mjs')
+    await runWeek(web, packs)
+  } else {
+    await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
+    if (process.argv.includes('--chapters')) await playChapters()
+    else {
+      const played = await checkPlaythrough({ dist, record, packs, tell, only, threeD: true, ...STEPS })
+      console.log(sayPlayed(played).join('\n'))
+      if (played.faults.length) process.exitCode = 1
+    }
   }
 }
