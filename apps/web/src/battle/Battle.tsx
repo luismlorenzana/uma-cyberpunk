@@ -294,6 +294,8 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
   const over = stage === 'won' || stage === 'asked' || stage === 'lost', report = over ? reportOf(fight, saved.who) : null
   const last = useMemo(() => (stage === 'won' ? channel.current.last() : null), [stage]), ending = useRef<Line | null>(null)
   if (last) ending.current = last
+  // With nothing to collect the reply can share the victory screen.
+  const reply = stage === 'asked' || (stage === 'won' && !report?.found?.length) ? ending.current : null
   const back = fight.state.mission.rewinds - fight.rewinds, canBack = fight.turns.length > 0 && back > 0
   const hurt = shown.units.filter((u) => u.here && !u.kneels && (Object.keys(u.hp) as Part[]).some((p) => u.hp[p] < setupOf(shown.mission, u.id).hp[p]))
   const hold = () => void go({ unit: acting!, to: plan?.to ?? at(unitOf(shown, acting!)), ...(plan?.face && { face: plan.face }) }), doing = !!plan && !!(plan.option || plan.job || plan.sign || plan.open || plan.smash)
@@ -341,11 +343,11 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     </div>}
     {cut && <CutIn key={cut.id} id={cut.id} says={cut.says ?? signed(cut.id)} picture={who(cut.id).heroine && portrait?.(who(cut.id).heroine!)} />}
     {stage === 'lost' && <Lost fight={fight} staging={staging} known={known.current} left={back} onBack={takeBack} onAgain={again} onLeave={() => onDone(report!)} />}
-    {stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
-    {stage === 'asked' && report && ending.current && <div className="rg-sheet"><div>
-      <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={ending.current.who} /><h2>“<Says line={ending.current.says} />”</h2></div>
+    {report && reply ? <div className="rg-sheet"><div>
+      {stage === 'won' && <h2>{staging.won.title}</h2>}
+      <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={reply.who} /><h2>“<Says line={reply.says} />”</h2></div>
       <button type="button" className="rg-act" data-main onClick={() => onDone(report)}>{staging.last.button}</button>
-    </div></div>}
+    </div></div> : stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
     {choosing && choosingNext && !plan?.next && <Sheet title="Who goes next?" onClose={() => setChoosingNext(false)}><div className="rg-next">{picks.map((id) => <button key={id} type="button" onClick={() => { sounds.play('tile.pick'); setPlan((p) => ({ ...(p ?? walking(at(unitOf(shown, acting!)))), next: id })); setChoosingNext(false) }}><Face id={id} /><b>{nameOf(id)}</b></button>)}</div></Sheet>}
     {paused && <Sheet title={staging.title} onClose={() => setPaused(false)}>
       <div className="ue-row"><button type="button" className="ue-button" data-main onClick={() => setPaused(false)}>Go on</button>

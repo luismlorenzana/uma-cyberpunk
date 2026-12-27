@@ -1,4 +1,4 @@
-// The first fight's promises (docs/rpg/definition.md §5): the lesson works in five turns, and playing it badly loses.
+// The first fight's promises (docs/rpg/definition.md §5): a pair can finish in two turns, and playing it badly loses.
 import { describe, expect, it } from 'vitest'
 import { advice, distance, at, forecast, fromSide, isCrewTurn, prepare, setupOf, step, strikes, turnsOf, unitOf, wayOut, type Fight, type State, type Turn } from './index'
 import { roll } from './rng'
@@ -26,7 +26,18 @@ const ignores: Player = (s) => {
 }
 
 describe('the last lift', () => {
-  it('teaches one thing a turn, and ends on the fifth', () => {
+  it('can win in two turns by lining up a join from the cannon side', () => {
+    const first: Turn = { unit: 'her', to: [1, 3], strike: { target: 'soldier', arm: 'right', part: 'right' } }
+    const f = step(prepare('last-lift', SEED), first)
+    expect(unitOf(f.state, 'soldier').hp.right).toBe(0)
+    const strike = { target: 'machine', arm: 'right', part: 'right' } as const
+    const second = { unit: 'hand', to: [3, 1], strike } as const
+    expect(forecast(f.state, second)).toMatchObject({ joins: ['her'], cancels: 'cannon', wins: true })
+    expect(forecast(f.state, { ...second, strike: { ...strike, hold: ['her'] } })).toMatchObject({ wins: false, parts: [{ now: 2 }] })
+    expect(step(f, second).state.over).toEqual({ won: true })
+  })
+
+  it('still rewards taking the longer way round the soldier', () => {
     let f = prepare('last-lift', SEED)
     const turn = (t: Turn) => { const before = f; f = step(f, t); return before.state }
 
@@ -46,31 +57,21 @@ describe('the last lift', () => {
     turn(second)
     expect(unitOf(f.state, 'soldier').kneels).toBe(true)
 
-    // 3. The rifle moves up and holds: a third Charge.
-    turn({ unit: 'her', to: [3, 3] })
-    expect(unitOf(f.state, 'her').charge).toBe(3)
-
-    // 4. The blade gets round to the cannon side.
+    // 3 and 4. Give the blade a clear shot, then let the rifle join.
+    turn({ unit: 'her', to: [1, 3] })
     turn({ unit: 'hand', to: [3, 1], strike: { target: 'machine', arm: 'right', part: 'right' } })
-    expect(unitOf(f.state, 'machine').hp.right).toBe(18)
-
-    // 5. From the ledge the rifle is three short. The blade is holding a Charge, so she joins, and it breaks.
-    const last: Turn & { strike: NonNullable<Turn['strike']> } = { unit: 'her', to: [4, 0], strike: { target: 'machine', arm: 'right', part: 'right' } }
-    expect(forecast(f.state, last)).toMatchObject({ joins: ['hand'], cancels: 'cannon', wins: true, by: [{ amount: 15 }, { by: 'join', amount: 3 }] })
-    expect(forecast(f.state, { ...last, strike: { ...last.strike, hold: ['hand'] } })).toMatchObject({ wins: false, parts: [{ was: 18, now: 3 }] })
-    turn(last)
     expect(f.state.over).toEqual({ won: true })
-    expect(f.turns).toHaveLength(5)
+    expect(f.turns).toHaveLength(4)
   })
 
   it.each([['only waits', waits], ['runs at the cannon', rushes], ['only strikes from the front', frontOnly], ['ignores the soldier', ignores]] as const)('is lost by someone who %s', (_, player) => {
     expect(fight(player).state.over).toEqual({ won: false, why: 'count' })
   })
 
-  it('is won by someone who reads the forecast, with a turn to spare', () => {
+  it('is won by someone who reads the forecast, before the shot', () => {
     const f = fight((s) => advice(s).turn)
     expect(f.state.over).toEqual({ won: true })
-    expect(f.turns.length).toBeLessThanOrEqual(5)
+    expect(f.turns.length).toBeLessThanOrEqual(4)
   })
 
   it('can be saved after a poor first turn, and the way out is quick to find', () => {
@@ -81,10 +82,10 @@ describe('the last lift', () => {
     while (!f.state.over) f = step(f, wayOut(f.state).turn)
     expect(f.state.over).toEqual({ won: true })
   })
-  it('gives six turns to anyone who keeps moving', () => {
+  it('gives four turns to anyone who keeps moving', () => {
     let f = prepare('last-lift', SEED)
     while (!f.state.over) f = step(f, turnsOf(f.state).find((t) => !t.strike && distance(t.to, at(unitOf(f.state, t.unit))) === 1)!)
-    expect(f.turns).toHaveLength(6)
+    expect(f.turns).toHaveLength(4)
   })
 
   it('is fair: random taps almost never win, and good choices mostly do', () => {

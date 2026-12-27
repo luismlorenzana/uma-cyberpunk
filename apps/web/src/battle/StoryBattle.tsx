@@ -31,7 +31,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     void partyFor(library, encounter, heroine, person).then((all) => { if (live) setParty(all) }, () => { if (live) setParty(null) })
     return () => { live = false }
   }, [library, encounter, heroine]) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
-  const start = (kit?: Kit) => { began.current = true; tell({ type: 'rpg/begin', encounter, party: party!, ...(kit && { kit }) }) }
+  const start = (kit?: Kit) => { began.current = true; tell({ type: 'rpg/begin', encounter, party: party!, ...(encounter === 'last-lift' && { terms: { opening: 'short' } }), ...(kit && { kit }) }) }
   useEffect(() => { if (party && !began.current && !mission?.bench) start() }, [party]) // eslint-disable-line react-hooks/exhaustive-deps -- once they're known
 
   // Everything to do with them, once it's begun. The fight itself is read once: from here on the screen is ahead of the save.
@@ -50,7 +50,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void partyFor(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>
   if (!mine && !ready && party && mission.bench) return <CastContext.Provider value={castOf(mission, STAGINGS[encounter]!.names)}><div className="rg rg-title"><Bench encounter={encounter} kept={!!rpg.bag[`arm/${mission.bench.arm}`]} onTry={() => sounds.play('part.fit')} onReady={start} /></div></CastContext.Provider>
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  return <Battle fight={ready.fight} cast={ready.cast} voice={ready.voice} invented={sample} plain={!!rpg.won[encounter]} pace={paceOf(rpg)} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
+  return <Battle fight={ready.fight} cast={ready.cast} voice={ready.voice} invented={sample} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
     portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her, mood: 'determined' }} />} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return

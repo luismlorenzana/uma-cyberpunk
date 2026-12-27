@@ -31,7 +31,7 @@ export const LAST_LIFT: Staging = {
     late: { who: 'her', says: 'We won’t make it. Take that back?' },
     won: { who: 'her', says: 'So. Who are you?' },
   },
-  // The six lessons, in her own words when her story has them.
+  // The lessons, in her own words when her story has them.
   pieces: { start: 'first-start', 'wrong-side': 'first-wrong-side', answered: 'first-answered', late: 'late', 'first-look': 'first-1', turned: 'first-2', held: 'first-3', both: 'first-4', joins: 'first-5', won: 'first-6' },
   onLook: (_, turn, cast) => (!cast ? [] : [...(turn.strike!.target === 'soldier' ? ['first-look'] : []), ...(cast.parts.some((p) => p.dull) ? ['wrong-side'] : []), ...(cast.joins.includes('hand') ? ['joins'] : [])]),
   onPlayed(played) {
@@ -45,7 +45,7 @@ export const LAST_LIFT: Staging = {
   },
   goal(s, off) {
     const left = turnsLeft(s, 'cannon')
-    return { want: 'Break the cannon arm', now: s.over?.won || off ? 'It’s stopped' : left > 1 ? `It fires after ${left} more turns` : left === 1 ? 'It fires after this turn' : 'It’s firing' }
+    return { want: 'Break the cannon arm', now: s.over?.won || off ? 'It’s stopped' : left > 1 ? `${left} turns left` : left === 1 ? 'Last turn' : 'It’s firing' }
   },
   tension(s) { const count = s.counts[0]; return !count ? 0 : 0.25 + 0.75 * Math.min(1, s.time / (s.mission.counts.find((c) => c.id === count.id)!.at * 0.85)) },
   hums: true,

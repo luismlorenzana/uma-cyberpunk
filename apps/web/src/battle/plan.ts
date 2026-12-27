@@ -129,7 +129,14 @@ function aimAt({ s, id, doors }: Reach, plan: Plan | null, whom: string): Reply 
   const door = doors.find((o) => o.whom === whom && plan && same(o.to, plan.to)) ?? doors.find((o) => o.whom === whom)
   // She's right there and the Collar can come off: that's what tapping her means, until it's tapped again.
   if (door && plan?.open !== whom) return { plan: { ...walking(door.to), open: whom } }
-  const all = waysTo(s, id, whom), stay = plan && bestArm(s, all.filter((o) => same(o.to, plan.to))), next = stay ?? (all[0] ? bestArm(s, nearestFirst(all)) : null)
+  const all = waysTo(s, id, whom)
+  // When the objective is a particular part, start the preview on its exposed side.
+  // A tile the player has already picked still wins.
+  const goal = s.mission.goal
+  const count = s.mission.hintSide && goal.kind === 'cancel' && s.mission.counts.find((c) => c.id === goal.count)
+  const flank = count && count.unit === whom && all.find((o) => o.from === count.part)
+  const stay = plan && bestArm(s, all.filter((o) => same(o.to, plan.to)))
+  const next = stay ?? bestArm(s, flank ? [flank] : nearestFirst(all))
   return next ? { plan: next } : { plan: null, says: 'far' }
 }
 function stand({ s, paths, doors, props }: Reach, plan: Plan | null, tile: Tile, ways: readonly Option[]): Reply {

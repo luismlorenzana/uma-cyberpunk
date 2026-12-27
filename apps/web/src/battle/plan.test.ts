@@ -1,6 +1,6 @@
 // Taps, without a screen: whatever's tapped, in whatever order, the turn it makes is one the rules take, and everything she's learned can
 // be reached with a finger.
-import { at, begin, foeTurn, HABITS, isCrewTurn, MISSIONS, PLAIN_STATS, play, prepare, same, SHAPES, signs, take, TWISTS, unitOf, type Crew, type Mission, type Rank, type State, type Tile, type UnitSetup } from '@cyber/rules/battle'
+import { at, begin, foeTurn, HABITS, isCrewTurn, MISSIONS, PLAIN_STATS, play, prepare, same, step, SHAPES, signs, take, TWISTS, unitOf, type Crew, type Mission, type Rank, type State, type Tile, type UnitSetup } from '@cyber/rules/battle'
 import { describe, expect, it } from 'vitest'
 import { aimedOf, allowed, extrasFor, goesOnTo, handy, litFor, pickUp, placed, reachOf, tap, turnOf, walking, wouldLie, type Picking, type Plan } from './plan'
 
@@ -15,8 +15,10 @@ const fullyCharged = (s: State): State => ({ ...s, units: s.units.map((u) => (u.
 
 describe('any tap at all', () => {
   it('makes a turn the rules will take, on every mission, with everything learned', () => {
-    const pick = roll(77), kinds = new Set<string>()
-    for (const id of Object.keys(MISSIONS)) for (let n = 0; n < 16; n += 1) {
+    const kinds = new Set<string>()
+    // A shorter first mission draws fewer taps. Give every board its own repeatable stream.
+    for (const [index, id] of Object.keys(MISSIONS).entries()) for (let n = 0; n < 48; n += 1) {
+      const pick = roll(77 + n + index * 1000)
       let s = prepare(id, n + 1, {}, undefined, learned(n)).state
       for (let turn = 0; turn < 16 && !s.over; turn += 1) {
         while (s.acting && !isCrewTurn(s) && !s.over) s = play(s, foeTurn(s)).state
@@ -49,6 +51,15 @@ const board = (units: UnitSetup[], more: Partial<Mission> = {}): State => begin(
 const played = (s: State, plan: Plan | null) => { const t = turnOf(s, plan!); return { turn: t, cues: take(s, t).cues } }
 
 describe('two or three taps', () => {
+  it('previews the exposed side of the objective, then respects a different tile', () => {
+    const fight = prepare('last-lift', 1), s = fight.state
+    const r = reachOf(s), first = tap(r, null, null, { unit: 'soldier' }).plan!
+    const flank = tap(r, first, null, { tile: [1, 3] }).plan!
+    const next = reachOf(step(fight, turnOf(s, flank)).state)
+    const aim = tap(next, null, null, { unit: 'machine' }).plan!
+    expect([aim.to, aim.part]).toEqual([[3, 1], 'right'])
+    expect(tap(next, aim, null, { tile: [4, 2] }).plan!.to).toEqual([4, 2])
+  })
   it('one on a foe walks her to somewhere she can strike from; one on a tile changes the side', () => {
     const s = prepare('last-lift', 1).state, r = reachOf(s), one = tap(r, null, null, { unit: 'soldier', tile: [3, 4] }).plan!
     expect([aimedOf(one), one.part]).toEqual(['soldier', 'right'])
