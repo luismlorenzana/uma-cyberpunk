@@ -6,10 +6,15 @@ Sources are `pages/duality.md`, `pages/bonds.md`, `games/cyberpunk/hub.md` and
 
 ## One week
 
-Life reads `calendar/year` when it opens the library. Use the same calendar for the day,
+Life reads `calendar/year` when it opens the library. The calendar heading uses the count
+and starting offset in that piece (games/cyberpunk/hub.md). Use the same calendar for the day,
 the week, the watch bill, the festival notice and the port. The pilot who visits her
 mates has a standing break in each daylight watch. Two visits fit either break.
 Only one visit per woman in daylight, even across the change of watch.
+
+Opening a visit from the watch bill can set the day's destination. Keep the result open
+over the deck until the player continues. Arrival spends the visit once. The phone week
+checks both the result and the calendar header against a fresh pack.
 
 | Where | When | What opens |
 | --- | --- | --- |

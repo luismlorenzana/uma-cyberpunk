@@ -36,7 +36,7 @@ function Start() {
     crew = it.library.released().slice()
     crew.push(it.library.heroines().find(id => !crew.includes(id)))
     if (!it.session.begin({ name:'Test', pronouns:'they' }).ok) throw Error('Save')
-    window.week = { session: it.session, crew }
+    window.week = { session: it.session, crew, library: it.library }
     it.go('home')
   }}>Start</button>
 }
@@ -108,9 +108,34 @@ export async function runWeek(web, packs) {
         await touch('.cp-rota [aria-pressed=false]')
         await touch('.cp-rota div:nth-child(2) button[aria-pressed]')
         await check('Watch swap', 'week.session.view().save.state.ship.exchange?.day === 2')
+        await touch('.cp-bill header button:last-child')
+        await page.until('.ul-week header p span')
+        await check('Calendar does not match the pack', `(async () => {
+          const count = (await week.library.find('calendar/year', 'calendar'))?.data.years
+          return count?.format === 'prefix' && !!count.before &&
+            document.querySelector('.ul-week header p span').innerText.trim() === count.before + ' ' + (1 + (count.offset ?? 0))
+        })()`)
+        await touch('.ul-week .ul-back')
+        await page.until('.cp-ship')
+        console.log('Calendar matches the pack')
+
+        // Take the visit from the watch bill before choosing a destination.
+        await move('/watches')
+        await check('Already at a destination', '!' + life + '.at')
+        await touch('.cp-rota div:nth-child(2) [data-see]')
+        await touch('.ul-visit .ul-ways button')
+        await page.until('.ul-after')
+        await page.until('.cp-ship[inert]')
+        await check('Visit did not land once', `!!${life}.at && ${life}.visited.length === 1 && ${life}.visitsLeft === 1`)
+        await check('Result closed on arrival', "!!document.querySelector('.ul-visit[data-done] .ul-after p')?.innerText.trim()")
+        await touch('.ul-after')
+        await finish()
+        await page.until('.cp-ship:not([inert])')
+        console.log('Visit result held through arrival and dismissed by touch')
+      } else {
+        await touch('.cp-bill header button')
+        await page.until('.cp-ship')
       }
-      await touch('.cp-bill header button')
-      await page.until('.cp-ship')
       if (d === 5 || d === 7) { await touch('.ul-quiet'); await wait(2000); continue }
       await touch('.ul-ticket')
       await page.until('.ul-day[data-part=second]')
