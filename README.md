@@ -23,7 +23,6 @@ session takes one.
 | [packages/rules/](packages/rules/README.md) | Its rules, pure and tested. [The battle's page](packages/rules/battle/README.md) says what's built of the spec |
 | [harvest/](harvest/README.md) | The Hangar's and the bridge's screens, kept from the old game, waiting for the packets that take them |
 | [infra/](infra/README.md) | Its cloud pieces, and what they cost |
-| [apps/placeholder/](apps/placeholder/README.md) | What the site served until the game went live. Nothing uses it now |
 | [scripts/](scripts/) | The checks CI runs, and the icon maker |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
