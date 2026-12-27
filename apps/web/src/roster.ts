@@ -1,6 +1,7 @@
 import { life, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
-import { arrivals } from './ship/ship'
-import type { StoryState } from '@luismlorenzana/uma-engine'
+import { arrivals, type Ship } from './ship/ship'
+import { canSee } from './ship/watch'
+import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
 
 /** docs/story.md. The pack's forty parties are numbered in adjacent pairs. Life keeps the personal road. */
 export function rosterAt(state: LifeState, aboard: ReadonlySet<number>) {
@@ -15,6 +16,8 @@ export function rosterAt(state: LifeState, aboard: ReadonlySet<number>) {
 export const roster: typeof life = {
   ...life,
   apply(state, order, world) {
+    if (order.type === 'life/visit' && order.with.some(id => !canSee(state, id, world.read<Ship>('ship')?.exchange)))
+      return refuse('She’s on watch. Try later.')
     if (order.type !== 'life/cast') return life.apply(state, order, world)
     const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>
       [id, entry.party ? { ...entry, waits: true as const } : entry]))

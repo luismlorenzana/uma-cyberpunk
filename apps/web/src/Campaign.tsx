@@ -3,6 +3,10 @@ import { hasPlayed, type Party, type StoryState } from '@luismlorenzana/uma-engi
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { intro, partiesOf, resume, routeFor, type Entry, type Route } from './chapters'
 import './chapters.css'
+import { canSee, contact } from './ship/watch'
+import type { LifeState } from '@luismlorenzana/uma-life'
+import type { Ship } from './ship/ship'
+import './ship/watches.css'
 
 function useReading() {
   const { session, go, state } = useGame()
@@ -26,7 +30,7 @@ function useReading() {
 /** A scene comes back to the day. A half-finished chapter goes straight to its next piece, even after a reload. */
 export function withChapters(Day: ComponentType) {
   return function Campaign() {
-    const { library, path, person, go } = useGame()
+    const { library, path, person, go, state } = useGame()
     const { story, play, problem } = useReading()
     const page = path.startsWith('life/her/') ? path.split('/')[2] : undefined
     const home = path === 'home' || path === 'life'
@@ -45,6 +49,17 @@ export function withChapters(Day: ComponentType) {
       return () => { live = false }
     }, [library, story, underway, settled])
     if (underway && settled !== story && !problem) return <div className="ue-wait" role="status"><i /></div>
+    const caller = path.startsWith('life/visit/') ? path.split('/')[2] : undefined
+    const life = state<LifeState>('life')
+    if (caller && life?.cast[caller]) {
+      const unseen = !contact(life, caller, story)
+      if (unseen || !canSee(life, caller, state<Ship>('ship')?.exchange)) return <div className="cp-call-door">
+        <h1>{person(caller)?.name}</h1>
+        {unseen ? <button className="ue-button" data-main onClick={() => go(`life/her/${caller}`)}>Her page</button>
+          : <p>On watch</p>}
+        <button className="ue-button" onClick={() => go('home')}>Back</button>
+      </div>
+    }
     return <>
       <Day />
       {page && person(page)?.party && <button className="ue-button cp-open" data-main data-chapter={opening ? 'solo' : 'party'}

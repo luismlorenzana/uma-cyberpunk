@@ -1,0 +1,42 @@
+# Life on watch
+
+Sources are `pages/duality.md`, `pages/bonds.md`, `games/cyberpunk/hub.md` and
+`games/cyberpunk/player.md`. Read this with [the day](https://github.com/luismlorenzana/uma-platform/blob/main/docs/life/definition.md),
+[chapters](story.md) and [the ship](ship.md).
+
+## One week
+
+Life reads `calendar/year` when it opens the library. Use the same calendar for the day,
+the week, the watch bill, the festival notice and the port. The pilot who visits her
+mates has a standing break in each daylight watch. Two visits fit either break.
+Only one visit per woman in daylight, even across the change of watch.
+
+| Where | When | What opens |
+| --- | --- | --- |
+| Deck plan → Watch bill | Both daylight watches | The seven days of duties, residents and places |
+| Watch bill → Exchange | Before the first watch ends | One swap per day between two crew on opposite shifts |
+| Her room | Both off watch | A visit through Life, or her page when the visit is spent |
+| Launch bay | Second watch on a port day | A ready boat lands at a free destination |
+| Calendar | Every day | Promises, dates and the next port |
+| Festival | A whole day | A guest, her party or a solo visit, then stalls and the shared dusk choice |
+
+The watch bill is the saved crew's seeded rotation. Today’s exchange trades the two
+assignments through the first watch only. Tomorrow's crew can rely on the posted bill
+because a swap never rewrites the rest of the week. A private watch stays private.
+Visits check availability again when played, so a shortcut to a page cannot spend
+time with someone working. Going ashore, viewing the bill and moving about cost no time.
+
+## Calls and nights
+
+Her individual channel opens at the end of her second part, as in `pages/bonds.md`.
+Waiting for party chat would strand the starting player with nobody to call.
+Keep each call separate until the party gathers. Nobody is on watch ashore before
+arrival. Before boarding, friendship can grow over the channel. Further steps wait
+until the pair arrives. The same page keeps her progress through the change.
+
+Life owns the four evening lights and the calendar, including a date that carries
+into night and the following morning. A port date uses shore leave, and an evening
+back aboard uses the ship. Plans, invitations, both answers and the morning come
+from the pack. A date needs her agreement. A festival spends the whole day, even
+when going alone. Its dusk action comes from the day's fair piece. Local holidays
+follow a system's liberation in the later campaign.

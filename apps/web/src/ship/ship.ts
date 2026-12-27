@@ -1,10 +1,11 @@
 import { hasPlayed, partyPiece, refuse, type Library, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-life'
+import { exchangeAllowed, type Exchange } from './watch'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
-export interface Ship { rooms: Fitting[]; ready: boolean }
-export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' }
+export interface Ship { rooms: Fitting[]; ready: boolean; exchange?: Exchange }
+export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange }
 
 export const empty: Ship = { rooms: [], ready: false }
 
@@ -21,6 +22,11 @@ export const ship: Module<Ship, Order> = {
   id: 'ship', version: 1,
   start: () => empty,
   apply(state, order, world) {
+    if (order.type === 'ship/exchange') {
+      const life = world.read<LifeState>('life')
+      if (!life || !exchangeAllowed(life, order.exchange, state.exchange)) return refuse('That swap isn’t open.')
+      return { state: { ...state, exchange: order.exchange } }
+    }
     if (order.type === 'ship/ready') return { state: { ...state, ready: true } }
     if (order.type !== 'ship/fit' || !fittings.includes(order.room)) return refuse('No such room.')
     if (state.rooms.includes(order.room)) return { state }

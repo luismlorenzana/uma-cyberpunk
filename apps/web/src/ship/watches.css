@@ -1,0 +1,24 @@
+.cp-bill {
+  position: absolute; inset: 0; padding: max(.35em,var(--inset-top)) var(--r) max(.3em,var(--inset-bottom)) var(--l);
+  background: linear-gradient(125deg,#091123,#183a51); color: #effaff;
+  display: flex; flex-direction: column; gap: .35em;
+}
+.cp-bill header, .cp-bill nav, .cp-bill li { display: flex; gap: .35em; align-items: center; }
+.cp-bill h1 { font: 700 1.25em var(--ue-display); flex: 1; }
+.cp-bill h2 { font: 600 1em var(--ue-display); background: #09162d; padding: .5em; }
+.cp-bill nav { overflow-x: auto; align-items: stretch; }
+.cp-bill nav button { flex: 1 0 7em; }
+.cp-bill small, .cp-bill strong { display: block; font-size: .86em; }
+.cp-bill strong { color: #ff91cf; }
+.ue-root .cp-bill button {
+  min-width: 44px; min-height: 44px; padding: .3em .6em; text-align: left;
+  font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d;
+}
+.ue-root .cp-bill :is(button[aria-pressed=true],button:active) { background: #144d62; border-color: #82ffef; color: white; }
+.cp-bill .cp-rota { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); min-height: 0; gap: .65em; flex: 1; }
+.cp-rota div { display: flex; flex-direction: column; background: #071424a6; }
+.cp-rota ul { overflow: auto; min-height: 0; }
+.cp-rota li { border-top: 1px solid #40556a; padding-right: .3em; }
+.ue-root .cp-rota li button:first-child { background: transparent; border: 0; color: #fff; flex: 1; overflow-wrap: anywhere; }
+.cp-bill button[data-see] { color: #6efff5; }
+.ue-root .cp-call-door { position: absolute; inset: 0; display: grid; place-content: center; gap: 1em; background: #0c1c2d; text-align: center; }

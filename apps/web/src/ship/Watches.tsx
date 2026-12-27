@@ -1,0 +1,58 @@
+import { useGame } from '@luismlorenzana/uma-engine/react'
+import { calendarOf, CHANNEL, mayCallOn, PORT, type LifeState } from '@luismlorenzana/uma-life'
+import { useState } from 'react'
+import { location, onDuty, weekOf } from './watch'
+import { type Order, type Ship } from './ship'
+import { titles, roomOf } from './decks'
+import './watches.css'
+
+export default function Watches() {
+  const { state, go, person, send } = useGame()
+  const life = state<LifeState>('life')!
+  const ship = state<Ship>('ship')!
+  const { parts } = calendarOf('cyberpunk')
+  const week = weekOf(life)
+  const [day, select] = useState(life.day)
+  const [relieve, pick] = useState('')
+  const today = day === life.day
+  const canTrade = today && life.part === 'first' && ship.exchange?.day !== life.day && !life.fair
+  const party = Object.keys(life.cast).filter(id => life.bonds[id]?.aboard)
+  const duty = party.filter(id => onDuty(life, id, day, ship.exchange))
+  const free = party.filter(id => !onDuty(life, id, day, ship.exchange))
+  const friends = Object.keys(life.bonds).filter(id => life.bonds[id]?.tier && !life.bonds[id]?.aboard)
+  const name = (id: string) => person(id)?.name ?? 'Crew member'
+  function exchange(cover: string) {
+    const order: Order = { type: 'ship/exchange', exchange: { cover, relieved: relieve, day } }
+    if (send(order).ok) pick('')
+  }
+  function row(id: string) {
+    const on = duty.includes(id)
+    const where = location(life, id, ship.exchange)
+    const remote = where.area === CHANNEL
+    const available = today && (!on || life.part !== 'first') && mayCallOn(life, 'cyberpunk', id)
+    const label = remote ? 'Call' : where.area === PORT ? 'Ashore' : titles[roomOf({ ...where, known: true, may: available }, ship.rooms)]
+    return <li key={id}>
+      <button onClick={() => go(`life/her/${id}`)}>{name(id)}</button>
+      {canTrade && !remote && !life.visited.includes(id) && (on || relieve)
+        ? <button aria-pressed={id === relieve} onClick={() => on ? pick(relieve === id ? '' : id) : exchange(id)}>{on ? 'Relieve' : 'Cover'}</button>
+        : available ? <button data-see onClick={() => go(`life/visit/${id}`)}>{label}</button>
+        : today && <small>{on && life.part === 'first' ? parts.first : label}</small>}
+    </li>
+  }
+  return <section className="cp-bill">
+    <header><button onClick={() => go('home')}>Back</button>
+      <h1>Watch bill</h1>
+      <button onClick={() => go('life/calendar')}>Plans</button>
+    </header>
+    <nav aria-label="This week">{week.map(d => <button key={d.day} aria-pressed={d.day === day}
+      onClick={() => { select(d.day); pick('') }}>
+      {d.when}{d.port && <small>{d.port}</small>}{d.festival && <strong>{d.festival}</strong>}
+    </button>)}</nav>
+    <p role="status">{relieve ? `Who can cover ${name(relieve)}?` : today ? parts[life.part] : week.find(w => w.day === day)?.when}</p>
+    <section className="cp-rota">
+      <div><h2>{parts.first} · {duty.length}</h2><ul>{duty.map(row)}</ul></div>
+      <div><h2>{parts.second} · {free.length}</h2><ul>{free.map(row)}</ul></div>
+      <div><h2>Channel · {friends.length}</h2><ul>{friends.map(row)}</ul></div>
+    </section>
+  </section>
+}
