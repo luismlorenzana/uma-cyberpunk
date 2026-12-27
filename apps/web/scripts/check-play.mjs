@@ -7,7 +7,7 @@
 // somebody to look at. A real pack's stay out of git: they show the story. What it all means: uma-platform's docs/ux.md, "The playthrough".
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkPlaythrough, findChrome, sayPlayed } from '@luismlorenzana/uma-kit/checks'
+import { checkPlaythrough, findChrome, openGame, sayPlayed } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { WELL } from './fight.mjs'
 
@@ -69,12 +69,81 @@ const STEPS = {
   },
 }
 
+/** The same save and the other entrance. The id comes from the roster, and a report never contains it. */
+async function secondOpening(page) {
+  await page.go('/chapters')
+  await page.until('.cp-parties button')
+  await page.touch('.cp-parties button')
+  const unseen = '.cp-route [data-solo="true"]'
+  await page.until(unseen)
+  const path = await page.eval(`document.querySelector('${unseen}').dataset.page`)
+  await page.go('/' + path)
+  await page.until('[data-chapter="solo"]')
+  await page.touch('[data-chapter="solo"]')
+  await page.until('.ue-scene')
+  await page.at('second-opening')
+  await readOpening(page)
+  await page.go('/' + path)
+  await page.until('[data-chapter="party"]')
+}
+
+async function readOpening(page) {
+  for (let n = 0; n < 600; n++) {
+    const step = await page.until('.ue-fight', '.ue-choices button', '.ue-tap', '.ue-earned', '.ue-menu-button', '.ul-page h1')
+    if (step === '.ul-page h1') return
+    if (step === '.ue-menu-button') return
+    if (step === '.ue-fight') {
+      if (await STEPS.fight(page, 'well') !== 'won') throw new Error('Opening lost')
+    } else await page.touch(step)
+  }
+  throw new Error('Opening did not finish')
+}
+
+async function playChapters() {
+  if (!packs) throw new Error('Chapters need --packs')
+  const game = await openGame({ dist, packs, threeD: true })
+  const page = { ...game.page, async at() {}, async touch(selector) {
+    const [x, y] = await game.page.eval(`(async () => {
+      const target = document.querySelector(${JSON.stringify(selector)})
+      target.scrollIntoView({ block: 'nearest' })
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const box = target.getBoundingClientRect()
+      return [box.x + box.width / 2, box.y + box.height / 2]
+    })()`)
+    await game.touch(x, y)
+    await new Promise(r => setTimeout(r, 100))
+  } }
+  try {
+    await page.go('/')
+    await page.until('.ue-title button')
+    await page.tap(/^New game/)
+    await page.until('input')
+    await page.type('Test')
+    await page.tap(/^That[’']s me/)
+    await page.until('.ue-cards button')
+    if (await page.eval("document.querySelectorAll('.ue-cards button').length") !== 10) throw new Error('Release count')
+    await page.touch('.ue-cards button')
+    await page.until('.ue-scene')
+    await readOpening(page)
+    await page.until('.ul-page h1')
+    await page.tap('Close')
+    await page.until('.ue-menu-button')
+    await secondOpening(page)
+    await page.until('.ul-page h1')
+    if (game.trouble.length) throw new Error('Chapter play had browser errors')
+    console.log('Chapters passed on the phone')
+  } finally { await game.close() }
+}
+
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
   await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
-  const played = await checkPlaythrough({ dist, record, packs, tell, only, threeD: true, ...STEPS })
-  console.log(sayPlayed(played).join('\n'))
-  if (played.faults.length) process.exitCode = 1
+  if (process.argv.includes('--chapters')) await playChapters()
+  else {
+    const played = await checkPlaythrough({ dist, record, packs, tell, only, threeD: true, ...STEPS })
+    console.log(sayPlayed(played).join('\n'))
+    if (played.faults.length) process.exitCode = 1
+  }
 }
