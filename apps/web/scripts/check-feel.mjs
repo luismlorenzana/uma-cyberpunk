@@ -29,14 +29,21 @@ const enter = async (page, title) => { await page.go('/rpg'); await page.until('
 
 /** The first fight, from its first turn to the screen that says it's won. */
 const win = async (page) => {
-  for (const [who, from] of WELL) { await touch(page, who); await touch(page, from); await page.until('.rg-preview'); await button(page, 'Strike'); await ready(page) }
+  for (const [who, from] of WELL) {
+    await touch(page, who)
+    if (from) await touch(page, from)
+    await page.until('.rg-preview')
+    await button(page, 'Strike')
+    await ready(page)
+  }
   await page.until('.rg[data-stage="won"]')
 }
 /** The page, for the kit's walk through the opening: her first scene has a fight in it, and it's won and left the moment one opens. */
 const fighting = (page) => ({ ...page, async press(selector) {
   if (!await page.has('.ue-fight')) return page.press(selector)
   await ready(page); await win(page)
-  await page.press('.rg-sheet [data-main]'); await page.until('.rg[data-stage="asked"]'); await page.press('.rg-sheet [data-main]')
+  await page.press('.rg-sheet [data-main]')
+  if (await page.until('.rg[data-stage="asked"]', '.ue-scene') === '.rg[data-stage="asked"]') await page.press('.rg-sheet [data-main]')
   await page.until('.ue-scene')
   return true
 } })

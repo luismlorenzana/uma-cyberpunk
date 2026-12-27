@@ -66,7 +66,9 @@ const STEPS = {
       const next = how === 'well' && WELL[turn]
       if (!next) { await page.tap(/^(Hold|Wait)/); continue }
       if (!turn) await picture(page, '1-her-turn')
-      await thumb(page, next[0]); await thumb(page, next[1]); await page.until('.rg-preview')
+      await thumb(page, next[0])
+      if (next[1]) await thumb(page, next[1])
+      await page.until('.rg-preview')
       await picture(page, turn === WELL.length - 1 ? '3-the-last-strike' : '2-a-strike')
       await page.touch('.rg-actions [data-main]')
     }

@@ -5,9 +5,13 @@ import '@luismlorenzana/uma-life/life.css'
 import '@luismlorenzana/uma-life/cyberpunk.css'
 import './look.css'
 import { GameShell, type GameShellProps } from '@luismlorenzana/uma-kit/game'
+import { SETTINGS } from '@luismlorenzana/uma-engine/react'
 import { use } from 'react'
 import { FIREBASE } from './firebase'
 import { EXTENSIONS, GAME, WORDS } from './settings'
+
+// Show the full line on first contact. Saved reading preferences take precedence.
+SETTINGS.text = 'whole'
 
 /** An invented scene and the first fight, played until a first pack is released. It's asked for at once, but stays out of the first load. */
 const invented = import('./sample').then(({ sample }) => sample())

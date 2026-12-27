@@ -12,7 +12,7 @@ const begin = () => rules.begin({ owner: 'me', player: { name: 'Rook', pronouns:
 type Save = ReturnType<typeof begin>
 const send = (save: Save, ...commands: RpgCommand[]) => commands.reduce((now, c) => rules.send(now, c as never, 1), save)
 const mine = (save: Save) => save.state.rpg as RpgState
-const FIRST: RpgCommand = { type: 'rpg/begin', encounter: 'last-lift', party: ['actor-1'] }
+const FIRST: RpgCommand = { type: 'rpg/begin', encounter: 'last-lift', terms: { opening: 'short' }, party: ['actor-1'] }
 /** The best player there is, from wherever it stands. */
 const finish = (from: Fight): Fight => { let f = from; while (!f.state.over) f = playTurn(f, wayOut(f.state).turn).fight; return f }
 const idle = (from: Fight): Fight => { let f = from; while (!f.state.over) { const u = unitOf(f.state, f.state.acting!); f = playTurn(f, { unit: u.id, to: [u.x, u.z] }).fight } return f }
@@ -25,15 +25,26 @@ describe('a fight in the save', () => {
     expect(fight).toMatchObject({ encounter: 'last-lift', who: { her: 'actor-1' }, turns: [], rewinds: 0 })
     expect(fight!.crew!.her!.perks).toEqual({ friend: true, trusted: true, dating: false, trueLove: false })
   })
+  it('keeps the original board for unversioned commands and mid-fight saves', () => {
+    const save = send(begin(), { type: 'rpg/begin', encounter: 'last-lift', party: ['actor-1'] })
+    const started = reopen(mine(save).fight!)
+    const midway = send(save, ...turns(idle(started)).slice(0, 5))
+    const fight = reopen(mine(midway).fight!)
+    expect(fight.state.counts[0]!.at).toBe(299)
+    expect(unitOf(fight.state, 'machine').hp.right).toBe(35)
+    expect(fight.state.over).toBeNull()
+    expect(rules.replay(midway)).toEqual(midway.state)
+    expect(reopen(mine(send(begin(), FIRST)).fight!).state.counts[0]!.at).toBe(199)
+  })
   it('comes back at the same turn after the game’s been closed', () => {
     const save = send(begin(), FIRST), opened = reopen(mine(save).fight!), one = playTurn(opened, wayOut(opened.state).turn).fight
     const again = reopen(mine(JSON.parse(JSON.stringify(send(save, ...turns(one)))) as Save).fight!)
     expect(again.state).toEqual(one.state)
   })
-  it('won, it goes home with what was left whole, and Life hears of it once', () => {
+  it('won, it leaves the guard standing on the short route, and Life hears of it once', () => {
     heard.length = 0
     const save = send(begin(), FIRST), done = send(save, ...turns(finish(reopen(mine(save).fight!))), { type: 'rpg/finish' })
-    expect(mine(done)).toEqual({ bag: { 'arm/shield': 1 }, won: { 'last-lift': 1 } })
+    expect(mine(done)).toEqual({ bag: {}, won: { 'last-lift': 1 } })
     expect(heard.filter((e) => e.type === 'battle/done')).toMatchObject([{ report: { encounter: 'last-lift', won: true, fought: ['actor-1'], barSpent: {} } }])
     expect(rules.replay(done)).toEqual(done.state)
   })

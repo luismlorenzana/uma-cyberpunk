@@ -28,7 +28,7 @@ describe('the channel', () => {
     expect(new Channel(LIFT, NO_VOICE).last()).toBeNull()
   })
   it('calls what happened to her before what she did, and doesn’t go on about every hit', () => {
-    const c = new Channel(LIFT, chatty), f = prepare('last-lift', 1), said = whole(f).map((played) => c.call(f.state.mission, played, HERS)?.says)
+    const c = new Channel(LIFT, chatty), f = prepare('last-lift', 1, {}, undefined, undefined, { opening: 'original' }), said = whole(f).map((played) => c.call(f.state.mission, played, HERS)?.says)
     expect(said.filter(Boolean).length).toBeGreaterThan(1)
     // Each of the ones there's one of is heard once.
     for (const once of ['break', 'kneel']) expect(said.filter((x) => x === `her: ${once}`).length).toBeLessThanOrEqual(1)

@@ -9,7 +9,7 @@ import { openExits, wayOf } from './foes'
 import { groundAt, isLive } from './terrain'
 import { sideOn } from './skills'
 import { aimable, blowFrom, closest, showing, shielded, targetable } from './strike'
-import { jobsOf, play, take } from './turn'
+import { jobsOf, play, previews, take, type Took } from './turn'
 import type { Cue, Job, Part, State, Tile, Turn } from './types'
 
 const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
@@ -167,7 +167,10 @@ function threat(s: State): number {
 
 /** What a turn is worth to the crew: for hints, and for playing the crew in tests. Not shown to the player as a number. */
 export function worthOf(s: State, turn: Turn): number {
-  const { state, cues } = take(s, turn)
+  return score(s, turn, take(s, turn), goodGround(s, turn.unit))
+}
+
+function score(s: State, turn: Turn, { state, cues }: Took, ground: Tile[]): number {
   if (state.over) return state.over.won ? 1000 : -1000
   if (s.mission.goal.kind === 'rescue') return harm(s, cues, 'crew') + hope(state) - hope(s)
   if (s.mission.goal.kind === 'hold' || s.mission.goal.kind === 'beat') {
@@ -180,7 +183,6 @@ export function worthOf(s: State, turn: Turn): number {
   }
   const goal = goalCount(s)
   const onGoal = goal ? unitOf(s, goal.unit).hp[goal.part] - unitOf(state, goal.unit).hp[goal.part] : 0
-  const ground = goodGround(s, turn.unit)
   const near = ground.length ? Math.min(...ground.map((g) => distance(g, turn.to))) : 0
   return harm(s, cues, 'crew') + onGoal * 0.5 - near * 0.5
 }
@@ -232,9 +234,16 @@ function likelyTurns(s: State): Turn[] {
   const holds = all.filter((t) => !t.strike && !t.use && !t.smash && !t.job && !t.sign).map((t) => [t, near(t)] as const).sort((a, b) => a[1] - b[1]).slice(0, 5)
   return [...hits, ...work, ...holds].map(([t]) => t).concat(some, all.filter((t) => t.use || t.smash))
 }
+/** Score every candidate against the same board. A longer move adds many more strikes,
+ * but the exposed tiles and the crew member's reach are the same for all of them. */
+function scored(s: State) {
+  const ground = goodGround(s, s.acting!), preview = previews(s)
+  return likelyTurns(s).map((turn) => ({ turn, worth: score(s, turn, preview(turn), ground) }))
+}
+
 /** The best turn there is, going only by what this turn does. */
 export function advice(s: State): { turn: Turn; worth: number } {
-  return likelyTurns(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
+  return scored(s).reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a))
 }
 
 /** Whether it can still be won from here, going by `advice` to the end, and in how many of the crew's turns. */
@@ -251,7 +260,7 @@ export function outlook(from: State): { won: boolean; turns: number; down: numbe
  * most of them standing, then soonest. Looks to the end, so ask for
  * it when a hint is due and not on every tap. */
 export function wayOut(s: State): { turn: Turn; won: boolean } {
-  const likely = likelyTurns(s).map((turn) => ({ turn, worth: worthOf(s, turn) })).sort((a, b) => b.worth - a.worth).slice(0, 20)
+  const likely = scored(s).sort((a, b) => b.worth - a.worth).slice(0, 20)
   let best: { turn: Turn; won: boolean; turns: number; down: number } | null = null
   for (const [i, { turn }] of likely.entries()) {
     // The likeliest few, and the rest only while none of them wins: saying it's lost when it isn't is the worse mistake.

@@ -29,12 +29,18 @@ The default build keeps a separate invented save so public CI can run without pr
 The minute-ten language check is part of `pnpm lint`. Check terminology in context as
 well. In the first battle, a forecast explains the effect before a tap can spend a turn.
 
-Budget the entire mandatory opening. On 27 December the complete phone route reached
-the board at 4.7, 4.7 and 4.6 minutes. The fight needs roughly 1.5 minutes, so the
-handoff to the board needs to happen by 3.5. Keep the shared day, both chapter parts,
-and the decision and loss checks in this measurement. A shorter authored lead-in has
-to come through the story lane. The flight to the battle still counts when a pack
-is cold. Measure it separately so time lost reading and time lost playing are visible.
+New installs show a complete line per press. Saved reading speeds still apply. Use the quick
+battle pace for the opening unless the player has chosen a speed. Keep every choice, line and
+answer. Measure from the title through the encounter, including the time it takes to load.
+The opening has a two-turn win and a four-turn deadline (docs/rpg/definition.md §5).
+Keep the failure path in the same phone check. The short route needs no pickup screen.
+A win with salvage still lets the player collect it before replying.
+
+On the fresh 27 December pack, three consecutive new saves reached the answered choice at
+1.6 / 1.6 / 1.6, opened the fight at 4.2 / 4.3 / 4.3 and won at 4.9 / 5.0 / 5.0.
+Her page appeared at 6.7 / 6.8 / 6.8 and the calendar at 10.5 / 10.5 / 10.5. All three
+passed the language, loss and reload checks. These are minutes on the shared reader clock.
+
 Each call is private until all five solo chapters have ended. The leader's gathering
 then opens the group's conversation. That conversation opens Act I.
 

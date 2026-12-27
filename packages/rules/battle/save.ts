@@ -49,8 +49,13 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
 
+// Unversioned commands and saves both predate the shorter opening.
+function pinned(encounter: string, terms?: Terms): Terms | undefined {
+  return encounter === 'last-lift' && !terms?.opening ? { ...terms, opening: 'original' } : terms
+}
+
 /** The fight as it stands. */
-export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, terms), rewinds })
+export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
 /** What it hands to the story and to Life, or null while it's still being fought. */
 export const reportOf = (fight: Fight, who: SavedFight['who']): BattleReport | null => battleOf().result({ ...fight, who } satisfies Going)
 
@@ -73,7 +78,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
         const own = (her: HeroineId) => { const rig = kit[seats[party.indexOf(her)] ?? '']; return rig ? { rig } : {} }
-        const { seed, who, crew, kit: worn } = read(() => battleOf(own, terms, approach).prepare(order))
+        const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
         return { state: { ...without(state), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
       }
       // Read back whole each time, which takes a few milliseconds: a turn the rules won't take never gets into a save.

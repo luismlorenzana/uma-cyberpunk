@@ -255,14 +255,25 @@ function still(s: State, u: Unit, turn: Turn): boolean {
   return !!((turn.open && canOpen(s, u.id, where, turn.open)) || (turn.sign && canSign(s, u.id, where, turn.sign)) || (turn.job && canJob(s, u.id, where, turn.job)) || (turn.use && canUse(s, u.id, where, turn.use)) || (turn.smash && canSmash(s, u.id, where, turn.smash)))
 }
 
+/** One search of the board for all the forecasts on the current turn. A drop changes
+ * where she starts, so it still gets its own path. */
+export function previews(before: State) {
+  const paths = reachable(before, before.acting!)
+  return (turn: Turn) => applyTurn(before, turn, paths)
+}
+
 /** Her move, her strike and everything it sets off, before the clock moves on. The forecast stops here. */
 export function take(before: State, turn: Turn): Took {
+  return applyTurn(before, turn)
+}
+
+function applyTurn(before: State, turn: Turn, paths?: ReturnType<typeof reachable>): Took {
   if (before.over || before.acting !== turn.unit) throw new RpgError('It isn’t her turn.')
   // Somebody who drops in is there before she does anything else.
   const from = turn.drop ? dropped(before, turn.unit, turn.drop) : before
   if (!from || (turn.drop && !same(at(unitOf(from, turn.unit)), turn.to))) throw new RpgError('She can’t land there.')
   const me = unitOf(from, turn.unit), start = at(unitOf(before, turn.unit))
-  let step = turn.drop ? { to: turn.to, path: [start, turn.to] } : reachable(from, turn.unit).find((p) => same(p.to, turn.to)), lunge = 0
+  let step = turn.drop ? { to: turn.to, path: [start, turn.to] } : (paths ?? reachable(from, turn.unit)).find((p) => same(p.to, turn.to)), lunge = 0
   if (!step && turn.strike?.charged && me.charge > 0 && weaponOf(from, turn.unit, turn.strike.arm)?.charged === 'lunge') {
     step = lunges(from, turn.unit).find((p) => same(p.to, turn.to))
     lunge = LUNGE

@@ -409,9 +409,8 @@ describe('a whole fight', () => {
   const lesson: Turn[] = [
     { unit: 'her', to: [2, 3], strike: { target: 'soldier', arm: 'right', part: 'right' } },
     { unit: 'hand', to: [4, 3], strike: { target: 'soldier', arm: 'right', part: 'core', hold: ['her'] } },
-    { unit: 'her', to: [3, 3] },
+    { unit: 'her', to: [1, 3] },
     { unit: 'hand', to: [3, 1], strike: { target: 'machine', arm: 'right', part: 'right' } },
-    { unit: 'her', to: [4, 0], strike: { target: 'machine', arm: 'right', part: 'right' } },
   ]
   it('replays from its turns to the same state, whatever the seed', () => {
     for (const seed of [1, 99]) expect(replay('last-lift', seed, lesson).state).toEqual(replay('last-lift', seed, lesson).state)
@@ -420,7 +419,7 @@ describe('a whole fight', () => {
   it('hands back a report: what happened, and the arms left whole', () => {
     const who = { her: 'heroine-1' }
     expect(result(prepare('last-lift', 1), who)).toBeNull()
-    expect(result(replay('last-lift', 1, lesson), who)).toEqual({ encounter: 'last-lift', won: true, fought: ['heroine-1'], barSpent: {}, moments: [{ kind: 'disarmed', by: 'heroine-1', foe: 'machine' }], found: [{ id: 'arm/shield', count: 1 }] })
+    expect(result(replay('last-lift', 1, lesson), who)).toEqual({ encounter: 'last-lift', won: true, fought: ['heroine-1'], barSpent: {}, moments: [], found: [{ id: 'arm/shield', count: 1 }] })
   })
   it('takes a turn back, three times at most', () => {
     let f = replay('last-lift', 1, lesson.slice(0, 3))
@@ -431,9 +430,9 @@ describe('a whole fight', () => {
     expect(f.rewinds).toBe(3)
     expect(() => step(step(f, lesson[0]!), { rewind: 0 })).toThrow('No more turns to take back.')
   })
-  it('puts the cannon on the strip after the sixth turn', () => {
+  it('puts the cannon on the strip after the fourth turn', () => {
     const { state } = prepare('last-lift', 1)
-    expect(upcoming(state, 20).map((u) => u.id)).toEqual(['her', 'soldier', 'hand', 'her', 'soldier', 'hand', 'her', 'soldier', 'hand', 'cannon'])
+    expect(upcoming(state, 20).map((u) => u.id)).toEqual(['her', 'soldier', 'hand', 'her', 'soldier', 'hand', 'cannon'])
   })
   it('gives a foe the same turn every time', () => {
     const s = play(prepare('last-lift', 1).state, lesson[0]!).state

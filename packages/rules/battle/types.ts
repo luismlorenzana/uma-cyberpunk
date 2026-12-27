@@ -208,6 +208,8 @@ export interface Prize { id: string; at: Tile }
 export type Kit = Readonly<Record<string, Partial<Readonly<Rig>>>>
 
 export interface Mission {
+  /** Preview the counted part from the matching side on a first tap. */
+  hintSide?: boolean
   id: string
   /** One digit a tile, row 0 at the back. */
   heights: readonly string[]

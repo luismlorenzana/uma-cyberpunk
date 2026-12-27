@@ -26,7 +26,7 @@ by taking the enemy's rigs apart, piece by piece, from the right side.**
 | **The choice that never goes away** | Spend Charge now for a stronger move, or hold it to answer on their turn |
 | **The reason to be careful** | What you break, you can't take home |
 | **On the phone** | Five of yours against five to eight. Two or three taps a turn. Eight to twelve minutes |
-| **The first five minutes** | A six-turn fight you could lose, and one new thing each turn (section 5) |
+| **The first five minutes** | A four-turn limit, a two-turn win and a real loss (section 5) |
 | **The ship** | A ship is a rig you stand inside: same parts, same breaks. What you break from the bridge isn't there when you land |
 
 ## 1. Why the old game's battles didn't feel good
@@ -255,17 +255,15 @@ tap one to see how far she reaches and whom she'd go for.
 
 A new game has to give you a fight you could have lost by minute five, against a foe you can see
 ([the roadmap's bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)). A normal mission
-is far too long for that. So the first one is **six turns, a little over two minutes**, two of yours against two of theirs.
-Someone who stands still and holds comes round sooner, so waiting all the way gets eight turns before the cannon fires. That's
-intended: it loses all the same.
+is far too long for that. Here you have **four moving turns**. A coordinated pair can win in two.
+Holding in place brings a unit back sooner, but the deadline still fires if you keep waiting.
 
-| By | You've |
+| By | Check from a new save |
 |---|---|
-| **0:30** | Named the Captain and picked her |
-| **2:00** | Watched one full-screen scene with a choice in it: the end of her Errand, going wrong. She opens a channel, and yours is the only voice that answers |
-| **2:15** | Seen the board, the machine and what it's aiming at |
-| **4:30** | Won, or lost and taken a turn back |
-| **5:00** | Helped her keep a part, and she's asked who you are |
+| **2:00** | A choice answered in the scene |
+| **5:00** | A win, with a loss possible on the same board |
+| **8:00** | Her page |
+| **20:00** | A calendar with something to do together today |
 
 ### The last lift
 
@@ -277,20 +275,15 @@ ear, a long way off.
 |---|---|
 | **The board** | 7 × 6, a ledge along the back. It all fits on the screen |
 | **You want** | The cannon arm broken. The fight ends that second |
-| **You lose** | If the count runs out: it fires after the third round, your sixth turn |
-| **The machine** | Cannon arm 35, glowing. A plate covers its front, so hits from there do half. It never answers |
+| **You lose** | If the count runs out: it fires after the second round, your fourth turn |
+| **The machine** | Cannon arm 19, glowing. A plate covers its front, so hits from there do half. It never answers |
 | **The soldier** | Core 18, each arm 8, Legs 10, one Charge, a gun and a shield. She's standing in your way |
 
-**Each turn teaches one thing, and it's the thing you need that turn:**
-
-| Turn | You do | You see | What it teaches |
-|---|---|---|---|
-| **1 · rifle** | Tap the soldier | From her gun side: **gun arm 8 → 0**. It falls off, and the light at her feet goes out | **Side:** where you stand is what you hit. **Charge:** break something and she can't answer |
-| **Hers** | – | She comes at the rifle with nothing to shoot, and turns her back on the blade | |
-| **2 · blade** | Tap her again | From behind: **Core 18 → 0**. She kneels. From the front it would have been 7 | **Facing:** backs are worth finding |
-| **3 · rifle** | Move up, and hold | A second light, then a third, on the ring at her own feet | **Your** Charge adds up |
-| **4 · blade** | Get round to the cannon side | **Cannon arm 35 → 18** | It takes more than one of you |
-| **5 · rifle** | Climb the ledge | 15 isn't enough. The blade's ring lights: **she joins, and it breaks** | A held Charge works on your turns too. Height helps |
+**The two-turn route.** From (1, 3) break the guard's right arm. That stops the answer, draws the guard clear
+and puts the rifle in range to join. The blade has seven movement points to go around the crate to (3, 1).
+Select the objective to preview its exposed side. You can still change the tile, aim or hold a partner back.
+The blade does 17 and the rifle joins for 2. Withhold that charge and the forecast leaves 2.
+Taking out the guard first still works in four turns and can bring home a shield.
 
 The hum stops, the cannon's card drops off the strip, and the lift starts to move. That's the best moment in the game, and
 you've had it by minute five.
@@ -305,14 +298,10 @@ you've had it by minute five.
 | Ignores the soldier | Loses |
 | Taps at random | Almost never wins |
 | Makes a good choice 7 turns in 10 | Wins about half the time, first try |
-| Uses what it teaches | Wins on turn five of six |
+| Uses the flank and a join | Wins on turn two of four |
 
-Those are the game's own players, not people. The numbers move once people play it. The whole winning run has 19 seconds of
-animation in it; the rest of the time is yours.
-
-**Measured on the phone playthrough** (26 December, at a slow reader's pace, on the stand-in story): the fight takes a minute and a
-half, and it's won at **minute 6.5, not five**. It only starts at minute 5, because the story has two scenes before it where this
-page has one. To be won by five, it has to start by minute 3.5.
+Use the shared phone clock from the title through the end of the fight. See [the opening](../story.md#phone-pace).
+The short board is pinned in the save. Unversioned starts and unfinished saves keep the original six-turn board.
 
 ### How it teaches
 
@@ -904,7 +893,7 @@ soft, and it lasts about a second.
 | **A Rig Break** | Silence for a beat, then she kneels. A foe's visor goes dark: she puts down what she was carrying, gets up and goes home. A machine comes apart into light |
 | **A signature or Resonance** | The only full-screen moments: her picture, her colour, her name for it |
 
-Speeds: full, quick (the default after the first time), off. Enemy turns play faster, and one tap skips to yours.
+Speeds: full, quick (the opening default and the default after a win), off. Enemy turns play faster, and one tap skips to yours.
 
 ### The moments that need a sound
 
@@ -973,7 +962,7 @@ wait in [`harvest/rpg`](../../harvest/rpg/README.md).
 | Piece | What it is |
 |---|---|
 | **Five Heroines, invented names** | **Brass Kettle**, Bulwark: *swap, then shelter*. **Tin Comet**, Thruster: *leap, then harder on arms*. **Night Ferry**, Launcher: *line, then they act later*. **Paper Static**, Deck: *mark, then spills Charge*. **Sunday Rain**, Med: *field, then mends*. Their own names for them: Behind me, Falling star, Last call, Got your number, Breathing room |
-| **The first fight: The last lift** (six turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
+| **The first fight: The last lift** (four turns) · **playable** | Section 5, exactly: Night Ferry and the port's crane hand, the lesson, the hints, the rewind, and a foe you can see |
 | **The dry lock** (standard) · **playable** | Section 5: all five hold a hauler's gate for five rounds. Two levels, a crane, a cable, a water gate that opens behind you, and a Lieutenant with a cannon arm |
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
@@ -1030,7 +1019,7 @@ it's been played start to finish by hand, twice, and enjoyed the second time.
 | **RG22** | One fixed view with a flat plan; the attack plays on the board |
 | **RG23** | Two or three taps a turn; four buttons at most |
 | **RG24** | Every moment that needs a sound has a name; a break is the loudest and a Rig Break is the only silence |
-| **RG25** | The first fight ends her Errand: six turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
+| **RG25** | The first fight ends her Errand: four turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
 | **RG26** | It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind |
 | **RG27** | One new thing a mission after that |
 | **RG28** | A short mission before the Reunion can field fewer than five. Shift change has three, so each one's job is plain |

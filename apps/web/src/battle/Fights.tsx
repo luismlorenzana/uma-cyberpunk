@@ -26,7 +26,8 @@ export default function Fights() {
   const cast = useMemo((): Cast | null => (open ? castOf(MISSIONS[open]!, STAGINGS[open]!.names) : null), [open])
   if (!dev) return null
   const start = (encounter: string, kit?: Kit) => {
-    tell({ type: 'rpg/begin', encounter, party: seatsOf(encounter).map((seat) => `nobody-${seat}`), ...(kit && { kit }), ...(learned && { terms: { rooms: ['battery', 'flight-deck', 'med-bay'] } }) })
+    const terms = encounter === 'last-lift' ? { opening: 'short' } as const : learned ? { rooms: ['battery', 'flight-deck', 'med-bay'] } as const : undefined
+    tell({ type: 'rpg/begin', encounter, party: seatsOf(encounter).map((seat) => `nobody-${seat}`), ...(kit && { kit }), ...(terms && { terms }) })
     const { fight } = latest.current
     if (learned && fight) { latest.current = { ...latest.current, fight: { ...fight, crew: LEARNED } }; setNow(latest.current) }
   }

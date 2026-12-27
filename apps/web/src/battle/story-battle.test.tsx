@@ -36,7 +36,8 @@ afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlob
 it('begins once, with her in the first seat and by her own name', async () => {
   await open()
   expect(here.sent).toEqual(['rpg/begin'])
-  expect(mine().fight).toMatchObject({ encounter: 'last-lift', who: { her: 'actor-1' } })
+  expect(shown().pace).toBe('quick')
+  expect(mine().fight).toMatchObject({ encounter: 'last-lift', terms: { opening: 'short' }, who: { her: 'actor-1' } })
   expect([shown().cast('her').name, shown().cast('hand').name, shown().plain, shown().invented]).toEqual(['actor-1, by name', 'Crane hand', false, false])
 })
 it('picks up the same fight, at the same turn, after the game’s been closed', async () => {
@@ -54,7 +55,7 @@ it('won, it’s the rules that say what came home, Life that hears what it took,
   await open()
   await act(async () => { shown().onDone({} as BattleReport); shown().onDone({} as BattleReport) })
   expect(done).toMatchObject([{ encounter: 'last-lift', won: true, fought: ['actor-1'] }])
-  expect([mine().fight, mine().bag, mine().won]).toEqual([undefined, { 'arm/shield': 1 }, { 'last-lift': 1 }])
+  expect([mine().fight, mine().bag, mine().won]).toEqual([undefined, {}, { 'last-lift': 1 }])
   expect(here.told).toMatchObject([{ type: 'battle/done', report: { won: true } }])
 })
 it('teaches nobody twice', async () => {

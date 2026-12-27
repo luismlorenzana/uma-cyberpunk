@@ -63,7 +63,7 @@ describe('teaching (§5)', () => {
     let f = prepare('last-lift', 1)
     const seen = [turnsLeft(f.state, 'cannon')]
     for (const t of [FIRST, strike('hand', [4, 3], 'soldier', 'core')]) { f = step(f, t); seen.push(turnsLeft(f.state, 'cannon')) }
-    expect(seen).toEqual([6, 5, 4])
+    expect(seen).toEqual([4, 3, 2])
   })
 })
 
