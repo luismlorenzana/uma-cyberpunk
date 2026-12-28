@@ -8,10 +8,11 @@
 // somebody to look at. A real pack's stay out of git: they show the story. What it all means: uma-platform's docs/ux.md, "The playthrough".
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { playRuns, findChrome, openGame, sayPlayed } from '@luismlorenzana/uma-kit/checks'
+import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { WELL } from './fight.mjs'
 
+const { findChrome, openGame, sayPlayed } = checks
 const option = (name) => {
   const at = process.argv.indexOf(name)
   if (at < 0) return undefined
@@ -149,6 +150,7 @@ async function playChapters() {
   } finally { await game.close() }
 }
 
+if (packs && !checks.playRuns) throw new Error('Packed runs require the Uma Kit release with pack verification')
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
 
@@ -166,13 +168,15 @@ else {
 async function openings() {
   let n = 0
   let begins
-  for await (const played of playRuns({
+  const options = {
     dist, record, packs, tell, only, threeD: true, ...STEPS,
     async fight(page, how) {
       if (how === 'well') begins ??= page.minutes()
       return STEPS.fight(page, how)
     },
-  }, series)) {
+  }
+  const runs = packs ? checks.playRuns(options, series) : [await checks.checkPlaythrough(options)]
+  for await (const played of runs) {
     if (series) console.log(`Run ${++n} · first fight opens ${begins ?? 'unreached'} · ${played.faults.length} faults`)
     begins = undefined
     const report = sayPlayed(played)
