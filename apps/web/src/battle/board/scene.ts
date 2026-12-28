@@ -113,9 +113,19 @@ export class BoardView {
       const ms = now - this.last
       // At rest, 30 frames a second is plenty and the phone stays cool. Anything moving gets every frame.
       if (ms < 30 && !this.clock.busy && !this.sparks.length) return
-      // A phone that can't hold 30 for a second and a half drops the post effects, once, and keeps its pace.
+      // Drop post effects first. If the board still misses its frame budget, stop drawing shadow maps.
+      // The controls and text stay at the phone's full resolution.
       slow = ms > 38 && ms < 2000 ? slow + Math.min(ms, 400) : Math.max(0, slow - ms)
-      if (slow > 1500 && this.stage.tier !== 'saver') { slow = 0; this.stage.useTier('saver'); this.stage.apply() }
+      if (slow > 1500) {
+        slow = 0
+        if (this.stage.tier !== 'saver') {
+          this.stage.useTier('saver')
+          this.stage.apply()
+        } else if (this.stage.life.shadows) {
+          this.stage.life.shadows = false
+          this.stage.apply()
+        }
+      }
       this.last = now
       void keepUp(ms, (part, draw) => this.step(part, draw), () => this.raf !== 0)
     }
