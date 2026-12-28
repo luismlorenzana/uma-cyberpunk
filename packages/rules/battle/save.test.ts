@@ -8,7 +8,7 @@ const heard: GameEvent[] = []
 let close = 60
 const life: Module<null, { type: 'life/none' }> = { id: 'life', version: 1, start: () => null, apply: (state) => ({ state }), hear: (state, event) => { heard.push(event); return state }, bond: (_, her: HeroineId) => viewBond(her, { tier: 'trusted', bar: close }) }
 const rules = createRules('cyberpunk', [story, life, rpg])
-const begin = () => rules.begin({ owner: 'me', player: { name: 'Rook', pronouns: 'they' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0001', seed: 1, at: 0 })
+const begin = () => rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0001', seed: 1, at: 0 })
 type Save = ReturnType<typeof begin>
 const send = (save: Save, ...commands: RpgCommand[]) => commands.reduce((now, c) => rules.send(now, c as never, 1), save)
 const mine = (save: Save) => save.state.rpg as RpgState
@@ -86,4 +86,14 @@ describe('a fight in the save', () => {
     const ms = Number(process.hrtime.bigint() - from) / 1e6
     expect(ms).toBeLessThan(2000)
   })
+})
+
+it('opens an older profile with the same name, day and game progress', () => {
+  const current = begin()
+  const saved = { ...current, player: { name: current.player.name, pronouns: 'they' } }
+  const opened = rules.open(saved)
+  expect(opened.changed).toBe(true)
+  expect(opened.save).toEqual(current)
+  expect(opened.save.player).toStrictEqual({ name: current.player.name })
+  expect(rules.open(opened.save).changed).toBe(false)
 })

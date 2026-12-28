@@ -10,7 +10,7 @@ const world = { random: () => () => 0.4, bond: (her: string) => viewBond(her, { 
 const here = vi.hoisted(() => ({ state: undefined as unknown, sent: [] as string[], shown: undefined as unknown, told: [] as unknown[] }))
 vi.mock('./Battle', () => ({ Battle: (props: BattleProps) => { here.shown = props; return null } }))
 vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
-  ...(await real<object>()), usePlayer: () => ({ name: 'Rook', pronouns: 'they' }), Picture: () => null,
+  ...(await real<object>()), usePlayer: () => ({ name: 'Rook' }), Picture: () => null,
   useGame: () => ({
     state: () => here.state, library: { find: async () => undefined }, person: (id: string) => ({ name: `${id}, by name` }), sample: false, settings: { still: false }, hasSound: false, dev: false, go: () => {}, config: { words: { office: 'Captain' } },
     send: (command: RpgCommand) => { here.sent.push(command.type); try { const { state, events } = rpg.apply(here.state as RpgState, command, world); here.state = state; here.told.push(...(events ?? [])); return { ok: true } } catch (e) { return { ok: false, reason: (e as Error).message } } },

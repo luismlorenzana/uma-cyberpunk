@@ -60,7 +60,7 @@ it.skipIf(!process.env.CYBER_PACK)('keeps two independent roads through the week
   }
   try {
     await session.open()
-    expect(session.begin({ name: 'Test', pronouns: 'they' }).ok).toBe(true)
+    expect(session.begin({ name: 'Test' }).ok).toBe(true)
     for (const id of crew) {
       for (let i = 0; i < 5; i++) {
         expect(nextWith(life(), 'cyberpunk', id)?.ready).toBe(false)
