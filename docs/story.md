@@ -24,6 +24,8 @@ same rules, timings, save and scenes a player gets. Keep captures and pack conte
 local. See [the phone bar](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md#the-playthrough).
 
 Run `pnpm --filter web play --packs <folder> --three` after building the local pack.
+Use the golden pack built outside every repo. Each save, both completed scenes and the active opening must match
+the supplied digest at the first fight. Keep the three verified digests and the four times per run.
 The run ends in failure if any deadline or route fails in any of the three saves.
 The default build keeps a separate invented save so public CI can run without private files.
 The minute-ten language check is part of `pnpm lint`. Check terminology in context as
