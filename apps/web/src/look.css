@@ -13,3 +13,15 @@
 @keyframes cy-voice { 20% { background-size: .18em 62%, .18em 34%, .18em 70%, .18em 100%, .18em 40%, .18em 66%, .18em 30%; } 45% { background-size: .18em 20%, .18em 80%, .18em 44%, .18em 62%, .18em 100%, .18em 48%, .18em 60%; } 70% { background-size: .18em 14%, .18em 18%, .18em 16%, .18em 22%, .18em 16%, .18em 18%, .18em 14%; } }
 .ue-frame[data-game='cyberpunk'] .ue-title .ue-plate:not([data-main]) { border-left: .22em solid var(--cy-magenta) !important; }
 :root[data-still] .ue-frame[data-game='cyberpunk'] .ue-title header p::before { animation: none; }
+
+/* The shared record can outgrow the space under Back in short landscape windows.
+   Let the two columns scroll together, with the first row reachable at the top. */
+.ue-pick:has(svg [data-side]) > div {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ue-pick:has(svg [data-side]) > div > div {
+  align-self: safe center;
+  overflow-wrap: anywhere;
+}
