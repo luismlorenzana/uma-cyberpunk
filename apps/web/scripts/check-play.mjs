@@ -2,16 +2,24 @@
 // day on the calendar, then the app closed and opened. It fails when one of the first ten minutes' promises comes too late, and when
 // anything is gone afterwards. It runs with `build`, on a build of its own with nobody signed in.
 //   pnpm --filter web play [--tell] [--minutes] [--packs <folder> [--three]] [--record <folder> [--fight]]
+// For three fresh saves use --three --packs <folder>. Each first fight must prove the supplied digest.
 // `--tell` says every press and its minute. `--minutes` stops once the first ten are kept or missed. `--packs` plays real packs in
 // place of the invented story. `--record` keeps a picture of every screen, for the atlas, and `--fight` adds five of the first fight, for
 // somebody to look at. A real pack's stay out of git: they show the story. What it all means: uma-platform's docs/ux.md, "The playthrough".
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkPlaythrough, findChrome, openGame, sayPlayed } from '@luismlorenzana/uma-kit/checks'
+import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { WELL } from './fight.mjs'
 
-const option = (name) => { const at = process.argv.indexOf(name); return at < 0 ? undefined : resolve(process.env.INIT_CWD ?? '.', process.argv[at + 1]) }
+const { findChrome, openGame, sayPlayed } = checks
+const option = (name) => {
+  const at = process.argv.indexOf(name)
+  if (at < 0) return undefined
+  const folder = process.argv[at + 1]
+  if (!folder || folder.startsWith('--')) throw new Error(name + ' needs a folder')
+  return resolve(process.env.INIT_CWD ?? '.', folder)
+}
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/play'), record = option('--record') ?? process.env.PLAY_RECORD, packs = option('--packs')
 const tell = process.argv.includes('--tell') ? console.log : undefined, only = process.argv.includes('--minutes') ? 'minutes' : undefined
 const series = process.argv.includes('--three')
@@ -142,35 +150,37 @@ async function playChapters() {
   } finally { await game.close() }
 }
 
+if (packs && !checks.playRuns) throw new Error('Packed runs require the Uma Kit release with pack verification')
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
-  // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
-  Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
+
+
   if (process.argv.includes('--week') || process.argv.includes('--endings')) {
     const { runWeek } = await import('./week.mjs')
     await runWeek(web, packs)
   } else {
-    await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
+    await build({ root: web, mode: 'phone-check', logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
     if (process.argv.includes('--chapters')) await playChapters()
     else await openings()
   }
 }
 
 async function openings() {
-  // Each call owns a browser and a fresh save. Keep the loss, the reloads and the visits in every run.
-  // Finish all three even if one misses a deadline. One fault fails the set.
-  for (let n = 1; n <= (series ? 3 : 1); n++) {
-    let begins
-    const played = await checkPlaythrough({
-      dist, record, packs, tell, only, threeD: true, ...STEPS,
-      async fight(page, how) {
-        if (how === 'well') begins ??= page.minutes()
-        return STEPS.fight(page, how)
-      },
-    })
-    if (series) console.log(`Run ${n} · first fight opens ${begins ?? 'unreached'} · ${played.faults.length} faults`)
+  let n = 0
+  let begins
+  const options = {
+    dist, record, packs, tell, only, threeD: true, ...STEPS,
+    async fight(page, how) {
+      if (how === 'well') begins ??= page.minutes()
+      return STEPS.fight(page, how)
+    },
+  }
+  const runs = packs ? checks.playRuns(options, series) : [await checks.checkPlaythrough(options)]
+  for await (const played of runs) {
+    if (series) console.log(`Run ${++n} · first fight opens ${begins ?? 'unreached'} · ${played.faults.length} faults`)
+    begins = undefined
     const report = sayPlayed(played)
-    console.log((series ? report.filter(line => /^\s*by minute |^Play:/.test(line)) : report).join('\n'))
+    console.log((series ? report.filter(line => /^\s*by minute |^Play:|^Pack:|^  ✗/.test(line)) : report).join('\n'))
     if (played.faults.length) process.exitCode = 1
   }
 }

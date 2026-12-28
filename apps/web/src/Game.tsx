@@ -5,17 +5,13 @@ import '@luismlorenzana/uma-life/life.css'
 import '@luismlorenzana/uma-life/cyberpunk.css'
 import './look.css'
 import { GameShell, type GameShellProps } from '@luismlorenzana/uma-kit/game'
-import { SETTINGS } from '@luismlorenzana/uma-engine/react'
 import { use } from 'react'
-import { FIREBASE } from './firebase'
+import { FIREBASE, LOCAL_OPENING } from './firebase'
 import { EXTENSIONS, GAME, WORDS } from './settings'
 
-// Show the full line on first contact. Saved reading preferences take precedence.
-SETTINGS.text = 'whole'
-
-/** An invented scene and the first fight, played until a first pack is released. It's asked for at once, but stays out of the first load. */
-const invented = import('./sample').then(({ sample }) => sample())
+// Phone tests and local development are the only callers of the sample.
+const invented = LOCAL_OPENING ? import('./sample').then(({ sample }) => sample()) : undefined
 
 export default function Game({ registerSW }: Pick<GameShellProps, 'registerSW'>) {
-  return <GameShell game={GAME} opening="story/first-day/scene" words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} sample={use(invented)} {...(registerSW && { registerSW })} />
+  return <GameShell game={GAME} opening="story/first-day/scene" words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} {...(invented && { sample: use(invented) })} {...(registerSW && { registerSW })} />
 }

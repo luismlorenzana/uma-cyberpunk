@@ -47,7 +47,7 @@ function Start() {
 export async function runWeek(web, packs) {
   if (!packs) throw new Error('Week needs --packs')
   const dist = resolve(web, 'node_modules/.cache/phone-week')
-  await build({ root: web, plugins: [phone], logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
+  await build({ root: web, mode: 'phone-check', plugins: [phone], logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
   const game = await openGame({ dist, packs, threeD: true })
   const { page } = game
   const move = path => page.eval("history.pushState({}, '', " + JSON.stringify(path) + "); dispatchEvent(new PopStateEvent('popstate'))")

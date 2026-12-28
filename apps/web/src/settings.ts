@@ -10,8 +10,6 @@ export const WORDS: GameWords = {
   title: 'Uma Cyberpunk',
   tagline: 'Somebody’s listening.',
   office: 'Captain',
-  askName: 'What do they call you, Captain?',
-  askHeroine: 'Whose call do you take?',
   begin: 'New game',
   tiers: { met: 'She knows your voice', friend: 'Friends', trusted: 'She trusts you', dating: 'You’re together', 'true-love': 'You promised' },
 }
@@ -40,7 +38,7 @@ const decks = lifeWith({ place: () => import('./ship/Deck') })
 const campaign: Extension = {
   ...decks,
   module: () => import('./roster').then(m => m.roster),
-  menu: [...decks.menu ?? [], { at: 'map', path: 'chapters', title: 'Chapters' }],
+  menu: [...decks.menu ?? [], { at: 'record', path: 'chapters', title: 'Chapters' }],
   screens: [
     { path: 'quarters', title: 'Shared quarters', menu: false, load: () => import('./Quarters') },
     { path: 'watches', title: 'Watches', menu: false, load: () => import('./ship/Watches') },
