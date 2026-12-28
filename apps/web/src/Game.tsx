@@ -12,6 +12,8 @@ import { EXTENSIONS, GAME, WORDS } from './settings'
 // Phone tests and local development are the only callers of the sample.
 const invented = LOCAL_OPENING ? import('./sample').then(({ sample }) => sample()) : undefined
 
+const record = () => import('./sides')
+
 export default function Game({ registerSW }: Pick<GameShellProps, 'registerSW'>) {
-  return <GameShell game={GAME} opening="story/first-day/scene" words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} {...(invented && { sample: use(invented) })} {...(registerSW && { registerSW })} />
+  return <GameShell record={record} game={GAME} opening="story/first-day/scene" words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} {...(invented && { sample: use(invented) })} {...(registerSW && { registerSW })} />
 }
