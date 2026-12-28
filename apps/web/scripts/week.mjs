@@ -35,7 +35,7 @@ function Start() {
   return <button className="ue-button" data-start onClick={() => {
     crew = it.library.released().slice()
     crew.push(it.library.heroines().find(id => !crew.includes(id)))
-    if (!it.session.begin({ name:'Test', pronouns:'they' }).ok) throw Error('Save')
+    if (!it.session.begin({ name:'Test' }).ok) throw Error('Save')
     window.week = { session: it.session, crew, library: it.library }
     it.go('home')
   }}>Start</button>

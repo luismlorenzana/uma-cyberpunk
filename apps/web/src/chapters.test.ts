@@ -68,7 +68,7 @@ it.skipIf(!process.env.CYBER_PACK)('plays a pair from the local pack through boa
   const store = { load: async () => undefined, write: async () => {}, keepPiece: async () => {} } as unknown as Store
   const game = createSession({ rules, store, owner: 'test', device: 'phone', library, pins: { standIn: ref } })
   await game.open()
-  expect(game.begin({ name: 'Test', pronouns: 'they' }).ok).toBe(true)
+  expect(game.begin({ name: 'Test' }).ok).toBe(true)
   const cast = Object.fromEntries(await Promise.all(ids.map(async id => [id, { party: (await library.person(id))?.party }])))
   const assemble = { type: 'life/cast', cast } as const
   expect(game.send(assemble).ok).toBe(true)
