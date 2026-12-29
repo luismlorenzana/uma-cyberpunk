@@ -16,6 +16,15 @@ it('never mistakes a declined scene, a tier alone, or another page for a wedding
   expect(logOf(state, past({ ...row, earned: ['tier/true-love'] }), 'a')?.vow).toBe(0)
 })
 
+it('keeps the log available while waiting and only replays an earned ending', () => {
+  const state = { bonds: { a: { tier: 'true-love', steps: 7, aboard: true } }, cast: { a: { endingAfter: 'arrival' } } } as unknown as LifeState
+  const story = { played: [{ scene: wedding('a'), heroine: 'a', earned: ['tier/true-love'] },
+    { scene: ending('a'), heroine: 'a', earned: [] }] } as unknown as StoryState
+  expect(logOf(state, story, 'a')).toMatchObject({ held: true, available: false, last: -1 })
+  expect(choiceAtHome(state, story, 'a', [])).toBeUndefined()
+  expect(choiceAtHome({ ...state, milestones: ['arrival'] }, story, 'a', [])).toBe(ending('a'))
+})
+
 it.skipIf(!process.env.CYBER_PACK)('keeps two independent roads through the week and reopens each exact reading', async () => {
   const read = async (key: string) => readFile(`${process.env.CYBER_PACK}/${key}`)
   const golden = (await readPointer(read, 'stand-in'))!, accepted = await readPointer(read, 'authored').catch(() => undefined)

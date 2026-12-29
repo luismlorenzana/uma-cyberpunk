@@ -43,6 +43,7 @@ function LogPage({ id }: { id: string }) {
     <div className="cp-pair">
       <button onClick={() => read(record.vow)}>Wedding · Replay</button>
       <button onClick={() => go(`life/her/${id}`)}>Her page</button>
+      {record.held && <p role="status">Her ending waits for one event. Ordinary visits are open.</p>}
       {record.last >= 0 && <button data-replay onClick={() => read(record.last)}>Her ending · Replay</button>}
       {next && <button data-next disabled={busy} onClick={() => void play(next)}>
         {record.last < 0 ? 'Her ending' : 'Time together'}
