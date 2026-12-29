@@ -24,9 +24,7 @@ anybody. The log records the date using the calendar that belongs to the pack.
 | After it | Replay from the Journal. The next unplayed home scene, in pack order |
 | Every day | Her page, plans, dates and visits. Private evenings still ask each time |
 
-The personal ending has no campaign gate. The campaign destination in the canon
-belongs to the game's own later ending. Waiting for it would keep a personal ending
-behind the whole campaign. Use `heroine/<id>/true-love`, `ending` and `after/<n>`
+The accepted personal ending may name one required world event with `endingAfter`. If it does, only this ending waits for its matching fact. Without that field the ending opens after marriage. A campaign by itself never blocks visits or an unrelated partner. Use `heroine/<id>/true-love`, `ending` and `after/<n>`
 under that same prefix. The library picks the accepted piece or the golden one.
 Play records the exact version and choices. Replaying a record never grants its rewards
 again. The next chapter or next day always has a way back.

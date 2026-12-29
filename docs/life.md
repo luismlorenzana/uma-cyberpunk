@@ -4,6 +4,10 @@ Sources are `pages/duality.md`, `pages/bonds.md`, `games/cyberpunk/hub.md` and
 `games/cyberpunk/player.md`. Read this with [the day](https://github.com/luismlorenzana/uma-platform/blob/main/docs/life/definition.md),
 [chapters](story.md) and [the ship](ship.md).
 
+## The shared calendar
+
+Conditions belong to individual endings. A home visit and an ordinary evening stay available while the one named event is outstanding. Shared Life checks the actual invitation separately from the activity. See `apps/web/src/relationship.test.ts` and the shared contracts in Platform.
+
 ## One week
 
 Life reads `calendar/year` when it opens the library. The calendar heading uses the count

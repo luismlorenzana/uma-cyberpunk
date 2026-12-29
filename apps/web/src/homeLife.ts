@@ -25,8 +25,10 @@ export function logOf(life: LifeState, story: StoryState, id: string) {
     (name !== wedding(id) || p.earned.includes('tier/true-love')))
   const vow = own(wedding(id))
   if (bondOf(life, id).tier !== 'true-love' || vow < 0) return
-  const last = own(ending(id))
-  return { vow, last, available: last < 0 && nextWith(life, 'cyberpunk', id)?.step === 'ending' }
+  const last = story.played.findIndex(p => p.heroine === id && p.scene === ending(id) && p.earned.includes('ending'))
+  const wait = life.cast[id]?.endingAfter
+  const held = last < 0 && !!wait && !life.milestones?.includes(wait)
+  return { vow, last, held, available: last < 0 && nextWith(life, 'cyberpunk', id)?.step === 'ending' }
 }
 
 export async function homePieces(library: Library, id: string) {
