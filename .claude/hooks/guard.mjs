@@ -2,9 +2,9 @@
 // The Uma read guard: a PreToolUse hook that each Uma folder's .claude/settings.json runs before every file, shell
 // and web tool.
 //
-//   1. Read only the eight Uma folders, side by side in one workspace folder (UMA_FOLDERS). Claude Code's own session
+//   1. Read only the seven Uma folders, side by side in one workspace folder (UMA_FOLDERS). Claude Code's own session
 //      files stay open: the scratchpad and task output, plans, this project's transcripts and tool results, skills.
-//      A git worktree of one of the eight counts as that folder, wherever it sits.
+//      A git worktree of one of the seven counts as that folder, wherever it sits.
 //   2. Never read commit history: git log, show, blame, reflog and the rest, old file versions, the .git folder,
 //      GitHub commit lists.
 //   3. Never open a Ranker folder or an owner-private folder (the authoring repos' AGENTS.md).
@@ -19,11 +19,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const UMA_FOLDERS = [
-  'uma-farm', 'uma-quest', 'uma-cyberpunk', 'uma-platform', 'uma-canon', 'uma-story', 'uma-art-authoring', 'uma-story-authoring',
+  'uma-farm', 'uma-quest', 'uma-cyberpunk', 'uma-platform', 'uma-canon', 'uma-story', 'uma-art-authoring',
 ]
 
-export const RULE = 'Read only the eight Uma folders (uma-farm, uma-quest, uma-cyberpunk, uma-platform, uma-canon, uma-story, '
-  + 'uma-art-authoring, uma-story-authoring) and never read commit history. This refusal is final: do not reach the same '
+export const RULE = 'Read only the seven Uma folders (uma-farm, uma-quest, uma-cyberpunk, uma-platform, uma-canon, uma-story, '
+  + 'uma-art-authoring) and never read commit history. This refusal is final: do not reach the same '
   + 'thing another way.'
 
 const PRIVATE_DIRS = new Set(['owner-private', 'owner-only', 'private-variants', 'private-art-outbox', 'art-private'])
@@ -212,7 +212,7 @@ export function makeGuard(o) {
 
   function checkPath(p) {
     if (!p) return null
-    return forbidden(p) || (allowed(p) ? null : `${p} is outside the eight Uma folders`)
+    return forbidden(p) || (allowed(p) ? null : `${p} is outside the seven Uma folders`)
   }
 
   function checkGlob(pattern, base) {
