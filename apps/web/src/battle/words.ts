@@ -67,6 +67,7 @@ export const JOB: Readonly<Record<Job['kind'], { name: string; ask: string; go: 
 export const SWITCH: Readonly<Record<SwitchSetup['does'], { go: string; does: string }>> = {
   live: { go: 'Drop the cable', does: 'Live for a round' }, drop: { go: 'Drop the load', does: 'It stays where it lands' }, door: { go: 'Open the door', does: 'It isn’t there any more' }, lift: { go: 'Throw the lift', does: 'And whoever’s on it' },
   dark: { go: 'Kill the lights', does: 'No gun past two tiles' }, airlock: { go: 'Open the airlock', does: 'Drags the whole line' },
+  hack: { go: 'Work it', does: 'One more go done' },
 }
 /** What else could go into a strike, beside Strike. */
 export const EXTRA = { called: { name: 'Call it', does: 'Any part she likes' }, drop: { name: 'Drop in', does: 'Lands behind her' }, pair: { name: 'Together', does: 'Both, and harder' }, then: { name: 'Then move', does: 'Two more tiles' }, next: { name: 'Your turn', does: 'Pick who’s next' } } as const

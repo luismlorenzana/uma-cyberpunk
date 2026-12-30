@@ -10,8 +10,8 @@ pnpm --filter @cyber/rules test
 ```
 
 The tests play every mission with the game's own players: someone who waits, someone who rushes, someone who taps at
-random, someone who chooses well most of the time, and someone who looks ahead. To see how hard a mission is before and after a
-change, ask the simulator:
+random, someone who chooses well most of the time, and someone who looks ahead (`players.ts` has the first four). To see how
+hard a mission is before and after a change, ask the simulator:
 
 ```bash
 SIM=dry-lock N=200 G=0.75,1 pnpm --filter @cyber/rules test simulate
@@ -23,7 +23,7 @@ SIM=dry-lock N=200 G=0.75,1 pnpm --filter @cyber/rules test simulate
 |---|---|---|
 | **4. A battle** | Turns by Speed, sides and parts, breaks, height, cover, pushing, zones, Charge, counters, Cover, Crossfire, big attacks, every hack, every terminal | – |
 | **4. Ground that changes** | All of it: oil, fire, water, live ground, smoke and airlocks, with the barrels, pipes, blasts and cables that set them off. `painted` gives a forecast the whole chain | – |
-| **5 and 6. Missions** | The last lift, Shift change, The dry lock: cancel, rescue and hold | The other objectives ([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)) |
+| **5 and 6. Missions** ([Operations](../../../docs/operations.md)) | The last lift, Shift change, The dry lock. The canon's seven objectives: defeat all, defeat the leader, free the leader, reach, hold, escort and hack. A board for every fight in the first release's chapters (`missions/operations.ts`, `missions/chapters.ts`), two linked boards for a pair's ten (`linked`, `managed`), and a landing to choose at the briefing | The screens around them ([#291](https://github.com/luismlorenzana/uma-cyberpunk/issues/291)) |
 | **7. Foes** ([their page](../../../docs/foes.md)) | Machines and their orders, soldiers and their lead voice, Lieutenants and how they come back, Heralds, nine peoples' ways, fates, the first release's three lead fights, the Collared | The tenth way ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). The capitals' Heralds, and Queens ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)) |
 | **8. Rigs** | All six slots, every arm and its charged move, weight, what the unit on her back does, the four Marks, salvage | – |
 | **9. Heroines** | A sheet each: five stats, 20 habits, 100 signatures, and `checkCast` over all 200 | The real 200, from the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |

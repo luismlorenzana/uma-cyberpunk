@@ -7,21 +7,14 @@
 // before and after, on the same seeds. G can also be `wait` and `rush`: nobody should win like that. KIT and CREW are JSON, by seat: KIT='{"blade":{"right":"lance"}}' changes a rig, and
 // CREW='{"net":{"ranks":{"deck":5}}}' says how far she's got. TERMS='{"difficulty":"hard"}' is the briefing's.
 import { expect, it } from 'vitest'
-import { advice, MISSIONS, prepare, sideOf, step, strikes, turnsOf, unitOf, wayOut, type Crew, type Fight, type Kit, type State, type Terms, type Turn } from './index'
+import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Crew, type Fight, type Kit, type State, type Terms, type Turn } from './index'
+import { rushes, waits } from './players'
 import { roll } from './rng'
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
 
 /** Somebody who chooses well that often. The same player in every test that says so. */
 const player = (how: string, i: number): ((s: State) => Turn) => (how === 'wait' ? waits : how === 'rush' ? rushes : careful(Number(how), i))
-const waits = (s: State): Turn => { const u = unitOf(s, s.acting!); return { unit: u.id, to: [u.x, u.z] } }
-/** Straight at whoever or whatever it's about, and nobody else. */
-function rushes(s: State): Turn {
-  const { goal, counts } = s.mission, it = goal.kind === 'cancel' ? counts[0]!.unit : goal.kind === 'hold' ? counts[0]?.unit ?? goal.unit : goal.unit, to = unitOf(s, it), all = turnsOf(s), o = sideOf(s, it) === 'foe' ? strikes(s, s.acting!, it)[0] : undefined
-  if (o) return { unit: s.acting!, to: o.to, strike: { target: o.target, arm: o.arm } }
-  const far = (t: Turn) => Math.abs(t.to[0] - to.x) + Math.abs(t.to[1] - to.z)
-  return all.filter((t) => !t.strike && !t.job && !t.sign && !t.use && !t.smash).reduce((a, b) => (far(b) < far(a) ? b : a))
-}
 const careful = (good: number, i: number) => (s: State): Turn => {
   if (roll('good', s.turns, 'player', 'choice', i) < good) return (env.AHEAD ? wayOut(s) : advice(s)).turn
   // SLIPS=plain: a mistake is a poor move or a poor strike, and never Charge thrown away.

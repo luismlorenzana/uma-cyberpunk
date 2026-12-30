@@ -20,8 +20,8 @@ export interface Going extends Fight {
   who: Readonly<Record<string, HeroineId>>
 }
 
-/** The seats a mission has for yours, in its own order. Whoever lives there has her own. */
-export const seatsOf = (encounter: string): string[] => (MISSIONS[encounter]?.units ?? []).filter((u) => u.side === 'crew' && !u.fixed && !u.local).map((u) => u.id)
+/** The seats a mission has for yours, in its own order. Whoever lives there has her own, and so does whoever you're bringing through. */
+export const seatsOf = (encounter: string): string[] => (MISSIONS[encounter]?.units ?? []).filter((u) => u.side === 'crew' && !u.fixed && !u.local && !u.ward).map((u) => u.id)
 
 function crewOf(seats: readonly string[], { party, bonds }: BattleOrder, own: (her: HeroineId) => Own): { crew: Crew; kit: Kit } {
   const seatOf = (her: HeroineId) => seats[party.indexOf(her)], bondOf = (her: HeroineId): BondView | undefined => bonds.find((b) => b.heroine === her)

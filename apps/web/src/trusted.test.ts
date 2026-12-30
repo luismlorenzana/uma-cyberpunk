@@ -21,7 +21,7 @@ it('keeps her trust scene waiting until she is aboard', () => {
 })
 
 it('gives Trusted from her trust scene, and from no friendship scene', () => {
-  for (const name of ['friend-1', 'friend-2', 'friend-3']) {
+  for (const name of ['friend-1', 'friend-2', 'friend-3'] as const) {
     const before = friend(true, STEPS.indexOf(name))
     expect(done(before, name).bonds[her]?.tier).toBe('friend')
   }

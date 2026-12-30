@@ -80,5 +80,5 @@ at most five in a hundred.
 That's the game's own player, right 17 turns in 20, over 100 fights each. All three play in [the app](../apps/web/src/battle/README.md), and no person has
 timed one yet.
 
-**Still to come** ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)): the Heralds who hold the capitals, and the Queens. The third act's fights are for ten, on two linked boards. This is one of
-the two boards, and [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) links them.
+**Still to come** ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)): the Heralds who hold the capitals, and the Queens. The third act's fights are for ten, on two linked boards. The conductor is
+the expedition's second board, after the approach ([Operations](operations.md#two-linked-boards)).

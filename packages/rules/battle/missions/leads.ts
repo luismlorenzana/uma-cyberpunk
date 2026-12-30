@@ -112,6 +112,9 @@ export const CONDUCTOR: Mission = {
   ],
   counts: [{ id: 'blow', unit: 'back', part: 'right', at: 330, tiles: [], on: 'duel', power: 58 }],
   goal: { kind: 'beat', unit: 'herald', by: 900 },
+  // The expedition's second board (docs/operations.md): if the first five cleared the approach, the second wave never comes, and if
+  // they put current through the gantry on the way, everybody comes in with a Charge more.
+  after: { from: 'the-approach', links: [{ when: 'won', without: ['late-1', 'late-2', 'late-3'] }, { when: { used: 'cable' }, charge: 1 }] },
   mark: 3,
   orders: 2,
   prizes: [{ id: 'arm/lance', at: [10, 2] }],
