@@ -6,3 +6,11 @@
 .cp-date > div { display: grid; gap: .45em; margin-top: .45em; }
 .ul-card .ul-legacy, .cp-date button { min-height: 44px; }
 .cp-date .ul-looks { grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr)); }
+
+.cp-ask-date { position: absolute; top: max(.5em, var(--inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; }
+.cp-date-dialog {
+  margin: auto; width: min(32em, 94vw); max-height: 90dvh; overflow: auto;
+  background: var(--ue-panel); color: inherit; padding: 1em; border: none; border-radius: 1em;
+}
+.cp-date-dialog::backdrop { background: rgb(0 0 0 / .72); }
+.cp-date-dialog > button { min-height: 44px; margin-bottom: .5em; }

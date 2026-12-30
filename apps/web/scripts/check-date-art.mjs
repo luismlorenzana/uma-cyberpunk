@@ -27,7 +27,7 @@ const invites = ${JSON.stringify([...activities, 5, 3])}.map(n => ({
     if (!id.endsWith('/src/Game.tsx')) return
     return source.replace('extensions={EXTENSIONS}', 'extensions={practice}').concat(`
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import { DATE_LOOKS } from '@luismlorenzana/uma-engine'
+import { DATE_LOOKS, refuse } from '@luismlorenzana/uma-engine'
 import { STRANGER } from '@luismlorenzana/uma-life'
 import { roster } from './roster'
 const activities = ${JSON.stringify(activities)}
@@ -53,6 +53,14 @@ const practice = [
     state.bonds[subject] = { ...STRANGER, tier: 'dating', steps: 6, aboard: true }
     state.cast[subject] = { missing: [], dates: sample }
     return state
+  }, apply(state, command, world) {
+    // Day consumes the morning marker immediately when the sample has no morning scene.
+    if (command.type === 'life/morning-done') window.testMorning = state.morning
+    if (command.type === 'life/evening' && sessionStorage.getItem('fail')) {
+      sessionStorage.removeItem('fail')
+      return refuse('Test refusal')
+    }
+    return roster.apply(state, command, world)
   }}})
 ]
 function Start() {
@@ -62,7 +70,8 @@ function Start() {
     sessionStorage.setItem('demo',subject)
     window.testSession = game.session
     if (!game.session.begin({ name:'Test', pronouns:'they' }).ok) throw Error('Save')
-    game.go(sessionStorage.getItem('timing') === 'second' ? 'life/her/' + subject : 'home')
+    game.go(sessionStorage.getItem('entry') === 'visit' ? 'life/visit/' + subject :
+      sessionStorage.getItem('timing') === 'second' ? 'life/her/' + subject : 'home')
   }}>Start</button>
 }
 `)
@@ -70,7 +79,9 @@ function Start() {
 }
 
 await build({ root: web, plugins: [fixture], mode: 'phone-check', logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
-async function verify(size, index, early, missing = false) {
+async function verify(size, index, entry, missing = false) {
+  const early = entry !== 'evening'
+  const stay = entry === 'visit'
   const group = DATE_LOOKS[index]
   const activity = group ? activities[index] : 3
   const splash = !!group && !missing
@@ -82,9 +93,17 @@ async function verify(size, index, early, missing = false) {
     await page.go('/practice')
     await page.until('[data-start]')
     await page.eval(`sessionStorage.setItem('timing','${early ? 'second' : 'evening'}')`)
+    await page.eval(`sessionStorage.setItem('entry','${entry}')`)
     if (missing) await page.eval(`sessionStorage.setItem('missing','${group}')`)
     await page.press('[data-start]')
-    if (early) {
+    if (entry === 'visit') {
+      await page.until('.cp-ask-date')
+      await page.press('.cp-ask-date')
+      await page.until('.cp-date-dialog[open] .cp-date')
+      await page.press('.cp-date-dialog > button')
+      assert.equal(await page.eval('testSession.view().save.state.life.evening'), undefined)
+      await page.press('.cp-ask-date')
+    } else if (early) {
       await page.until('.ul-tabs [role=tab]:nth-last-child(2)')
       await page.press('.ul-tabs [role=tab]:nth-last-child(2)')
     }
@@ -118,15 +137,31 @@ async function verify(size, index, early, missing = false) {
       assert.deepEqual([...ids].sort(), [5, 7])
       await press(choices + ':nth-child(' + (ids.indexOf(activities[index]) + 1) + ')')
     }
+    const id = await page.eval("sessionStorage.getItem('demo')")
+    const count = () => page.eval(`testSession.view().save.state.life.bonds['${id}'].dates`)
+    assert.equal(await count(), 0)
+    if (entry === 'visit' && index === 0) {
+      await page.eval("sessionStorage.setItem('fail','yes')")
+      await press(panel + ' .ul-main')
+      await page.until('.cp-date [role=alert]')
+      assert.equal(await page.eval('testSession.view().save.state.life.evening'), undefined)
+      assert.equal(await count(), 0)
+    }
     await press(panel + ' .ul-main')
     await page.until(image(splash ? '.ul-play .ul-place' : '.ul-play'))
     const selected = await page.eval('testSession.view().save.state.life.evening')
+    assert.deepEqual(selected.with, [id])
+    assert.equal(await count(), 0)
     assert.equal(selected.date, activity)
     assert.equal(selected.dateLook, group)
     assert.equal(!!selected.early, early)
     await page.go('/home')
     await page.until(image(splash ? '.ul-play .ul-place' : '.ul-play'))
-    assert.equal(await page.eval('checkLife().evening.date'), activity)
+    const loaded = await page.eval('checkLife()')
+    assert.deepEqual(loaded.evening.with, [id])
+    assert.equal(loaded.evening.date, activity)
+    assert.equal(loaded.evening.dateLook, group)
+    assert.equal(loaded.bonds[id].dates, 0)
     await press('.ul-open')
     for (let step = 0; step < 3; step++) {
       await page.until('.ul-ways button')
@@ -137,20 +172,28 @@ async function verify(size, index, early, missing = false) {
     await page.until('.ue-choices button')
     // Give the scene its entry guard before the response touch.
     await page.eval('new Promise(done => setTimeout(() => done(true), 400))')
-    await press('.ue-choices button:last-child')
-    await page.until('.ul-day')
+    assert.equal(await page.eval(`checkLife().bonds['${id}'].dates`), 0)
+    await press(stay ? '.ue-choices button:first-child' : '.ue-choices button:last-child')
+    if (stay) {
+      await page.until('.ul-door')
+      assert.equal(await page.eval(`checkLife().bonds['${id}'].dates`), 1)
+      await press('.ul-door')
+    }
+    await page.until('.ul-day', '.ul-dawn')
     const next = await page.eval('checkLife()')
     assert.equal(next.day, 5)
-    assert.equal(next.morning, undefined)
-    assert.equal(next.bonds[await page.eval("sessionStorage.getItem('demo')")].night, undefined)
+    assert.equal(next.bonds[id].dates, 1)
+    assert.deepEqual(next.morning ?? await page.eval('window.testMorning'), stay ? { heroine: id, date: activity } : undefined)
+    assert.equal(next.bonds[id].night, stay ? 4 : undefined)
     assert.equal(game.trouble.length, 0)
   } finally { await game.close() }
 }
+PHONES.portrait = [390, 844]
 for (const size of Object.keys(PHONES)) {
-  for (const early of [false, true]) {
-    for (const index of DATE_LOOKS.keys()) await verify(size, index, early)
-    await verify(size, DATE_LOOKS.length, early) // unbound legacy offer
-    await verify(size, 3, early, true) // an eligible group without its splash
+  for (const entry of ['visit', 'page', 'evening']) {
+    for (const index of DATE_LOOKS.keys()) await verify(size, index, entry)
+    await verify(size, DATE_LOOKS.length, entry) // unbound legacy offer
+    await verify(size, 3, entry, true) // an eligible group without its splash
   }
-  console.log(size, (DATE_LOOKS.length + 2) * 2, 'matching previews, starts, reloads, activities and declines')
+  console.log(size, (DATE_LOOKS.length + 2) * 3, 'matching previews, starts, reloads, activities and replies')
 }

@@ -52,6 +52,10 @@ follow a system's liberation in the later campaign.
 
 ## Date art
 
+An available visit also opens the shared picker before spending the second watch.
+Back returns to the visit. A first meeting, an occupied watch or a refused invitation
+spends nothing through this control.
+
 In the relationship pane the Date tab spends a full second watch only after confirmation.
 Opening the tab is free. Both the tab and the evening use Life’s
 DatePicker. Life owns the selection, preview and scene wardrobe. Keep the
