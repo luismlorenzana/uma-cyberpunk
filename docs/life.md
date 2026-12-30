@@ -35,6 +35,41 @@ because a swap never rewrites the rest of the week. A private watch stays privat
 Visits check availability again when played, so a shortcut to a page cannot spend
 time with someone working. Going ashore, viewing the bill and moving about cost no time.
 
+## Morale aboard
+
+Her romance bar is her Morale, her spirit for the next sortie: Operations draw it down, crew life tops it up a little, going ashore
+more, and her night fills it (the canon's `games/cyberpunk/power.md`, "Morale", and `games/cyberpunk/index.md`, "Bonds → the fight").
+Until 30 December it refilled exactly as in the other two games. Now this game passes Life its own numbers, once, as it starts
+(uma-life's `tuneLife`, from [uma-platform #460](https://github.com/luismlorenzana/uma-platform/issues/460); `apps/web/src/morale.ts`),
+and anything it leaves out is Life's shared number ([#325](https://github.com/luismlorenzana/uma-cyberpunk/issues/325)).
+
+| Together aboard | Her bar | Life's shared | Why |
+|---|---|---|---|
+| **A talk** | +5 | 10 | A word at the hatch between watches: a little, and often |
+| **A meal in the mess** | +10 each | 20 | The mess's ordinary meals, with up to three of them |
+| **Supper** | +15 each | 25 | Up to four at the mess's table |
+| **A hand on her watch** | +15 | 15 | Standing part of her watch with her, as anywhere |
+| **Ashore on a port day** | +30 | 25 | Twice a week, and the most a day part aboard can give |
+| **An evening out, a festival, a birthday** | +25 | 25 | As anywhere |
+| **"Not tonight"** | +10 | 10 | As anywhere |
+| **Her night** | Full | Full | Her Ember night fills it, as the canon has it |
+
+**What the fighting costs** (definition section 11): a road 10, a first-act objective 15, and an Operation's 25, the same won or lost,
+and 20 more for Resonance. So a first-act chapter, its road and its objective, costs each of the five 25, and an Operation's chapter
+(a capital's, a node's, a finale's) 35. None of them empties a full bar; three Operations in a row do.
+
+**The pace,** held by `morale.test.ts` with the numbers the game passes:
+
+| | Gives back, between the five | Pays for |
+|---|---|---|
+| **A busy watch day** | 125: two hands on watch, a meal with three, a word at the hatch, and supper with four | A first-act chapter (25 each) |
+| **A port day** | 85: ashore twice, and an evening out | With a busy day, an Operation's chapter (35 each, 175) |
+| **A night** | One of them, full | Whoever you choose is the one who goes in strong |
+
+So Morale isn't the limit in the first act, and a careful week aboard keeps up with an Operation a week. From the capitals on, the
+Captain's one night a day decides who goes into the next Operation lit: that's where bonds reach the fight here, and why the small
+top-ups are smaller than the other games'.
+
 ## Calls and nights
 
 Her individual channel opens at the end of her second part, as in `pages/bonds.md`.

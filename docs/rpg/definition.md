@@ -846,7 +846,10 @@ the three in four a careful player should win (section 14), and Friend is the fi
 
 **Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
-mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it.
+mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it. A chapter's
+road and objective together cost a first-act five 25 each and an Operation's 35. It refills at this game's own pace, passed to Life:
+a talk 5, a meal 10, supper 15, a hand 15, ashore 30, and her night to full ([Morale aboard](../life.md#morale-aboard),
+[#325](https://github.com/luismlorenzana/uma-cyberpunk/issues/325)).
 
 **The battle never works a bond out.** It reads which perks are lit from uma-engine's `BondView`
 ([the shared contract](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/contracts.md)), and plays through
