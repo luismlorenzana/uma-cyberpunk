@@ -1,4 +1,5 @@
 import { life, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import { tuneMorale } from './morale'
 import { arrivals, type Ship } from './ship/ship'
 import { canSee } from './ship/watch'
 import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
@@ -12,6 +13,9 @@ export function rosterAt(state: LifeState, aboard: ReadonlySet<number>) {
   }
   return { ...state, bonds }
 }
+
+// Life plays our Morale from the moment this module loads, before the first day (docs/life.md, "Morale aboard").
+tuneMorale()
 
 export const roster: typeof life = {
   ...life,
