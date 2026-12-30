@@ -37,6 +37,9 @@ afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlob
 it('begins once, with her in the first seat and by her own name', async () => {
   await open()
   expect(here.sent).toEqual(['rpg/begin'])
+  expect(shown().portrait?.('actor-1')).toMatchObject({
+    props: { slot: { kind: 'portrait', subject: 'actor-1', look: 'combat', mood: 'determined' } },
+  })
   expect(shown().pace).toBe('quick')
   expect(mine().fight).toMatchObject({ encounter: 'last-lift', terms: { opening: 'short' }, who: { her: 'actor-1' } })
   expect([shown().cast('her').name, shown().cast('hand').name, shown().plain, shown().invented]).toEqual(['actor-1, by name', 'Crane hand', false, false])

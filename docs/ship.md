@@ -29,3 +29,9 @@ work by touch when the device falls back to a list. The register shows everyone
 aboard, including crew on duty. A resident's work assignment stays on the roster.
 Off watch, a visit follows her current spot, with cabins as the fallback until
 her room opens. Calls to people still away use the day's channel.
+
+## Walking figures
+
+The crew use the engine’s sprite slot and the sheet layout returned with it. Signed sheets
+open through the game file cache. A missing sheet or a failed load leaves the neutral card
+in place. The player has no crew slot.

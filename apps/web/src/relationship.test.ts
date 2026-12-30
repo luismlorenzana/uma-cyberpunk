@@ -58,3 +58,23 @@ it('opens only the ending that earned its condition and keeps ordinary company a
     expect(visit.plans).toEqual(home.plans)
   }
 })
+
+// docs/life.md. The same activity can be offered twice. Its number, never the menu
+// position or outfit, selects the story, the answer and the following morning.
+it('keeps two activities of one kind separate through the invitation and morning', () => {
+  const cards = [7, 2].map(n => ({ n, kind: 'walk' as const, anyDay: true as const }))
+  const save: LifeState = {
+    ...life.start(world), part: 'evening',
+    cast: { one: { dates: cards } },
+    bonds: { one: { ...STRANGER, tier: 'dating', aboard: true, steps: 6 } },
+  }
+  for (const n of [2, 7]) {
+    const state = JSON.parse(JSON.stringify(save)) as LifeState
+    const selected = life.apply(state, { type: 'life/evening', as: 'date', with: ['one'], date: n }, world).state
+    const play = (s: LifeState) => life.apply(s, { type: 'life/played' }, world).state
+    const invitation = JSON.parse(JSON.stringify(play(play(selected)))) as LifeState
+    expect(invitation.evening).toMatchObject({ date: n, stage: 'invite' })
+    const night = life.apply(invitation, { type: 'life/answer', answer: 'stay' }, world).state
+    expect(life.apply(night, { type: 'life/turn' }, world).state.morning).toEqual({ heroine: 'one', date: n })
+  }
+})

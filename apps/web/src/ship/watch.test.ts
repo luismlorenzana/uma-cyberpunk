@@ -1,5 +1,5 @@
 import { type StoryState, type World } from '@luismlorenzana/uma-engine'
-import { calendarOf, keepCalendar, STRANGER } from '@luismlorenzana/uma-life'
+import { datesWith, PORT, portOn, SHIP, type LifeState, calendarOf, keepCalendar, STRANGER } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
 import { roster } from '../roster'
 import { empty, ship, type Ship } from './ship'
@@ -65,4 +65,35 @@ describe('docs/life.md · two daylight watches and a night', () => {
     expect(contact(before, id(0), story)).toBe(true)
     expect(contact(before, id(1), story)).toBe(false)
   })
+})
+
+// docs/life.md. Show only the activities the game can also start from this save.
+it('keeps the watch and venue limits on both offers and restored selections', () => {
+  const { life, crew } = make()
+  const who = crew[0]!
+  const duty = onDuty(life, who)
+  const first: LifeState = {
+    ...life, part: 'evening', at: SHIP,
+    bonds: { ...life.bonds, [who]: { ...STRANGER, tier: 'dating', steps: 6, aboard: true } },
+    cast: { [who]: { dates: [
+      { n: 4, kind: 'walk', anyDay: true, availability: { schedule: 'on-duty', venue: 'ship' } },
+      { n: 2, kind: 'walk', anyDay: true, availability: { schedule: 'off-duty', venue: 'ship' } },
+      { n: 6, kind: 'night-out', anyDay: true, availability: { venue: 'port' } },
+    ] } },
+  }
+  const offers = (s: LifeState) => datesWith(s, 'cyberpunk', who).map(d => d.n)
+  const begin = (s: LifeState, date: number) => roster.apply(s, {
+    type: 'life/evening', with: [who], as: 'date', date, early: true,
+  }, { game: 'cyberpunk' } as World).state
+  expect(offers(first)).toEqual([duty ? 4 : 2])
+  expect(() => begin(first, duty ? 2 : 4)).toThrow()
+  const ashore = { ...first, at: PORT }
+  expect(offers(ashore)).toEqual([])
+  expect(() => begin(ashore, duty ? 4 : 2)).toThrow()
+  expect(offers({ ...first, bonds: { [who]: { ...STRANGER, tier: 'dating', steps: 6 } } })).toEqual([])
+  const day = Array.from({ length: 7 }, (_, i) => i + 1).find(d => portOn('cyberpunk', d))!
+  const landing: LifeState = { ...ashore, day, part: 'second' }
+  expect(offers(landing)).toEqual([6])
+  expect(begin(landing, 6).evening?.date).toBe(6)
+  expect(() => begin({ ...landing, part: 'evening' }, 6)).toThrow()
 })

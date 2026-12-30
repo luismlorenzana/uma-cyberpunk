@@ -3,9 +3,10 @@
 // linked boards, one five after the other (docs/operations.md).
 import { MISSIONS, paceOf, reopen, reportOf, seatsOf, type Kit, type RpgCommand, type RpgState, type SavedFight, type Terms, type Way } from '@cyber/rules/battle'
 import { fill, type Scene } from '@luismlorenzana/uma-engine'
-import { Picture, useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
+import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { combatPortrait } from './combatPortrait'
 import { Battle, type Keep } from './Battle'
 import { boardsOf, wayIn } from './boards'
 import { pieceOf } from './brief'
@@ -98,7 +99,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
-    portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her, mood: 'determined' }} />} onLeave={() => go('')}
+    portrait={combatPortrait} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return
       ended.current = true

@@ -49,3 +49,11 @@ back aboard uses the ship. Plans, invitations, both answers and the morning come
 from the pack. A date needs her agreement. A festival spends the whole day, even
 when going alone. Its dusk action comes from the day's fair piece. Local holidays
 follow a system's liberation in the later campaign.
+
+## Date art
+
+The shared relationship pane owns the selection, preview and scene wardrobe. Keep the
+activity number for the story, replies and morning. Only the pack can assign a reviewed
+`dateLook` to it. A look grants no leave and changes no shift, invitation or plan.
+Use the shared availability rules before showing an offer and again when starting it.
+See uma-platform docs/ecosystem/contracts.md.

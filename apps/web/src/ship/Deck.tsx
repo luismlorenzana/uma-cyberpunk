@@ -2,8 +2,9 @@ import { useGame } from '@luismlorenzana/uma-engine/react'
 import type { Library, StoryState } from '@luismlorenzana/uma-engine'
 import { PORT, SHIP, type LifeState } from '@luismlorenzana/uma-life'
 import type { DayPlaceProps } from '@luismlorenzana/uma-life/react'
-import { cardFigure, drawnKit, PlaceView } from '@luismlorenzana/uma-stage/place'
+import { drawnKit, PlaceView } from '@luismlorenzana/uma-stage/place'
 import { use, useEffect, useMemo, useState } from 'react'
+import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { arrivals, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
 import './ship.css'
@@ -16,11 +17,11 @@ function systemsOf(library: Library) {
 }
 
 const kit = () => drawnKit('ship')
-const figure = async () => cardFigure(null)
 
 export default function Deck({ area, people, busy, onArea, onVisit }: DayPlaceProps) {
-  const { state, library, person, go, send, settings } = useGame()
+  const { state, library, art, files, person, go, send, settings } = useGame()
   const life = state<LifeState>('life')!
+  const figure = useMemo(() => deckFigures(art, files, life.cast), [art, files, life.cast])
   const ship = state<Ship>('ship') ?? empty
   const story = state<StoryState>('story')
   const systems = use(systemsOf(library))
