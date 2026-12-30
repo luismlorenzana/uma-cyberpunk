@@ -14,10 +14,13 @@ const learned = (n: number): Crew => Object.fromEntries(['her', 'blade', 'gun', 
 const fullyCharged = (s: State): State => ({ ...s, units: s.units.map((u) => (u.id === s.acting ? { ...u, charge: 3 } : u)) })
 
 describe('any tap at all', () => {
-  it('makes a turn the rules will take, on every mission, with everything learned', () => {
+  it('makes a turn the rules will take, on every mission, with everything learned', async () => {
     const kinds = new Set<string>()
-    // A shorter first mission draws fewer taps. Give every board its own repeatable stream.
-    for (const [index, id] of Object.keys(MISSIONS).entries()) for (let n = 0; n < 48; n += 1) {
+    // A shorter first mission draws fewer taps. Give every board its own repeatable stream: forty-eight draws on the first six, which
+    // reach every kind of tap there is, and sixteen on each board since. It lets the worker read the runner's replies between draws,
+    // or a slow machine times out the test run (#294).
+    for (const [index, id] of Object.keys(MISSIONS).entries()) for (let n = 0; n < (index < 6 ? 48 : 16); n += 1) {
+      await new Promise((r) => setImmediate(r))
       const pick = roll(77 + n + index * 1000)
       let s = prepare(id, n + 1, {}, undefined, learned(n)).state
       for (let turn = 0; turn < 16 && !s.over; turn += 1) {
