@@ -1,11 +1,14 @@
 // Who goes into a fight, and everything about them that the pack knows: their names, what they wear, and what they say. It's all read
 // before the board opens, so nothing's fetched in the middle of a turn.
-import { MISSIONS, seatsOf, type SavedFight } from '@cyber/rules/battle'
+import { MISSIONS, seatsOf, type Act, type SavedFight, type Sheet } from '@cyber/rules/battle'
 import { partyPiece, type HeroineId, type Library, type Person } from '@luismlorenzana/uma-engine'
 import type { Cloth } from './board/pixels'
 import { castOf, type Cast, type Seat } from './cast'
 import { voiceOf, type Voice } from './radio'
 import { stagingOf } from './staging'
+
+// A Heroine's battle sheet is a piece of this game's own (uma-platform's tools/packs, "Battle sheets").
+declare module '@luismlorenzana/uma-engine' { interface PieceKinds { sheet: Pick<Sheet, 'role' | 'stats' | 'habit' | 'signature'> } }
 
 const SKIN = ['#f1cfae', '#f3d2bb', '#e2b48c', '#c99672', '#b98360', '#8f5f43'] as const
 const light = (hex: string, by: number) => { const n = Number.parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * by)); return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}` }
@@ -23,6 +26,19 @@ export async function partyFor(library: Pick<Library, 'find'>, encounter: string
   const number = seats.length > 1 ? person(her)?.party : undefined, party = number === undefined ? undefined : await library.find(partyPiece(number), 'party').catch(() => undefined)
   const all = [her, ...(party?.data.members ?? []).filter((id) => id !== her)]
   return all.length >= seats.length ? all.slice(0, seats.length) : null
+}
+
+/** Each Heroine's sheet, from the pack (`sheet/<soul id>`: her role, stats, habit and signature). Whoever has none fights on her seat's
+ * own, so a pack can ship before they're all written. */
+export async function sheetsFor(library: Pick<Library, 'find'>, party: readonly HeroineId[], person: (id: string) => Person | undefined): Promise<Record<HeroineId, Sheet>> {
+  const rows = await Promise.all(party.map(async (her) => { const s = await library.find(`sheet/${her}`, 'sheet').catch(() => undefined); return s ? [her, { ...s.data, id: her, party: String(person(her)?.party ?? '') }] as const : null }))
+  return Object.fromEntries(rows.filter((r) => r !== null))
+}
+/** The act a chapter's fight is fought in, from its chapter in the pack: the floor under her ranks. The first act's, for anything else. */
+export async function actOf(library: Pick<Library, 'find'>, address: string): Promise<Act> {
+  const [, chapter] = /^((?:party|pair|home)\/[^/]+\/[a-z0-9-]+)\/(?:road|objective)$/.exec(address) ?? []
+  const act = chapter ? (await library.find(chapter, 'chapter').catch(() => undefined))?.data.act : undefined
+  return (act ? Math.min(4, Math.max(1, act)) : 1) as Act
 }
 
 /** A pair's second five: her sister party (docs/operations.md, "Two linked boards"). Null when the pack hasn't got them. */

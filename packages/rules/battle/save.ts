@@ -5,10 +5,14 @@ import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } f
 import { approachOf, type Approach, type Site } from './approach'
 import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station } from './bridge'
 import { PICKETS } from './missions/picket'
-import { replay, step, type Crew, type Fight } from './battle'
-import { battleOf, seatsOf, type Going } from './contract'
+import { MISSIONS, replay, step, type Crew, type Fight } from './battle'
+import { battleOf, seatsOf, type Going, type Own } from './contract'
 import { managed, type Terms } from './difficulty'
-import { RpgError, type Kit, type Managed, type Turn } from './types'
+
+import { canChip, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
+import type { Sheet } from './sheet'
+import type { SkillId } from './skills'
+import { RpgError, type BackId, type Kit, type Managed, type Turn } from './types'
 
 export interface SavedFight {
   encounter: string
@@ -38,6 +42,8 @@ export interface RpgState {
   sortie?: SavedSortie
   /** How the last sortie ended, kept for the board below it until that fight begins. */
   approach?: { below: string; approach: Approach }
+  /** What the crew's grown into over its fights (`crewbook.ts`). */
+  crew?: CrewBook
 }
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
@@ -52,7 +58,13 @@ export type Pace = 'full' | 'quick' | 'off'
 export const paceOf = (state: RpgState): Pace => state.pace ?? (Object.keys(state.won).length ? 'quick' : 'full')
 export type RpgCommand =
   /** Goes in. Whatever was on is put down for it. `kit` is by seat. */
-  | { type: 'rpg/begin'; encounter: string; party: readonly HeroineId[]; kit?: Kit; terms?: Terms; approach?: Approach }
+  | { type: 'rpg/begin'; encounter: string; party: readonly HeroineId[]; kit?: Kit; terms?: Terms; approach?: Approach
+    /** Each Heroine's sheet, from the pack. Whoever has none fights on the seat's own. */
+    sheets?: Readonly<Record<HeroineId, Sheet>>
+    /** The act it's fought in, for the floor under her ranks. */
+    act?: Act }
+  /** What she carries in her Chip, or nothing. */
+  | { type: 'rpg/chip'; her: HeroineId; skill: SkillId | null; role: BackId }
   /** One of the player's turns. */
   | { type: 'rpg/turn'; turn: Turn }
   /** Back to the start of the player's nth turn. */
@@ -111,7 +123,13 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const { encounter, party, kit = {}, terms, approach = kept } = command, seats = seatsOf(encounter)
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
-        const own = (her: HeroineId) => { const rig = kit[seats[party.indexOf(her)] ?? '']; return rig ? { rig } : {} }
+        // What she's grown into comes from the save and her sheet from the pack. A Chip goes only where the rigs can change.
+        const rigs = !!MISSIONS[encounter]?.hangar
+        const own = (her: HeroineId): Own => {
+          const { rig: chip, ...grown } = ownOf(state.crew, her, party, command.act, command.sheets?.[her]), rig = kit[seats[party.indexOf(her)] ?? '']
+          const both = { ...(rigs && chip), ...rig }
+          return { ...grown, ...(Object.keys(both).length && { rig: both }) }
+        }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
         const { approach: _, ...left } = without(state)
         return { state: { ...(kept ? left : without(state)), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
@@ -129,12 +147,21 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const report = read(() => reportOf(reopen(fight), fight.who))
         if (!report) return refuse('It isn’t over yet.')
         return {
-          state: { ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }) },
+          state: {
+            ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
+            // Whatever's over, it's a mission each for whoever went, and a level for the crew if it was won.
+            crew: grown(state.crew, reopen(fight), fight.who, report.won, report.moments),
+          },
           events: [{ type: 'battle/done', report }],
         }
       }
       case 'rpg/leave': return { state: without(state) }
       case 'rpg/pace': return { state: { ...state, pace: command.pace } }
+      case 'rpg/chip': {
+        const { her, skill, role } = command, book = state.crew ?? NEW_CREW, { [her]: _, ...rest } = book.chips
+        if (skill && !canChip(book, her, skill, role)) return refuse('She hasn’t learned that yet.')
+        return { state: { ...state, crew: { ...book, chips: skill ? { ...rest, [her]: skill } : rest } } }
+      }
       case 'rpg/embark': {
         const { picket, who, crew } = command
         if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)

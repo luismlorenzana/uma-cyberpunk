@@ -1,5 +1,6 @@
 // A scene's fight and the save: it begins once, it's picked up where it was, and it's told to the rules and then to the scene.
-import { careful, MISSIONS, playTurn, reopen, rpg, wayOut, type RpgCommand, type RpgState } from '@cyber/rules/battle'
+import { careful, MISSIONS, NEW_CREW, playTurn, reopen, rpg, wayOut, type RpgCommand, type RpgState } from '@cyber/rules/battle'
+import { HABIT } from './words'
 import { viewBond, type BattleReport, type World } from '@luismlorenzana/uma-engine'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -97,6 +98,15 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await press('From the left')
     await press('Go')
     expect(mine().fight).toMatchObject({ encounter: 'the-sweep', who: { her: 'a2', blade: 'a1', gun: 'a3' }, terms: { landing: 1 } })
+  }, 60_000)
+  it('brings her own sheet from the pack, and what the crew’s grown into from the save (docs/rpg/definition.md §9 and §10)', async () => {
+    here.parties['sheet/a1'] = { role: 'deck', stats: { speed: 5, stamina: 1, power: 3, guts: 3, wit: 3 }, habit: 'first-in', signature: { shape: 'cone', twist: 'soak' } }
+    here.state = { ...rpg.start(world), crew: { ...NEW_CREW, missions: 3 } }
+    await open('party/1/strike/road', 'a1')
+    expect(document.body.textContent).toContain('Crew level 4')
+    expect(document.body.textContent).toContain(HABIT['first-in'])
+    await press('Go')
+    expect(mine().fight!.crew!['her']).toMatchObject({ level: 4, sheet: { id: 'a1', habit: 'first-in', role: 'deck' } })
   }, 60_000)
   it('opens the Hangar from the briefing, and what’s built there goes in', async () => {
     await open('party/1/strike/road', 'a1')
