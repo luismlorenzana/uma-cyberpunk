@@ -1,13 +1,19 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { calendarOf, CHANNEL, mayCallOn, PORT, type LifeState } from '@luismlorenzana/uma-life'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Room } from '@cyber/rules/battle'
+import type { StoryState } from '@luismlorenzana/uma-engine'
+import { roomsFor } from '../battle/rooms'
 import { location, onDuty, weekOf } from './watch'
 import { type Order, type Ship } from './ship'
 import { titles, roomOf } from './decks'
 import './watches.css'
 
 export default function Watches() {
-  const { state, go, person, send } = useGame()
+  const { state, go, person, send, library } = useGame()
+  // The rooms the freed capitals have sent: whoever works in one is there (docs/ship.md, "The rooms").
+  const [sent, setSent] = useState<Room[]>([])
+  useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setSent, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
   const life = state<LifeState>('life')!
   const ship = state<Ship>('ship')!
   const { parts } = calendarOf('cyberpunk')
@@ -30,7 +36,7 @@ export default function Watches() {
     const where = location(life, id, ship.exchange)
     const remote = where.area === CHANNEL
     const available = today && (!on || life.part !== 'first') && mayCallOn(life, 'cyberpunk', id)
-    const label = remote ? 'Call' : where.area === PORT ? 'Ashore' : titles[roomOf({ ...where, known: true, may: available }, ship.rooms)]
+    const label = remote ? 'Call' : where.area === PORT ? 'Ashore' : titles[roomOf({ ...where, known: true, may: available }, ship.rooms, sent)]
     return <li key={id}>
       <button onClick={() => go(`life/her/${id}`)}>{name(id)}</button>
       {canTrade && !remote && !life.visited.includes(id) && (on || relieve)

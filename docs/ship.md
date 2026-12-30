@@ -30,6 +30,36 @@ aboard, including crew on duty. A resident's work assignment stays on the roster
 Off watch, a visit follows her current spot, with cabins as the fallback until
 her room opens. Calls to people still away use the day's channel.
 
+## The rooms
+
+**One model of every room aboard** ([#328](https://github.com/luismlorenzana/uma-cyberpunk/issues/328), `apps/web/src/ship/rooms.ts`).
+Three room systems used not to touch: the deck's fittings, the rooms freed capitals give (a line of text on the bridge), and Life's ship
+spots. Now each room is one entry: where it comes from, the Life spots whose people are in it, and what it does in a fight or on the
+bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsFor`), and every Life ship spot is placed in it.
+
+| Room | Comes | Who's in it | What it does |
+|---|---|---|---|
+| **Bridge** | From the start | Life's `bridge` | Where sorties are flown from |
+| **Cabins**, **your cabin** | From the start | Anybody off watch with nowhere else to be | |
+| **Mess** | From the start | `mess` | A meal together |
+| **Launch bay** | From the start | `workshop` and `engine-room`, until those rooms come | The boat ashore, and the cutters |
+| **Garden**, **gym**, **lookout** | Fitted, one as each pair arrives | `garden`, `gym`, `observation` | |
+| **Battery** | The first capital freed | `battery`, once Life has it | Strike from orbit: one of your Orders on the ground |
+| **Med bay** | The second | `medbay` | Pull her out: one of your Orders |
+| **Flight deck** | The third | `flight-deck`, once Life has it | Drop a wall: one of your Orders, and more landing tiles |
+| **Workshop** | The fourth | `workshop`, from the launch bay | Every part of every rig a Mark better |
+| **Reactor** | The fifth | `engine-room`, from the launch bay | A Power more every round on the bridge |
+
+- **The freed rooms are walkable,** off a lower deck the passage opens onto once the first capital's freed. Each says what it does
+  when you're in it, and whoever works there is there: a freed Workshop takes the workshop's people from the launch bay, and the Reactor
+  the engine room's.
+- **Life has no battery or flight deck spot yet,** so those two open empty, with what they do. The model already places both;
+  [uma-platform #479](https://github.com/luismlorenzana/uma-platform/issues/479) asks Life for them, or better, for a game's own spots.
+- **The order they come in** is the battle rules' (`ROOMS_FREED`, definition section 3), and the model checks it.
+- **What a room costs to keep, who's posted to it, and what she does there** come next: the ship's upkeep
+  ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)) and the people aboard
+  ([#331](https://github.com/luismlorenzana/uma-cyberpunk/issues/331)).
+
 ## Walking figures
 
 Life selects the seasonal walking sprite even during a date. Use the exact sheet and
