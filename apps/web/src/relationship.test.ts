@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { World } from '@luismlorenzana/uma-engine'
-import { life, STRANGER, nextWith, datesWith, seasonalLook, dateGroup, type LifeState } from '@luismlorenzana/uma-life'
+import { DATE_LOOKS, type World } from '@luismlorenzana/uma-engine'
+import { dateLook, life, STRANGER, nextWith, datesWith, seasonalLook, dateGroup, type LifeState } from '@luismlorenzana/uma-life'
 const world = { game: 'cyberpunk', random: () => () => .32, read: () => undefined } as unknown as World
 
 it('restores a fresh invitation in cyberpunk and counts each explicit decision once', () => {
@@ -97,4 +97,40 @@ it('resumes an unbound saved card by subject and selector without counting a mis
   const closed = life.apply(invite, { type: 'life/no-invite' }, world).state
   expect(closed.bonds.one?.dates).toBe(0)
   expect(life.apply(closed, { type: 'life/turn' }, world).state.morning).toBeUndefined()
+})
+
+it.each(DATE_LOOKS)('pins the offer and the invitation on a fresh %s start', group => {
+  // The same selector on a different subject is a different offer.
+  const bond: LifeState['bonds'][string] = { ...STRANGER, tier: 'dating', steps: 6, aboard: true }
+  const walk = { kind: 'walk' as const, anyDay: true as const, n: 6 }
+  const card = { ...walk, dateLook: group }
+  const other = DATE_LOOKS.find(g => g !== group)!
+  const fresh: LifeState = {
+    ...life.start(world), part: 'second',
+    cast: { a: { dates: [{ ...walk, dateLook: other }] }, b: { dates: [card] } },
+    bonds: { a: bond, b: bond },
+  }
+  const start = (s: LifeState) => life.apply(s, {
+    type: 'life/evening', as: 'date', with: ['b'], date: card.n, early: true,
+  }, world).state
+  expect(() => start({ ...fresh, visitsLeft: fresh.visitsLeft - 1 })).toThrow()
+  expect(() => start({ ...fresh, part: 'first' })).toThrow()
+  expect(() => start({ ...fresh, bonds: { b: STRANGER } })).toThrow()
+  const picked = start(fresh)
+  const saved = JSON.parse(JSON.stringify(picked)) as LifeState
+  expect(saved.evening).toMatchObject({ with: ['b'], date: 6, dateLook: group })
+  expect(seasonalLook(saved, 'b')).toBe(dateLook(card))
+  expect(seasonalLook(saved, 'a')).toBe(seasonalLook(fresh, 'a'))
+  const play = (s: LifeState) => life.apply(s, { type: 'life/played' }, world).state
+  const invitation = play(play(saved))
+  expect(invitation.bonds.b?.dates).toBe(0)
+  expect(invitation.bonds.b?.night).toBeUndefined()
+  for (const answer of ['stay', 'not-tonight'] as const) {
+    const resumed = JSON.parse(JSON.stringify(invitation)) as LifeState
+    const night = life.apply(resumed, { type: 'life/answer', answer }, world).state
+    expect(night.bonds.b?.dates).toBe(1)
+    expect(night.bonds.a?.dates).toBe(0)
+    const dawn = life.apply(night, { type: 'life/turn' }, world).state
+    expect(dawn.morning).toEqual(answer === 'stay' ? { heroine: 'b', date: card.n } : undefined)
+  }
 })

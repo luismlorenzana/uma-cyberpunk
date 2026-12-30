@@ -1,7 +1,7 @@
 // docs/life.md. Build only the invented game. Add a local starting save and solid
 // colour swatches for this check. Production receives neither the fixture nor its screen.
 import { DATE_LOOKS } from '@luismlorenzana/uma-engine'
-import { dateLook } from '@luismlorenzana/uma-life'
+import { dateLook, dateLabels } from '@luismlorenzana/uma-life'
 import { openGame, PHONES } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { resolve } from 'node:path'
@@ -10,12 +10,15 @@ import assert from 'node:assert/strict'
 
 const web = fileURLToPath(new URL('../', import.meta.url))
 const dist = resolve(web, 'node_modules/.cache/date-phone')
-const activities = [4, 6, 1, 7, 2]
+// Deliberately shuffled synthetic selectors. Two groups have more than one activity.
+const cards = [4, 6, 1, 7, 2, 5, 3].map((n, i) => ({
+  n, kind: 'walk', anyDay: true, dateLook: DATE_LOOKS[[0, 1, 2, 3, 4, 3, 4][i]],
+}))
 const fixture = {
   name: 'date-phone', enforce: 'pre',
   transform(source, id) {
     if (id.endsWith('/src/sample.ts')) return source.replace('pieces: pieces()', 'pieces: [...pieces(), ...invites]').concat(`
-const invites = ${JSON.stringify([...activities, 5, 3])}.map(n => ({
+const invites = ${JSON.stringify(cards.map(card => card.n))}.map(n => ({
   id: 'heroine/sample-heroine/date/' + n + '/invite',
   kind: 'scene', source: 'stand-in', heroine: 'sample-heroine',
   data: { title: 'Test', place: 'here', cast: ['her'], steps: [
@@ -30,10 +33,7 @@ import { useGame } from '@luismlorenzana/uma-engine/react'
 import { DATE_LOOKS, refuse } from '@luismlorenzana/uma-engine'
 import { STRANGER } from '@luismlorenzana/uma-life'
 import { roster } from './roster'
-const activities = ${JSON.stringify(activities)}
-const sample = DATE_LOOKS.map((dateLook, i) => ({ n: activities[i], kind: 'walk', anyDay: true, dateLook }))
-sample.push({ ...sample[3], n: 5 })
-sample.push({ n: 3, kind: 'walk', anyDay: true })
+const sample = ${JSON.stringify(cards)}
 const practice = [
   { id: 'practice', screens: [{ path: 'practice', menu: false, title: 'Practice', load: async () => ({ default: Start }) }],
     layers: async () => ({ art: [{ source: 'authored', find(_, slot) {
@@ -51,7 +51,9 @@ const practice = [
     state.day = 4
     state.part = sessionStorage.getItem('timing')
     state.bonds[subject] = { ...STRANGER, tier: 'dating', steps: 6, aboard: true }
-    state.cast[subject] = { missing: [], dates: sample }
+    state.cast[subject] = { missing: [], dates: sample.map(card =>
+      sessionStorage.getItem('missing') && card.dateLook === DATE_LOOKS[0]
+        ? { ...card, availability: { job: 'blocked' } } : card) }
     return state
   }, apply(state, command, world) {
     // Day consumes the morning marker immediately when the sample has no morning scene.
@@ -79,13 +81,13 @@ function Start() {
 }
 
 await build({ root: web, plugins: [fixture], mode: 'phone-check', logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
-async function verify(size, index, entry, missing = false) {
+async function verify(size, card, entry, missing = false) {
   const early = entry !== 'evening'
   const stay = entry === 'visit'
-  const group = DATE_LOOKS[index]
-  const activity = group ? activities[index] : 3
-  const splash = !!group && !missing
-  const expected = splash ? group : dateLook({ dateLook: group })
+  const { n: activity, dateLook: group } = card
+  const index = DATE_LOOKS.indexOf(group)
+  const splash = !missing
+  const expected = splash ? group : dateLook(card)
   const game = await openGame({ dist, still: true })
   const { page } = game
   try {
@@ -110,7 +112,10 @@ async function verify(size, index, entry, missing = false) {
     const panel = early ? '.cp-date' : '.ul-card'
     await page.until(panel + ' .ul-main')
     const buttons = '.ul-looks button'
-    assert.equal(await page.eval(`document.querySelectorAll('${buttons}:enabled').length`), DATE_LOOKS.length, 'eligible groups')
+    assert.equal(await page.eval(`document.querySelectorAll('${buttons}').length`), 5)
+    assert.equal(await page.eval(`document.querySelectorAll('${buttons}:enabled').length`), missing ? 4 : 5)
+    assert.equal(await page.eval('!!document.querySelector(".ul-legacy")'), false)
+    if (missing) assert.equal(await page.eval(`document.querySelector('${buttons}').disabled`), true)
     async function press(selector) {
       const centre = await page.eval(`(async () => {
         const b = document.querySelector('${selector}')
@@ -123,19 +128,20 @@ async function verify(size, index, entry, missing = false) {
       await game.touch(...centre)
     }
     const image = (screen) => screen + ' img[src$="#' + expected + '"]'
-    if (group) await press(buttons + ':nth-child(' + (index + 1) + ')')
-    else await press(panel + ' .ul-legacy')
+    await press(buttons + ':nth-child(' + (index + 1) + ')')
+    assert.equal(await page.eval(`document.querySelector('${buttons}[aria-pressed=true]').textContent`), dateLabels[group])
     await page.until(image(panel + ' .ul-card-art'))
     if (!splash) {
       assert.equal(await page.eval('document.querySelectorAll(".date-splash").length'), 0)
       assert.equal(await page.eval(`getComputedStyle(document.querySelector('${image(panel + ' .ul-card-art')}')).objectFit`), 'contain')
     }
-    if (index === 3) {
+    const members = cards.filter(c => c.dateLook === group).map(c => c.n)
+    if (members.length > 1) {
       // Sorting is seeded. Choose by the synthetic activity ID, independent of its position.
-      const choices = panel + ' .ul-kinds:not(.ul-looks) button'
+      const choices = panel + ' .ul-activities button'
       const ids = await page.eval(`Array.from(document.querySelectorAll('${choices}'), b => Number(b.textContent.split('·').at(-1)))`)
-      assert.deepEqual([...ids].sort(), [5, 7])
-      await press(choices + ':nth-child(' + (ids.indexOf(activities[index]) + 1) + ')')
+      assert.deepEqual([...ids].sort(), members.sort())
+      await press(choices + ':nth-child(' + (ids.indexOf(activity) + 1) + ')')
     }
     const id = await page.eval("sessionStorage.getItem('demo')")
     const count = () => page.eval(`testSession.view().save.state.life.bonds['${id}'].dates`)
@@ -191,9 +197,8 @@ async function verify(size, index, entry, missing = false) {
 PHONES.portrait = [390, 844]
 for (const size of Object.keys(PHONES)) {
   for (const entry of ['visit', 'page', 'evening']) {
-    for (const index of DATE_LOOKS.keys()) await verify(size, index, entry)
-    await verify(size, DATE_LOOKS.length, entry) // unbound legacy offer
-    await verify(size, 3, entry, true) // an eligible group without its splash
+    for (const card of cards) await verify(size, card, entry)
+    await verify(size, cards[3], entry, true) // unavailable group and one missing splash
   }
-  console.log(size, (DATE_LOOKS.length + 2) * 3, 'matching previews, starts, reloads, activities and replies')
+  console.log(size, (cards.length + 1) * 3, 'matching previews, starts, reloads, activities and replies')
 }
