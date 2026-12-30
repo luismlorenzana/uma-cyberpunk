@@ -3,6 +3,7 @@
 // managed (docs/operations.md). The one thing that does touch health is what an Operation's earlier board left (`carried`, §3).
 import { STORY_LATER } from './tuning'
 import { returned, slotOf } from './foes'
+import { twistOn, type BoardTwist } from './twist'
 import { RpgError, type Link, type Managed, type Mark, type Mission, type Order, type Part, type State, type UnitSetup } from './types'
 
 export type Difficulty = 'story' | 'standard' | 'hard'
@@ -40,6 +41,8 @@ export interface Terms {
   carried?: Readonly<Record<string, Worn>>
   /** The Operation's stop gave everybody full Charge. */
   full?: true
+  /** A story board shared by many parties, as this one meets it (`twistOn`, docs/rpg/definition.md §6, "Twists"). */
+  twist?: BoardTwist
 }
 /** What a Heroine brings from an earlier board of the same Operation: the parts still broken, and the Charge she had left. */
 export interface Worn { broken: readonly Part[]; charge: number }
@@ -95,8 +98,8 @@ function landed(m: Mission, landing = 0): Mission {
   return { ...m, units: m.units.map((u) => (at[u.id] ? { ...u, at: at[u.id]! } : u)) }
 }
 
-export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast, variation }: Terms = {}): Mission {
-  const came = castOn(landed(before ? linked(twisted(first, variation), before) : twisted(first, variation), landing), cast)
+export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast, variation, twist }: Terms = {}): Mission {
+  const own = twistOn(twisted(first, variation), twist), came = castOn(landed(before ? linked(own, before) : own, landing), cast)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
   const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
   const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }

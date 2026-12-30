@@ -528,6 +528,49 @@ shape (section 5), not a mission's objective.
 boards on 32 maps, and each is dressed as the place it's fought in: a system's home, capital, Reach or node, or the Concord
 ([Every place as itself](../foes.md#every-place-as-itself)).
 
+### Twists
+
+**Every party meets a shared board its own way** ([#324](https://github.com/luismlorenzana/uma-cyberpunk/issues/324)). All forty
+parties fight the first act's boards, and the twenty pairs share the third act's. A wave is ten parties, one sister pair from every
+system (the canon's `games/cyberpunk/index.md`, "Four waves"), so a twist goes two ways, and no two parties of a wave meet a board the
+same way:
+
+| By | The twist |
+|---|---|
+| **The system it's fought in** | Three tiles of that place's trouble between the two sides, on the ground, where nobody starts or stands beside and nothing's used: water at `nacre`, fire at `cindervale`, smoke at `far-meridian`, oil at `virelai`. The first release's system, `arclight`, has the board as it was built |
+| **Which party of its sister pair** | The second party, the one whose number is the higher, meets the arrivals from the other side: each on its own row, mirrored, as high as before. Where they came in pairs, the one who came first now comes from the other side. On a board where none of them can, they come half a round sooner |
+
+- **Only a party's and a pair's chapters are twisted** (`twistable`): a home's and the game's own are fought once a game, on their own
+  boards. A pair's chapter is twisted by its system alone, since one pair of a wave is from each.
+- **Fire keeps two tiles from anything holding oil.** Beside the sweep's barrel it turned the board into a fuse, and the board fell from
+  29 won in 40 to 20.
+- **Water's as it is,** and changes the fight only where a board has current or fire. Live from the start, or with a junction to throw,
+  it swung boards out of their band both ways: the sweep to 13 in 40, the approach to 39.
+- **It's in the fight's terms,** so a replay is exact, and the save keeps it with the fight.
+
+**The bands hold.** The careful player, a good choice 85 times in 100, 40 fights each; the third act's with a crew at level 12, rank 3,
+and the far side with the gate's lock worked, as their own tests have it. Every board stays between a half and nine in ten, as its own
+test asks:
+
+| Board | As built | Second party | Water | Fire | Smoke | Oil |
+|---|---|---|---|---|---|---|
+| The sweep | 29 | 30 | 29 | 28 | 28 | 29 |
+| The dry lock | 26 | 34 | 26 | 26 | 26 | 26 |
+| The roofs | 31 | 34 | 31 | 32 | 33 | 31 |
+| The cage car | 30 | 30 | 30 | 29 | 30 | 30 |
+| The relay | 32 | 34 | 32 | 32 | 32 | 31 |
+| The challenge | 28 | 29 | 28 | 28 | 29 | 28 |
+| The last way | 27 | 27 | 27 | 32 | 34 | 26 |
+| The sweep at Mark 3 | 35 | 35 | 35 | 35 | 35 | 35 |
+| The gate | 29 | 33 | 29 | 31 | 34 | 30 |
+| The far side | 37 | 37 | 37 | 34 | 35 | 36 |
+| The relay at Mark 3 | 31 | 35 | 31 | 31 | 32 | 31 |
+| The approach | 34 | 34 | 34 | 33 | 34 | 34 |
+| The conductor | 28 | 29 | 28 | 31 | 26 | 28 |
+
+The second party's arrivals make the dry lock, the gate and the third act's relay a little easier, and smoke the last way: in band, and
+noted for the day people play it. A test in CI plays each of the first act's boards as a whole wave meets it, all ten twists.
+
 ## 7. Who you fight
 
 Each rank asks a different question. **[Who you fight](../foes.md) has the numbers,** each people's way and what becomes
