@@ -26,14 +26,17 @@ export const CAPITALS: Readonly<Record<string, Staging>> = Object.fromEntries(SY
   })]
 }))
 
-export const QUEENS: Readonly<Record<string, Staging>> = Object.fromEntries(SYSTEMS.flatMap((system) => ['outer', 'inner'].map((side, i) => {
-  const people = `${system}.${side}`, way = WAYS[people]!
-  return [`queen-${system}-${side}`, leadFight({
-    title: 'The Queen', intro: 'She’s part of the place. Break a piece of her, climb it, and reach her Core.', dress: { seed: 131 + i + SYSTEMS.indexOf(system) * 2 }, lead: 'queen',
+/** A Queen's fight: at her node or in the Concord, and an outer Queen again in the Hush, where her body sleeps (the game's last fight). */
+const queenFight = (people: string, seed: number, hushed = false): Staging => {
+  const way = WAYS[people]!
+  return leadFight({
+    title: 'The Queen', intro: hushed ? 'This is where she sleeps, and she wakes for you. Break a piece of her, climb it, and reach her Core.' : 'She’s part of the place. Break a piece of her, climb it, and reach her Core.', dress: { seed }, lead: 'queen',
     want: 'Bring the Queen down', shot: 'Her song lands',
     names: { left: { name: 'Her left arm' }, right: { name: 'Her right arm' }, legs: { name: 'Her Legs' } },
     lines: { ...COMMON, start: { who: 'her', says: WAY_LINE[way] }, broke: { who: 'blade', says: 'That piece is down. Climb it!' }, won: { who: 'med', says: 'She’s gone into light. Don’t look.' } },
     says: (s, cues) => (cues.some((c) => c.kind === 'kneel' && s.mission.units.find((u) => u.id === (c as { unit?: string }).unit)?.limb) ? ['broke'] : []),
     won: { title: 'She comes apart into light.', text: 'Nobody cheers. It’s very quiet, and then it isn’t.' }, button: 'Bring them in', lost: 'She’s still singing.',
-  })]
-})))
+  })
+}
+export const QUEENS: Readonly<Record<string, Staging>> = Object.fromEntries(SYSTEMS.flatMap((system) => ['outer', 'inner'].map((side, i) => [`queen-${system}-${side}`, queenFight(`${system}.${side}`, 131 + i + SYSTEMS.indexOf(system) * 2)])))
+export const HUSHES: Readonly<Record<string, Staging>> = Object.fromEntries(SYSTEMS.map((system) => [`hush-${system}`, queenFight(`${system}.outer`, 151 + SYSTEMS.indexOf(system), true)]))

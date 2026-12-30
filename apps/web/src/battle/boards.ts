@@ -11,8 +11,9 @@ export function boardsOf(id: string, foes: readonly string[] = []): readonly str
   return !board ? [id] : typeof board === 'string' ? [board] : board
 }
 export const encounterOf = (id: string, foes?: readonly string[]): string => boardsOf(id, foes)[0]!
-/** Whether it's a chapter's fight, and so has named foes the pack can send. */
-export const chapterIn = (id: string): string | undefined => /^((?:party|pair|home)\/[^/]+\/[a-z0-9-]+)\/(?:road|objective)$/.exec(id)?.[1]
+/** Whether it's a chapter's fight, and so has named foes the pack can send: a party's, a pair's, a home's, or the game's own
+ * (`story/finale-1`). */
+export const chapterIn = (id: string): string | undefined => /^((?:party|pair|home)\/[^/]+\/[a-z0-9-]+|story\/[a-z0-9-]+)\/(?:road|objective)$/.exec(id)?.[1]
 /** The named foes a chapter sends, by slot, from the pack (docs/foes.md, "Who's on the board"). None for any other fight. */
 export async function foesIn(library: Pick<Library, 'find'>, id: string): Promise<readonly string[]> {
   const chapter = chapterIn(id)

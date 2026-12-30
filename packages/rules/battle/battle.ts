@@ -10,7 +10,7 @@ import { CHALLENGE, LAST_WAY } from './missions/leads'
 import { HERALDS } from './missions/heralds'
 import { SHIFT_CHANGE } from './missions/shift-change'
 import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SWEEP, SWEEP_3 } from './missions/operations'
-import { CAPITALS, QUEENS } from './missions/last'
+import { CAPITALS, HUSHES, QUEENS } from './missions/last'
 import { LIEUTENANTS } from './missions/lieutenants'
 import { CONTRACTS } from './missions/contracts'
 import { CORES, eased, rigged, unfit, type Grown } from './rig'
@@ -18,7 +18,7 @@ import { CHARGE_MAX, RESONANCE_BAR, SALVAGE_KEEP } from './tuning'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
-export const MISSIONS: Readonly<Record<string, Mission>> = Object.fromEntries([LAST_LIFT, SHIFT_CHANGE, DRY_LOCK, CHALLENGE, LAST_WAY, SWEEP, ROOFS, CAGE_CAR, RELAY, GATE, FAR_SIDE, APPROACH, SWEEP_3, RELAY_3, ...LIEUTENANTS, ...HERALDS, ...CAPITALS, ...QUEENS, ...CONTRACTS].map((m) => [m.id, m]))
+export const MISSIONS: Readonly<Record<string, Mission>> = Object.fromEntries([LAST_LIFT, SHIFT_CHANGE, DRY_LOCK, CHALLENGE, LAST_WAY, SWEEP, ROOFS, CAGE_CAR, RELAY, GATE, FAR_SIDE, APPROACH, SWEEP_3, RELAY_3, ...LIEUTENANTS, ...HERALDS, ...CAPITALS, ...QUEENS, ...HUSHES, ...CONTRACTS].map((m) => [m.id, m]))
 
 /** What each of yours brings to her rig, by the seat she's in. */
 export type Crew = Readonly<Record<string, Grown>>

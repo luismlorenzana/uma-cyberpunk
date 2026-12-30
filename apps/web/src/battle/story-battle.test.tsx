@@ -170,6 +170,13 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     const seats = Object.entries(mine().fight!.who), at = (her: string) => seats.find(([, id]) => id === her)![0]
     expect(mine().fight).toMatchObject({ operation, terms: { carried: { [at('a2')]: { broken: ['core'] } } } })
   }, 60_000)
+  it('plays the game’s last fight on a board of its own, an Operation, and not as a win nobody fought (#323)', async () => {
+    await open('story/finale-2/objective', 'a1')
+    expect(document.body.textContent).toContain('The Queen')
+    expect(document.body.textContent).not.toContain('Hold them off')
+    await press('Go')
+    expect(mine().fight).toMatchObject({ encounter: 'hush-arclight', operation: 'story/finale-2' })
+  }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')
     await press('Story')
