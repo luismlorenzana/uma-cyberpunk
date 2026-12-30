@@ -2,17 +2,8 @@
 // consumes the whole second watch, so only Life can commit the invitation.
 import { datesWith, TUNINGS } from '@luismlorenzana/uma-life'
 import type { HeroineId } from '@luismlorenzana/uma-engine'
-import type { Life } from '@luismlorenzana/uma-life/react'
-import * as shared from '@luismlorenzana/uma-life/react'
-import type { ComponentType } from 'react'
+import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
 import './dates.css'
-
-// The installed reader can precede the picker during a rolling package release.
-interface PickerApi {
-  useLife: () => Life
-  DatePicker: ComponentType<{ it: Life; her: HeroineId; early?: boolean; onBegin?: (activity: number) => void }>
-}
-const { DatePicker, useLife } = shared as typeof shared & PickerApi
 
 export default function Dates({ heroine }: { heroine: HeroineId }) {
   const it = useLife()

@@ -15,7 +15,7 @@
     "test:ci": "node --test scripts/*.test.mjs && turbo run test --concurrency=1"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "3.2.1",
+    "@luismlorenzana/uma-engine": "3.3.0",
     "sharp": "0.34.5",
     "turbo": "^2.10.13"
   },

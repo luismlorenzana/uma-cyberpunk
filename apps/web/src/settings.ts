@@ -1,7 +1,7 @@
 // This game's own words, and the parts it's made of.
 import type { ArtLayer } from '@luismlorenzana/uma-engine'
 import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
-import * as LifeUI from '@luismlorenzana/uma-life/react'
+import { lifeWith } from '@luismlorenzana/uma-life/react'
 
 export const GAME = 'cyberpunk'
 
@@ -34,12 +34,10 @@ const standIns: Extension = {
 }
 
 /** In order: the first that has a picture or a screen gives it. */
-const decks = LifeUI.lifeWith({ place: () => import('./ship/Deck') })
+const decks = lifeWith({ place: () => import('./ship/Deck') })
 const campaign: Extension = {
   ...decks,
-  ...('DatePicker' in LifeUI && 'useLife' in LifeUI && {
-    heroineTabs: [...decks.heroineTabs ?? [], { id: 'dates', title: 'Date', load: () => import('./Dates') }],
-  }),
+  heroineTabs: [...decks.heroineTabs ?? [], { id: 'dates', title: 'Date', load: () => import('./Dates') }],
   module: () => import('./roster').then(m => m.roster),
   menu: [...decks.menu ?? [], { at: 'record', path: 'chapters', title: 'Chapters' }],
   screens: [

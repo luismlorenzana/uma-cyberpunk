@@ -13,6 +13,16 @@ const activities = [4, 6, 1, 7, 2]
 const fixture = {
   name: 'date-phone', enforce: 'pre',
   transform(source, id) {
+    if (id.endsWith('/src/sample.ts')) return source.replace('pieces: pieces()', 'pieces: [...pieces(), ...invites]').concat(`
+const invites = ${JSON.stringify([...activities, 5])}.map(n => ({
+  id: 'heroine/sample-heroine/date/' + n + '/invite',
+  kind: 'scene', source: 'stand-in', heroine: 'sample-heroine',
+  data: { title: 'Test', place: 'here', cast: ['her'], steps: [
+    { choice: 'test', options: [{ id: 'stay', label: 'A' }, { id: 'not-tonight', label: 'B' }] },
+  ] },
+}))
+`)
+    if (id.endsWith('/src/Campaign.tsx')) return source.replace('const { library, path, person, go, state } = useGame()', 'const { library, path, person, go, state } = useGame(); window.checkLife = () => state("life")')
     if (!id.endsWith('/src/Game.tsx')) return
     return source.replace('extensions={EXTENSIONS}', 'extensions={practice}').concat(`
 import { useGame } from '@luismlorenzana/uma-engine/react'
@@ -101,10 +111,27 @@ async function verify(size, index, early) {
     assert.equal(!!selected.early, early)
     await page.go('/home')
     await page.until(image('.ul-play .ul-place'))
+    assert.equal(await page.eval('checkLife().evening.date'), activities[index])
+    await press('.ul-open')
+    for (let step = 0; step < 3; step++) {
+      await page.until('.ul-ways button')
+      await press('.ul-ways button')
+      await page.until('.ul-hold')
+      await press('.ul-hold')
+    }
+    await page.until('.ue-choices button')
+    // Give the scene its entry guard before the response touch.
+    await page.eval('new Promise(done => setTimeout(() => done(true), 400))')
+    await press('.ue-choices button:last-child')
+    await page.until('.ul-day')
+    const next = await page.eval('checkLife()')
+    assert.equal(next.day, 5)
+    assert.equal(next.morning, undefined)
+    assert.equal(next.bonds[await page.eval("sessionStorage.getItem('demo')")].night, undefined)
     assert.equal(game.trouble.length, 0)
   } finally { await game.close() }
 }
 for (const size of Object.keys(PHONES)) {
   for (const early of [false, true]) for (const index of DATE_LOOKS.keys()) await verify(size, index, early)
-  console.log(size, DATE_LOOKS.length * 2, 'matching previews, scenes and reloads')
+  console.log(size, DATE_LOOKS.length * 2, 'matching previews, starts, reloads, activities and declines')
 }

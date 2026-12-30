@@ -23,7 +23,7 @@ it('opens the signed sprite through the game and gives Stage the same sheet', as
   const decode = vi.fn(async () => {})
   vi.stubGlobal('Image', class { decode = decode })
   await figure('actor')
-  expect(resolve).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sprite', subject: 'actor' }))
+  expect(resolve).toHaveBeenCalledWith({ kind: 'sprite', subject: 'actor', look: 'spring-walk' })
   expect(picture).toHaveBeenCalledWith('synthetic')
   expect(decode).toHaveBeenCalledOnce()
   expect(sheetFigure).toHaveBeenCalledWith(expect.objectContaining({ src: 'blob:test' }), sheet)
