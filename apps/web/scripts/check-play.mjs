@@ -47,7 +47,8 @@ const thumb = async (page, at) => {
 const STEPS = {
   async more(page) {
     await page.go('/home')
-    const deck = (id) => page.until(`[data-deck="${id}"] [data-ready]`)
+    // A deck's first frame is the slowest thing on CI's software GL, so it gets three tries of the wait, as a turn does (#309).
+    const deck = async (id) => { for (let i = 0; ; i++) try { return await page.until(`[data-deck="${id}"] [data-ready]`) } catch (error) { if (i > 1) throw error } }
     await deck('bridge')
     await page.touch('.cp-console button')
     await page.until('.cp-chart li:nth-child(5)')
