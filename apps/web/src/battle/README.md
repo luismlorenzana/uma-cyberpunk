@@ -11,6 +11,7 @@ The screen for [the battle spec](../../../../docs/rpg/definition.md), sections 4
 | `StoryBattle.tsx` | A scene's fight. It begins or picks up the one in the save, and hands the scene its report. A chapter's fight is briefed first, and a pair's is two linked boards, one five after the other ([Operations](../../../../docs/operations.md)) |
 | `boards.ts`, `brief.ts`, `ui/brief.tsx` | Which board a chapter's fight is on, and the briefing: the pack's `brief/<n>`, who goes in which seat, where they come down, who needs time aboard, and what the first five left the second board. The pack's `board/<n>` and `hint/<n>` close a chapter's fight, won or lost |
 | `hangar.ts`, `ui/hangar.tsx` | The Hangar, between missions: five rigs, five slots, and what came home from the fights before on the shelves |
+| `Sortie.tsx`, `Bridge.tsx`, `board/sky.ts`, `staging/picket.ts` | A sortie from the ship's bridge ([the bridge](../../../../docs/bridge.md)): four of a pair at the stations, the fight up there, and the other five down to the board below. The developer page flies the picket too |
 | `Battle.tsx` | The fight itself: the taps, the forecast, the pause, and how it ends |
 | `plan.ts` | What a tap means, what else could go into a turn, and what's lit while you choose. Pure, and it never offers a turn the rules would refuse |
 | `outcome.ts` | What a turn would do, in a few short lines read off the turn itself |

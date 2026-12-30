@@ -129,6 +129,13 @@ export const FLANKS = ['port', 'bow', 'starboard'] as const
 export const SHIP = {
   hull: 36, shield: 10, shieldMost: 16, raise: 8, power: 5, rerouted: 2, shots: 2,
   ours: [6, 9, 12], nearer: [1, 1.25, 1.5], theirs: { guns: 7, tail: 4 }, /** What their relay adds to each gun. */ aimed: 2, /** Each flight, past every shield. */ strafe: 4,
+  /** What a Bulwark at the shields adds to a raise, and a Launcher at the guns to a shot (docs/bridge.md). */ thicker: 4, steadier: 3,
+} as const
+/** The job each station's made for, and what she adds there (docs/bridge.md). A Thruster at the helm turns them for nothing, a
+ * Launcher at the guns hits harder, a Bulwark at the shields raises them further, and higher, and at engineering a Med mends for nothing and a
+ * Deck finds a Power more. */
+export const STATION_FIT = {
+  helm: { thruster: 'quick-helm' }, guns: { launcher: 'steady-guns' }, shields: { bulwark: 'thick-shields' }, engineering: { med: 'free-mend', deck: 'more-power' },
 } as const
 export const SHIP_COST = { turn: 1, close: 2, fire: 2, flak: 1, raise: 1, mend: 1, reroute: 2 } as const
 /** How much sooner it's over, if you got there early. */

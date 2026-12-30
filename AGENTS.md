@@ -13,7 +13,7 @@ packets. Read this before changing anything.
    this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
    how to read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
 3. The spec page of the system you're changing, in `docs/`. The battle's is `docs/rpg/definition.md`.
-4. `apps/web/README.md`, `packages/rules/battle/README.md` and `harvest/README.md`: what the new game already has, and
+4. `apps/web/README.md` and `packages/rules/battle/README.md`: what the new game already has, and
    which packet takes what's left. The old game's code is gone, on purpose
    ([#218](https://github.com/luismlorenzana/uma-cyberpunk/issues/218) says why). The map of the whole workspace is
    uma-platform's `docs/ecosystem/README.md`.
@@ -60,8 +60,6 @@ Node 22, at 22.18 or later, and pnpm 10. Without Node 22, pnpm brings it, a comm
 | `pnpm build` | Build the app, check its first load against the budget, and play it in Chrome against [one feel](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md) (`apps/web/scripts/check-feel.mjs`). Then play it from its title as a person would, against [the first ten minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md#the-playthrough) (`check-play.mjs`) |
 | `node scripts/make-icons.mjs <logo.png>` | Export the app's icons from the private approved logo |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Cyberpunk book](http://127.0.0.1:4329/#/books/cyberpunk) in the story viewer, from the story home (pull it first: `node tools/story-viewer/sync.mjs pull`); verdicts are the home's `reviews.json` |
-
-Nothing in `harvest/` is built or tested by these.
 
 ## Conventions
 

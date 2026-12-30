@@ -2,7 +2,9 @@
 // that are over. A fight is kept as how it began and the player's own turns, which play it back exactly, so closing the game in the
 // middle loses nothing and a save stays small.
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
-import type { Approach } from './approach'
+import { approachOf, type Approach, type Site } from './approach'
+import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station } from './bridge'
+import { PICKETS } from './missions/picket'
 import { replay, step, type Crew, type Fight } from './battle'
 import { battleOf, seatsOf, type Going } from './contract'
 import { managed, type Terms } from './difficulty'
@@ -32,6 +34,18 @@ export interface RpgState {
   pace?: Pace
   /** What the five in the last fight managed, for a board linked to it (docs/operations.md). */
   last?: { encounter: string; managed: Managed }
+  /** The sortie that's on, from the bridge (docs/bridge.md). */
+  sortie?: SavedSortie
+  /** How the last sortie ended, kept for the board below it until that fight begins. */
+  approach?: { below: string; approach: Approach }
+}
+/** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
+export interface SavedSortie {
+  picket: string
+  who: Readonly<Partial<Record<Station, HeroineId>>>
+  crew: Crewed
+  rounds: readonly (readonly Command[])[]
+  rewinds: number
 }
 export type Pace = 'full' | 'quick' | 'off'
 /** All of it the first time, and quicker once they've seen one through. */
@@ -50,6 +64,14 @@ export type RpgCommand =
   /** Puts it down with nothing said about it. */
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
+  /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed }
+  /** One round's orders. */
+  | { type: 'rpg/sail'; orders: readonly Command[] }
+  /** Back to the start of the nth round. */
+  | { type: 'rpg/sail-back'; to: number }
+  /** It's over up there: down to the board below, where it was won, or anyway, with everything mended there. */
+  | { type: 'rpg/land'; site?: Site; anyway?: true }
 
 // Unversioned commands and saves both predate the shorter opening.
 function pinned(encounter: string, terms?: Terms): Terms | undefined {
@@ -58,6 +80,14 @@ function pinned(encounter: string, terms?: Terms): Terms | undefined {
 
 /** The fight as it stands. */
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
+/** The sortie as it stands. */
+export function reopenSortie({ picket, crew, rounds, rewinds }: SavedSortie): Sortie {
+  const at = PICKETS[picket]
+  if (!at) throw new RpgError(`There’s no sortie called ${picket}.`)
+  return { ...resume(at.picket, rounds, crew), rewinds }
+}
+/** Going down anyway, after a sortie that never got there: they've had time to mend everything, and it's one Order and no Charge. */
+export const ANYWAY: Approach = { broken: [], low: true, quick: false, hard: true }
 /** What it hands to the story and to Life, or null while it's still being fought. */
 export const reportOf = (fight: Fight, who: SavedFight['who']): BattleReport | null => battleOf().result({ ...fight, who } satisfies Going)
 
@@ -76,12 +106,15 @@ export const rpg: Module<RpgState, RpgCommand> = {
     const { fight } = state
     switch (command.type) {
       case 'rpg/begin': {
-        const { encounter, party, kit = {}, terms, approach } = command, seats = seatsOf(encounter)
+        // A board under the last sortie is fought as the sortie left it, once.
+        const kept = state.approach?.below === command.encounter ? state.approach.approach : undefined
+        const { encounter, party, kit = {}, terms, approach = kept } = command, seats = seatsOf(encounter)
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
         const own = (her: HeroineId) => { const rig = kit[seats[party.indexOf(her)] ?? '']; return rig ? { rig } : {} }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
-        return { state: { ...without(state), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
+        const { approach: _, ...left } = without(state)
+        return { state: { ...(kept ? left : without(state)), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
       }
       // Read back whole each time, which takes a few milliseconds: a turn the rules won't take never gets into a save.
       case 'rpg/turn':
@@ -102,6 +135,31 @@ export const rpg: Module<RpgState, RpgCommand> = {
       }
       case 'rpg/leave': return { state: without(state) }
       case 'rpg/pace': return { state: { ...state, pace: command.pace } }
+      case 'rpg/embark': {
+        const { picket, who, crew } = command
+        if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)
+        if (Object.values(who).length !== STATIONS.length || new Set(Object.values(who)).size !== STATIONS.length) return refuse('A station each, and four of them.')
+        const { sortie: _, ...rest } = state
+        return { state: { ...rest, sortie: { picket, who, crew, rounds: [], rewinds: 0 } } }
+      }
+      // Read back whole each time, like a fight's turns.
+      case 'rpg/sail':
+      case 'rpg/sail-back': {
+        const { sortie } = state
+        if (!sortie) return refuse('There’s no sortie on.')
+        const { rounds, rewinds } = read(() => order(reopenSortie(sortie), command.type === 'rpg/sail' ? command.orders : { rewind: command.to }))
+        return { state: { ...state, sortie: { ...sortie, rounds, rewinds } } }
+      }
+      case 'rpg/land': {
+        const { sortie, ...rest } = state
+        if (!sortie) return refuse('There’s no sortie on.')
+        const { ship } = read(() => reopenSortie(sortie))
+        if (!ship.over) return refuse('It isn’t over up there yet.')
+        if (!ship.over.landed && !command.anyway) return refuse('You never got there.')
+        const approach = ship.over.landed ? read(() => approachOf(ship)) : ANYWAY
+        if (command.site === 'ledge' && !approach.quick) return refuse('You weren’t quick enough to choose.')
+        return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) } } } }
+      }
       default: return refuse('That isn’t something you can do in a fight.')
     }
   },

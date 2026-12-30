@@ -1,13 +1,13 @@
 // The picket over the port, seen from your bridge: one ship side on, five parts you can break, and your own bow along the
 // bottom of the glass. Same look path and same clock as the boards. It decides nothing.
 import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3, type Texture } from 'three'
-import { LookStage, type LookScene, type TierName } from '@luismlorenzana/uma-stage/look'
+import { SceneStage, type LookScene, type TierName } from '@luismlorenzana/uma-stage/look'
 import { SHIP_PARTS, type Flank, type Ship, type ShipPart } from '@cyber/rules/battle'
 import { between, FOV, place, type View } from '../view'
 import { merge, workshop } from './builder'
 import { Clock, linear, out, smooth } from './clock'
 import { glow, painted, skyline, stream } from './paint'
-import { NIGHT, NO_ASSETS, preset } from './scene'
+import { NIGHT, preset } from './scene'
 
 /** Far, near and alongside. Each keeps her clear of the panels. */
 const VIEWS: readonly View[] = [
@@ -21,7 +21,7 @@ interface Spark { mesh: Mesh; v: Vector3; life: number; total: number }
 
 export class SkyView {
   readonly clock = new Clock()
-  readonly stage: LookStage
+  readonly stage: SceneStage
   private readonly shop = workshop()
   private readonly ship = new Group()
   private readonly mine = new Group()
@@ -43,7 +43,7 @@ export class SkyView {
   onFrame: (() => void) | null = null
 
   constructor(private readonly canvas: HTMLCanvasElement, tier: TierName) {
-    this.stage = new LookStage({ canvas, assets: NO_ASSETS })
+    this.stage = new SceneStage({ canvas })
     this.stage.camera.fov = FOV; this.stage.camera.far = 400
     const { root, still, box, plain, bright, lit, steel, dark, yellow } = this.shop
     const plate = lit(painted(64, 32, (r) => {

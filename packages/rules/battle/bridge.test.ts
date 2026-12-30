@@ -1,7 +1,8 @@
 // The bridge's promises (docs/rpg/definition.md §13): a plan you can read, parts worth choosing between, and no order that
 // wins by being given over and over.
 import { describe, expect, it } from 'vitest'
-import { approachOf, below, embark, FLANKS, launch, lookAhead, MISSIONS, order, ordersOf, PICKET, prepare, refused, replay, resume, sail, SHIP, SHIP_PARTS, step, threats, unitOf, type Approach, type Command, type Ship, type ShipPart } from './index'
+import { viewBond, type World } from '@luismlorenzana/uma-engine'
+import { ANYWAY, approachOf, below, costOf, embark, FLANKS, knacks, launch, lookAhead, MISSIONS, order, ordersOf, PICKET, prepare, refused, reopen, reopenSortie, replay, resume, rpg, sail, SHIP, SHIP_PARTS, step, threats, unitOf, type Approach, type Command, type Crewed, type RpgCommand, type RpgState, type Ship, type ShipPart } from './index'
 import { roll } from './rng'
 
 /** `close+fire:guns / flak`: a round's orders, and the next's. */
@@ -133,5 +134,68 @@ describe('what you broke up there', () => {
     while (f.state.time < 70) { const u = unitOf(f.state, f.state.acting!); f = step(f, { unit: u.id, to: [u.x, u.z] }) }
     expect(f.state.changed).toContain('landing')
     expect(unitOf(f.state, 'gun').hp.core).toBeLessThanOrEqual(18)
+  })
+})
+
+// Ship combat (docs/bridge.md): four stations, each held by a Heroine, whose job shapes what it can do.
+const FIT: Crewed = { helm: 'thruster', guns: 'launcher', shields: 'bulwark', engineering: 'med' }
+const CREWS: readonly [string, Crewed | undefined][] = [
+  ['nobody in particular', undefined], ['each at the station she’s made for', FIT], ['a Deck at engineering', { ...FIT, engineering: 'deck' }],
+  ['all at the wrong ones', { helm: 'med', guns: 'bulwark', shields: 'thruster', engineering: 'launcher' }],
+]
+const crewed = (crew: Crewed | undefined, p: (s: Ship) => Command[]) => { let s = launch(PICKET, crew); while (!s.over) s = sail(s, p(s)).ship; return s }
+describe('the four stations', () => {
+  it('give what she’s made for: a free turn, harder shots, thicker shields, a free mend, more Power', () => {
+    const s = launch(PICKET, FIT), plain = launch(PICKET)
+    expect([costOf({ do: 'turn', to: 'port' }, s), costOf({ do: 'turn', to: 'port' }, plain), costOf({ do: 'close' }, s)]).toEqual([0, 1, 2])
+    expect(sail(s, [{ do: 'fire', at: 'relay' }]).cues).toContainEqual(expect.objectContaining({ kind: 'shot', amount: SHIP.ours[0] + SHIP.steadier }))
+    expect(sail(s, [{ do: 'raise', side: 'port' }]).ship.shield.port).toBe(SHIP.shieldMost + SHIP.thicker)
+    expect(sail(plain, [{ do: 'raise', side: 'port' }]).ship.shield.port).toBe(SHIP.shieldMost)
+    expect(costOf({ do: 'mend', station: 'helm' }, s)).toBe(0)
+    expect(sail(launch(PICKET, { ...FIT, engineering: 'deck' }), [{ do: 'reroute' }]).ship.power).toBe(SHIP.power + SHIP.rerouted + 1)
+    expect(knacks({ helm: 'med', guns: 'bulwark' })).toEqual([])
+  })
+  it('is out from the start with nobody at it, until it’s mended', () => {
+    const s = launch(PICKET, { helm: 'thruster', guns: 'launcher', shields: 'bulwark' })
+    expect(s.out).toEqual(['engineering'])
+    expect(refused(s, [{ do: 'reroute' }])).toBe('That station’s out.')
+  })
+  it.each(CREWS)('never lets one order win, with %s', (_, crew) => {
+    const players: ((s: Ship) => Command[])[] = [() => [], (s) => fill(s, [{ do: 'close' }]), (s) => fill(s, fire(s)), (s) => fill(s, FLANKS.map((side) => ({ do: 'raise', side }))), (s) => fill(s, [{ do: 'close' }, ...fire(s)])]
+    for (const p of players) expect(crewed(crew, p).over).toMatchObject({ landed: false })
+  })
+  it('can still be landed under by a crew at the right stations, and they make it easier', () => {
+    expect(resume(PICKET, read('close+raise:bow+fire:engines / close+raise:bow+fire:engines'), FIT).ship.over).toEqual({ landed: true })
+    const random = (crew: Crewed | undefined) => { let n = 0; for (let i = 0; i < 60; i += 1) if (crewed(crew, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) n += 1; return n }
+    expect(random(FIT)).toBeGreaterThanOrEqual(random(undefined))
+  }, 60_000)
+})
+
+describe('a sortie in the save, and the board below it', () => {
+  const world = { random: () => () => 0.37, bond: (her: string) => viewBond(her, { tier: null, bar: 0 }) } as unknown as World
+  const who = { helm: 'h1', guns: 'h2', shields: 'h3', engineering: 'h4' } as const
+  const apply = (s: RpgState, c: RpgCommand) => rpg.apply(s, c, world).state
+  const flown = (line: string) => read(line).reduce((s, orders) => apply(s, { type: 'rpg/sail', orders }), apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who, crew: FIT }))
+  it('is four at the stations, and its rounds, which play it back', () => {
+    expect(() => apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who: { helm: 'h1', guns: 'h1', shields: 'h3', engineering: 'h4' }, crew: FIT })).toThrow('A station each')
+    const s = flown('close+raise:bow+fire:engines')
+    expect(s.sortie).toMatchObject({ picket: 'picket', rounds: [[expect.anything(), expect.anything(), expect.anything()]], rewinds: 0 })
+    expect(reopenSortie(s.sortie!).ship.round).toBe(2)
+    expect(apply(s, { type: 'rpg/sail-back', to: 0 }).sortie).toMatchObject({ rounds: [], rewinds: 1 })
+    expect(() => apply(s, { type: 'rpg/land' })).toThrow('isn’t over')
+  })
+  it('lands, and the dry lock below is fought under it once, without what was broken', () => {
+    const down = apply(flown('close+raise:bow+fire:engines / close+raise:bow+fire:engines'), { type: 'rpg/land', site: 'ledge' })
+    expect(down.sortie).toBeUndefined()
+    expect(down.approach).toEqual({ below: 'dry-lock', approach: { broken: ['engines'], low: false, quick: true, hard: false, site: 'ledge' } })
+    const begun = apply(down, { type: 'rpg/begin', encounter: 'dry-lock', party: ['a', 'b', 'c', 'd', 'e'] })
+    expect([begun.fight?.approach, begun.approach]).toEqual([down.approach!.approach, undefined])
+    expect(reopen(begun.fight!).state.mission.units.find((u) => u.id === 'lieutenant')!.retreats).toBeUndefined()
+  })
+  it('goes down anyway after a sortie that never got there: everything mended, one Order, no Charge', () => {
+    let s = apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who, crew: FIT })
+    while (!reopenSortie(s.sortie!).ship.over) s = apply(s, { type: 'rpg/sail', orders: [] })
+    expect(() => apply(s, { type: 'rpg/land' })).toThrow('never got there')
+    expect(apply(s, { type: 'rpg/land', anyway: true }).approach).toEqual({ below: 'dry-lock', approach: ANYWAY })
   })
 })

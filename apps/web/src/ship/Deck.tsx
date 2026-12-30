@@ -84,6 +84,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             return <li key={i}><b>{s?.name || `System ${i + 1}`}</b><small>{s && freed(s, story) ? 'Free' : 'Closed'} · {aboard} parties aboard</small></li>
           })}</ol>
           <button onClick={() => go('life/book')}>Crew pages</button>
+          {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
         </>}
         {here === 'mess' && <>
           <h2>Steward · {Math.max(0, Math.min(fittings.length, boarded.size) - ship.rooms.length)} rooms to fit</h2>

@@ -1,6 +1,6 @@
 // The bridge on screen: their ship ahead, yours along the bottom, and a round's orders given by touching what they're about.
 // A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules/battle.
-import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Ship, type ShipCue, type ShipPart, type Site, type Sortie, type Station } from '@cyber/rules/battle'
+import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Ship, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type Crewed } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SkyView } from './board/sky'
@@ -10,8 +10,10 @@ import type { Line, Say } from './staging'
 import { CREWED, FLANK, PARTS, PICKET_STAGE as STAGE, STATION } from './staging/picket'
 import { Face, Goal, Radio } from './ui/parts'
 import './ui/rpg.css'
+import './ui/bridge.css'
 
 export interface SavedSortie { rounds: readonly (readonly Command[])[]; rewinds: number }
+/** Who's at the stations is in the cast, by the seat each station's face is drawn from (`CREWED`), and what she adds there is `crew`. */
 type Stage = 'opening' | 'choose' | 'playing' | 'lost' | 'landed'
 const NONE: readonly Command[] = []
 const BACK: Readonly<Record<Flank, Station>> = { port: 'guns', bow: 'helm', starboard: 'shields' }
@@ -19,9 +21,9 @@ const key = (c: Command) => JSON.stringify(c)
 /** What's still allowed of these, first come first served. */
 const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 
-export function Bridge({ saved, sounds = SILENT, tier = 'medium', onRound, onDone, debug }: { saved?: SavedSortie | undefined; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
+export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipPart, HTMLElement>())
-  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(PICKET, saved.rounds) : embark(PICKET)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
+  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(PICKET, saved.rounds, crew) : embark(PICKET, crew)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
   const [shown, setShown] = useState<Ship>(sortie.ship)
   const [stage, setStage] = useState<Stage>('opening'), [given, setGiven] = useState<readonly Command[]>([]), [site, setSite] = useState<Site>('gate')
@@ -56,7 +58,7 @@ export function Bridge({ saved, sounds = SILENT, tier = 'medium', onRound, onDon
   const choosing = stage === 'choose'
   /** The round as it would go. Nothing here is a guess: it's the round itself, on a copy. */
   const ahead = useMemo(() => (choosing ? lookAhead(shown, given) : null), [choosing, shown, given])
-  const left = shown.power - spent(given), has = (c: Command) => given.some((x) => key(x) === key(c)), shots = (p: ShipPart) => given.filter((c) => c.do === 'fire' && c.at === p).length
+  const left = shown.power - spent(given, shown), has = (c: Command) => given.some((x) => key(x) === key(c)), shots = (p: ShipPart) => given.filter((c) => c.do === 'fire' && c.at === p).length
   /** Gives an order, or takes it back. Whatever only made sense with it goes too. */
   function toggle(c: Command) {
     if (!choosing) return
@@ -126,7 +128,7 @@ export function Bridge({ saved, sounds = SILENT, tier = 'medium', onRound, onDon
     const next = order(latest.current, { rewind: n })
     sounds.play('rewind'); latest.current = next; setSortie(next); onRound?.({ rounds: next.rounds, rewinds: next.rewinds }); view.current!.sync(next.ship); settle(next)
   }
-  function again() { const next = embark(PICKET); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(PICKET)); settle(next) }
+  function again() { const next = embark(PICKET, crew); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(PICKET, crew)); settle(next) }
 
   useEffect(() => {
     if (!debug) return
@@ -147,7 +149,7 @@ export function Bridge({ saved, sounds = SILENT, tier = 'medium', onRound, onDon
   const after = ahead?.ship, ends = after?.over && !after.over.landed ? after.over.why : null, rewinds = PICKET.rewinds - sortie.rewinds
   const approach = stage === 'landed' ? approachOf(sortie.ship) : null
 
-  return <div className="rg" style={{ fontSize: em }} data-stage={stage}>
+  return <div className="rg" style={{ fontSize: em }} data-stage={stage} data-still={still || undefined}>
     <canvas ref={canvas} aria-label="Their ship, over the port" />
     {stage !== 'opening' && !shown.over && SHIP_PARTS.map((p) => {
       const hp = shown.hp[p], n = shots(p), then = after ? after.hp[p] : hp
@@ -193,7 +195,7 @@ export function Bridge({ saved, sounds = SILENT, tier = 'medium', onRound, onDon
     {stage === 'lost' && sortie.ship.over && !sortie.ship.over.landed && <div className="rg-sheet"><div>
       <h2>{STAGE.lost(sortie.ship.over).title}</h2>
       <p>{STAGE.lost(sortie.ship.over).text}{rewinds > 0 && ` Go back to a round? You can ${rewinds > 1 ? `${rewinds} more times` : 'once more'}.`}</p>
-      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(PICKET, sortie.rounds.slice(0, i)).ship.hull}</small></button>)}</div>}
+      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(PICKET, sortie.rounds.slice(0, i), crew).ship.hull}</small></button>)}</div>}
       <button type="button" className="rg-act" onClick={again}>Start again</button>
       <button type="button" className="rg-act" onClick={() => onDone({ broken: [], low: true, quick: false, hard: true })}>Go down anyway<small>{STAGE.anyway}</small></button>
     </div></div>}
@@ -213,12 +215,12 @@ export function Mine({ shown, after, given, struck, plan, choosing, onRaise, onM
         {cell(f, { 'aria-pressed': raised, onClick: () => onRaise(f), 'aria-label': `${FLANK[f]}: shield ${have}${hit ? `, ${hit.soaked + hit.through} coming` : ''}. Raise it` }, <>
           <small>{FLANK[f]}{choosing && !raised && !out && <em>▲1</em>}</small><b>{will}{raised && <em>+{will - have}</em>}</b>{hit && <u data-through={hit.through > 0 || undefined}>−{hit.soaked + hit.through}</u>}
         </>)}
-        <button type="button" className="rg-post" data-out={(out && !mending(st)) || undefined} data-dies={dies || undefined} disabled={!choosing || !out} aria-pressed={mending(st)} aria-label={`${STATION[st]}${out ? ': out. Mend it' : ''}`} onClick={() => onMend(st)}><Face id={CREWED[st]} /><small>{out ? (mending(st) ? 'Mended' : 'Mend 1') : STATION[st]}</small></button>
+        <button type="button" className="rg-post" data-out={(out && !mending(st)) || undefined} data-dies={dies || undefined} disabled={!choosing || !out} aria-pressed={mending(st)} aria-label={`${STATION[st]}${out ? ': out. Mend it' : ''}`} onClick={() => onMend(st)}><Face id={CREWED[st]} /><small>{out ? (mending(st) ? 'Mended' : `Mend ${costOf({ do: 'mend', station: st }, shown)}`) : STATION[st]}</small></button>
       </div>
     })}
     <div className="rg-flank" data-at="middle" data-struck={struck === 'hull' || undefined}>
       <span className="rg-hull"><small>Hull</small><b>{shown.hull}{after && after.hull < shown.hull && <em> → {after.hull}</em>}</b></span>
-      <button type="button" className="rg-post" disabled={!choosing} aria-pressed={given.some((c) => c.do === 'reroute')} aria-label="Reroute: two more Power next round" onClick={onReroute}><Face id={CREWED.engineering} /><small>{given.some((c) => c.do === 'reroute') ? `+${SHIP.rerouted} next` : `Reroute ${costOf({ do: 'reroute' })}`}</small></button>
+      <button type="button" className="rg-post" disabled={!choosing} aria-pressed={given.some((c) => c.do === 'reroute')} aria-label="Reroute: two more Power next round" onClick={onReroute}><Face id={CREWED.engineering} /><small>{given.some((c) => c.do === 'reroute') ? `+${SHIP.rerouted + (shown.knacks.includes('more-power') ? 1 : 0)} next` : `Reroute ${costOf({ do: 'reroute' }, shown)}`}</small></button>
     </div>
   </section>
 }

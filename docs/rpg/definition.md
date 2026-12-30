@@ -2,8 +2,8 @@
 
 > **Status: 26 December 2026. The battle spec for the new game.** Its rules are code in
 > [`packages/rules/battle`](../../packages/rules/battle/README.md), tested in CI, and the README there says what's built of each
-> section and what isn't. The fight's screen is in [the app](../../apps/web/src/battle/README.md), and the Hangar's and the
-> bridge's wait in [`harvest/rpg`](../../harvest/rpg/README.md) for the packets that take them. The
+> section and what isn't. The fight's screen, the Hangar and the bridge are in [the app](../../apps/web/src/battle/README.md),
+> and [Operations](../operations.md) and [the bridge](../bridge.md) have pages of their own. The
 > owner accepted every call here on 25 December, and section 18 says where each of the four calls of taste can still be
 > changed. Every number is a first number, settled by playing. Visual page, with things to try:
 > [previews/definition.html](previews/definition.html).
@@ -813,7 +813,8 @@ So rushing in and taking her apart are both plans, and the ledge is only a good 
 better), pulling away (she does that for you), and the keel as a target on a picket (it would be one order, over and over).
 The keel is for ships that stay and fight: Capitals and up.
 
-**Still to come:** her stats and habit counting at her station, a repair stop inside an Operation, and bigger ships.
+**Who's at each station counts now,** by her job ([the bridge](../bridge.md)). **Still to come:** her stats and habit counting
+there too, a repair stop inside an Operation, and bigger ships.
 
 ## 14. Losing, difficulty and never dying
 
@@ -959,8 +960,8 @@ new.
 ## 17. What plays now
 
 The rules of every piece below are in `packages/rules/battle`. The fights on the ground, the bench and the signatures play in
-[the app](../../apps/web/src/battle/README.md), where a page for whoever's building it opens every one. The Hangar and the bridge
-wait in [`harvest/rpg`](../../harvest/rpg/README.md).
+[the app](../../apps/web/src/battle/README.md), where a page for whoever's building it opens every one. So do the Hangar and the bridge:
+the Hangar between missions, and the bridge from the ship ([the bridge](../bridge.md)).
 
 | Piece | What it is |
 |---|---|
