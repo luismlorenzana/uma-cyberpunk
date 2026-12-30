@@ -21,7 +21,7 @@ const key = (c: Command) => JSON.stringify(c)
 /** What's still allowed of these, first come first served. */
 const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 
-export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
+export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipPart, HTMLElement>())
   const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(PICKET, saved.rounds, crew) : embark(PICKET, crew)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
@@ -31,11 +31,12 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
   const said = useRef(new Set<string>()), quiet = useRef(0), count = useRef(0)
 
   const say = useCallback((all: readonly Say[]) => {
+    if (!invented) return
     const next = all.map((x) => (typeof x === 'string' ? x : x.line)).find((x) => !said.current.has(x))
     if (!next) return
     said.current.add(next); sounds.play('radio.open'); setLine(STAGE.lines[next]!)
     window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setLine(null), 3800)
-  }, [sounds])
+  }, [sounds, invented])
   useEffect(() => () => window.clearTimeout(quiet.current), [])
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1500); return () => window.clearTimeout(t) }, [toast])
   const pop = (at: { x: number; y: number }, text: string, tone: Pop['tone']) => { count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...at, text, tone, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) }

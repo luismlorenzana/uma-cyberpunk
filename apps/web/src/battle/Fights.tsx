@@ -41,7 +41,7 @@ export default function Fights() {
     onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { tell({ type: 'rpg/finish' }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
   // A board with somewhere else to come down is briefed first, as a chapter's is (docs/operations.md).
   // The picket, with the five who hold the seats at the stations they're made for (docs/bridge.md). Nothing's kept.
-  if (flying) return <CastContext.Provider value={castOf(MISSIONS['dry-lock']!)}><Bridge crew={CREW_AT_HOME} still={settings.still} debug onDone={(a) => { setFlying(false); setSaid(`The picket: ${a.broken.length} broken`) }} /></CastContext.Provider>
+  if (flying) return <CastContext.Provider value={castOf(MISSIONS['dry-lock']!)}><Bridge crew={CREW_AT_HOME} still={settings.still} invented debug onDone={(a) => { setFlying(false); setSaid(`The picket: ${a.broken.length} broken`) }} /></CastContext.Provider>
   if (open && cast && MISSIONS[open]!.landings) return <CastContext.Provider value={cast}><div className="rg rg-title">{hangar
     ? <Hangar encounter={open} kept={Object.keys(now.bag)} last={kit} onTry={() => {}} onReady={(worn) => { setKit(worn); setHangar(false) }} />
     : <Brief encounter={open} bars={seatsOf(open).map((_, i) => (i === 1 ? 20 : 80))} landing={landing} onSwap={() => {}} onLanding={setLanding} onHangar={MISSIONS[open]!.hangar ? () => setHangar(true) : undefined} onGo={() => start(open, kit, landing)} />}</div></CastContext.Provider>
