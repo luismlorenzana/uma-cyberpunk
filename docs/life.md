@@ -107,7 +107,7 @@ own stalls and dusk.
 | Day | When | What it does |
 |---|---|---|
 | **A Free Day** | Each system's: the day its capital's chapter ends is kept (`localDay`, Life's `life/keep-day`), and every year after it's a festival day of its own, on the watch bill and the calendar under the system's name from the pack | Built: a whole day's festival, as any other |
-| **Open Channel** | Signal 16, one of the four big festivals | **Not built yet: [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355).** Every channel stays open: that day, a call with anyone you've met, aboard or not yet, whether or not her own channel has opened, and each call gives 5 more Morale |
+| **Open Channel** | Signal 16, one of the four big festivals | Every channel stays open ([#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355)): that day, a call with anyone you've met, aboard or not yet, whether or not her own channel has opened (`openChannel`, `contact` in `apps/web/src/ship/watch.ts`). What a call gives is Life's, as any day: only Life fills her bar |
 
 - **The dusk is the pack's,** as every festival's: on Open Channel the ship names someone on it, in the book's words.
 

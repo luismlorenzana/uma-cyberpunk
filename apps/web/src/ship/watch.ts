@@ -52,9 +52,13 @@ export function location(life: LifeState, id: string, bill?: Bill) {
   return where
 }
 
-/** A sample without parties has no two-part introduction. */
+/** Open Channel, Signal 16 (docs/life.md, "The Captain's own days"): every channel stays open that day. */
+export const OPEN_CHANNEL = { season: 1, day: 16 } as const
+export const openChannel = (day: number) => { const at = dateOf('cyberpunk', day); return at.season === OPEN_CHANNEL.season && at.day === OPEN_CHANNEL.day }
+
+/** A sample without parties has no two-part introduction. On Open Channel, anyone you've met can be called, her own channel open or not. */
 export function contact(life: LifeState, id: string, story?: StoryState) {
-  return !!bondOf(life, id).aboard || !life.cast[id]?.party || hasPlayed(story, `heroine/${id}/opening-2`)
+  return !!bondOf(life, id).aboard || !life.cast[id]?.party || hasPlayed(story, `heroine/${id}/opening-2`) || (openChannel(life.day) && !!bondOf(life, id).tier)
 }
 
 export function canSee(life: LifeState, id: string, bill?: Bill) {

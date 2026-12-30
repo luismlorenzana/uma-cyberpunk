@@ -155,9 +155,9 @@ day and shore leave change, and the Crew Book; the spec's §11 gives the four pe
 
 | Order | Packet | Pillar | Spec | Status |
 |---|---|---|---|---|
-| 1 | [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353): post the crew, the watch bill and the rooms | The place you run | [ship.md](ship.md#posting-the-crew) | Filed |
-| 2 | [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354): patrols, the deck's sortie a new way | The bigger mode | [bridge.md](bridge.md#patrols) | Filed |
-| 3 | [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355): Open Channel, every channel open | Bonds | [life.md](life.md#the-captains-own-days) | Filed |
+| 1 | [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353): post the crew, the watch bill and the rooms | The place you run | [ship.md](ship.md#posting-the-crew) | Built |
+| 2 | [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354): patrols, the deck's sortie a new way | The bigger mode | [bridge.md](bridge.md#patrols) | Built |
+| 3 | [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355): Open Channel, every channel open | Bonds | [life.md](life.md#the-captains-own-days) | Built |
 | 4 | [#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356): each wave meets the boards its own way | The fight | [definition §6](rpg/definition.md#each-wave) | Filed |
 | 5 | [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357): the ledger before a capital | The place you run | [ship.md](ship.md#the-ledger) | Filed |
 | 6 | [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358): her habit at her station | The bigger mode | [bridge.md](bridge.md#her-habit-at-her-station) | Filed |
