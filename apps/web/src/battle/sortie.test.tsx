@@ -13,8 +13,8 @@ const here = vi.hoisted(() => ({ state: undefined as unknown, sent: [] as string
 vi.mock('./Bridge', () => ({ Bridge: (props: unknown) => { here.bridge = props; return null } }))
 vi.mock('./StoryBattle', () => ({ default: (props: unknown) => { here.below = props; return null } }))
 vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
-  ...(await real<object>()),
-  useGame: () => ({
+  ...(await real<object>()), usePlayer: () => ({ name: 'Rook' }),
+  useGame: () => ({ bond: (her: string) => viewBond(her, her === 'b1' ? { tier: 'true-love', bar: 90 } : { tier: null, bar: 0 }), config: { words: { office: 'Captain' } },
     state: (id: string) => (id === 'rpg' ? here.state : id === 'life' ? { bonds: Object.fromEntries(here.aboard.map((her) => [her, { aboard: true, bar: 60 }])) } : undefined),
     library: { find: async (id: string) => ({ 'party/1': { data: party(1, 'a', 2) }, 'party/2': { data: party(2, 'b', 1) }, 'party/3': { data: party(3, 'c', 4) }, 'party/4': { data: party(4, 'd', 3) } } as Record<string, unknown>)[id] },
     person: (id: string) => ({ name: `${id}, by name`, party: 'abcd'.indexOf(id[0]!) + 1 }), hasSound: false, settings: { still: false }, go: (to: string) => { here.went = to },
@@ -84,4 +84,13 @@ it('offers both ways round when both of a pair are aboard', async () => {
   here.aboard = ['a1', 'b1']
   await open()
   expect([...document.querySelectorAll('[aria-label="Which pair"] button')].map((b) => b.textContent?.split('’s')[0])).toEqual(['a1, by name', 'b1, by name'])
+})
+
+it('says what’s lit at each station on the crew’s briefing, and flies with it from Life (docs/bridge.md)', async () => {
+  await open()
+  expect(document.body.textContent).toContain('You can call her name')
+  await act(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fly')!.click() })
+  expect((here.state as RpgState).sortie!.perks).toBeUndefined()
+  await open()
+  expect(bridge()).toMatchObject({ voice: expect.any(Function) })
 })

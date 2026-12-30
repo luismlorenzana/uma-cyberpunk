@@ -3,16 +3,16 @@
 // middle loses nothing and a save stays small.
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { approachOf, repaired, type Approach, type Site } from './approach'
-import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationStats } from './bridge'
+import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationPerks, type StationStats } from './bridge'
 import { PICKETS } from './missions/picket'
 import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
-import { SALVAGE_KEEP } from './tuning'
+import { RESONANCE_BAR, SALVAGE_KEEP, SORTIE_BAR } from './tuning'
 import { battleOf, seatsOf, type Going, type Own } from './contract'
 import { managed, type Difficulty, type Room, type Terms } from './difficulty'
 import { scars } from './foes'
 
-import { canChip, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
+import { canChip, flown, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
 import type { Sheet } from './sheet'
 import type { SkillId } from './skills'
 import { RpgError, type BackId, type Kit, type Managed, type Part, type Turn } from './types'
@@ -67,6 +67,8 @@ export interface SavedSortie {
   stats?: StationStats
   /** Who leads the five who go down after it: which pair it is, when more than one is aboard (docs/bridge.md). */
   down?: HeroineId
+  /** What was lit between you and whoever's at each station when she went up, from Life (docs/bridge.md, "Her perks at her station"). */
+  perks?: StationPerks
   rounds: readonly (readonly Command[])[]
   rewinds: number
 }
@@ -118,10 +120,10 @@ function pinned(encounter: string, terms?: Terms): Terms | undefined {
 /** The fight as it stands. */
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
 /** The sortie as it stands. */
-export function reopenSortie({ picket, crew, rooms, stats, rounds, rewinds }: SavedSortie): Sortie {
+export function reopenSortie({ picket, crew, rooms, stats, perks, rounds, rewinds }: SavedSortie): Sortie {
   const at = PICKETS[picket]
   if (!at) throw new RpgError(`There’s no sortie called ${picket}.`)
-  return { ...resume(at.picket, rounds, crew, rooms, stats), rewinds }
+  return { ...resume(at.picket, rounds, crew, rooms, stats, perks), rewinds }
 }
 /** Going down anyway, after a sortie that never got there: they've had time to mend everything, and it's one Order and no Charge. */
 export const ANYWAY: Approach = { broken: [], low: true, quick: false, hard: true }
@@ -209,8 +211,13 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const { picket, who, crew } = command
         if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)
         if (Object.values(who).length !== STATIONS.length || new Set(Object.values(who)).size !== STATIONS.length) return refuse('A station each, and four of them.')
+        // Her bond comes from Life, whatever the command says, and so does whatever it lights at her station.
+        const perks: StationPerks = Object.fromEntries(STATIONS.flatMap((at) => {
+          const her = who[at], lit = her ? Object.fromEntries(Object.entries(world.bond(her).perks).filter(([, on]) => on)) : {}
+          return Object.keys(lit).length ? [[at, lit]] : []
+        }))
         const { sortie: _, ...rest } = state
-        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.down && { down: command.down }), rounds: [], rewinds: 0 } } }
+        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.down && { down: command.down }), ...(Object.keys(perks).length && { perks }), rounds: [], rewinds: 0 } } }
       }
       // Read back whole each time, like a fight's turns.
       case 'rpg/sail':
@@ -228,7 +235,20 @@ export const rpg: Module<RpgState, RpgCommand> = {
         if (!ship.over.landed && !command.anyway) return refuse('You never got there.')
         const approach = ship.over.landed ? read(() => approachOf(ship)) : ANYWAY
         if (command.site === 'ledge' && !approach.quick) return refuse('You weren’t quick enough to choose.')
-        return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } } }
+        // It reports back like a ground fight (docs/bridge.md, "What it takes, and what comes back"): a short mission's Morale from each of
+        // the four, 20 more from whoever's name was called, what's worth talking about, and a mission together for each two of them.
+        const flew = Object.entries(sortie.who) as [Station, HeroineId][], calledAt = sortie.rounds.flat().find((c): c is Extract<Command, { do: 'call' }> => c.do === 'call')?.station
+        const held = ship.spentPerks.includes('friend') ? STATIONS.filter((at) => sortie.perks?.[at]?.friend).slice(0, 1) : []
+        const report: BattleReport = {
+          encounter: sortie.picket, won: !!ship.over.landed, fought: flew.map(([, her]) => her),
+          barSpent: Object.fromEntries(flew.map(([at, her]) => [her, SORTIE_BAR + (at === calledAt ? RESONANCE_BAR : 0)])),
+          moments: [...held.flatMap((at) => (sortie.who[at] ? [{ kind: 'covered', by: sortie.who[at]! }] : [])), ...(calledAt && sortie.who[calledAt] ? [{ kind: 'resonance', by: sortie.who[calledAt]! }] : [])],
+          found: [],
+        }
+        return {
+          state: { ...rest, crew: flown(state.crew, report.fought), approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } },
+          events: [{ type: 'battle/done', report }],
+        }
       }
       case 'rpg/repair': {
         // One stop an Operation (docs/rpg/definition.md §3): the ship's or the ground's, and once either's taken it's gone.

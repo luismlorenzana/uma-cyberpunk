@@ -97,6 +97,8 @@ export const PAIR_SHARE = 1.5
 export const IN_STEP = 2
 /** What calling her name takes from her bar, on top of the mission. */
 export const RESONANCE_BAR = 20
+/** What a sortie takes of each of the four at the stations: a short mission's (docs/bridge.md, "What it takes, and what comes back"). */
+export const SORTIE_BAR = 10
 /** Foes (`foes.ts`): what a shut way out takes before it gives, how much sooner a Herald's turns come once she's dropped her
  * armour and how much further she goes, how heavy a rebuilt part is and what paid for it, and how long ice lasts. */
 export const SEAL_HP = 14

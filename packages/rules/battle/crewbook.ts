@@ -62,5 +62,12 @@ export function grown(book: CrewBook = NEW_CREW, fight: Fight, who: Readonly<Rec
   const moved = [...new Set([...book.moved, ...moments.flatMap((m) => (m.kind === 'first-pair' && m.whom ? [pairKey(m.by, m.whom)] : []))])]
   return { missions: book.missions + (won ? 1 : 0), practice, together, moved, chips }
 }
+/** A sortie: a mission together for each two of the four at the stations, so partners grow. The crew's level and her job's ranks
+ * come from the ground (docs/bridge.md, "What it takes, and what comes back"). */
+export function flown(book: CrewBook = NEW_CREW, heroines: readonly string[]): CrewBook {
+  const together: Record<string, number> = { ...book.together }
+  for (let i = 0; i < heroines.length; i += 1) for (let j = i + 1; j < heroines.length; j += 1) { const k = pairKey(heroines[i]!, heroines[j]!); together[k] = (together[k] ?? 0) + 1 }
+  return { ...book, together }
+}
 /** Whether she can carry that skill in her Chip: one she's learned, from a job that isn't her role's. */
 export const canChip = (book: CrewBook | undefined, her: string, skill: SkillId, role: BackId): boolean => jobOf(skill) !== role && knows(ranksFor(book, her), skill)

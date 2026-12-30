@@ -3,7 +3,7 @@ import { launch, lookAhead, MISSIONS, PICKET, PLAIN_STATS, prepare, sail, SHIP_P
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { aimAt, Mine } from './Bridge'
+import { aimAt, callsOf, Mine } from './Bridge'
 import BRIDGE from './Bridge.tsx?raw'
 import { STAGINGS } from './staging'
 import { CREWED, PARTS, PICKET_STAGE } from './staging/picket'
@@ -62,6 +62,13 @@ describe('The picket on screen', () => {
     // Where you'll be once you've closed in.
     const near = sail({ ...plain, reach: 1 }, once).cues.find((c) => c.kind === 'shot')!
     if (near.kind === 'shot') expect(aimAt({ ...plain, power: 7, hp: { ...plain.hp, relay: near.amount } }, [{ do: 'close' }, ...once], 'relay')).toEqual([{ do: 'close' }])
+  })
+  it('has the crew say their own lines about a round: landing first, then her name called or a save, then a break or a station lost', () => {
+    const s = { ...launch(PICKET, undefined, [], undefined, { guns: { trueLove: true }, shields: { friend: true } }), hp: { ...launch(PICKET).hp, relay: 6 }, shield: { port: 10, bow: 0, starboard: 10 } }
+    const round = sail(s, [{ do: 'call', station: 'guns' }, { do: 'fire', at: 'relay' }])
+    expect(callsOf(round.cues, round.ship)).toEqual([['guns', 'together/1'], ['guns', 'break'], ['helm', 'part-lost/1']])
+    const landed = { ...round.ship, over: { landed: true as const } }
+    expect(callsOf([], landed)[0]).toEqual(['helm', 'win'])
   })
   it('plays the bridge’s own sounds, never the ground fight’s (docs/rpg/definition.md §15)', () => {
     const source = BRIDGE
