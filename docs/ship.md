@@ -57,9 +57,33 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
 - **Life has no battery or flight deck spot yet,** so those two open empty, with what they do. The model already places both;
   [uma-platform #479](https://github.com/luismlorenzana/uma-platform/issues/479) asks Life for them, or better, for a game's own spots.
 - **The order they come in** is the battle rules' (`ROOMS_FREED`, definition section 3), and the model checks it.
-- **What a room costs to keep, who's posted to it, and what she does there** come next: the ship's upkeep
-  ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)) and the people aboard
-  ([#331](https://github.com/luismlorenzana/uma-cyberpunk/issues/331)).
+- **What a room costs** is the ship's stores' (below); **who's posted to it, and what she does there,** is "Posting the crew"
+  ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353)).
+
+## Posting the crew
+
+**Not built yet: [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353).** The canon has the Captain run the ship's watch
+bill, its rooms and its residents (`games/cyberpunk/player.md`, "What you do"), and the upkeep research has the women run the place
+(uma-platform's `docs/ecosystem/place.md`, rule 8). Today the watch bill is a seeded rotation with one swap a day, and nobody's posted
+anywhere. From the watch bill, the Captain posts one of the crew to each working room, for its Duty watch:
+
+| Room | Posted there, she | A day, at the day's end |
+|---|---|---|
+| **Garden** | Tends the racks | 1 of the galley's stores |
+| **Workshop** (the launch bay's bench until it comes) | Strips what the fights left | 1 part |
+| **Med bay** | Patches up what the sorties did | A point of wear mended, if there's one |
+| **Lookout** | Watches the lanes for the cutters | A cutter out comes back a day sooner |
+
+- **One a room, posted for as long as you like,** and changed from the watch bill for nothing: posting costs no time. The rooms that do
+  their work by being there (the battery, the flight deck, the reactor) need nobody.
+- **She's there on Duty watch,** so that's where you find her: the one visit there is a hand, +15, as on any watch ("Watches and ports",
+  [life.md](life.md#watches-and-ports)).
+- **Three days running at one post, and she's tired:** the fourth day she rests, off the bill and free in the mess all day, then she can
+  be posted again. Rotation, never punishment: nothing else happens, and nothing's lost.
+- **The pace still holds:** a crew posted to the garden and the workshop every day adds a store and a part a day, and the sims below
+  must still say the ship neither starves nor floods.
+- **The residents** are posted the same way, once the pack has them ([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347));
+  until then, anyone aboard with no party can be.
 
 ## The ship's stores
 
@@ -101,6 +125,20 @@ Without the gathering it's never half full; with it, it fills only once everythi
 - **The crew's briefing for a sortie says what the ship brings:** its fits, its wear, and half rations.
 - **The launch bay keeps the parts kept from fights,** the Hangar's shelves, where each can be broken down; the market ashore buys them.
   Rigs are still built at a fight's briefing.
+
+## The ledger
+
+**Not built yet: [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357).** The upkeep research aims the upkeep at the big
+fights (uma-platform's `docs/ecosystem/place.md`, rule 9): before a capital's sortie and the crossing, the briefing shows the stores'
+ledger (uma-life's `ledger`), what's kept up and what's missing, so a shortfall is never silent:
+
+| Row | Kept up | Missing, it means |
+|---|---|---|
+| **Parts** | 5 or more: the sortie's mending (2) and the board's (3) | Wear: the hull starts 4 lower for each point not mended |
+| **The galley** | 4 or more: two days on full rations | Half rations: a Power less in the first round |
+| **Wear** | None | The hull starts lower, 4 a point |
+
+Each row says which, in a word, and the way to keep it up (the market, the cutters, the extractors); the sortie can be flown either way.
 
 ## The cutters
 

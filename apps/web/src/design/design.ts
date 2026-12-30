@@ -4,10 +4,10 @@
 // words only: no story text, no names and no mission ids. Each chart names the spec page its numbers come from. It lives beside
 // the app because Life's tuning, which it exports, is the app's (morale.ts). It isn't part of the game.
 import {
-  CHARGE_MAX, careful, CREW_MOST, crewHas, GAINS, JOB_COST, MISSIONS, PARTNER_AT, prepare, RANK_AT, RESONANCE_BAR, rushes, step, waits,
-  type Gain, type Player,
+  CHARGE_MAX, careful, costOf, CREW_MOST, crewHas, CROSSING, GAINS, JOB_COST, launch, MISSIONS, ordersOf, PARTNER_AT, PICKET, prepare, RANK_AT,
+  RESONANCE_BAR, rushes, sail, SHIP, SHIP_PARTS, step, waits, waysUnder, WARSHIPS, type Command, type Gain, type Picket, type Player, type Ship,
 } from '@cyber/rules/battle'
-import { TUNINGS, type Tuning } from '@luismlorenzana/uma-life'
+import { DEFAULT_TUNING, TUNINGS, type Tuning } from '@luismlorenzana/uma-life'
 import { tuneMorale } from '../morale'
 import { BUY, EXTRACTOR, HOTSPOTS, OPERATION_WEAR, PAY, PRICE, RICHER, STORES, WEAR } from '../ship/economy'
 import { GATHER_FROM, pace } from '../ship/pace'
@@ -48,7 +48,7 @@ export interface DesignExport {
 }
 
 const SPEC = 'docs/rpg/definition.md'
-const SHIP = 'docs/ship.md'
+const SHIP_PAGE = 'docs/ship.md', BRIDGE = 'docs/bridge.md', LIFE = 'docs/life.md'
 const round = (n: number, places = 1) => Math.round(n * 10 ** places) / 10 ** places
 /** The mission the simulator measures: the first standard one the docs' own commands use (simulate.test.ts). */
 const MEASURED = 'dry-lock'
@@ -106,9 +106,55 @@ function bonds(): Chart[] {
     { id: 'bonds.spend', pillar: 'bonds', title: 'What a mission takes from her Morale', kind: 'bar', spec: { path: SPEC, label: '§11, what a bond does here' },
       x: { label: 'The mission', values: ['A short mission', 'A standard mission', 'An Operation', 'Calling her name, on top'] }, y: { label: 'Morale' },
       series: [{ id: 'morale', label: 'Morale', values: [...costs, RESONANCE_BAR] }], note: 'The same won or lost.' },
+    { id: 'bonds.fill', pillar: 'bonds', title: 'What time together gives her Morale aboard, against Life’s shared table', kind: 'bar', spec: { path: LIFE, label: 'Morale aboard' },
+      x: { label: 'Time together', values: FILLS.map(([, word]) => word) }, y: { label: 'Morale' },
+      series: [{ id: 'cyberpunk', label: 'Aboard', values: FILLS.map(([id]) => TUNINGS.cyberpunk.bar[id]) }, { id: 'shared', label: 'Life’s shared table', values: FILLS.map(([id]) => DEFAULT_TUNING.bar[id]) }],
+      note: 'Crew life tops it up a little and often, going ashore gives most, and her night fills it.' },
+  ]
+}
+const FILLS = [['talk', 'A talk'], ['eat', 'A meal'], ['supper', 'Supper'], ['hand', 'A hand on her watch'], ['outing', 'An outing ashore']] as const
+
+/** The sorties, in the canon's cue words (docs/bridge.md, "Six cues"), never their ids. */
+const CUE: Readonly<Record<string, string>> = { convoy: 'A relief convoy', lane: 'A lane held', evacuation: 'A shelter evacuation', survey: 'A survey approach', escort: 'An escort', crossing: 'The first crossing covered' }
+const SORTIES: readonly (readonly [string, Picket])[] = [['The picket', PICKET], ...WARSHIPS.map((w) => [CUE[w.ward!.cue]!, w] as const), [CUE.crossing!, CROSSING]]
+const ORDER_WORD: Readonly<Record<string, string>> = { turn: 'Turn', close: 'Close in', fire: 'Fire', flak: 'Flak', raise: 'Raise a shield', mend: 'Mend', reroute: 'Reroute' }
+const PART_WORD: Readonly<Record<string, string>> = { guns: 'Bow guns', tail: 'Stern guns', hangar: 'Hangar', relay: 'Relay', engines: 'Engines', keel: 'Keel' }
+/** How far ahead a captain has to look to land under her: the fewest lines kept in mind, round by round, that find a way. */
+const LOOK = [1, 2, 4, 8, 16, 32, 64, 160] as const
+/** The bigger mode: how a sortie is landed under (by random orders, and how far ahead you must look), what each order costs in Power,
+ * and what her parts can take. */
+function bigger(flights: number): Chart[] {
+  const random = (w: Picket) => {
+    let landed = 0
+    for (let i = 0; i < flights; i += 1) {
+      let s: Ship = launch(w), seed = (i + 1) * 0x9e3779b1
+      // A seeded draw (mulberry32), so every export flies the same flights.
+      const next = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296 }
+      while (!s.over) { const all = ordersOf(s); s = sail(s, all[Math.floor(next() * all.length)]!).ship }
+      if (s.over.landed) landed += 1
+    }
+    return round((landed / flights) * 100)
+  }
+  const looked = (w: Picket) => LOOK.find((keep) => waysUnder(w, { keep, most: 1 }).length > 0) ?? null
+  const orders = (['turn', 'close', 'fire', 'flak', 'raise', 'mend', 'reroute'] as const).map((d) => [ORDER_WORD[d]!, costOf({ do: d } as Command)] as const)
+  const parts = [...SHIP_PARTS, 'keel'] as const
+  return [
+    { id: 'bigger.landed', pillar: 'bigger', title: 'How a sortie is landed under: by random orders, and how far ahead you must look', kind: 'bar', spec: { path: BRIDGE, label: 'Every order matters' }, facet: true,
+      x: { label: 'The sortie', values: SORTIES.map(([word]) => word) }, y: { label: 'Landed', unit: '%' },
+      series: [{ id: 'random', label: 'Random orders, landed (%)', values: SORTIES.map(([, w]) => random(w)) }, { id: 'look', label: 'Lines kept in mind to land under her', values: SORTIES.map(([, w]) => looked(w)) }],
+      note: `${flights} seeded flights of random orders each. The look-ahead is the rules' own search, keeping that many lines a round. No one order given every round lands under any of them.` },
+    { id: 'bigger.orders', pillar: 'bigger', title: 'What each order costs in Power', kind: 'bar', spec: { path: BRIDGE, label: 'Every order matters' },
+      x: { label: 'Order', values: orders.map(([word]) => word) }, y: { label: 'Power' },
+      series: [{ id: 'power', label: 'Power', values: orders.map(([, n]) => n) }], note: `${SHIP.power} Power a round. It's never enough.` },
+    { id: 'bigger.ships', pillar: 'bigger', title: 'What each of her parts can take, sortie by sortie', kind: 'bar', spec: { path: BRIDGE, label: 'Keel ships: the capitals’ sorties' },
+      x: { label: 'Her part', values: parts.map((p) => PART_WORD[p]!) }, y: { label: 'Can take' },
+      series: SORTIES.map(([word, w], i) => ({ id: `sortie-${i + 1}`, label: word, values: parts.map((p) => (p === 'keel' ? w.keel ?? null : w.hp[p])) })),
+      note: `Your hull is ${SHIP.hull}, and each side's shield ${SHIP.shield}.` },
   ]
 }
 
+/** A season of the Captain's Calendar, in days (the canon's `games/cyberpunk/hub.md`). */
+const SEASON = 30
 const STORE_WORD: Record<string, string> = { credits: 'Credits', parts: 'Parts', galley: 'The galley’s stores' }
 /** The place you run: the ship's stores, what fills and empties them, what they buy, the freed worlds, and the pace over three months. */
 function place(): Chart[] {
@@ -117,24 +163,29 @@ function place(): Chart[] {
   const buys = [['A room fitted', BUY.room], ['Plating', BUY.plating], ['Armour', BUY.armour], ['A condenser', BUY.condenser]] as const
   const hotspots = Object.entries(HOTSPOTS).map(([kind, h]) => [kind, Object.values(h.daily)[0]!, Object.values(h.cap)[0]!] as const)
   const without = pace(90), withIt = pace(90, { gathering: true }), days = without.days.map((_, i) => i + 1)
+  const season = withIt.days.slice(GATHER_FROM - 1, GATHER_FROM - 1 + SEASON)
   return [
-    { id: 'place.stores', pillar: 'place', title: 'What each of the ship’s stores starts with, and holds', kind: 'bar', spec: { path: SHIP, label: 'The ship’s stores' },
+    { id: 'place.stores', pillar: 'place', title: 'What each of the ship’s stores starts with, and holds', kind: 'bar', spec: { path: SHIP_PAGE, label: 'The ship’s stores' },
       x: { label: 'Store', values: stores.map(([id]) => STORE_WORD[id] ?? id) }, y: { label: 'Amount' },
       series: [{ id: 'start', label: 'Starts', values: stores.map(([, s]) => s.start) }, { id: 'cap', label: 'Holds', values: stores.map(([, s]) => s.cap ?? null) }],
       note: `The crew eat ${-STORES.orders.standard.galley} of the galley’s stores a day, ${-STORES.orders.lean.galley} on half rations.` },
-    { id: 'place.pay', pillar: 'place', title: 'What a won fight pays', kind: 'bar', spec: { path: SHIP, label: 'The ship’s stores' }, facet: true,
+    { id: 'place.pay', pillar: 'place', title: 'What a won fight pays', kind: 'bar', spec: { path: SHIP_PAGE, label: 'The ship’s stores' }, facet: true,
       x: { label: 'The fight', values: fights.map(([word]) => word) }, y: { label: 'Paid' },
       series: [{ id: 'credits', label: 'Credits', values: fights.map(([, p]) => p.credits) }, { id: 'parts', label: 'Parts', values: fights.map(([, p]) => p.parts) }],
       note: `A sortie takes ${WEAR} parts to mend and an Operation’s board ${OPERATION_WEAR}; nothing if it’s lost.` },
-    { id: 'place.buy', pillar: 'place', title: 'What the ship buys, each once', kind: 'bar', spec: { path: SHIP, label: 'The ship’s stores' }, facet: true,
+    { id: 'place.buy', pillar: 'place', title: 'What the ship buys, each once', kind: 'bar', spec: { path: SHIP_PAGE, label: 'The ship’s stores' }, facet: true,
       x: { label: 'What', values: buys.map(([word]) => word) }, y: { label: 'Costs' },
       series: [{ id: 'credits', label: 'Credits', values: buys.map(([, b]) => b.credits) }, { id: 'parts', label: 'Parts', values: buys.map(([, b]) => (b as { parts?: number }).parts ?? 0) }],
       note: `At port the galley’s stores cost ${PRICE.galley} credits each, parts ${PRICE.part}; a kept part sells for ${PRICE.sell}.` },
-    { id: 'place.hotspots', pillar: 'place', title: 'What a freed world’s hotspots give a day, and hold', kind: 'bar', spec: { path: SHIP, label: 'Gathering' },
+    { id: 'place.hotspots', pillar: 'place', title: 'What a freed world’s hotspots give a day, and hold', kind: 'bar', spec: { path: SHIP_PAGE, label: 'Gathering' },
       x: { label: 'Hotspot', values: hotspots.map(([kind]) => kind) }, y: { label: 'Amount' },
       series: [{ id: 'daily', label: 'A day', values: hotspots.map(([, d]) => d) }, { id: 'rich', label: 'A day, where the world’s rich in it', values: hotspots.map(([, d]) => d * RICHER) }, { id: 'cap', label: 'Holds', values: hotspots.map(([, , c]) => c) }],
       note: `An extractor costs ${EXTRACTOR.parts} parts, one a world; a haul brings it home after ${STORES.runs.haul.days} days or an Operation’s board.` },
-    { id: 'place.pace', pillar: 'place', title: 'The ship’s credits over three months, with and without the gathering', kind: 'line', spec: { path: SHIP, label: 'The pace' },
+    { id: 'place.season', pillar: 'place', title: 'The ship’s stores a day over a season, the gathering’s first', kind: 'line', spec: { path: SHIP_PAGE, label: 'The pace' }, facet: true,
+      x: { label: 'Day of the season', values: season.map((_, i) => i + 1) }, y: { label: 'Held' },
+      series: stores.map(([id]) => ({ id, label: STORE_WORD[id] ?? id, values: season.map((d) => d[id] ?? 0) })),
+      note: `Days ${GATHER_FROM} to ${GATHER_FROM + SEASON - 1} of the pace with the gathering: two extractors set on its first day, and a haul out whenever none is.` },
+    { id: 'place.pace', pillar: 'place', title: 'The ship’s credits over three months, with and without the gathering', kind: 'line', spec: { path: SHIP_PAGE, label: 'The pace' },
       x: { label: 'Day', values: days }, y: { label: 'Credits' },
       series: [{ id: 'without', label: 'Without the gathering', values: without.days.map((d) => d.credits ?? 0) }, { id: 'with', label: `With it, from day ${GATHER_FROM}`, values: withIt.days.map((d) => d.credits ?? 0) }],
       note: `Everything bought by day ${without.bought.at(-1)} without the gathering, by day ${withIt.bought.at(-1)} with it; the strongbox holds ${STORES.stores.credits.cap}.` },
@@ -142,15 +193,15 @@ function place(): Chart[] {
 }
 
 /** Everything the design page reads for Cyberpunk. `runs` keeps the test quick; the export plays more. */
-export function designExport({ runs = 100, builtAt = new Date().toISOString() } = {}): DesignExport {
+export function designExport({ runs = 100, flights = 200, builtAt = new Date().toISOString() } = {}): DesignExport {
   tuneMorale()
   return {
     schema: 1, game: 'cyberpunk', builtAt,
-    charts: [...fight(runs), ...growth(), ...bonds(), ...place()],
-    life: { tuning: TUNINGS.cyberpunk, spec: { path: 'docs/life.md', label: 'Morale aboard' } },
+    charts: [...fight(runs), ...growth(), ...bonds(), ...place(), ...bigger(flights)],
+    life: { tuning: TUNINGS.cyberpunk, spec: { path: LIFE, label: 'Morale aboard' } },
     stores: {
       stores: STORES.stores, orders: STORES.orders, runs: STORES.runs, pay: PAY, wear: { sortie: WEAR, operation: OPERATION_WEAR }, price: PRICE, buy: BUY,
-      hotspots: HOTSPOTS, richer: RICHER, extractor: EXTRACTOR, spec: { path: SHIP, label: 'The ship’s stores' },
+      hotspots: HOTSPOTS, richer: RICHER, extractor: EXTRACTOR, spec: { path: SHIP_PAGE, label: 'The ship’s stores' },
     },
   }
 }

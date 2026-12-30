@@ -273,9 +273,39 @@ before she gets it (or, over a capital, by breaking her keel).
 - **Who's protecting what** is the board's own words: the convoy, the ferry, the shuttle, the lane's tenders, the cutter, the crossing.
   What's said about them aloud is the story's ([#297](https://github.com/luismlorenzana/uma-cyberpunk/issues/297)).
 
+## Patrols
+
+**Not built yet: [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354).** The deck's own sortie can be flown whenever a
+pair's aboard, and it's the same picket the same way every time. Flown again after its first, it's a patrol:
+
+| | |
+|---|---|
+| **Her way** | One of the peoples' ways the rules already have ("Their ways"), a different one each patrol, in turn |
+| **Something of yours** | Every second patrol, one of the six cues' wards, its rule and all: hold it through, or break her guns before she gets it |
+| **Who flies** | Four of one party at the stations, as ever; nobody goes down, so there's no board below |
+| **How often** | Once a day; the calendar doesn't move for it |
+| **What it pays and wears** | As a sortie: landed, 4 credits and a part; flown, 2 parts to mend ([ship.md](ship.md#the-ships-stores)) |
+
+- **No one order lands under any patrol,** and a plan does, as for every sortie; the tests fly each way and each ward.
+- **Flying together counts,** as any sortie does: missions together in the Crew Book, and what a sortie gives Morale ("What it takes, and
+  what comes back").
+
+## Her habit at her station
+
+**Not built yet: [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358).** Who's at a station shapes it by her job and one
+of her stats ("Who she is, by her stats"), and her bond lights a perk there; her habit, the passive that says how she likes to fight
+([definition §9](rpg/definition.md#9-two-hundred-heroines-none-of-them-the-same)), counts for nothing up here. Each of the twenty gets
+a reading at her own station:
+
+- **Once a sortie, and small:** worth no more than a Power, a shield's raise or one shot's difference, and said aloud when it counts.
+- **Where she likes to fight:** a habit about moving reads at the helm, about hitting at the guns, about holding at the shields, about
+  fixing and finding at engineering. At another station, it doesn't read.
+- **Measured:** with every habit in, no one order lands under any sortie and every sortie is still landed under three ways; the
+  packet writes the table of all twenty here, with its numbers.
+
 ## What isn't here yet
 
 | What | Where |
 |---|---|
-| A Heroine's habit counting at her station | Not yet given to anybody |
+| A Heroine's habit counting at her station | [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358), "Her habit at her station" |
 | The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | The book's bridge register has them; they're flown on these six's rules when their chapters are written |
