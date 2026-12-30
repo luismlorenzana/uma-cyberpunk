@@ -102,8 +102,16 @@ flowchart LR
 - **Every action saves.** Close the app mid-turn and come back to the same turn.
 - **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free. A broken Core
   costs a little money, never more than the mission paid.
-- **Where damage matters is inside an Operation:** at the stop you choose one of three: mend two parts, stand someone up, or
-  start the next part with full Charge.
+- **Where damage matters is inside an Operation, and it gets one repair stop** (RG20), at a seam between its parts. What it
+  mends is whatever that seam has to mend:
+  - **Between the bridge and a board, it's the ship's:** the hull's mended, so no Order's lost to it, and the time it takes
+    is spent, so the landing isn't early any more ([the bridge](../bridge.md#the-repair-stop)). This is the stop that plays now.
+  - **Between two linked boards, it's the ground's:** you choose one of three, mend two parts, stand someone up, or start
+    the next part with full Charge. It comes with damage carrying from one board to the next
+    ([#322](https://github.com/luismlorenzana/uma-cyberpunk/issues/322)); until then, nothing carries for it to mend.
+  - **Still one an Operation,** even where it has both seams, like the crossing: its sortie, then two boards. Once it's
+    taken, at either, it's gone. A stop at every seam would make carrying damage cost nothing, and then it wouldn't be worth
+    carrying.
 
 ### What the ship gains
 
@@ -329,21 +337,35 @@ aboard. The board is dressed for her home system. Every foe is a drawn figure, s
 
 ### One new thing at a time
 
+In the order play runs (RG27). Her opening is one fight, the last lift: the canon ends her Errand with it
+(`games/cyberpunk/battle.md`, "The acts in Operations", and RG25). Operations open once her party's chat is done
+(`pages/bonds.md`), so every fight after it is a chapter's, with all five: the strike, then the freed
+([Operations](../operations.md#the-first-releases-boards)).
+
 | | Length | What's new |
 |---|---|---|
 | **The last lift** | About 2 minutes | Sides, facing, Charge |
 | **Debrief** | 20 seconds | Keep one part: the soldier's shield arm, because you left it whole |
-| **The bench** | 20 seconds | Put that shield arm on one of the three who go next. It's a bench in her port until the ship arrives |
-| **Shift change** | 3 to 4 minutes | **Spending** Charge on a charged move. Cover. Opening a Collar |
-| **The Hangar** | 1 minute | The whole rig, once the ship is there: six slots and what they weigh |
-| **The dry lock** | 10 minutes | All five. Height and pushing. Your first Order, by voice. A board that changes |
-| **A contract** | 5 minutes | Oil, water and live wires. What weight does |
-| **The picket** | 3 minutes | The bridge, once the ship is there |
+| **The Hangar** | 1 minute, at the sweep's briefing | The whole rig: six slots and what they weigh. The shield arm you kept is in it, for whoever you give it to |
+| **The sweep** | 8 to 12 minutes | All five, on three levels. **Spending** Charge on a charged move, Cover, and your two Orders. More of them by round three |
+| **The dry lock** | 10 minutes | Holding something. Pushing, and a shot down a line. A board that changes |
+| **The roofs** | 8 to 12 minutes | Reaching a place. A terminal that opens a door |
+| **The cage car** | 8 to 12 minutes | Opening a Collar, and walking her out. The goal says how: from right behind her, two Charge |
+| **The relay** | 8 to 12 minutes | The Deck's job: working a terminal while the others cover her |
+| **A contract** | 5 minutes | Oil, water and live wires. What weight does. Once somebody's aboard |
+| **The picket** | 3 minutes | The bridge, once a pair's aboard |
 
-### The second fight: Shift change
+**Shift change and its bench aren't in a chapter.** They were written for a second fight inside her Errand, before the
+canon gave the Errand one fight. Each lesson they held comes in the table above: the Hangar does the bench's job, the
+sweep teaches the charged move and Cover, and the cage car is Shift change's platform at another hour, with all five, where
+the Collar's first met. Shift change stays built and tested, as the cage car's first form and a board for the
+section below's tests, and no chapter sends it.
+
+### Shift change: the cage car's first form
 
 A platform at two in the morning. Four guards, and a dockhand in a Collar who's being marched to a cage car. You have three,
-because short missions before the Reunion don't need five (RG28).
+because short missions before the Reunion don't need five (RG28). No chapter sends it (above): the cage car is this platform
+with all five, and what follows still holds there.
 
 | | |
 |---|---|
@@ -380,10 +402,10 @@ behind anyone in the way, theirs or yours. Her Core can't be your target, and no
 Those wins took 15 of your turns on average, and an 11-turn one has about 40 seconds of animation in it. The rest is
 you thinking, so 3 to 4 minutes is my estimate, not a measurement: nobody has timed a person yet.
 
-### The third: The dry lock
+### The dry lock: the strike's objective
 
-A hauler against the quay with its gate down, and half a port trying to get aboard. All five of yours, and for the first time
-you're close enough to be heard.
+A hauler against the quay with its gate down, and half a port trying to get aboard. All five of yours, a fight after the sweep,
+where the five and the Orders were first.
 
 | | |
 |---|---|
@@ -403,7 +425,7 @@ you're close enough to be heard.
 | **Say something** | "Hold that thought" buys a round. You've two Orders, and using both on it still isn't enough |
 | **Drive her off** | At half her Core she breaks off and leaves, and takes the shot with her |
 
-**What's new, exactly:**
+**What it asks, exactly** (the Orders came at the sweep, and are here for the cannon):
 
 | Rule | |
 |---|---|
@@ -427,23 +449,31 @@ you're close enough to be heard.
 That's with everybody in the rig she comes in, and it's the three in four I want from a careful player on Standard (section
 14). Rewinds and hints aren't in those numbers. About 25 turns should be 8 to 10 minutes. That's an estimate.
 
-**Where it sits in the story,** settled for the new edition on 21 December: the last beat of her Errand. It ends with her
-keeping the part and asking who you are, not asking to come aboard; the ship reaches her home at the end of Act I. That night
-she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays behind.
+**Where it sits in the story:** the strike's objective, her party's first chapter in Act I ([Operations](../operations.md)).
+It was once the last beat of her Errand; the canon gives the Errand one fight, so her Errand ends at the last lift instead,
+with her keeping the part and asking who you are, not asking to come aboard. The ship reaches her home at the end of Act I.
+That night she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays
+behind.
 
 ## 6. Missions that ask for something
 
-The canon's own list of seven objectives, the first release's boards and the linked boards are in [Operations](../operations.md).
-This table was written first, and the six rules under it still hold every board.
+**A mission has one objective, from the canon's seven** (`games/cyberpunk/battle.md`, "A mission"). Each is a goal the rules
+know; [Operations](../operations.md#the-seven-objectives) has when each is won and lost, and the first release's boards. An
+older list of six (Break, Hold, Rescue, Take, Cut, Cross) was written here before the canon's, and is gone: Take and Cut were
+never built, and the rest are the canon's under its own names.
 
-| Objective | What you want | How you lose it | What changes halfway |
+| The canon's objective | Goal | What you want | What changes halfway |
 |---|---|---|---|
-| **Break** | Bring down the named foe | All five down | At half Core she changes how she fights |
-| **Hold** | Keep something standing: a gate, a hauler, a clinic | It breaks | A second way in opens |
-| **Rescue** | Get to a Collared woman, open the Collar at her back, walk her out | She's hurt, or marched to the end of her route | Her guards turn from you to her, and the next shift arrives |
-| **Take** | Hold two of three posts at the end of a round | They hold all three for two rounds | The posts start doing things: lifts, guns, lights |
-| **Cut** | Break four things before the count runs out | The count | Each one broken changes the board |
-| **Cross** | Get everyone to the way out | Someone's left kneeling behind | The floor goes, row by row |
+| **Defeat all** | `clear` | Nobody of theirs left standing, and nobody still coming | More of them arrive by round three |
+| **Defeat the leader** | `beat` | She kneels, or leaves | Her big attack, and her way at half Core |
+| **Free the leader** | `rescue` | Her Collar open, from right behind her, and her walked out | Her guards turn from you to her, and the next shift arrives |
+| **Reach** | `reach` | One of yours on the place, with nobody of theirs beside her | A terminal opens the short way |
+| **Hold** | `hold` | It's still standing when the count ends | A second way in opens |
+| **Escort** | `escort` | She gets to the way out, unhurt | She only walks, and she's every foe's first choice |
+| **Hack** | `hack` | The terminal worked enough times, by a Deck beside it | Whoever's working it is who they go for |
+
+Her opening's goal is the eighth, and only hers: `cancel`, break one part before the count lands. It's a short fight's
+shape (section 5), not a mission's objective.
 
 **Six rules every mission passes before it ships,** checked by tests:
 
@@ -717,10 +747,15 @@ above 75, the same in all three games. This is what each does in a battle, once 
 
 | Tier | Perk | In the battle |
 |---|---|---|
-| **Friend** | **Got you** | She takes the blow that would have broken the Core of the crewmate beside her, no Charge and no shield needed |
+| **Friend** | **Got you** | She takes the blow that would have broken the Core of the crewmate beside her, no Charge and no shield needed. And she follows up on a crewmate's hit: she joins it for nothing, with no Charge, whether or not she'd join otherwise, from wherever she can reach. Each once a mission |
 | **Trusted** | **Your turn** | At the end of her turn she picks who goes next, wherever that woman was on the strip |
 | **Dating** | **In step** | While it's lit, all mission: she starts with one more Charge, and each part takes 2 more |
 | **True Love** | **Resonance** | You call her name, and it's one of your two Orders. She acts now with full Charge, and everyone in reach joins her, partners or not, whatever Charge they have left |
+
+**Friend has both halves of the canon's** (`games/cyberpunk/power.md`: she follows up on a friend's hit, or covers someone
+about to fall). Only the cover played until 30 December. The follow-up is a join, so it's on the forecast before you commit,
+it keeps the join's rules (nobody joins a strike that's already broken something, or one on somebody being made to do it), and
+it doesn't spend the cover: each is once a mission, and the simulator's bands held with both.
 
 **Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
@@ -1059,7 +1094,7 @@ it's been played start to finish by hand, twice, and enjoyed the second time.
 | **RG25** | The first fight ends her Errand: four turns, two against two, over by minute five, and it can be lost. You're a voice on her channel, and she ends it by asking who you are |
 | **RG26** | It teaches by showing: one thing a turn, nothing locked, two new words. Losing teaches Rewind |
 | **RG27** | One new thing a mission after that |
-| **RG28** | A short mission before the Reunion can field fewer than five. Shift change has three, so each one's job is plain |
+| **RG28** | A short mission before the Reunion can field fewer than five. Shift change has three, so each one's job is plain; no chapter sends it now, since every fight after her opening is a chapter's with all five (section 5) |
 | **RG29** | A Collar opens from right behind her, for two Charge and the whole turn. While it holds she can be read: a route on the floor, a strike only at what's straight ahead, and nobody joins against her |
 | **RG30** | Cover ends the exchange. Whoever has the shield arm takes it on her front, at half, and nobody joins or answers |
 | **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |

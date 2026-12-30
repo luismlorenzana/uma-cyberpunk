@@ -53,6 +53,18 @@ describe('what a bond does', () => {
     expect(unitOf(play(s(30, { friend: true }), shot).state, 'b').hp.core).toBe(30)
     expect(unitOf(play(s(8, { friend: false }), shot).state, 'a').kneels).toBe(true)
   })
+  it('Friend, a follow-up: she joins a crewmate’s hit once a mission, for nothing, with no Charge and no habit of joining (power.md)', () => {
+    const s = (perks?: UnitSetup['perks']) => start([a([3, 6]), b([3, 0], { ...(perks && { perks }) }), x([3, 3])])
+    const joins = (r: { cues: readonly { kind: string; by?: string }[] }) => r.cues.filter((c) => c.kind === 'hit' && c.by === 'join').length
+    const lit = take(s({ friend: true }), shoot([3, 6]))
+    expect([joins(lit), unitOf(lit.state, 'b').charge, forecast(s({ friend: true }), shoot([3, 6])).by.map((h) => h.amount)]).toEqual([1, 0, [10, 7]])
+    // Once a mission, and not without it lit.
+    expect(joins(take({ ...lit.state, acting: 'a' }, shoot([3, 6])))).toBe(0)
+    expect(joins(take(s(), shoot([3, 6])))).toBe(0)
+    // Somebody who'd have joined anyway keeps her Charge the first time.
+    const both = take(start([a([3, 6]), b([3, 0], { perks: { friend: true }, charge: 1, reactions: ['join'] }), x([3, 3])]), shoot([3, 6]))
+    expect([joins(both), unitOf(both.state, 'b').charge]).toEqual([1, 1])
+  })
   it('Trusted, “Your turn”: picks who goes after her, wherever that woman was', () => {
     const s = start([a([3, 6], { perks: { trusted: true } }), b([0, 6], { first: 400 }), x([3, 0], { first: 10 })])
     const on = play(s, { unit: 'a', to: [3, 6], next: 'b' }).state

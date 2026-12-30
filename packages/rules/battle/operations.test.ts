@@ -167,3 +167,25 @@ describe('the first release’s chapters', () => {
     }
   })
 })
+
+describe('one new thing at a time (docs/rpg/definition.md §5), in the order play runs', () => {
+  // Her opening is the last lift alone, and every fight after it is a chapter's: the strike, the freed, then the lieutenant.
+  const order = ['strike', 'freed', 'lieutenant'].flatMap((c) => [CHAPTER_FIGHTS[c]!.road, CHAPTER_FIGHTS[c]!.objective] as string[])
+  const first = (has: (m: Mission) => boolean) => order.find((id) => has(MISSIONS[id]!))
+  it('meets the boards §5 lists, in its order', () => {
+    expect(order.slice(0, 5)).toEqual(['the-sweep', 'dry-lock', 'the-roofs', 'the-cage-car', 'the-relay'])
+  })
+  it('opens the Hangar at the sweep, with all five and two Orders, and first meets a Collar at the cage car', () => {
+    expect(first((m) => !!m.hangar)).toBe('the-sweep')
+    expect(first((m) => (m.orders ?? 0) > 0)).toBe('the-sweep')
+    expect(MISSIONS['the-sweep']!.units.filter((u) => u.side === 'crew')).toHaveLength(5)
+    expect(first((m) => m.goal.kind === 'rescue')).toBe('the-cage-car')
+    expect(first((m) => m.goal.kind === 'reach')).toBe('the-roofs')
+    expect(first((m) => m.goal.kind === 'hack')).toBe('the-relay')
+  })
+  it('sends Shift change and its bench from no chapter', () => {
+    const every = Object.values(CHAPTER_FIGHTS).flatMap((c) => [c.road, c.objective].flat())
+    expect(every).not.toContain('shift-change')
+    expect(every.filter((id) => MISSIONS[id]?.bench)).toEqual([])
+  })
+})
