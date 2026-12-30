@@ -6,7 +6,8 @@ import { roll } from './rng'
 
 /** By the third act a crew has learned something. */
 const LATER: Crew = Object.fromEntries(['her', 'blade', 'gun', 'net', 'med'].map((id) => [id, { level: 12, ranks: { bulwark: 3, thruster: 3, launcher: 3, deck: 3, med: 3 } }]))
-const LEADS = [['the-challenge', 'lieutenant', undefined], ['the-last-way', 'lieutenant', undefined], ['the-conductor', 'herald', LATER]] as const
+// The conductor, the first release's pair's Herald, is in `heralds.test.ts` with the other nineteen.
+const LEADS = [['the-challenge', 'lieutenant', undefined], ['the-last-way', 'lieutenant', undefined]] as const
 type Player = (s: State) => Turn
 const begin = (mission: string, seed: number, crew?: Crew, terms?: Terms) => prepare(mission, seed, {}, undefined, crew, terms)
 function fight(mission: string, player: Player, crew?: Crew, seed = 7): Fight {

@@ -998,7 +998,7 @@ the Hangar between missions, and the bridge from the ship ([the bridge](../bridg
 | **The bridge: The picket** · **playable** | One patrol ship over the lock, five rounds. What you leave whole is waiting in the dry lock: shells, turrets, a second wave |
 | **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
 | **Signatures** · **playable** | All ten shapes and ten twists, at three Charge, each with its moment |
-| **The lead fights** · **playable** | [Who you fight](../foes.md): a board for every people's Lieutenant (the challenge, the last way and eight more), the conductor, and the last foes; whoever the story sends is the one on the board |
+| **The lead fights** · **playable** | [Who you fight](../foes.md): a board for every people's Lieutenant (the challenge, the last way and eight more), one for every pair's Herald with both Lieutenants back (the conductor and nineteen more), and the last foes; whoever the story sends is the one on the board |
 | **Everything she can learn** · **playable** | All 25 skills, the Chip, partners, and what's between you. Each is a button on her card or beside Strike, and only while the rules would take it |
 | **Every Order, and calling her name** · **playable** | The three that need one of the ship's rooms, and the one that needs her, wait for those |
 

@@ -2,6 +2,7 @@
 // chapter's fight is `<chapter>/road` or `<chapter>/objective`, and every party plays the golden campaign's chapters, so it's
 // the same board for every party. Two of them are a pair's two linked boards.
 import { slotOf, type Way } from '../foes'
+import { heraldBoard } from './heralds'
 
 /** One board, or two linked ones: the first five's, then the second five's. */
 export type Board = string | readonly [first: string, second: string]
@@ -37,5 +38,7 @@ export function boardFor(address: string, foes: readonly string[] = []): Board |
   const boards = chapter ? CHAPTER_FIGHTS[chapter] : undefined
   if (!boards) return undefined
   const lead = chapter === 'lieutenant' && fight === 'objective' ? foes.map(lieutenantBoard).find(Boolean) : undefined
-  return lead ?? boards[fight as 'road' | 'objective']
+  // A pair's Herald is fought on her own stage, after the approach.
+  const herald = chapter === 'expedition' && fight === 'objective' ? foes.map(heraldBoard).find(Boolean) : undefined
+  return lead ?? (herald ? [(boards.objective as readonly [string, string])[0], herald] : boards[fight as 'road' | 'objective'])
 }

@@ -52,8 +52,10 @@ function land(s: State, id: string, cues: Cue[]) {
   s.counts = s.counts.filter((c) => c.id !== id)
   cues.push({ kind: 'blow', count: id, tiles })
   if (s.mission.goal.kind === 'cancel' && s.mission.goal.count === id) s.over = { won: false, why: 'count' }
-  // One that follows somebody around is aimed by whoever sent it, so she's never under it herself.
-  if (setup.power) for (const u of standing(s).filter((o) => !(setup.on && o.id === setup.unit) && tiles.some((t) => same(t, at(o))))) dealt(s, 'blow', setup.unit, u, 'core', setup.power, false, cues)
+  // One that follows somebody around is aimed by whoever sent it, so she's never under it herself. A Lieutenant's never comes down on
+  // the Herald she's back beside (docs/foes.md).
+  const spared = (o: Unit) => (setup.on && o.id === setup.unit) || (setupOf(s.mission, setup.unit).tier === 'lieutenant' && setupOf(s.mission, o.id).tier === 'herald' && sideOf(s, o.id) === sideOf(s, setup.unit))
+  if (setup.power) for (const u of standing(s).filter((o) => !spared(o) && tiles.some((t) => same(t, at(o))))) dealt(s, 'blow', setup.unit, u, 'core', setup.power, false, cues)
   if (!s.over) blast(s, setup.unit, tiles, setup.power ?? 0, cues)
 }
 

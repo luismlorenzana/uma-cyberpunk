@@ -32,7 +32,7 @@ export function leadFight(t: Told): Staging {
       return { want: t.want, now: s.over ? (s.over.won ? 'She’s done' : 'She’s gone, and she’s won') : t.now?.(s) ?? (shot && !off ? `${t.shot} ${soon(rounds(s, shot.at))}` : `Core ${unitOf(s, unit).hp.core} · ${soon(rounds(s, by)).replace('in ', '')} left`) }
     },
     tension(s) { const { unit } = lead(s), shot = s.counts[0]; return s.over ? 0 : shot ? Math.min(1, 0.25 + 0.75 * (s.time / shot.at) ** 2) : 0.3 + 0.4 * (1 - unitOf(s, unit).hp.core / setupOf(s.mission, unit).hp.core) },
-    cards: { blow: 'Fires', 'blow-2': 'Fires', song: 'Sings', 'song-2': 'Sings', 'song-3': 'Sings', end: 'Gone', [leader]: 'Gone' },
+    cards: { blow: 'Fires', 'blow-2': 'Fires', 'blow-3': 'Fires', song: 'Sings', 'song-2': 'Sings', 'song-3': 'Sings', end: 'Gone', [leader]: 'Gone' },
     won: t.won, last: { line: 'won', button: t.button },
     lost: (e) => (e.why === 'count' ? { title: t.lost, text: 'Nobody’s hurt. But she’ll be back, and she’ll bring more.' } : { title: 'All five of you are down.', text: 'Nobody’s hurt. The ship has everybody.' }),
   }

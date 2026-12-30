@@ -59,7 +59,7 @@ describe.each(LIEUTENANTS.map((m) => m.id))('%s, by the six rules', (id) => {
 describe('who’s on the board comes from the story', () => {
   it('each slot it sends takes the place of the board’s own of the same people and rank', () => {
     const m = castOn(MISSIONS['the-conductor']!, ['arclight.outer.lieutenant-3', 'arclight.inner.lieutenant-3', 'arclight.outer.herald-3'])
-    expect(m.units.filter((u) => u.slot).map((u) => [u.id, u.slot])).toEqual([['herald', 'arclight.outer.herald-3'], ['back', 'arclight.outer.lieutenant-3']])
+    expect(m.units.filter((u) => u.slot).map((u) => [u.id, u.slot])).toEqual([['herald', 'arclight.outer.herald-3'], ['back', 'arclight.outer.lieutenant-3'], ['back-2', 'arclight.inner.lieutenant-3']])
     // Another people's, or a rank the board hasn't got, stays home.
     expect(castOn(MISSIONS['lieutenant-nacre-outer']!, ['nacre.inner.lieutenant-2', 'nacre.outer.herald-1']).units.find((u) => u.id === 'lieutenant')!.slot).toBe('nacre.outer.lieutenant-1')
     expect(castOn(MISSIONS['capital-arclight']!, ['arclight.inner.herald-3']).units.find((u) => u.id === 'herald')!.slot).toBe('arclight.inner.herald-3')

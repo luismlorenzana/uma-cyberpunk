@@ -27,4 +27,5 @@ export { BEHIND, costOf, embark, knacks, launch, lookAhead, order, ordersOf, ref
 export { PICKET, PICKETS } from './missions/picket'
 export { CAPITALS, capital, queen, QUEENS, SYSTEMS, type System } from './missions/last'
 export { lieutenant, LIEUTENANTS } from './missions/lieutenants'
+export { herald, heraldBoard, HERALDS } from './missions/heralds'
 export { approachOf, below, type Approach, type Site } from './approach'
