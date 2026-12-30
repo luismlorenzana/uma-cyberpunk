@@ -1,7 +1,7 @@
 // Cyberpunk's last foes (docs/foes.md): the five capitals' Heralds and the ten Queens, each by the six rules every mission passes
 // (docs/rpg/definition.md §6), and a Queen's rig as part of the board.
 import { describe, expect, it } from 'vitest'
-import { at, CAPITALS, careful, distance, fateOf, foeTurn, MISSIONS, play, prepare, QUEENS, replay, result, rushes, setupOf, sideOf, slotOf, step, unitOf, waits, WAYS, type Crew, type Fight, type Mission, type Player, type State } from './index'
+import { at, boardFor, CAPITALS, careful, distance, fateOf, foeTurn, hush, HUSHES, MISSIONS, operationOf, play, prepare, QUEENS, replay, result, rushes, setupOf, sideOf, slotOf, step, SYSTEMS, unitOf, waits, WAYS, type Crew, type Fight, type Mission, type Player, type State } from './index'
 import { reachable } from './reach'
 import { take } from './turn'
 
@@ -125,4 +125,19 @@ describe('what becomes of them', () => {
     expect(fateOf(setupOf(h.state.mission, 'herald'))).toBe('freed')
     expect(fateOf(setupOf(MISSIONS['queen-nacre-inner']!, 'queen'))).toBe('ends')
   }, 60_000)
+})
+
+describe('the game’s last two fights (docs/foes.md, "Where they’re fought")', () => {
+  it('are the Concord’s inner Queen and the Hush’s outer one, the story’s by slot, each road the third act’s', () => {
+    expect(['road', 'objective'].map((f) => boardFor(`story/finale-1/${f}`))).toEqual(['the-relay-3', 'queen-arclight-inner'])
+    expect(['road', 'objective'].map((f) => boardFor(`story/finale-2/${f}`))).toEqual(['the-sweep-3', 'hush-arclight'])
+    // Both finales are sent the same two Queens: each takes the one it's about.
+    const sent = ['nacre.outer.queen', 'virelai.inner.queen']
+    expect([boardFor('story/finale-1/objective', sent), boardFor('story/finale-2/objective', sent)]).toEqual(['queen-virelai-inner', 'hush-nacre'])
+    expect(['story/finale-1/road', 'story/finale-2/objective'].map(operationOf)).toEqual(['story/finale-1', 'story/finale-2'])
+  })
+  it('fights an outer Queen in the Hush on her own board, so her node’s tuning holds there', () => {
+    for (const system of SYSTEMS) expect({ ...hush(system), id: '' }).toEqual({ ...MISSIONS[`queen-${system}-outer`]!, id: '' })
+    expect(HUSHES.map((m) => MISSIONS[m.id] === m)).toEqual(SYSTEMS.map(() => true))
+  })
 })

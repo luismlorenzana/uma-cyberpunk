@@ -137,8 +137,9 @@ They're on the crew's briefing, station by station, and kept with the sortie so 
 
 ## The repair stop
 
-An Operation gets one repair stop (definition RG20), between the bridge and the board below: on the briefing, once the sortie's
-landed, wherever it was flown from. The board under the deck's picket is briefed for it as a chapter's is: the five, the ship's
+An Operation gets one repair stop (definition RG20), and this is one of its two kinds: between the bridge and the board below, on
+the briefing, once the sortie's landed, wherever it was flown from. The other is the ground's, between two of the Operation's
+boards (definition section 3, "What carries"); taking either takes the Operation's one. The board under the deck's picket is briefed for it as a chapter's is: the five, the ship's
 state and the stop, then Go. The hull's mended, so there's no Order lost for it, but the time it took is spent, so there's nothing early about the landing
 either. Going down anyway after a sortie that never got there, it's your Order back. Once taken, it's gone for the Operation.
 

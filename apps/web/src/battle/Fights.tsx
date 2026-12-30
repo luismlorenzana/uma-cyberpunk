@@ -1,6 +1,6 @@
 // Every fight there is, for whoever's building the game: it opens at `/rpg` after `?dev=1`, and a player who finds the address is
 // sent back to the day. Nothing here touches the save or the bonds, so a fight can be tried as often as you like.
-import { MISSIONS, paceOf, PICKETS, PLAIN_STATS, rpg, seatsOf, type Crew, type Crewed, type Kit, type RpgCommand, type RpgState, type Signature } from '@cyber/rules/battle'
+import { MISSIONS, paceOf, PICKETS, PLAIN_STATS, reopen, rpg, salvage, seatsOf, type Crew, type Crewed, type Kit, type RpgCommand, type RpgState, type Signature } from '@cyber/rules/battle'
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame } from '@luismlorenzana/uma-engine/react'
@@ -39,7 +39,7 @@ export default function Fights() {
     if (learned && fight) { latest.current = { ...latest.current, fight: { ...fight, crew: LEARNED } }; setNow(latest.current) }
   }
   if (open && cast && now.fight?.encounter === open) return <Battle key={now.fight.seed} fight={now.fight} cast={cast} invented system={new URLSearchParams(location.search).get('system') ?? undefined} keep={keep} pace={paceOf(now)} still={settings.still} debug portrait={combatPortrait}
-    onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { tell({ type: 'rpg/finish' }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
+    onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { const on = latest.current.fight, offered = on ? salvage(reopen(on).state) : []; tell({ type: 'rpg/finish', ...(report.won && { keep: (report.found ?? []).map((f) => f.id).filter((id) => offered.includes(id)) }) }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
   // A board with somewhere else to come down is briefed first, as a chapter's is (docs/operations.md).
   // The picket, with the five who hold the seats at the stations they're made for (docs/bridge.md). Nothing's kept.
   if (flying) return <CastContext.Provider value={castOf(MISSIONS['dry-lock']!)}><Bridge crew={CREW_AT_HOME} picket={PICKETS[flying]!.picket} still={settings.still} invented debug onDone={(a) => { setFlying(false); setSaid(`${flying}: ${a.broken.length} broken`) }} /></CastContext.Provider>

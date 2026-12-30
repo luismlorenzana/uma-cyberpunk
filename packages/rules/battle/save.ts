@@ -5,7 +5,9 @@ import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } f
 import { approachOf, repaired, type Approach, type Site } from './approach'
 import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationStats } from './bridge'
 import { PICKETS } from './missions/picket'
-import { MISSIONS, replay, step, type Crew, type Fight } from './battle'
+import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
+import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
+import { SALVAGE_KEEP } from './tuning'
 import { battleOf, seatsOf, type Going, type Own } from './contract'
 import { managed, type Difficulty, type Room, type Terms } from './difficulty'
 import { scars } from './foes'
@@ -25,6 +27,8 @@ export interface SavedFight {
   crew?: Crew
   terms?: Terms
   approach?: Approach
+  /** The Operation it's part of, by its chapter's address: what breaks carries to its next board (`operationOf`). */
+  operation?: string
   turns: readonly Turn[]
   /** How many times a turn's been taken back. */
   rewinds: number
@@ -49,6 +53,8 @@ export interface RpgState {
   scars?: Readonly<Record<string, Part>>
   /** Story, Standard or Hard, as picked at the last briefing (RG21). */
   difficulty?: Difficulty
+  /** Inside an Operation, what its earlier boards left each of them, and its one stop (docs/rpg/definition.md §3). */
+  carried?: Carried
 }
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
@@ -73,7 +79,9 @@ export type RpgCommand =
     /** Each Heroine's sheet, from the pack. Whoever has none fights on the seat's own. */
     sheets?: Readonly<Record<HeroineId, Sheet>>
     /** The act it's fought in, for the floor under her ranks. */
-    act?: Act }
+    act?: Act
+    /** The Operation it's part of, by its chapter's address (`operationOf`): what its earlier board left carries in. */
+    operation?: string }
   /** How hard the fights are from here on. The opening is always Standard. */
   | { type: 'rpg/difficulty'; difficulty: Difficulty }
   /** What she carries in her Chip, or nothing. */
@@ -84,8 +92,9 @@ export type RpgCommand =
   | { type: 'rpg/back'; to: number }
   /** The same fight from its first turn, with nothing taken back yet. */
   | { type: 'rpg/again' }
-  /** It's over, won or lost. The rules read it back and say how it went. */
-  | { type: 'rpg/finish' }
+  /** It's over, won or lost. The rules read it back and say how it went. Won, `keep` is the parts you keep of what you left whole: two
+   * at most, and the first two if it's left out. */
+  | { type: 'rpg/finish'; keep?: readonly string[] }
   /** Puts it down with nothing said about it. */
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
@@ -97,8 +106,9 @@ export type RpgCommand =
   | { type: 'rpg/sail-back'; to: number }
   /** It's over up there: down to the board below, where it was won, or anyway, with everything mended there. */
   | { type: 'rpg/land'; site?: Site; anyway?: true }
-  /** The Operation's one repair stop, between the bridge and the board below (docs/bridge.md). */
-  | { type: 'rpg/repair' }
+  /** The Operation's one repair stop: the ship's, between the bridge and the board below (docs/bridge.md), or with `ground`, the ground's
+   * choice of three before its next board (docs/rpg/definition.md §3). */
+  | { type: 'rpg/repair'; ground?: StopChoice }
 
 // Unversioned commands and saves both predate the shorter opening.
 function pinned(encounter: string, terms?: Terms): Terms | undefined {
@@ -139,7 +149,10 @@ export const rpg: Module<RpgState, RpgCommand> = {
         // The briefing's difficulty, everywhere but her opening, and what any foe who comes back remembers of you.
         const again = MISSIONS[encounter]?.units.some((u) => u.again), opening = encounter === 'last-lift'
         // A contract's played on its next twist: how often it's been won.
-        const asked: Terms = { ...command.terms, ...(state.difficulty && !opening && !command.terms?.difficulty && { difficulty: state.difficulty }), ...(again && state.scars && { scars: state.scars }), ...(MISSIONS[encounter]?.variations && { variation: state.won[encounter] ?? 0 }) }
+        // Inside an Operation, each of them comes in as its earlier board left her, and nothing carries into anything else.
+        const op = command.operation, carried = op && state.carried?.operation === op ? state.carried : undefined
+        const brought = carried ? Object.fromEntries(seats.flatMap((seat, i) => { const w = carried.worn[party[i] ?? '']; return w ? [[seat, w]] : [] })) : {}
+        const asked: Terms = { ...command.terms, ...(state.difficulty && !opening && !command.terms?.difficulty && { difficulty: state.difficulty }), ...(again && state.scars && { scars: state.scars }), ...(MISSIONS[encounter]?.variations && { variation: state.won[encounter] ?? 0 }), ...(Object.keys(brought).length && { carried: brought }), ...(carried?.full && { full: true as const }) }
         const terms = Object.keys(asked).length ? asked : undefined
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
@@ -151,8 +164,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
           return { ...grown, ...(Object.keys(both).length && { rig: both }) }
         }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
-        const { approach: _, ...left } = without(state)
-        return { state: { ...(kept ? left : without(state)), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
+        const { approach: _, carried: __, ...left } = without(state), { full: ___, ...still } = carried ?? { operation: '', worn: {} }
+        return { state: { ...(kept ? left : { ...left, ...(state.approach && { approach: state.approach }) }), ...(carried && { carried: still }), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), ...(op && { operation: op }), turns: [], rewinds: 0 } } }
       }
       // Read back whole each time, which takes a few milliseconds: a turn the rules won't take never gets into a save.
       case 'rpg/turn':
@@ -164,11 +177,18 @@ export const rpg: Module<RpgState, RpgCommand> = {
       case 'rpg/again': return fight ? { state: { ...state, fight: { ...fight, turns: [], rewinds: 0 } } } : refuse('There’s no fight on.')
       case 'rpg/finish': {
         if (!fight) return refuse('There’s no fight on.')
-        const report = read(() => reportOf(reopen(fight), fight.who))
-        if (!report) return refuse('It isn’t over yet.')
+        const told = read(() => reportOf(reopen(fight), fight.who)), after = reopen(fight).state
+        if (!told) return refuse('It isn’t over yet.')
+        // What you break you can't take home, and of what you left whole you keep two (docs/rpg/definition.md §8). What was fetched is kept.
+        const offered = told.won ? salvage(after) : [], keep = command.keep ?? offered.slice(0, SALVAGE_KEEP)
+        if (keep.length > SALVAGE_KEEP || new Set(keep).size < keep.length || keep.some((id) => !offered.includes(id))) return refuse('Two parts, from what you left whole.')
+        const report = { ...told, found: told.won ? [...keep, ...after.found].map((id) => ({ id, count: 1 })) : [] }
+        // Inside an Operation, what each of them leaves broken, and the Charge she has, goes on to its next board.
+        const going = fight.operation && { operation: fight.operation, worn: { ...(state.carried?.operation === fight.operation && state.carried.worn), ...wornBy(after, fight.who) }, ...(state.carried?.operation === fight.operation && state.carried.stopped && { stopped: true as const }) }
+        const { carried: _, ...rest } = without(state)
         return {
           state: {
-            ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
+            ...rest, ...(going && { carried: going }), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
             // Whatever's over, it's a mission each for whoever went, and a level for the crew if it was won.
             crew: grown(state.crew, reopen(fight), fight.who, report.won, report.moments),
             // She remembers the first part you ever broke, and nothing after it.
@@ -211,9 +231,16 @@ export const rpg: Module<RpgState, RpgCommand> = {
         return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } } }
       }
       case 'rpg/repair': {
-        const kept = state.approach
+        // One stop an Operation (docs/rpg/definition.md §3): the ship's or the ground's, and once either's taken it's gone.
+        const kept = state.approach, carried = state.carried
+        if (command.ground) {
+          if (!carried) return refuse('There’s nothing carried to stop for.')
+          if (kept?.approach.repaired) return refuse('You’ve had your stop.')
+          return { state: { ...state, carried: read(() => groundStop(carried, command.ground!)) } }
+        }
         if (!kept) return refuse('There’s nothing between the bridge and a board to stop for.')
-        return { state: { ...state, approach: { ...kept, approach: read(() => repaired(kept.approach)) } } }
+        if (carried?.stopped) return refuse('You’ve had your stop.')
+        return { state: { ...state, approach: { ...kept, approach: read(() => repaired(kept.approach)) }, ...(carried && { carried: { ...carried, stopped: true } }) } }
       }
       default: return refuse('That isn’t something you can do in a fight.')
     }

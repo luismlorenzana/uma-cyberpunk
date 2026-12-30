@@ -150,6 +150,33 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await press('Go')
     expect(mine().fight).toMatchObject({ encounter: 'dry-lock', approach: { repaired: true, low: false } })
   }, 60_000)
+  it('briefs an Operation’s next board with what carried, and its one stop on the ground (docs/rpg/definition.md §3)', async () => {
+    const operation = 'home/arclight/node'
+    here.state = { ...rpg.start(world), carried: { operation, worn: { a1: { broken: ['left', 'legs'], charge: 0 }, a2: { broken: ['core'], charge: 1 } } } }
+    await open(`${operation}/objective`, 'a1')
+    expect(here.sent).toEqual([])
+    const page = () => document.body.textContent!
+    expect(page()).toContain('3 parts cracked from before')
+    expect(page()).toContain('Cracked: Free arm, Legs')
+    expect(page()).toContain('Stand a2, by name up')
+    // Mend two: pick them, and it's the stop.
+    await press('Mend 2 parts')
+    await act(async () => { [...document.querySelectorAll('[role="group"] button')].slice(0, 2).forEach((b) => (b as HTMLButtonElement).click()) })
+    await press('Mend both')
+    expect(mine().carried).toMatchObject({ stopped: true, worn: { a1: { broken: [] }, a2: { broken: ['core'] } } })
+    await open(`${operation}/objective`, 'a1')
+    expect(page()).not.toContain('Full Charge')
+    await press('Go')
+    const seats = Object.entries(mine().fight!.who), at = (her: string) => seats.find(([, id]) => id === her)![0]
+    expect(mine().fight).toMatchObject({ operation, terms: { carried: { [at('a2')]: { broken: ['core'] } } } })
+  }, 60_000)
+  it('plays the game’s last fight on a board of its own, an Operation, and not as a win nobody fought (#323)', async () => {
+    await open('story/finale-2/objective', 'a1')
+    expect(document.body.textContent).toContain('The Queen')
+    expect(document.body.textContent).not.toContain('Hold them off')
+    await press('Go')
+    expect(mine().fight).toMatchObject({ encounter: 'hush-arclight', operation: 'story/finale-2' })
+  }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')
     await press('Story')

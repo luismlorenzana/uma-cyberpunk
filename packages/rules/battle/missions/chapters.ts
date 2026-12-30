@@ -28,12 +28,25 @@ const HOMES: Readonly<Record<string, (system: string) => { road: string; objecti
   node: (system) => ({ road: 'the-sweep-3', objective: `queen-${system}-outer` }),
 }
 const SYSTEMS: readonly string[] = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai']
+/** The game's own two last chapters (Act IV), `story/finale-1` and `story/finale-2` (docs/foes.md, "Where they're fought"): the Concord,
+ * where the inner Queens sit, and the Hush, where the outer Queens' bodies sleep. Each road is the third act's, as a node's is. The story
+ * sends its Queens by slot; each finale takes the first of hers it's about, and the first system's when it sends none. */
+const FINALES: Readonly<Record<string, { road: string; side: 'inner' | 'outer'; board: (system: string) => string }>> = {
+  'finale-1': { road: 'the-relay-3', side: 'inner', board: (system) => `queen-${system}-inner` },
+  'finale-2': { road: 'the-sweep-3', side: 'outer', board: (system) => `hush-${system}` },
+}
 
 /** The board for a chapter's fight, by its address (`party/3/freed/road`) and the named foes its chapter sends, by slot: a Lieutenant's
  * own is her people's way. */
 export function boardFor(address: string, foes: readonly string[] = []): Board | undefined {
   const [, system, kind, part] = /^home\/([a-z-]+)\/(capital|node)\/(road|objective)$/.exec(address) ?? []
   if (system && kind) return SYSTEMS.includes(system) ? HOMES[kind]!(system)[part as 'road' | 'objective'] : undefined
+  const [, last, fought] = /^story\/(finale-[12])\/(road|objective)$/.exec(address) ?? [], finale = last ? FINALES[last] : undefined
+  if (finale) {
+    if (fought === 'road') return finale.road
+    const her = foes.map((f) => slotOf(f)).find((s) => s?.rank === 'queen' && s.people.endsWith(`.${finale.side}`))?.people.split('.')[0]
+    return finale.board(her && SYSTEMS.includes(her) ? her : SYSTEMS[0]!)
+  }
   const [, chapter, fight] = /^(?:party|pair)\/\d+\/([a-z]+)\/(road|objective)$/.exec(address) ?? []
   const boards = chapter ? CHAPTER_FIGHTS[chapter] : undefined
   if (!boards) return undefined
@@ -41,4 +54,12 @@ export function boardFor(address: string, foes: readonly string[] = []): Board |
   // A pair's Herald is fought on her own stage, after the approach.
   const herald = chapter === 'expedition' && fight === 'objective' ? foes.map(heraldBoard).find(Boolean) : undefined
   return lead ?? (herald ? [(boards.objective as readonly [string, string])[0], herald] : boards[fight as 'road' | 'objective'])
+}
+
+/** The Operation a chapter's fight is part of, by its chapter's address, or nothing (docs/rpg/definition.md §3, "Three kinds of
+ * mission"): every chapter from the second act on, a capital's, a node's, the crossing's, the expedition's and the two finales. Its road, the sortie
+ * over its objective and its objective's board or boards are one Operation, and what breaks inside it carries. The first act's
+ * chapters are Standard missions, and nothing carries out of them. */
+export function operationOf(address: string): string | undefined {
+  return /^(home\/[a-z-]+\/(?:capital|node)|pair\/\d+\/(?:crossing|expedition)|story\/finale-[12])\/(?:road|objective)$/.exec(address)?.[1]
 }

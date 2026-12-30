@@ -52,6 +52,9 @@ one for each fight in the first release's chapters, where every party plays the 
 | **The lieutenant** (Act I) | **The relay** · hack | **Her people's lead fight** ([foes.md](foes.md)) · defeat the leader |
 | **The crossing** (Act III, a pair) | The sweep, at Mark 3 | **The gate, then the far side** · hack, then escort, on two linked boards |
 | **The expedition** (Act III, a pair) | The relay, at Mark 3, with more of them in rounds four and five | **The approach, then the conductor** · defeat all, then defeat the leader, on two linked boards |
+| **A home's capital** (Act II, an Operation) | The roofs | **Its capital** · defeat the leader, with a keel ship over it ([foes.md](foes.md)) |
+| **A home's node** (Act IV, an Operation) | The sweep, at Mark 3 | **Its outer Queen** · defeat the leader |
+| **The finales** (Act IV, the game's, Operations) | The relay, then the sweep, at Mark 3 | **An inner Queen in the Concord, then an outer Queen in the Hush** · defeat the leader ([foes.md](foes.md)) |
 
 - **The sweep:** a yard on three levels, with a gantry along the back. A lead voice and four of the Chorus, two more at the
   start of round three, and a barrel of oil where they bunch.
@@ -89,8 +92,9 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 | **The five** | Her party's five, or for a pair her party first and her sister party second. Tap two to swap their seats, and with them their rigs. Nobody is ever too tired to go | The briefing |
 | **The plan** | Where to land: each board has a second landing, named by the side it's on | The briefing |
 | **The rigs** | The Hangar, a tap from the briefing: five rigs, five slots, and what's come home from the fights before on the shelves | The briefing |
+| **The stop** | Inside an Operation, from its second board on: what each of them brings cracked from before, and its one repair stop, the ship's or the ground's (definition section 3) | The briefing |
 | **The fight** | Two Orders, free, on any of your turns | The board |
-| **After** | Two parts kept from what you left whole, and every limb mended free. The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
+| **After** | Two parts kept from what you left whole, your choice when there are more, and what was fetched besides. Every limb mended free, but inside an Operation what broke goes on to its next board cracked (definition section 3, "What carries"). The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
 | **The bond bar** | Each Heroine's Morale is on her seat at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
 
 - **Morale is paid after,** and the briefing says how much: 10 for a short mission, 15 for a standard one, 25 for an

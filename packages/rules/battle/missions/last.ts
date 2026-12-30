@@ -156,3 +156,8 @@ export function queen(people: string): Mission {
 
 export const CAPITALS: readonly Mission[] = SYSTEMS.map(capital)
 export const QUEENS: readonly Mission[] = SYSTEMS.flatMap((s) => [queen(`${s}.outer`), queen(`${s}.inner`)])
+/** `hush-arclight`: an outer Queen's voice anchors her node, and her body sleeps in the Hush (the canon's `games/cyberpunk/foes.md`, "The
+ * ranks"). The game's last fight is her there: her own board, the same rig and the same tuning, fought again where she sleeps, so it's
+ * dressed as that place and not her node (docs/foes.md, "Where they're fought"). */
+export const hush = (system: System): Mission => ({ ...queen(`${system}.outer`), id: `hush-${system}` })
+export const HUSHES: readonly Mission[] = SYSTEMS.map(hush)

@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rules/battle, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { at, forecast, harmed, isCrewTurn, isGuest, jobs, jobsOf, canPick, CHARGE_MAX, ordered, playTurn, reopen, replay, reportOf, setupOf, sideOf, SIGN_COST, step, take, turnsOf, unitOf, type Fight, type Forecast, type Job, type Order, type Pace, type Part, type SavedFight, type State, type Turn } from '@cyber/rules/battle'
+import { at, forecast, harmed, isCrewTurn, isGuest, jobs, jobsOf, canPick, CHARGE_MAX, ordered, playTurn, reopen, replay, reportOf, salvage, SALVAGE_KEEP, setupOf, sideOf, SIGN_COST, step, take, turnsOf, unitOf, type Fight, type Forecast, type Job, type Order, type Pace, type Part, type SavedFight, type State, type Turn } from '@cyber/rules/battle'
 import type { BattleReport } from '@luismlorenzana/uma-engine'
 import { SettingsRows, Sheet } from '@luismlorenzana/uma-engine/react'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
@@ -316,7 +316,9 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     Object.assign(window, { __rpg: { run, get view() { return view.current }, get fight() { return latest.current }, /** Every turn there is, and any of them as if it had been tapped out. */ turns: () => turnsOf(latest.current.state), play: (turn: Turn) => plays.current(turn), tile: (x: number, z: number) => view.current!.tilePoint([x, z]), unit: (id: string) => view.current!.point(id, 'core') } })
   }, [debug])
 
-  const over = stage === 'won' || stage === 'asked' || stage === 'lost', report = over ? reportOf(fight, saved.who) : null
+  // Won, it's what you chose to keep that goes home (§8): two of what you left whole, and whatever was fetched.
+  const kept = useRef<BattleReport | null>(null)
+  const over = stage === 'won' || stage === 'asked' || stage === 'lost', report = over ? kept.current ?? reportOf(fight, saved.who) : null
   const last = useMemo(() => (stage === 'won' ? channel.current.last() : null), [stage]), ending = useRef<Line | null>(null)
   if (last) ending.current = last
   // With nothing to collect the reply can share the victory screen.
@@ -374,7 +376,7 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
       {stage === 'won' && <h2>{staging.won.title}</h2>}
       <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={reply.who} /><h2>“<Says line={reply.says} />”</h2></div>
       <button type="button" className="rg-act" data-main onClick={() => onDone(report)}>{staging.last.button}</button>
-    </div></div> : stage === 'won' && report && <Won report={report} staging={staging} board={after?.won} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
+    </div></div> : stage === 'won' && report && <Won state={fight.state} staging={staging} board={after?.won} onKeep={(found) => { kept.current = { ...report, found: found.map((id) => ({ id, count: 1 })) }; sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(kept.current) }} />}
     {choosing && choosingNext && !plan?.next && <Sheet title="Who goes next?" onClose={() => setChoosingNext(false)}><div className="rg-next">{picks.map((id) => <button key={id} type="button" onClick={() => { sounds.play('tile.pick'); setPlan((p) => ({ ...(p ?? walking(at(unitOf(shown, acting!)))), next: id })); setChoosingNext(false) }}><Face id={id} /><b>{nameOf(id)}</b></button>)}</div></Sheet>}
     {paused && <Sheet title={staging.title} onClose={() => setPaused(false)}>
       <div className="ue-row"><button type="button" className="ue-button" data-main onClick={() => setPaused(false)}>Go on</button>
@@ -394,13 +396,19 @@ const SAYS: Partial<Readonly<Record<Job['kind'], string>>> = { watch: 'The first
 const extraName = (e: Extra, armed: (arm: 'left' | 'right') => string): string => (e.kind === 'charged' ? CHARGED[e.move].name : e.kind === 'arm' ? armed(e.arm) : EXTRA[e.kind].name)
 const PACES: Readonly<Record<Pace, string>> = { full: 'In full', quick: 'Quicker', off: 'From up here' }
 
-function Won({ report, staging, board, onKeep }: { report: BattleReport; staging: Staging; board?: string | undefined; onKeep: () => void }) {
-  const found = (report.found ?? []).flatMap((f) => FOUND[f.id] ?? [])
+/** What came home: two of the parts left whole, chosen when there are more (docs/rpg/definition.md §8, "Salvage"), and whatever was
+ * fetched besides. */
+export function Won({ state, staging, board, onKeep }: { state: State; staging: Staging; board?: string | undefined; onKeep: (found: readonly string[]) => void }) {
+  const offered = state.over?.won ? salvage(state) : [], fetched = state.found, choose = offered.length > SALVAGE_KEEP
+  const [picked, pick] = useState<readonly string[]>(() => offered.slice(0, SALVAGE_KEEP))
+  const toggle = (id: string) => pick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < SALVAGE_KEEP ? [...p, id] : [...p.slice(1), id]))
+  const keeps = [...(choose ? picked : offered), ...fetched], found = keeps.map((id) => FOUND[id] ?? id)
   return <div className="rg-sheet"><div>
     <h2>{staging.won.title}</h2>
     <p>{board ?? staging.won.text}</p>
-    {found.length > 0 && <div className="rg-found" data-many={found.length > 1 || undefined}><i /><div>{found.map((f) => <b key={f}>{f}</b>)}<p>{found.length > 1 ? 'You left them whole, so they’re yours.' : 'You left it whole, so it’s yours.'}</p></div></div>}
-    <button type="button" className="rg-act" data-main onClick={onKeep}>{found.length > 1 ? 'Keep them' : found.length ? 'Keep it' : 'Go on'}</button>
+    {choose && <div className="rg-sites" role="group" aria-label={`Keep ${SALVAGE_KEEP} of what you left whole`}>{offered.map((id) => <button key={id} type="button" className="rg-act" data-order aria-pressed={picked.includes(id)} onClick={() => toggle(id)}>{FOUND[id] ?? id}</button>)}</div>}
+    {found.length > 0 && <div className="rg-found" data-many={found.length > 1 || undefined}><i /><div>{found.map((f) => <b key={f}>{f}</b>)}<p>{choose ? `You left ${offered.length} whole. Two come home.` : found.length > 1 ? 'You left them whole, so they’re yours.' : 'You left it whole, so it’s yours.'}</p></div></div>}
+    <button type="button" className="rg-act" data-main disabled={choose && picked.length < SALVAGE_KEEP} onClick={() => onKeep(keeps)}>{found.length > 1 ? 'Keep them' : found.length ? 'Keep it' : 'Go on'}</button>
   </div></div>
 }
 

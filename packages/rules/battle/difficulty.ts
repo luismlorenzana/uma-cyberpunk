@@ -1,6 +1,6 @@
 // Story, Standard and Hard (docs/rpg/definition.md §14), and what the ship lets the Captain say (§12). Both change a mission before
 // it starts, and never anybody's health. So do the briefing's plan and, on the second of two linked boards, what the first five
-// managed (docs/operations.md).
+// managed (docs/operations.md). The one thing that does touch health is what an Operation's earlier board left (`carried`, §3).
 import { STORY_LATER } from './tuning'
 import { returned, slotOf } from './foes'
 import { RpgError, type Link, type Managed, type Mark, type Mission, type Order, type Part, type State, type UnitSetup } from './types'
@@ -36,7 +36,13 @@ export interface Terms {
   cast?: readonly string[]
   /** Which of a contract's twists it is this time: how often it's been won (`twisted`). */
   variation?: number
+  /** Inside an Operation, what each of them brings from its earlier board, by seat (docs/rpg/definition.md §3, "What carries"). */
+  carried?: Readonly<Record<string, Worn>>
+  /** The Operation's stop gave everybody full Charge. */
+  full?: true
 }
+/** What a Heroine brings from an earlier board of the same Operation: the parts still broken, and the Charge she had left. */
+export interface Worn { broken: readonly Part[]; charge: number }
 
 /** A contract as it is this time (definition §3, "Short"): its next twist, round and round. */
 export function twisted(m: Mission, n = 0): Mission {
