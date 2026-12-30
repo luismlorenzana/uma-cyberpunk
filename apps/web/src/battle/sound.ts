@@ -6,6 +6,8 @@ export type SoundName =
   | 'charge.1' | 'charge.2' | 'charge.3' | 'charge.spill'
   | 'shot.rifle' | 'shot.burst' | 'swing.blade' | 'hit.arm' | 'hit.legs' | 'hit.core' | 'hit.dull'
   | 'break.arm' | 'break.legs' | 'kneel' | 'join' | 'cover' | 'counter' | 'lock' | 'door' | 'collar.open' | 'part.fit' | 'foe.windup' | 'foe.blow' | 'foe.cancel' | 'radio.open' | 'salvage' | 'music.won' | 'music.lost'
+  /** The bridge's own (§15): the ground fight's family, bigger and further away. */
+  | 'ship.fire' | 'ship.shield' | 'ship.break' | 'ship.alongside'
 
 export interface Sounds {
   play(name: SoundName): void
@@ -95,6 +97,11 @@ export function standInSounds(volume = { music: 0.5, effects: 0.85 }): Sounds {
     'radio.open': () => { hiss(2600, 2300, 0.09, 1, 3); tone(1500, 1500, 0.04, 0.12, 'square', 0.06) },
     'music.won': () => { for (const [i, hz] of [NOTE.f3, NOTE.ab4 / 2, NOTE.c5 / 2, NOTE.f3 * 2, NOTE.ab4, NOTE.c5].entries()) tone(hz, hz, 1.6 - i * 0.12, 0.11, 'triangle', i * 0.13, songs); tone(NOTE.f1, NOTE.f1, 2, 0.3, 'triangle', 0, songs) },
     'music.lost': () => { for (const [i, hz] of [NOTE.c5 / 2, NOTE.ab4 / 2, NOTE.f3, NOTE.eb3].entries()) tone(hz, hz * 0.98, 0.9, 0.1, 'triangle', i * 0.22, songs) },
+    // The bridge: the same family as the ground's shots, shields and breaks, an octave down, slower, and muffled by the distance.
+    'ship.fire': () => { hiss(2400, 200, 0.4, 1, 0.5, 0, 'lowpass'); tone(160, 34, 0.35, 0.7, 'sawtooth'); tone(60, 30, 0.5, 0.5, 'sine', 0.08) },
+    'ship.shield': () => { tone(65, 31, 0.3, 0.7, 'sine'); hiss(300, 90, 0.22, 0.45); tone(NOTE.c3, NOTE.c3 * 0.97, 0.4, 0.06, 'triangle', 0.04) },
+    'ship.break': () => { hiss(3200, 160, 0.8, 1, 0.5, 0, 'lowpass'); clang(150, 1.2, 0.24); tone(55, 22, 0.9, 0.9, 'sawtooth'); clang(260, 0.6, 0.12, 0.5) },
+    'ship.alongside': () => { tone(90, 45, 0.6, 0.5, 'sine'); clang(120, 0.8, 0.18, 0.3); hiss(800, 2600, 0.5, 0.4, 2, 0.4); for (const [i, hz] of [NOTE.f3, NOTE.c5 / 2, NOTE.f3 * 2].entries()) tone(hz, hz, 1, 0.08, 'triangle', 0.7 + i * 0.1) },
     salvage: () => { clang(620, 0.25, 0.1); tone(NOTE.c5, NOTE.c5, 0.35, 0.12, 'triangle', 0.14); tone(NOTE.f5, NOTE.f5, 0.5, 0.12, 'triangle', 0.24) },
   }
 

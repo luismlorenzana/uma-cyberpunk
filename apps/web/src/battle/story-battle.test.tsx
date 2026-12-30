@@ -1,5 +1,5 @@
 // A scene's fight and the save: it begins once, it's picked up where it was, and it's told to the rules and then to the scene.
-import { careful, MISSIONS, NEW_CREW, playTurn, reopen, rpg, wayOut, type RpgCommand, type RpgState } from '@cyber/rules/battle'
+import { careful, MISSIONS, NEW_CREW, playTurn, reopen, reopenSortie, rpg, wayOut, type RpgCommand, type RpgState } from '@cyber/rules/battle'
 import { HABIT } from './words'
 import { viewBond, type BattleReport, type World } from '@luismlorenzana/uma-engine'
 import { act } from 'react'
@@ -131,6 +131,21 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     // Her guns are gone, so nothing's shelling them; her relay's turrets are still awake.
     const under = reopen(mine().fight!).state.mission
     expect([under.changes?.some((c) => c.id === 'landing') ?? false, under.units.some((u) => u.id.startsWith('turret'))]).toEqual([false, true])
+  }, 60_000)
+  it('briefs the board under the deck’s sortie too, with the Operation’s repair stop (docs/bridge.md)', async () => {
+    const who = { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }, crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const
+    // Never got there, and went down anyway: the stop gives the Order back.
+    let s = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'picket', who, crew, down: 'a1' }, world).state
+    while (!reopenSortie(s.sortie!).ship.over) s = rpg.apply(s, { type: 'rpg/sail', orders: [] }, world).state
+    here.state = rpg.apply(s, { type: 'rpg/land', anyway: true }, world).state
+    await open('dry-lock', 'a1')
+    expect(here.sent).toEqual([])
+    expect(document.body.textContent).toContain('Your hull’s badly hit')
+    await press('Stop to repair')
+    expect(mine().approach!.approach).toMatchObject({ repaired: true, low: false })
+    await open('dry-lock', 'a1')
+    await press('Go')
+    expect(mine().fight).toMatchObject({ encounter: 'dry-lock', approach: { repaired: true, low: false } })
   }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')

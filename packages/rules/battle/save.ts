@@ -41,8 +41,8 @@ export interface RpgState {
   last?: { encounter: string; managed: Managed }
   /** The sortie that's on, from the bridge (docs/bridge.md). */
   sortie?: SavedSortie
-  /** How the last sortie ended, kept for the board below it until that fight begins. */
-  approach?: { below: string; approach: Approach }
+  /** How the last sortie ended, kept for the board below it until that fight begins, and who leads the five going down to it. */
+  approach?: { below: string; approach: Approach; down?: HeroineId }
   /** What the crew's grown into over its fights (`crewbook.ts`). */
   crew?: CrewBook
   /** What each named foe remembers of the first fight with you: the first part you broke, by her slot (RG11). */
@@ -59,6 +59,8 @@ export interface SavedSortie {
   rooms?: readonly Room[]
   /** Each Heroine's stats, by the station she's at, as she flew. */
   stats?: StationStats
+  /** Who leads the five who go down after it: which pair it is, when more than one is aboard (docs/bridge.md). */
+  down?: HeroineId
   rounds: readonly (readonly Command[])[]
   rewinds: number
 }
@@ -88,7 +90,7 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
-  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Room[]; stats?: StationStats }
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Room[]; stats?: StationStats; /** Who leads the five going down after. */ down?: HeroineId }
   /** One round's orders. */
   | { type: 'rpg/sail'; orders: readonly Command[] }
   /** Back to the start of the nth round. */
@@ -188,7 +190,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)
         if (Object.values(who).length !== STATIONS.length || new Set(Object.values(who)).size !== STATIONS.length) return refuse('A station each, and four of them.')
         const { sortie: _, ...rest } = state
-        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), rounds: [], rewinds: 0 } } }
+        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.down && { down: command.down }), rounds: [], rewinds: 0 } } }
       }
       // Read back whole each time, like a fight's turns.
       case 'rpg/sail':
@@ -206,7 +208,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         if (!ship.over.landed && !command.anyway) return refuse('You never got there.')
         const approach = ship.over.landed ? read(() => approachOf(ship)) : ANYWAY
         if (command.site === 'ledge' && !approach.quick) return refuse('You weren’t quick enough to choose.')
-        return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) } } } }
+        return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } } }
       }
       case 'rpg/repair': {
         const kept = state.approach

@@ -19,7 +19,8 @@ const KEEL_TUNE: Readonly<Record<System, { keel: number; guns: number; tail: num
   arclight: { keel: 48, guns: 10, tail: 7, launches: [1, 3, 5], ward: { cue: 'convoy', hp: 24, rule: 'hold' } },
   // Lighter guns, and her fighters out in four rounds of the six, over the lane the tenders keep: break her guns before she shuts it.
   nacre: { keel: 50, guns: 9, tail: 6, launches: [1, 2, 4, 5], ward: { cue: 'lane', hp: 24, rule: 'guns' } },
-  // The heaviest guns of the five, on the lightest keel, over the shelters' evacuation: hold the ferry through.
+  // The heaviest guns of the five, so the second heaviest keel (on 40, firing at it alone landed), over the shelters' evacuation: hold
+  // the ferry through.
   cindervale: { keel: 52, guns: 11, tail: 8, launches: [2, 4], ward: { cue: 'evacuation', hp: 22, rule: 'hold' } },
   // The heaviest keel, and the guns that hit least, over the survey's approach: break her guns before she finds the shuttle.
   'far-meridian': { keel: 54, guns: 9, tail: 6, launches: [1, 4], ward: { cue: 'survey', hp: 22, rule: 'guns' } },
