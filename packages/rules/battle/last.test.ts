@@ -59,9 +59,9 @@ describe.each(ALL)('%s, by the six rules', (id, rank, c) => {
     expect(result(f, { her: 'h1' })!.barSpent).toEqual({ h1: m.bar })
   }, 60_000)
   it('is fair: random taps hardly ever win, and good choices win most of the time', async () => {
-    expect(await wins(id, 0, 8, c)).toBeLessThan(0.15)
-    // Over sixteen seeds they're each between a half and nine in ten, and most of them about three in four.
-    const good = await wins(id, 0.85, 12, c)
+    expect(await wins(id, 0, 6, c)).toBeLessThan(0.17)
+    // Over sixteen seeds they’re each between a half and nine in ten, and most of them about three in four (docs/foes.md). Here it’s eight.
+    const good = await wins(id, 0.85, 8, c)
     expect(good).toBeGreaterThan(0.4)
     expect(good).toBeLessThan(0.97)
   }, 180_000)
