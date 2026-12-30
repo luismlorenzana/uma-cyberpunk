@@ -2,7 +2,7 @@
 // copy, which is why it can promise what it shows.
 import { atPar, fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
 import { lands } from './luck'
-import { decoyAt, duelShare, inSight, packed, sheds, silenced, wayOf } from './foes'
+import { decoyAt, duelShare, inSight, packed, sheds, silenced, unlitSide, wayOf } from './foes'
 import { armedWith, coneTiles, coverBetween, crosses, isGun, reaches, weaponOf } from './reach'
 import { ABOVE, coverShare, does, EACH_FRIEND, hangsOn, STILL, UNHURT } from './sheet'
 import { has, sideOn, within } from './skills'
@@ -224,7 +224,10 @@ function habitShare(s: State, a: Unit, t: Unit, part: Part): number {
 /** One weapon's hits on one target. Says whether anything broke. What comes of it is told of whoever `led` the attack. */
 export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: string, pick: Part | undefined, cues: Cue[], { led = unit, facing, called = false, share }: { led?: string; facing?: From; called?: boolean | undefined; share?: number } = {}): boolean {
   const a = unitOf(s, unit), t = unitOf(s, target), w = weaponOf(s, unit, arm)!
-  const blow = blowFrom(s, w, at(a), t, by, facing, share), seen = facing ? aimable(w, showing(t, facing)) : targetable(s, t, at(a), w, called)
+  // The Lift Exchange lights one side and comes in from the other (docs/foes.md): from the front, her blow lands on a flank, the
+  // one that isn't lit this turn.
+  const side = facing ?? (wayOf(s, unit) === 'unlit' && sideOn(s, t, at(a)) === 'front' ? unlitSide(s) : undefined)
+  const blow = blowFrom(s, w, at(a), t, by, side, share), seen = side ? aimable(w, showing(t, side)) : targetable(s, t, at(a), w, called)
   if (!seen.length) return false
   cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover, ...(blow.smoke && { smoke: true as const }) })
   const first = pick && seen.includes(pick) ? pick : closest(t, seen)

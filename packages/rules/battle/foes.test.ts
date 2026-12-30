@@ -24,9 +24,9 @@ describe('the ninety slots', () => {
     expect(slotOf('far-meridian.inner.queen')).toEqual({ people: 'far-meridian.inner', rank: 'queen', n: 1, way: 'freeze' })
     for (const bad of ['arclight.outer.herald-4', 'arclight.outer.queen-1', 'arclight.outer.lieutenant', 'nowhere.outer.queen', 'arclight.middle.queen']) expect(slotOf(bad)).toBeNull()
   })
-  it('there are ninety of them, in ten peoples with nine ways, and one way’s still to be set', () => {
+  it('there are ninety of them, in ten peoples with ten ways, the tenth as the book set it (#249)', () => {
     const all = Object.keys(WAYS).flatMap((p) => [`${p}.queen`, ...[1, 2, 3].map((n) => `${p}.herald-${n}`), ...[1, 2, 3, 4, 5].map((n) => `${p}.lieutenant-${n}`)])
-    expect([all.length, all.every((s) => slotOf(s)), new Set(Object.values(WAYS).filter(Boolean)).size, Object.values(WAYS).filter((w) => w === null).length]).toEqual([90, true, 9, 1])
+    expect([all.length, all.every((s) => slotOf(s)), new Set(Object.values(WAYS).filter(Boolean)).size, Object.values(WAYS).filter((w) => w === null).length]).toEqual([90, true, 10, 0])
   })
 })
 

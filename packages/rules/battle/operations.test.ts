@@ -147,7 +147,9 @@ describe('the first release’s chapters', () => {
     expect(boardFor('pair/6/crossing/objective')).toEqual(['the-gate', 'the-far-side'])
     expect(MISSIONS['the-far-side']!.after!.from).toBe('the-gate')
     expect(MISSIONS['the-conductor']!.after!.from).toBe('the-approach')
-    expect(boardFor('home/arclight/capital/objective')).toBeUndefined()
+    expect(boardFor('home/arclight/capital/objective')).toBe('capital-arclight')
+    expect(boardFor('home/far-meridian/node/objective')).toBe('queen-far-meridian-outer')
+    expect(boardFor('home/elsewhere/node/objective')).toBeUndefined()
   })
   it('a Lieutenant’s own fight is her people’s way', () => {
     expect(boardFor('party/1/lieutenant/objective', 'duel')).toBe('the-challenge')

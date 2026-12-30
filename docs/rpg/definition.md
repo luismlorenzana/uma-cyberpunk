@@ -468,7 +468,7 @@ of them.
 **Ten peoples, ten habits.** Each of the enemy's peoples brings one habit to every one of her units, so a system feels like
 itself. The canon's `games/cyberpunk/foes.md` settles nine: packs of three · floods the floor · burns it · leaves a decoy · picks
 one of you to duel · charges in a line and freezes it · can't be seen until she hits · shrugs off her first break · shuts
-every way out but one. The tenth is the book's to set.
+every way out but one. The tenth the book set ([who you fight](../foes.md)): she comes in on the flank you aren't watching.
 
 **The AI** keeps the old game's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
 weighs things its own way, and none of them knows anything you don't.

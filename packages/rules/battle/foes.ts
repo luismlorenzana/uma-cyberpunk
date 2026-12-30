@@ -10,11 +10,11 @@ import type { Cue, Part, State, Tile, Unit, UnitSetup } from './types'
  * keeps rising. `decoy`: the first blow lands on nothing. `burn`: the floor's alight where they strike. `shrug`: the first break
  * doesn't take. `unseen`: nobody can aim at her from a distance until she's struck. `freeze`: where one's charged, nobody can run.
  * `pack`: three of them strike as one. */
-export type Way = 'duel' | 'seal' | 'flood' | 'decoy' | 'burn' | 'shrug' | 'unseen' | 'freeze' | 'pack'
-/** By the first two parts of a slot, as the canon's `games/cyberpunk/foes.md` has it. The tenth is for the book to set. */
+export type Way = 'duel' | 'seal' | 'flood' | 'decoy' | 'burn' | 'shrug' | 'unseen' | 'freeze' | 'pack' | 'unlit'
+/** By the first two parts of a slot, as the canon's `games/cyberpunk/foes.md` has it, and the tenth as the book set it (#249). */
 export const WAYS: Readonly<Record<string, Way | null>> = {
   'arclight.outer': 'duel', 'arclight.inner': 'seal', 'nacre.outer': 'flood', 'nacre.inner': 'decoy', 'cindervale.outer': 'burn',
-  'cindervale.inner': 'shrug', 'far-meridian.outer': 'unseen', 'far-meridian.inner': 'freeze', 'virelai.outer': 'pack', 'virelai.inner': null,
+  'cindervale.inner': 'shrug', 'far-meridian.outer': 'unseen', 'far-meridian.inner': 'freeze', 'virelai.outer': 'pack', 'virelai.inner': 'unlit',
 }
 export type Rank = 'lieutenant' | 'herald' | 'queen'
 export interface Slot { people: string; rank: Rank; n: number; way: Way | null }
@@ -91,13 +91,17 @@ function seal(s: State, u: Unit, cues: Cue[]) {
 // --- as she's struck -----------------------------------------------------------------------------------------------------------
 /** Whether the first blow at her lands on a decoy, and where she'd really be: the furthest she can get in two tiles. */
 export function decoyAt(s: State, t: Unit, from: Tile): Tile | null {
-  if (wayOf(s, t.id) !== 'decoy' || t.once.includes('decoy') || t.taken) return null
+  // A Queen's rig is part of the board: none of it slips away.
+  if (wayOf(s, t.id) !== 'decoy' || t.once.includes('decoy') || t.taken || setupOf(s.mission, t.id).limb || setupOf(s.mission, t.id).aloft) return null
   const walls = wallsFor(s, t.id), out: Tile[] = []
   for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) { const k: Tile = [t.x + dx, t.z + dz], n = Math.abs(dx) + Math.abs(dz); if (n >= 1 && n <= 2 && inside(s.mission, k) && !walls.has(keyOf(...k)) && !present(s).some((o) => same(at(o), k)) && groundAt(s, k) !== 'fire') out.push(k) }
   return out.sort((a, b) => distance(b, from) - distance(a, from) || a[1] - b[1] || a[0] - b[0])[0] ?? null
 }
 /** Whether she can be aimed at from there. Somebody unseen has to be found: stand beside her, or wait until she strikes. */
 export const inSight = (t: Unit, where: Tile): boolean => !t.hidden || distance(where, at(t)) <= 1
+/** The Lift Exchange's way (the book's, #249): she lights one of your sides each turn, and comes in from the other. Her blow from the front
+ * lands on the flank that isn't lit, which turns over with every turn taken, so it's on the forecast before anybody moves. */
+export const unlitSide = (s: State): 'left' | 'right' => (s.turns % 2 ? 'left' : 'right')
 /** What a duel does to a blow: anybody but the one she picked does half. */
 export const duelShare = (s: State, by: string, target: string): number => (s.duel?.by === target && s.duel.whom !== by && unitOf(s, target).here ? 0.5 : 1)
 /** Whether the pack's all there: three of them round the same one of yours, and they strike as one. */
