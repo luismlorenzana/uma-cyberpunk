@@ -4,6 +4,7 @@
 import { MISSIONS, PICKETS, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
 import { ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
+import { working, type Posts } from './watch'
 
 /** Planetary gathering (docs/ship.md, "Gathering"): what a freed world's three hotspots give a day to their cap, and what each world
  * has the most of, where an extractor fills half as fast again. */
@@ -142,6 +143,8 @@ export const economy: Module<Economy, EconomyCommand> = {
     if (event.type === 'stores/earned') next = { ...next, have: put(next.have, event.amounts) }
     if (event.type === 'rpg/parted') next = { ...next, have: put(next.have, event.how === 'sell' ? { credits: PRICE.sell } : { parts: PRICE.scrap }) }
     if (event.type === 'ship/bought') next = { ...next, have: put(next.have, Object.fromEntries(Object.entries(event.amounts).map(([id, n]) => [id, -n]))) }
+    // The day's end: what the posted crew did that day (docs/ship.md, "Posting the crew"), then the wear the parts can mend.
+    if (event.type === 'life/day') next = postedWork(next, world.read<{ posts?: Posts }>('ship')?.posts, (event as { day: number }).day - 1)
     // The day's end mends what wear it can from the parts.
     if (event.type === 'life/day' && next.worn) {
       const mend = Math.min(next.worn, next.have.parts ?? 0), { worn: _, ...rest } = next
@@ -149,6 +152,19 @@ export const economy: Module<Economy, EconomyCommand> = {
     }
     return next
   },
+}
+
+/** What a working room gives at the day's end, with somebody at her post there that day. */
+export const POSTED = { garden: { galley: 1 }, workshop: { parts: 1 }, mend: 1, sooner: 1 } as const
+function postedWork(state: Economy, posts: Posts | undefined, day: number): Economy {
+  const on = (room: keyof Posts) => { const p = posts?.[room]; return !!p && working(p, day) }
+  let next = state
+  if (on('garden')) next = { ...next, have: put(next.have, POSTED.garden) }
+  if (on('workshop')) next = { ...next, have: put(next.have, POSTED.workshop) }
+  if (on('med-bay') && next.worn) { const { worn, ...rest } = next; next = { ...rest, ...(worn - POSTED.mend > 0 && { worn: worn - POSTED.mend }) } }
+  // The lookout watches the lanes: the cutter out longest comes back a day sooner.
+  if (on('observation') && next.away.length) next = { ...next, away: next.away.map((a, i) => (i === 0 ? { ...a, days: a.days + POSTED.sooner } : a)) }
+  return next
 }
 
 /** What the ship brings to a sortie, for the bridge (`Fit`): the fits bought, a point of wear for each unmended, and half rations when the

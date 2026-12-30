@@ -22,3 +22,9 @@
 .ue-root .cp-rota li button:first-child { background: transparent; border: 0; color: #fff; flex: 1; overflow-wrap: anywhere; }
 .cp-bill button[data-see] { color: #6efff5; }
 .ue-root .cp-call-door { position: absolute; inset: 0; display: grid; place-content: center; gap: 1em; background: #0c1c2d; text-align: center; }
+.cp-posts { background: #071424a6; }
+.cp-posts p { padding: 0 .5em; font-size: .86em; }
+.cp-posts ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(12em,1fr)); gap: .35em; padding: .35em; }
+.cp-posts li { flex-wrap: wrap; border-top: 1px solid #40556a; }
+.cp-posts label { display: flex; flex-direction: column; gap: .2em; flex: 1; }
+.ue-root .cp-posts select { min-height: 44px; font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d; }

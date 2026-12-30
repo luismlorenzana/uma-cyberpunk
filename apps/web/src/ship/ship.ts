@@ -1,12 +1,16 @@
 import { hasPlayed, partyPiece, refuse, type Library, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-life'
-import { exchangeAllowed, type Exchange } from './watch'
-import { affords, BUY, type BridgeFit, type Economy } from './economy'
+import { exchangeAllowed, POST_ROOMS, postOf, resting, type Exchange, type PostRoom, type Posts } from './watch'
+import { affords, awayOf, BUY, type BridgeFit, type Economy } from './economy'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
-export interface Ship { rooms: Fitting[]; ready: boolean; exchange?: Exchange; /** What's been fitted on the bridge, bought (docs/ship.md, "The ship's stores"). */ fits?: BridgeFit[] }
-export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit }
+export interface Ship {
+  rooms: Fitting[]; ready: boolean; exchange?: Exchange
+  /** What's been fitted on the bridge, bought (docs/ship.md, "The ship's stores"). */ fits?: BridgeFit[]
+  /** Who's posted to each working room, and since when (docs/ship.md, "Posting the crew"). */ posts?: Posts
+}
+export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit } | { type: 'ship/post'; room: PostRoom; id: string | null }
 export const bridgeFits: readonly BridgeFit[] = ['plating', 'armour', 'condenser']
 
 export const empty: Ship = { rooms: [], ready: false }
@@ -32,6 +36,7 @@ export const ship: Module<Ship, Order> = {
       return { state: { ...state, exchange: order.exchange } }
     }
     if (order.type === 'ship/ready') return { state: { ...state, ready: true } }
+    if (order.type === 'ship/post') return post(state, order, world.read<LifeState>('life'), world.read<StoryState>('story'), world.read<Economy>('stores'))
     // What the ship buys is paid from its stores: the economy hears what it cost (`ship/bought`).
     const stock = world.read<Economy>('stores')
     if (order.type === 'ship/upgrade') {
@@ -47,6 +52,28 @@ export const ship: Module<Ship, Order> = {
     if (!affords(stock, BUY.room)) return refuse('There aren’t the credits.')
     return { state: { ...state, rooms: [...state.rooms, order.room] }, events: [{ type: 'ship/bought', amounts: BUY.room }] }
   },
+}
+
+/** The capitals freed, by their chapters played: the med bay comes with the second (docs/ship.md, "The rooms"). */
+const freedCount = (story?: StoryState) => new Set((story?.played ?? []).map(({ scene }) => /^home\/([^/]+)\/capital(?:\/|$)/.exec(scene)?.[1]).filter(Boolean)).size
+/** Whether a working room's aboard: the garden and the lookout once fitted, the med bay once sent, the workshop always (the launch bay's
+ * bench until the freed one comes). */
+export const postable = (ship: Ship, story: StoryState | undefined, room: PostRoom) =>
+  room === 'workshop' || (room === 'med-bay' ? freedCount(story) >= 2 : ship.rooms.includes(room))
+
+function post(state: Ship, order: Extract<Order, { type: 'ship/post' }>, life: LifeState | undefined, story: StoryState | undefined, stock: Economy | undefined) {
+  if (!POST_ROOMS.includes(order.room) || !postable(state, story, order.room)) return refuse('That room isn’t aboard yet.')
+  const posts: Posts = { ...state.posts }
+  if (order.id === null) { delete posts[order.room]; return { state: { ...state, posts } } }
+  if (!life?.bonds[order.id]?.aboard) return refuse('Only the crew aboard can be posted.')
+  if (awayOf(stock).includes(order.id)) return refuse('She’s out on a cutter.')
+  const held = postOf(state, order.id)
+  if (held?.[0] === order.room) return { state }
+  // A tired one rests: she can't be moved to another post on her day off.
+  if (held && resting(held[1], life.day)) return refuse('She’s resting today.')
+  if (held) delete posts[held[0]]
+  posts[order.room] = { id: order.id, since: life.day }
+  return { state: { ...state, posts } }
 }
 
 // Pack chapter ids and their final steps, from the campaign table in the pieces spec.

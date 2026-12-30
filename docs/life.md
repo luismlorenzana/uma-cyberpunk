@@ -79,6 +79,7 @@ her bar, and only with time together):
 | | What it changes |
 |---|---|
 | **A watch** | She's at her post, and the one visit there is a hand: standing part of her watch with her, +15. A talk or a meal waits until she's off |
+| **A post** | Posted to a room, she's there on Duty watch three days in four, where a hand finds her; on her day off she's free in the mess all day ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353), [the ship](ship.md#posting-the-crew)) |
 | **A swap** | Whoever covers stands the watch, and can be lent a hand there; whoever's relieved is free in the mess for a meal (+10 each) |
 | **A port day** | Going somewhere with her is going ashore: an outing (+30, both visits of the part) is only ashore, twice a week, so a port day is where crew life gives most |
 | **Shore leave** | The market stocks the galley and buys kept parts, the café sits up to four for a meal, and the quay's the way back aboard |

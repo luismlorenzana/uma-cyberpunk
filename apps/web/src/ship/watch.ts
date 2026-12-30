@@ -3,9 +3,32 @@ import { bondOf, calendarOf, dateOf, festivalOn, isOff, placeOf, portOn, SHIP, t
 import { hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 
 export interface Exchange { day: number; cover: string; relieved: string }
-export function onDuty(life: LifeState, id: string, day = life.day, trade?: Exchange) {
+
+// Posting the crew (docs/ship.md, "Posting the crew"): the Captain posts one of the crew to each working room for its Duty watch. A post
+// stands until it's changed; whoever holds it works three days, rests the fourth (off the bill, free in the mess), and is back on the
+// fifth, all of it counted from the day she was posted, so nothing has to be kept but who and since when.
+export const POST_ROOMS = ['garden', 'workshop', 'med-bay', 'observation'] as const
+export type PostRoom = typeof POST_ROOMS[number]
+export interface Post { id: string; since: number }
+export type Posts = Partial<Record<PostRoom, Post>>
+/** Today's swap and the standing posts: what the ship keeps of the watch bill. */
+export interface Bill { exchange?: Exchange; posts?: Posts }
+export const SHIFT = 3, REST = 1
+/** Life's ship spot for each post: where she's found on Duty watch. */
+export const POST_SPOT: Readonly<Record<PostRoom, string>> = { garden: 'garden', workshop: 'workshop', 'med-bay': 'medbay', observation: 'observation' }
+export const working = (post: Post, day: number) => day >= post.since && (day - post.since) % (SHIFT + REST) < SHIFT
+export const resting = (post: Post, day: number) => day >= post.since && !working(post, day)
+/** Her post, if she has one. */
+export function postOf(bill: Bill | undefined, id: string): [PostRoom, Post] | undefined {
+  return (Object.entries(bill?.posts ?? {}) as [PostRoom, Post][]).find(([, p]) => p.id === id)
+}
+
+export function onDuty(life: LifeState, id: string, day = life.day, bill?: Bill) {
   if (!bondOf(life, id).aboard) return false
+  const trade = bill?.exchange
   if (trade?.day === day && (trade.cover === id || trade.relieved === id)) return trade.cover === id
+  const post = postOf(bill, id)?.[1]
+  if (post && day >= post.since) return working(post, day)
   return !isOff({ game: 'cyberpunk', seed: life.seed, cast: life.cast, bonds: life.bonds }, id, day)
 }
 
@@ -16,11 +39,16 @@ export function exchangeAllowed(life: LifeState, order: Exchange, prior?: Exchan
     !!free(cover) && !!free(relieved) && !onDuty(life, cover) && onDuty(life, relieved)
 }
 
-export function location(life: LifeState, id: string, trade?: Exchange) {
-  const where = placeOf(life, 'cyberpunk', id)
-  if (life.part !== 'first' || trade?.day !== life.day) return where
-  if (trade.cover === id) return { ...where, area: SHIP, spot: 'bridge', doing: 'work' as const }
-  if (trade.relieved === id) return { ...where, area: SHIP, spot: 'mess', doing: 'free' as const }
+export function location(life: LifeState, id: string, bill?: Bill) {
+  const where = placeOf(life, 'cyberpunk', id), trade = bill?.exchange
+  if (life.part === 'first' && trade?.day === life.day) {
+    if (trade.cover === id) return { ...where, area: SHIP, spot: 'bridge', doing: 'work' as const }
+    if (trade.relieved === id) return { ...where, area: SHIP, spot: 'mess', doing: 'free' as const }
+  }
+  // At her post on Duty watch; resting, she's free in the mess all day.
+  const posted = bondOf(life, id).aboard ? postOf(bill, id) : undefined
+  if (posted && resting(posted[1], life.day)) return { ...where, area: SHIP, spot: 'mess', doing: 'free' as const }
+  if (posted && life.part === 'first' && working(posted[1], life.day)) return { ...where, area: SHIP, spot: POST_SPOT[posted[0]], doing: 'work' as const }
   return where
 }
 
@@ -29,8 +57,8 @@ export function contact(life: LifeState, id: string, story?: StoryState) {
   return !!bondOf(life, id).aboard || !life.cast[id]?.party || hasPlayed(story, `heroine/${id}/opening-2`)
 }
 
-export function canSee(life: LifeState, id: string, trade?: Exchange) {
-  return life.part !== 'first' || !onDuty(life, id, life.day, trade)
+export function canSee(life: LifeState, id: string, bill?: Bill) {
+  return life.part !== 'first' || !onDuty(life, id, life.day, bill)
 }
 
 export function weekOf(life: LifeState) {

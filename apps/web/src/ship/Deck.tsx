@@ -67,7 +67,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const name = (id: string) => person(id)?.name ?? 'Crew member'
   // On watch, she's at her post, where a hand is the one visit (docs/life.md, "Watches and ports").
   const local = people.filter(p => crew.includes(p.heroine))
-    .map(p => ({ ...p, ...location(life, p.heroine, ship.exchange) }))
+    .map(p => ({ ...p, ...location(life, p.heroine, ship) }))
     .filter(p => p.area === (ashore ? PORT : SHIP))
   const hereNow = local.filter(p => roomOf(p, ship.rooms, sent) === here)
   const visit = (id: string) => {
@@ -84,8 +84,8 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const present = (id: string) => {
     const p = people.find(p => p.heroine === id)
     if (!p) return 'Away'
-    if (!canSee(life, id, ship.exchange)) return 'On watch'
-    return titles[roomOf({ ...p, ...location(life, id, ship.exchange) }, ship.rooms, sent)]
+    if (!canSee(life, id, ship)) return 'On watch'
+    return titles[roomOf({ ...p, ...location(life, id, ship) }, ship.rooms, sent)]
   }
   return <section className="cp-ship" data-deck={here} inert={busy}>
     <PlaceView place={place} title={titles[here]!} walker="captain" kits={kit} figures={figure}

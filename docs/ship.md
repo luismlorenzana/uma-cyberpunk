@@ -62,10 +62,11 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
 
 ## Posting the crew
 
-**Not built yet: [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353).** The canon has the Captain run the ship's watch
-bill, its rooms and its residents (`games/cyberpunk/player.md`, "What you do"), and the upkeep research has the women run the place
-(uma-platform's `docs/ecosystem/place.md`, rule 8). Today the watch bill is a seeded rotation with one swap a day, and nobody's posted
-anywhere. From the watch bill, the Captain posts one of the crew to each working room, for its Duty watch:
+**The Captain posts the crew** ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353)). The canon has the Captain run the
+ship's watch bill, its rooms and its residents (`games/cyberpunk/player.md`, "What you do"), and the upkeep research has the women run the place
+(uma-platform's `docs/ecosystem/place.md`, rule 8). The watch bill was a seeded rotation with one swap a day, and nobody was posted
+anywhere. Now, from the watch bill's Posts, the Captain posts one of the crew to each working room, for its Duty watch
+(`apps/web/src/ship/watch.ts`, `ship.ts` and `economy.ts`):
 
 | Room | Posted there, she | A day, at the day's end |
 |---|---|---|
@@ -78,12 +79,13 @@ anywhere. From the watch bill, the Captain posts one of the crew to each working
   their work by being there (the battery, the flight deck, the reactor) need nobody.
 - **She's there on Duty watch,** so that's where you find her: the one visit there is a hand, +15, as on any watch ("Watches and ports",
   [life.md](life.md#watches-and-ports)).
-- **Three days running at one post, and she's tired:** the fourth day she rests, off the bill and free in the mess all day, then she can
-  be posted again. Rotation, never punishment: nothing else happens, and nothing's lost.
-- **The pace still holds:** a crew posted to the garden and the workshop every day adds a store and a part a day, and the sims below
-  must still say the ship neither starves nor floods.
-- **The residents** are posted the same way, once the pack has them ([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347));
-  until then, anyone aboard with no party can be.
+- **Three days at her post, then a day's rest, then back:** the fourth day she rests, off the bill and free in the mess all day, and the
+  room gives nothing that day; the fifth she's back at it. It's counted from the day she was posted, so a post stands as long as you
+  like. Rotation, never punishment: nothing else happens. She can't be moved to another post on her day off.
+- **Who can be posted:** one of the crew aboard, and not while she's out on a cutter. Posting her to another room moves her, and starts
+  her count again.
+- **The pace still holds** with the garden and the workshop posted from the first day ("The pace", below).
+- **The residents** are posted the same way, once the pack has them ([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347)).
 
 ## The ship's stores
 
@@ -208,7 +210,13 @@ rich in crops and trade on the one rich in trade, a haul sent whenever a cutter'
 | Plating, armour, the condenser | 26, 36, 42 |
 | The strongbox full | 66, once there's nothing left on the list |
 
-The galley's never short and never bought at port after day 30; at day 60 there are 234 credits. Neither starves, and neither floods:
+The galley's never short and never bought at port after day 30; at day 60 there are 234 credits.
+
+**With the crew posted,** the garden and the workshop from the first day, held by `posts.test.ts`: without the gathering, everything's
+bought by day 44 (days 1, 12, 16, 24, 36, 44) and there are 288 credits at day 90, the strongbox never full; with the gathering as well,
+everything by day 37, and the strongbox full on day 61, after the last of the list.
+
+Neither starves, and neither floods:
 the fights pay less than they did ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329) had 6, 12, 24 and 6), so the
 worlds matter, and the strongbox stops the credits once the list is bought.
 
