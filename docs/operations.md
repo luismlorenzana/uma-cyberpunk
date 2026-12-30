@@ -89,8 +89,9 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 | **The five** | Her party's five, or for a pair her party first and her sister party second. Tap two to swap their seats, and with them their rigs. Nobody is ever too tired to go | The briefing |
 | **The plan** | Where to land: each board has a second landing, named by the side it's on | The briefing |
 | **The rigs** | The Hangar, a tap from the briefing: five rigs, five slots, and what's come home from the fights before on the shelves | The briefing |
+| **The stop** | Inside an Operation, from its second board on: what each of them brings cracked from before, and its one repair stop, the ship's or the ground's (definition section 3) | The briefing |
 | **The fight** | Two Orders, free, on any of your turns | The board |
-| **After** | Two parts kept from what you left whole, and every limb mended free. The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
+| **After** | Two parts kept from what you left whole, your choice when there are more, and what was fetched besides. Every limb mended free, but inside an Operation what broke goes on to its next board cracked (definition section 3, "What carries"). The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
 | **The bond bar** | Each Heroine's Morale is on her seat at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
 
 - **Morale is paid after,** and the briefing says how much: 10 for a short mission, 15 for a standard one, 25 for an

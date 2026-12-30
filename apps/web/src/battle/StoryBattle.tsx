@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, PICKETS, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -57,6 +57,8 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const [grown, setGrown] = useState<{ sheets: Record<string, Sheet>; act: Act; rooms: Room[] }>()
   const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
+  // A chapter from the second act on is an Operation: what breaks on its road carries to its objective (docs/rpg/definition.md §3).
+  const operation = operationOf(address), carried = operation && rpg.carried?.operation === operation ? rpg.carried : undefined
   const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
   // A keel ship over this board, or a sortie with something to protect: it comes first, until it's landed or gone down anyway
   // (docs/bridge.md). Who flies her is the
@@ -90,7 +92,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const start = (worn?: Kit) => {
     began.current = true
     const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
-    tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }) })
+    tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }
   useEffect(() => {
     if (!party || mine) return
@@ -123,6 +125,8 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     const kept = Object.entries(rpg.bag).flatMap(([id, n]) => Array.from({ length: n }, () => id))
     // How the sortie over it left your own ship, and the Operation's one stop to repair it.
     const over = rpg.approach?.below === encounter ? rpg.approach.approach : undefined, ship = over && { low: over.low, quick: over.quick, repaired: !!over.repaired }
+    // What its earlier board left each of them, by seat, and the Operation's one stop, the ship's or the ground's.
+    const stop = !carried?.stopped && !over?.repaired, brought = carried && { worn: party.map((id) => carried.worn[id]), stopped: !!carried.stopped, full: !!carried.full }
     // What each can carry in her Chip, once it's open, and what she does: her habit, from her sheet.
     const seats = seatsOf(encounter), sheets = grown?.sheets ?? {}
     const chips = Object.fromEntries(seats.flatMap((seat, i) => {
@@ -133,7 +137,8 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
       {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
         : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
           level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)} difficulty={rpg.difficulty ?? 'standard'} onDifficulty={(difficulty) => tell({ type: 'rpg/difficulty', difficulty })}
-          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && !ship.repaired ? () => tell({ type: 'rpg/repair' }) : undefined} onGo={() => start(kit)} />}
+          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && stop ? () => tell({ type: 'rpg/repair' }) : undefined}
+          carried={brought} onStop={carried && stop ? (c) => tell({ type: 'rpg/repair', ground: 'mend' in c ? { mend: c.mend.map(({ i, part }) => ({ her: party[i]!, part })) } : 'stand' in c ? { stand: party[c.stand]! } : { charge: true } }) : undefined} onGo={() => start(kit)} />}
     </div></CastContext.Provider>
   }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
@@ -144,9 +149,11 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
       ended.current = true
       // What it took and what came home are the save's to say. The scene only hears how it went.
       const now = rpg.fight && reportOf(reopen(rpg.fight), rpg.fight.who)
-      tell({ type: 'rpg/finish' })
+      // What comes home is what the debrief kept (§8): the parts it chose of what was left whole.
+      const offered = rpg.fight ? salvage(reopen(rpg.fight).state) : [], keep = (report.found ?? []).map((f) => f.id).filter((id) => offered.includes(id))
+      tell({ type: 'rpg/finish', ...(report.won && { keep }) })
       // The first five are done, won or lost: the second five are briefed next, on the board they left.
       if (boards.length > 1 && k === 0) { ended.current = false; began.current = false; setReady(undefined); setParty(undefined); setGrown(undefined); setBriefCast(undefined); setKit(undefined); setLanding(0); setLine(undefined); return }
-      onDone({ ...(now ?? report), encounter: address })
+      onDone({ ...(now ?? report), ...(report.won && { found: report.found }), encounter: address })
     }} />
 }

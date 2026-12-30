@@ -7,7 +7,7 @@ import { canSign, sign } from './sign'
 import { blast, canSmash, charge, checkStrike, dealt, drag, exchange, hit, linger, push, shieldArm, shock, smash } from './strike'
 import { age, around, floorOf, laid, lifted, pour, smokeBetween } from './terrain'
 import { liveGround } from './ground'
-import { AFTER_MOVE, BAY, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FAST, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, ORBIT, OUT_AFTER, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
+import { AFTER_MOVE, BAY, CARRIED_SHARE, CHARGE_MAX, DARK_FOR, DECK_REACH, DROP_COST, DROP_REACH, FAST, FREED_SOON, HOLD_CHARGE, HOLD_SOONER, JOB_COST, LAME_LATER, LIVE_FOR, LOAD, LOCK_COST, LUNGE, MEND, OPEN_COST, ORBIT, OUT_AFTER, PUSH, QUIET_FOR, RAISE_SHARE, SHELL, THOUGHT, WALL_HP } from './tuning'
 import { PARTS, RpgError, type Cue, type Dir, type Job, type Mission, type Order, type Part, type State, type SwitchSetup, type Tile, type Turn, type Unit } from './types'
 
 export interface Took { state: State; cues: Cue[] }
@@ -15,7 +15,7 @@ export interface Took { state: State; cues: Cue[] }
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: mission.dark ?? 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null, duel: null, sealed: [], worked: 0,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen' || !!u.aloft, fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp, ...Object.fromEntries((u.worn ?? []).map((p) => [p, Math.ceil(u.hp[p] * CARRIED_SHARE)])) }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen' || !!u.aloft, fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
   }

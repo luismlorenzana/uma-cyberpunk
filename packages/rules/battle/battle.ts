@@ -3,7 +3,7 @@
 import { below, type Approach } from './approach'
 import { isGuest, setupOf, sideOf } from './board'
 import { foeTurn } from './brain'
-import { onTerms, type Terms } from './difficulty'
+import { onTerms, type Terms, type Worn } from './difficulty'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT, ORIGINAL_LIFT } from './missions/last-lift'
 import { CHALLENGE, LAST_WAY } from './missions/leads'
@@ -14,7 +14,7 @@ import { CAPITALS, QUEENS } from './missions/last'
 import { LIEUTENANTS } from './missions/lieutenants'
 import { CONTRACTS } from './missions/contracts'
 import { CORES, eased, rigged, unfit, type Grown } from './rig'
-import { RESONANCE_BAR } from './tuning'
+import { CHARGE_MAX, RESONANCE_BAR, SALVAGE_KEEP } from './tuning'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
@@ -74,12 +74,20 @@ function outfit(u: UnitSetup, given: Kit[string] | undefined, grown: Grown | und
   return rigged({ ...u, charge: u.charge - (CORES[u.rig.core].charge ?? 0) }, rig, grown)
 }
 
+/** Inside an Operation (docs/rpg/definition.md §3, "What carries"): what broke on its earlier board comes in cracked, by slot, whatever's
+ * fitted there now, and she has the Charge she had left, never more than she'd start with. The stop's full Charge is the most anybody
+ * holds. */
+function wear(u: UnitSetup, worn: Worn | undefined, full: boolean): UnitSetup {
+  if (u.side !== 'crew' || (!worn && !full)) return u
+  return { ...u, charge: full ? CHARGE_MAX : Math.min(u.charge, worn!.charge), ...(worn?.broken.length && { worn: worn.broken }) }
+}
+
 export function prepare(mission: string, seed: number, kit: Kit = {}, approach?: Approach, crew?: Crew, terms?: Terms): Fight {
   const alone = mission === LAST_LIFT.id && terms?.opening === 'original' ? ORIGINAL_LIFT : MISSIONS[mission]
   if (!alone) throw new RpgError(`There’s no mission called ${mission}.`)
   const plain = approach ? below(alone, approach) : alone
   for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)
-  const met = onTerms(plain, terms), m: Mission = { ...met, units: met.units.map((u) => outfit(u, kit[u.id], crew?.[u.id])) }
+  const met = onTerms(plain, terms), m: Mission = { ...met, units: met.units.map((u) => wear(outfit(u, kit[u.id], crew?.[u.id]), terms?.carried?.[u.id], !!terms?.full)) }
   const { state } = begin(m, seed)
   return { mission, seed, kit, ...(crew && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }
@@ -107,7 +115,8 @@ export interface Report {
   freed?: string[]
 }
 
-/** Null while it's still being fought. What broke can't be taken home (RG14): the arms still whole on whoever knelt can. */
+/** Null while it's still being fought. What broke can't be taken home (RG14): of the arms still whole on whoever knelt, two can, the
+ * first two unless the player picks (`rpg/finish`'s `keep`), and whatever was fetched besides. */
 export function result(fight: Fight, who: Readonly<Record<string, string>>): Report | null {
   const { state } = fight
   if (!state.over) return null
@@ -120,7 +129,7 @@ export function result(fight: Fight, who: Readonly<Record<string, string>>): Rep
     encounter: fight.mission, won: state.over.won, fought: Object.values(who),
     // What the mission takes, the same won or lost, and more for a name that was called.
     barSpent: Object.fromEntries(Object.entries(who).flatMap(([seat, id]) => { const spent = (bar ?? 0) + (state.happened.some((h) => h.kind === 'resonance' && h.by === seat) ? RESONANCE_BAR : 0); return spent ? [[id, spent]] : [] })),
-    moments, found: state.over.won ? [...salvage(state), ...state.found].map((id) => ({ id, count: 1 })) : [],
+    moments, found: state.over.won ? [...salvage(state).slice(0, SALVAGE_KEEP), ...state.found].map((id) => ({ id, count: 1 })) : [],
     ...(state.over.won && freed.length && { freed }),
   }
 }

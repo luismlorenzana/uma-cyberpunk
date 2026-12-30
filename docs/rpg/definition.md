@@ -97,21 +97,60 @@ flowchart LR
 |---|---|---|
 | **Short** | 2 to 5 minutes | One board, one clear job. The first fight is the shortest. Contracts are these too: optional, repeatable, a new twist each time |
 | **Standard** | 8 to 12 minutes | One board that changes halfway. A party's own fights in Act I |
-| **Operation** | 18 to 25 minutes, with a stop between parts | A bridge approach and one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens |
+| **Operation** | 18 to 25 minutes, with a stop between parts | A chapter from the second act on: its road, a bridge approach where a ship's over its objective, and its objective's one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens |
 
 - **Every action saves.** Close the app mid-turn and come back to the same turn.
 - **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free. A broken Core
   costs a little money, never more than the mission paid.
-- **Where damage matters is inside an Operation, and it gets one repair stop** (RG20), at a seam between its parts. What it
-  mends is whatever that seam has to mend:
-  - **Between the bridge and a board, it's the ship's:** the hull's mended, so no Order's lost to it, and the time it takes
-    is spent, so the landing isn't early any more ([the bridge](../bridge.md#the-repair-stop)). This is the stop that plays now.
-  - **Between two linked boards, it's the ground's:** you choose one of three, mend two parts, stand someone up, or start
-    the next part with full Charge. It comes with damage carrying from one board to the next
-    ([#322](https://github.com/luismlorenzana/uma-cyberpunk/issues/322)); until then, nothing carries for it to mend.
-  - **Still one an Operation,** even where it has both seams, like the crossing: its sortie, then two boards. Once it's
-    taken, at either, it's gone. A stop at every seam would make carrying damage cost nothing, and then it wouldn't be worth
-    carrying.
+
+### What carries
+
+**An Operation is a chapter from the second act on** (`operationOf`): a capital's, a node's, the crossing and the expedition.
+Its road, the sortie over its objective where there is one, and its objective's board or boards are one Operation, and
+damage carries inside it (RG20). The first act's chapters are Standard missions, and nothing carries out of them.
+[#322](https://github.com/luismlorenzana/uma-cyberpunk/issues/322) built it.
+
+| From one of its boards to the next | |
+|---|---|
+| **A part that broke** | Comes in **cracked**, at half its full, by slot, whatever's fitted there now: it works, and it goes sooner |
+| **A Core that broke** | She comes in on her feet, at half her Core |
+| **Her Charge** | What she had left, never more than she'd have started with. Her first turn adds to it, as anybody's does |
+| **Anything short of a break** | Mends. Only a break is worth carrying, and you can see one |
+
+- **Who it carries for:** whoever fights again in the Operation. Her party fights the road and then the objective's first
+  board, so what they broke on the road comes with them. On a pair's two linked boards nobody's on both, so the second five
+  come in whole, and the first five's work reaches them as the linked board's own changes ([Operations](../operations.md)).
+- **A road that's lost is fought again,** as any fight is, so only a won road's breaks go on. The save keeps them from the end
+  of one board to the start of the next, and drops them as soon as a fight outside the Operation begins.
+- **Why half, and not broken:** carrying every break as broken took too much. Of the roads a careful player won, a capital's
+  Herald fell from 65 in 100 to 35; even at a quarter, an outer Queen fell from 66 to 37 and the gate from 85 to 38. At half,
+  every objective measured stays at least half as winnable as fresh, and the stop's best choice gets it back to within ten
+  points (below).
+
+**One repair stop an Operation**, at a seam between its parts, taken on the next board's briefing. Once it's taken, at
+either kind of seam, it's gone: a stop at every seam would make carrying damage cost nothing.
+
+| The stop | Where | What it does |
+|---|---|---|
+| **The ship's** | Between the bridge and a board | The hull's mended, so no Order's lost to it, and the time it takes is spent, so the landing isn't early any more ([the bridge](../bridge.md#the-repair-stop)) |
+| **The ground's: mend two parts** | Between two of its boards | Two cracked parts of your choice, whole again |
+| **The ground's: stand someone up** | | Whoever's Core broke comes in with it whole |
+| **The ground's: full Charge** | | Everybody goes into the next board with three, the most anybody holds |
+
+**The simulator says so** (its `OP` mode: `OP=<road>,<objective>`). A careful player, a good choice 85 times in 100, 100 Operations
+each; of the roads won, how often the objective's won. Act III and IV with a crew grown as far as those acts' tests have it
+(level 12, rank 3 in every role):
+
+| The road, then the objective | Roads won | Fresh | With what carried | Mend two | Stand one up | Full Charge |
+|---|---|---|---|---|---|---|
+| The roofs, then `capital-nacre` (no crew grown) | 78 | 51 | 36 | 30 | 43 | 36 |
+| The sweep at Mark 3, then `queen-arclight-outer` | 91 | 60 | 53 | 48 | 53 | 51 |
+| The relay at Mark 3, then the approach | 79 | 70 | 53 | 60 | 57 | 74 |
+| The sweep at Mark 3, then the gate | 91 | 77 | 43 | 45 | 70 | 56 |
+
+So which choice is best depends on the board and on who broke what: standing up the Deck at the gate, full Charge before the
+approach. A test holds the capital's line in CI: what carried keeps it at least half as winnable, and the best choice within
+a fifth of fresh.
 
 ### What the ship gains
 
@@ -588,7 +627,10 @@ be off by six points or so.
 
 **Salvage: what you break, you can't take home.** After a mission you keep two parts from the foes you brought down, out of
 the parts still whole. A Lieutenant's arm is one of a kind. So "break the cannon now" and "get behind her and keep the
-cannon" are both right, on different days.
+cannon" are both right, on different days. When more than two are left whole, the debrief lists them and you choose the two;
+the first two are chosen for you until you change them, so closing the game there loses nothing. Whatever was fetched on the
+board, the second thing worth wanting (RG9), comes home besides. Until 30 December every whole arm came home by itself, and
+there was nothing to choose ([#322](https://github.com/luismlorenzana/uma-cyberpunk/issues/322)).
 
 **Two things to count:** credits and parts. Parts come in four **Marks**, one an act, each about a fifth stronger: 1, 1.2, 1.45
 and 1.75 times the first, in what they take and how hard they hit. Foes follow the same table, and so does whatever falls,
