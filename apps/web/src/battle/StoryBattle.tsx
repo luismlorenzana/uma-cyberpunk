@@ -1,13 +1,13 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Way } from '@cyber/rules/battle'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Battle, type Keep } from './Battle'
-import { boardsOf, wayIn } from './boards'
+import { boardsOf, chapterIn, foesIn } from './boards'
 import { pieceOf } from './brief'
 import { castOf, CastContext, type Cast } from './cast'
 import { actOf, castFor, partyFor, sheetsFor, sisterFor, voicesFor } from './going'
@@ -28,15 +28,16 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const { state, send, library, person, sample, settings, hasSound, dev, go, config } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life')
-  // A Lieutenant's own board is her people's way, so that's read from the chapter first.
-  const [way, setWay] = useState<Way | null | undefined>(() => (/\/lieutenant\/objective$/.test(address) ? undefined : null))
+  // Who the chapter sends, by slot, is read first: a Lieutenant's own board is her people's way, and every named foe on a board is
+  // the story's own (docs/foes.md, "Who's on the board").
+  const [foes, setFoes] = useState<readonly string[] | undefined>(() => (chapterIn(address) ? undefined : []))
   useEffect(() => {
-    if (way !== undefined) return
+    if (foes !== undefined) return
     let live = true
-    void wayIn(library, address).then((w) => { if (live) setWay(w ?? null) }, () => { if (live) setWay(null) })
+    void foesIn(library, address).then((f) => { if (live) setFoes(f) }, () => { if (live) setFoes([]) })
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
-  const boards = boardsOf(address, way ?? undefined), briefed = boards[0] !== address
+  const boards = boardsOf(address, foes), briefed = boards[0] !== address
   const on = rpg.fight && boards.includes(rpg.fight.encounter) ? rpg.fight : undefined
   /** Which of its boards this is: the second once the first five are done. */
   const k = on ? boards.indexOf(on.encounter) : boards.length > 1 && rpg.last?.encounter === boards[0] ? 1 : 0
@@ -53,23 +54,23 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
 
   // Who's going. A fight that's already on has its own. A pair's second board is her sister party's.
   useEffect(() => {
-    if (mine || !mission || way === undefined || party !== undefined) return
+    if (mine || !mission || foes === undefined || party !== undefined) return
     let live = true
     void (k ? sisterFor : partyFor)(library, encounter, heroine, person).then((all) => { if (live) setParty(all) }, () => { if (live) setParty(null) })
     return () => { live = false }
-  }, [encounter, heroine, k, way === undefined, party === undefined]) // eslint-disable-line react-hooks/exhaustive-deps -- once a board
+  }, [encounter, heroine, k, foes === undefined, party === undefined]) // eslint-disable-line react-hooks/exhaustive-deps -- once a board
   // The brief: the pack's line, and everybody's face in her seat.
   useEffect(() => {
     if (!briefed || !party || mine) return
     let live = true
     const who = Object.fromEntries(seatsOf(encounter).map((seat, i) => [seat, party[i]!]))
-    void castFor(library, { encounter, who }, person, () => undefined).then((c) => { if (live) setBriefCast(() => c) })
+    void castFor(library, { encounter, who, ...(foes?.length && { terms: { cast: foes } }) }, person, () => undefined).then((c) => { if (live) setBriefCast(() => c) })
     void library.find(pieceOf('brief', encounter), 'scene').then((s) => { const said = firstLine(s?.data); if (live) setLine(said && words(said, party[0]!)) }, () => {})
     return () => { live = false }
   }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
   const start = (worn?: Kit) => {
     began.current = true
-    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }) }
+    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }) })
   }
   useEffect(() => {
@@ -92,7 +93,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
 
   const keep = useMemo((): Keep => ({ turn: (turn) => tell({ type: 'rpg/turn', turn }), back: (to) => tell({ type: 'rpg/back', to }), again: () => tell({ type: 'rpg/again' }), pace: (pace) => tell({ type: 'rpg/pace', pace }) }), []) // eslint-disable-line react-hooks/exhaustive-deps -- `send` is always the same one
 
-  if (way === undefined) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
+  if (foes === undefined) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   // A fight nobody's built yet, or nobody to send: the story goes on as if it was won.
   if (!mission || party === null) return <div className="ue-choices"><button type="button" autoFocus onClick={() => onDone({ encounter: address, won: true, fought: heroine ? [heroine] : [], barSpent: {}, moments: [] })}><span>Hold them off</span></button></div>
   if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void (k ? sisterFor : partyFor)(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>

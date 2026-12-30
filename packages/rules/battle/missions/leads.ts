@@ -1,6 +1,5 @@
-// The first release's three lead fights (docs/foes.md): the first court's two Lieutenants, one from each people, and the pair's
-// Herald. Each is her people's way, made into a whole board. Proved in `leads.test.ts`.
-import { atMark } from '../rig'
+// The first release's two lead fights (docs/foes.md): the first court's two Lieutenants, one from each people. Each is her people's
+// way, made into a whole board. The pair's Herald they answer to is the conductor (`heralds.ts`). Proved in `leads.test.ts`.
 import type { Mission, Tile, UnitSetup } from '../types'
 import { theFive } from './five'
 
@@ -81,47 +80,5 @@ export const LAST_WAY: Mission = {
   again: [{ id: 'blow-2', unit: 'lieutenant', part: 'right', at: 490, tiles: [], on: 'exit', power: 30 }],
   hangar: true,
   bar: 15,
-  rewinds: 3,
-}
-
-const third = (u: UnitSetup) => atMark(u, 3)
-/** `arclight.outer.herald-1`, in the third act, with the Lieutenant you drove off back beside her. */
-export const CONDUCTOR: Mission = {
-  id: 'the-conductor',
-  heights: [
-    '11222222211',
-    '11112221111',
-    '11000000011',
-    '10000000001',
-    '00001110000',
-    '00000000000',
-    '00000000000',
-    '00000000000',
-  ],
-  blocked: [[3, 3], [7, 3]],
-  cover: [{ id: 'crate', at: [2, 5], hp: 14 }, { id: 'bales', at: [8, 5], hp: 14 }, { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' }],
-  units: [
-    ...theFive({ her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] }, 'N', 3),
-    third({ ...SOLDIER, id: 'herald', slot: 'arclight.outer.herald-1', tier: 'herald', way: 'duel', at: [5, 1], face: 'S', hp: { core: 58, left: 22, right: 20, legs: 26 }, arms: GUNS, first: 50 }),
-    third({ ...SOLDIER, id: 'back', slot: 'arclight.outer.lieutenant-1', tier: 'lieutenant', way: 'duel', again: true, at: [8, 2], face: 'S', hp: { core: 40, left: 16, right: 16, legs: 20 }, arms: { left: 'blade', right: 'cannon' }, move: 4, first: 85 }),
-    third({ ...CHORUS, id: 'voice', tier: 'voice', way: 'duel', at: [5, 2], face: 'S', arms: GUNS, first: 60 }),
-    third({ ...CHORUS, id: 'left', way: 'duel', at: [3, 2], face: 'S', arms: GUNS, first: 70 }),
-    third({ ...CHORUS, ...LIGHT, id: 'high', way: 'duel', at: [2, 0], face: 'S', arms: RIFLE, first: 80 }),
-    third({ ...CHORUS, ...LIGHT, id: 'late-1', way: 'duel', at: [0, 4], face: 'E', arms: KNIFE, first: 215, arrives: true }),
-    third({ ...CHORUS, id: 'late-2', way: 'duel', at: [10, 4], face: 'W', arms: GUNS, first: 225, arrives: true }),
-  ],
-  counts: [{ id: 'blow', unit: 'back', part: 'right', at: 330, tiles: [], on: 'duel', power: 58 }],
-  goal: { kind: 'beat', unit: 'herald', by: 900 },
-  // The expedition's second board (docs/operations.md): if the first five cleared the approach, the second wave never comes, and if
-  // they put current through the gantry on the way, everybody comes in with a Charge more.
-  after: { from: 'the-approach', links: [{ when: 'won', without: ['late-1', 'late-2', 'late-3'] }, { when: { used: 'cable' }, charge: 1 }] },
-  mark: 3,
-  orders: 2,
-  prizes: [{ id: 'arm/lance', at: [10, 2] }],
-  fewer: ['late-2'],
-  more: [third({ ...CHORUS, id: 'late-3', way: 'duel', at: [0, 5], face: 'E', arms: GUNS, first: 230, arrives: true })],
-  again: [{ id: 'blow-2', unit: 'back', part: 'right', at: 530, tiles: [], on: 'duel', power: 58 }],
-  hangar: true,
-  bar: 25,
   rewinds: 3,
 }

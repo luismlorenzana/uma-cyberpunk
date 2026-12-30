@@ -12,7 +12,7 @@ const COMMON: Staging['lines'] = {
   stopped: { who: 'her', says: 'That’s one thing she won’t do.' }, cover: { who: 'gun', says: 'Got you. That’s what it’s for.' },
 }
 /** What somebody says about her people's way, the first time it shows. */
-const WAY_LINE: Readonly<Record<Way, string>> = {
+export const WAY_LINE: Readonly<Record<Way, string>> = {
   duel: 'She’s picked one of us. Keep off.', seal: 'She’s shutting the ways out. Move.', flood: 'Water’s coming up. Get high.', decoy: 'That one wasn’t her. Look again.',
   burn: 'Floor’s alight under whoever she hits.', shrug: 'Didn’t break. Hit it again.', unseen: 'Can’t see her. Stand close.', freeze: 'Ice behind her. Don’t step in it.',
   pack: 'Three of them together. Split them.', unlit: 'Watch the dark side. That’s hers.',

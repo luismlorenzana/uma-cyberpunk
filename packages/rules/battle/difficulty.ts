@@ -2,7 +2,7 @@
 // it starts, and never anybody's health. So do the briefing's plan and, on the second of two linked boards, what the first five
 // managed (docs/operations.md).
 import { STORY_LATER } from './tuning'
-import { returned } from './foes'
+import { returned, slotOf } from './foes'
 import { RpgError, type Link, type Managed, type Mark, type Mission, type Order, type Part, type State, type UnitSetup } from './types'
 
 export type Difficulty = 'story' | 'standard' | 'hard'
@@ -32,6 +32,22 @@ export interface Terms {
   landing?: number
   /** On the second of two linked boards, what the first five managed. */
   before?: Managed
+  /** Who she is: the named foes the story sends, by slot (`castOn`). */
+  cast?: readonly string[]
+}
+
+/** The board with the story's own named foes on it (docs/foes.md, "Who's on the board"). A board's built for one of a people's
+ * Lieutenants, or Heralds: each slot the story sends takes the place of the board's own of the same people and rank, so the name, the
+ * picture and what she remembers of you are hers. Whoever it sends that the board hasn't room for stays home. */
+export function castOn(m: Mission, slots: readonly string[] = []): Mission {
+  const left = [...slots]
+  if (!left.length) return m
+  const units = m.units.map((u) => {
+    const own = u.slot ? slotOf(u.slot) : null
+    const i = own ? left.findIndex((k) => { const s = slotOf(k); return s?.people === own.people && s.rank === own.rank }) : -1
+    return i < 0 ? u : { ...u, slot: left.splice(i, 1)[0]! }
+  })
+  return { ...m, units }
 }
 
 /** What the first five managed, when their board is over. */
@@ -63,8 +79,8 @@ function landed(m: Mission, landing = 0): Mission {
   return { ...m, units: m.units.map((u) => (at[u.id] ? { ...u, at: at[u.id]! } : u)) }
 }
 
-export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before }: Terms = {}): Mission {
-  const came = landed(before ? linked(first, before) : first, landing)
+export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast }: Terms = {}): Mission {
+  const came = castOn(landed(before ? linked(first, before) : first, landing), cast)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
   const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
   const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }

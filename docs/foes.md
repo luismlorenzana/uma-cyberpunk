@@ -20,7 +20,7 @@
 | **Machines** | One order each, which you can read off it: keep by something, walk a beat, or shoot whoever's nearest. No Charge, no answers | Walk it into something, or take it over | Yes |
 | **Soldiers** | Near each other, they earn a Charge more a turn while their lead voice stands | Break any part of the lead voice, and they all lose what they're holding | Yes |
 | **Lieutenant** | One big attack on a countdown, held in one arm. At half her Core she leaves | Break the arm in time, or drive her off | Yes |
-| **A Lieutenant, back again** | The part you broke first is half as strong again. What's across from it paid: it's down to 70%. She stays to the end | Go for the part that paid | Yes |
+| **A Lieutenant, back again** | The part you broke first is half as strong again. What's across from it paid: it's down to 70%. She stays to the end, and her big attack never comes down on the Herald she's back beside | Go for the part that paid | Yes |
 | **Herald** | Every other turn, one of her soldiers goes again. At half her Core she drops her shield, moves a tile further, and her turns come in 60% of the time | Cut her off from her soldiers. Then change your plan | Yes |
 | **Queen** | Her rig is part of the board: her Core on a summit, her arms and Legs round it, each a piece of her that fights | Break a piece, climb onto it, and strike her Core from beside it ([the ten Queens](#the-ten-queens)) | Yes |
 
@@ -66,7 +66,7 @@ down or driving her off before the count runs out.
 |---|---|---|---|---|
 | **The challenge** | `arclight.outer.lieutenant-1`, in the first act | An open yard, 10 × 8, with ledges behind her and a rise in the middle | Late in round three, on whoever she's duelling and the four tiles beside that one | Who fights her, and that everybody else keeps off while the cannon counts |
 | **The last way** | `arclight.inner.lieutenant-1`, in the first act | A wall right across, 10 × 8, with three ways through. She shuts the first before you've moved | Late in round three, on the last way she's left open | Go now, or break a way of your own |
-| **The conductor** | `arclight.outer.herald-1`, in the third act | A wide stage, 11 × 8, everybody at the third Mark | None of her own. The Lieutenant you drove off is back beside her with hers | The Herald, or the soldiers she keeps sending? And you know where the Lieutenant's thin |
+| **The conductor** | `arclight.outer.herald-1`, in the third act | A wide stage, 11 × 8, everybody at the third Mark | None of her own. Both of the pair's Lieutenants are back beside her, each with hers | The Herald, or the soldiers she keeps sending? And you know where each Lieutenant's thin |
 
 **How often a careful player wins, first try.** Somebody who waits, or runs straight at her, never does, and random taps win
 at most five in a hundred.
@@ -75,13 +75,83 @@ at most five in a hundred.
 |---|---|---|---|
 | **The challenge** | 92% | 73% | 60% |
 | **The last way** | 86% | 72% | 44% |
-| **The conductor**, by a crew with three ranks in its jobs | 85% | 72% | 61% |
 
-That's the game's own player, right 17 turns in 20, over 100 fights each. All three play in [the app](../apps/web/src/battle/README.md), and no person has
-timed one yet.
+That's the game's own player, right 17 turns in 20, over 100 fights each. Both play in [the app](../apps/web/src/battle/README.md), and no person has
+timed one yet. The conductor has both of the pair's Lieutenants back now, and is measured with the other nineteen pairs' Heralds
+([below](#a-herald-for-every-pair)).
 
 The third act's fights are for ten, on two linked boards. The conductor is the expedition's second board, after the approach
 ([Operations](operations.md#two-linked-boards)).
+
+## Who's on the board
+
+A board is built for one of a people's Lieutenants, or one of their Heralds, but forty parties meet forty Lieutenants. So the story
+says who she is: a chapter's fight carries the slots its chapter sends (`Terms.cast`), and each takes the place of the board's own
+named foe of the same people and rank (`castOn`). Her name and picture come from the pack by that slot, and so does what she remembers
+of you: a Lieutenant back in the third act is heavier where the five broke her, by her own slot. Whoever the story sends that the
+board has no room for stays home. A fight outside a chapter keeps the board's own.
+
+## A board for every way
+
+Every people's Lieutenant has a board of her own ([#303](https://github.com/luismlorenzana/uma-cyberpunk/issues/303)): the
+challenge for the duel, the last way for the seal, and `lieutenant-<people>` for the other eight (`missions/lieutenants.ts`). Each is
+10 × 8 at the first Mark, with her big attack on a countdown in her right arm and two more of hers by round three, and she leaves at
+half her Core. Her people's way shapes the rest:
+
+| Board | Her way | The board | Her big attack |
+|---|---|---|---|
+| `lieutenant-nacre-outer` | The water keeps rising | A sunk yard with a cut cable in it. The water spreads from her feet a tile a turn, and once it reaches the cable all of it is live. She's above it | Down the line she faces |
+| `lieutenant-nacre-inner` | The first blow lands on a decoy | A gantry right across the back. She keeps to it, her own keep by her, and her arms and Legs are heavy | All round her |
+| `lieutenant-cindervale-outer` | The floor's alight where they strike | Terraces down from the furnace, with oil on the floor | Down the line she faces |
+| `lieutenant-cindervale-inner` | The first break doesn't take | Two raised plates either side, and her up between them | On the line you came in on |
+| `lieutenant-far-meridian-outer` | Nobody aims at her from further off until she's struck | A yard of pillars | On the middle |
+| `lieutenant-far-meridian-inner` | Where they charge in a line, it ices | A long hall cut into lanes | Down the lane she faces |
+| `lieutenant-virelai-outer` | Three round one strike as one | Pens with low walls, four of hers from the start, and her on the gantry, a step at a time | Where you'd stand to shoot at her |
+| `lieutenant-virelai-inner` | She lights one side and comes in from the other | A hall half in the dark | Down the line she faces |
+
+**How often a careful player wins**, first try: the game's own player, right 17 turns in 20, over sixteen seeds at the first act's
+ranks. Somebody who waits, or only runs at her, never does.
+
+| Board | Wins | Board | Wins |
+|---|---|---|---|
+| `lieutenant-nacre-outer` | 12 of 16 | `lieutenant-far-meridian-outer` | 13 of 16 |
+| `lieutenant-nacre-inner` | 14 of 16 | `lieutenant-far-meridian-inner` | 12 of 16 |
+| `lieutenant-cindervale-outer` | 14 of 16 | `lieutenant-virelai-outer` | 10 of 16 |
+| `lieutenant-cindervale-inner` | 11 of 16 | `lieutenant-virelai-inner` | 12 of 16 |
+
+**Where they're fought:** a party's `lieutenant` chapter is fought on her people's board, from the first slot its chapter sends.
+
+## A Herald for every pair
+
+Each of the twenty pairs frees one Herald in the third act, with both of the pair's Lieutenants back beside her
+([#303](https://github.com/luismlorenzana/uma-cyberpunk/issues/303)): the expedition's second board, after the approach
+(`missions/heralds.ts`). A system's four pairs free three of its outer people's Heralds and one of its inner people's, so the board is
+named for her slot: `herald-<system>-outer-<1 to 3>` and `herald-<system>-inner-1`, and the first release's is the conductor.
+
+- **Four stages,** the same four in every system, so each of a system's pairs has her own: the conductor's wide stage (outer 1), two
+  towers with a Lieutenant up on each (outer 2), a long ramp from one side (outer 3), and a gallery over a pit (inner 1).
+- **Two ways on one board.** The Herald and her Chorus fight her people's way; the outer Lieutenant fights the outer people's, and the
+  inner the inner's. Where one of them shuts ways out, there are three across the middle.
+- **Both of them, as the five left them.** Each is heavier where she was broken in the first act, by her own slot, and stays to the
+  end. Each has her big attack: the outer's in round four, the inner's in round five, and on Hard the outer's again. It's on whoever's
+  being duelled, on the last way out, or down the line she faces, and it never comes down on the Herald.
+- **Measured out,** her Core, how long you have, and how hard their big attacks land, per board (`TUNE`). Where every one of her people
+  is twice as hard to put down (the decoy, and the first break that doesn't take), her people are lighter and nobody's up with a
+  rifle.
+
+**How often a careful player wins:** the game's own player, right 17 turns in 20, over sixteen seeds, at the third act's ranks (three
+in each job). Somebody who waits, or only runs at her, never does.
+
+| System | Outer 1 | Outer 2 | Outer 3 | Inner 1 |
+|---|---|---|---|---|
+| `arclight` | 11 of 16 (the conductor) | 13 of 16 | 12 of 16 | 12 of 16 |
+| `nacre` | 13 of 16 | 13 of 16 | 14 of 16 | 10 of 16 |
+| `cindervale` | 10 of 16 | 12 of 16 | 14 of 16 | 9 of 16 |
+| `far-meridian` | 10 of 16 | 10 of 16 | 14 of 16 | 14 of 16 |
+| `virelai` | 8 of 16 | 12 of 16 | 14 of 16 | 14 of 16 |
+
+**Where they're fought:** a pair's `expedition` objective is the approach and then her board, from the Herald's slot its chapter
+sends. Until the pack sends one it's the conductor.
 
 ## The last foes
 
@@ -91,7 +161,7 @@ Operations"). The boards are `missions/last.ts`.
 
 ### The five capitals' Heralds
 
-Act II: each system's inner people holds its capital with a Herald (`<system>.inner.herald-1`), against the five Leaders the canon
+Act II: each system's inner people holds its capital with a Herald (whichever of their three the home's chapter sends), against the five Leaders the canon
 sends. One board, `capital-<system>`, 11 × 8 at the second Mark: the Herald on the rise at the back with her lead voice and her
 Chorus, two more of them by round three, and her big attack on the middle of the yard. Her people's way shapes the rest:
 

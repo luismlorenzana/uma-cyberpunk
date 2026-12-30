@@ -1,7 +1,7 @@
 // Operations (docs/operations.md): the canon's seven objectives, the first release's boards, each by the six rules every mission
 // passes (docs/rpg/definition.md §6), and a pair's two linked boards.
 import { describe, expect, it } from 'vitest'
-import { boardFor, careful, CHAPTER_FIGHTS, foeTurn, linked, managed, MISSIONS, play, prepare, reached, replay, result, rushes, setupOf, sideOf, step, unitOf, waits, type Crew, type Fight, type Mission, type Player, type State, type Terms } from './index'
+import { boardFor, careful, CHAPTER_FIGHTS, foeTurn, linked, managed, MISSIONS, play, prepare, reached, replay, result, rushes, setupOf, sideOf, step, unitOf, waits, WAYS, type Crew, type Fight, type Mission, type Player, type State, type Terms } from './index'
 
 /** By the third act a crew has learned something, as the conductor's test has it. */
 const LATER: Crew = Object.fromEntries(['her', 'blade', 'gun', 'net', 'med'].map((id) => [id, { level: 12, ranks: { bulwark: 3, thruster: 3, launcher: 3, deck: 3, med: 3 } }]))
@@ -151,11 +151,14 @@ describe('the first release’s chapters', () => {
     expect(boardFor('home/far-meridian/node/objective')).toBe('queen-far-meridian-outer')
     expect(boardFor('home/elsewhere/node/objective')).toBeUndefined()
   })
-  it('a Lieutenant’s own fight is her people’s way', () => {
-    expect(boardFor('party/1/lieutenant/objective', 'duel')).toBe('the-challenge')
-    expect(boardFor('party/2/lieutenant/objective', 'seal')).toBe('the-last-way')
-    expect(boardFor('party/9/lieutenant/objective', 'freeze')).toBe('the-last-way')
-    expect(boardFor('party/7/lieutenant/objective', 'flood')).toBe('the-challenge')
+  it('a Lieutenant’s own fight is her people’s way, whichever of their five she is, and every way has one', () => {
+    expect(boardFor('party/1/lieutenant/objective', ['arclight.outer.lieutenant-1'])).toBe('the-challenge')
+    expect(boardFor('party/12/lieutenant/objective', ['arclight.inner.lieutenant-2'])).toBe('the-last-way')
+    expect(boardFor('party/8/lieutenant/objective', ['far-meridian.inner.lieutenant-1'])).toBe('lieutenant-far-meridian-inner')
+    expect(boardFor('party/33/lieutenant/objective', ['nacre.outer.lieutenant-4'])).toBe('lieutenant-nacre-outer')
+    // Until the pack says who she is, it's the first release's.
+    expect(boardFor('party/7/lieutenant/objective')).toBe('the-challenge')
+    for (const people of Object.keys(WAYS)) expect(MISSIONS[boardFor('party/1/lieutenant/objective', [`${people}.lieutenant-3`]) as string], people).toBeDefined()
   })
   it('every board seats five of yours', () => {
     for (const id of new Set(Object.values(CHAPTER_FIGHTS).flatMap((b) => [b.road, b.objective].flat()))) {

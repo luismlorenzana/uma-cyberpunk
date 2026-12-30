@@ -35,8 +35,10 @@ it('maps both kinds of encounter to a board and leaves a direct one alone', () =
   expect(encounterOf('party/17/strike/road')).toBe('the-sweep')
   expect(encounterOf('party/17/freed/objective')).toBe('the-cage-car')
   expect(encounterOf('party/40/lieutenant/objective')).toBe('the-challenge')
-  expect(encounterOf('party/40/lieutenant/objective', 'seal')).toBe('the-last-way')
+  expect(encounterOf('party/40/lieutenant/objective', ['arclight.inner.lieutenant-4'])).toBe('the-last-way')
+  expect(encounterOf('party/39/lieutenant/objective', ['virelai.outer.lieutenant-4'])).toBe('lieutenant-virelai-outer')
   expect(boardsOf('pair/3/expedition/objective')).toEqual(['the-approach', 'the-conductor'])
+  expect(boardsOf('pair/8/expedition/objective', ['cindervale.outer.lieutenant-2', 'cindervale.inner.lieutenant-2', 'cindervale.outer.herald-2'])).toEqual(['the-approach', 'herald-cindervale-outer-2'])
   expect(encounterOf('last-lift')).toBe('last-lift')
 })
 
