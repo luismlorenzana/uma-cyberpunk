@@ -108,6 +108,28 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await press('Go')
     expect(mine().fight!.crew!['her']).toMatchObject({ level: 4, sheet: { id: 'a1', habit: 'first-in', role: 'deck' } })
   }, 60_000)
+  it('flies a capital’s keel ship first, stops to repair if they want, and the Herald’s fought under what’s left (docs/bridge.md)', async () => {
+    await open('home/nacre/capital/objective', 'a1')
+    // Her sister party at the stations, before anybody's briefed for the capital.
+    expect(document.body.textContent).toContain('The keel ship')
+    expect(document.body.textContent).toContain('Break her keel')
+    expect(document.querySelectorAll('.rg-seat')).toHaveLength(5)
+    // Flown and landed (the bridge itself is `bridge.test.tsx`'s): she went down with everything she had.
+    const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const, who = { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }
+    const line = [[{ do: 'reroute' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'keel' }], [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'raise', side: 'starboard' }, { do: 'flak' }, { do: 'fire', at: 'keel' }], [{ do: 'turn', to: 'port' }, { do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }], [{ do: 'mend', station: 'guns' }, { do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }]] as const
+    let s = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'warship-nacre', who, crew }, world).state
+    for (const orders of line) s = rpg.apply(s, { type: 'rpg/sail', orders: [...orders] }, world).state
+    here.state = rpg.apply(s, { type: 'rpg/land' }, world).state
+    await open('home/nacre/capital/objective', 'a1')
+    expect(document.body.textContent).toContain('Stop to repair')
+    await press('Stop to repair')
+    expect(mine().approach!.approach).toMatchObject({ repaired: true, low: false, quick: false })
+    await open('home/nacre/capital/objective', 'a1')
+    expect(document.body.textContent).toContain('You stopped to repair')
+    await press('Go')
+    expect(mine().fight).toMatchObject({ encounter: 'capital-nacre', approach: { repaired: true } })
+    expect(reopen(mine().fight!).state.mission.units.some((u) => u.id.startsWith('turret'))).toBe(false)
+  }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')
     await press('Story')

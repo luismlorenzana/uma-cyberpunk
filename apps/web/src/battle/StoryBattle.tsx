@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, PICKETS, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -18,6 +18,7 @@ import { STAGINGS } from './staging'
 import { Bench } from './ui/bench'
 import { Brief } from './ui/brief'
 import { Hangar } from './ui/hangar'
+import { Flight } from './Sortie'
 
 /** The first thing a one-line scene says. */
 const firstLine = (scene: Scene | undefined): string | undefined => {
@@ -54,6 +55,17 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
+  // A keel ship over this board: her sortie comes first, until it's landed or gone down anyway (docs/bridge.md). Who flies her is the
+  // sister party, or, where there isn't one, the ship's own: the rest of the five's party.
+  const flight = briefed && !mine && k === 0 ? Object.entries(PICKETS).find(([, p]) => p.below === encounter && p.picket.keel)?.[0] : undefined
+  const flown = !flight || rpg.approach?.below === encounter
+  const [up, setUp] = useState<string[]>()
+  useEffect(() => {
+    if (!flight || flown || !party || up) return
+    let live = true
+    void sisterFor(library, encounter, heroine, person).then((all) => { if (live) setUp(all ?? party) }, () => { if (live) setUp(party) })
+    return () => { live = false }
+  }, [flight, flown, !!party]) // eslint-disable-line react-hooks/exhaustive-deps -- once a board
 
   // Who's going. A fight that's already on has its own. A pair's second board is her sister party's.
   useEffect(() => {
@@ -101,8 +113,12 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   if (!mission || party === null) return <div className="ue-choices"><button type="button" autoFocus onClick={() => onDone({ encounter: address, won: true, fought: heroine ? [heroine] : [], barSpent: {}, moments: [] })}><span>Hold them off</span></button></div>
   if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void (k ? sisterFor : partyFor)(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>
   if (!mine && !ready && party && mission.bench) return <CastContext.Provider value={castOf(mission, STAGINGS[encounter]!.names)}><div className="rg rg-title"><Bench encounter={encounter} kept={!!rpg.bag[`arm/${mission.bench.arm}`]} onTry={() => sounds.play('part.fit')} onReady={start} /></div></CastContext.Provider>
+  // A capital's keel ship holds over the city: her sortie's flown before the Herald, by the sister party (docs/bridge.md).
+  if (flight && !flown && party && up) return <Flight id={flight} up={up} down={party[0]!} onBack={() => go('')} />
   if (briefed && !mine && !ready && party && briefCast) {
     const kept = Object.entries(rpg.bag).flatMap(([id, n]) => Array.from({ length: n }, () => id))
+    // How the sortie over it left your own ship, and the Operation's one stop to repair it.
+    const over = rpg.approach?.below === encounter ? rpg.approach.approach : undefined, ship = over && { low: over.low, quick: over.quick, repaired: !!over.repaired }
     // What each can carry in her Chip, once it's open, and what she does: her habit, from her sheet.
     const seats = seatsOf(encounter), sheets = grown?.sheets ?? {}
     const chips = Object.fromEntries(seats.flatMap((seat, i) => {
@@ -113,7 +129,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
       {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
         : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
           level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)} difficulty={rpg.difficulty ?? 'standard'} onDifficulty={(difficulty) => tell({ type: 'rpg/difficulty', difficulty })}
-          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} onGo={() => start(kit)} />}
+          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && !ship.repaired ? () => tell({ type: 'rpg/repair' }) : undefined} onGo={() => start(kit)} />}
     </div></CastContext.Provider>
   }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>

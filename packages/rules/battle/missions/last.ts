@@ -67,6 +67,14 @@ export function capital(system: System): Mission {
     counts: [blow('blow', 300)],
     goal: { kind: 'beat', unit: 'herald', by: tune.by },
     landings: [{ her: [0, 7], blade: [1, 6], gun: [0, 6], net: [1, 7], med: [2, 7] }],
+    // Her keel ship's over the city (docs/bridge.md). Sink her and none of this happens; go down without and all of it does.
+    above: {
+      guns: [{ id: 'landing', at: 70, shells: { tiles: rows(6, 7, 11).filter(([x]) => x >= 2 && x <= 8), power: 12 } }, { id: 'landing-2', at: 170, shells: { tiles: rows(5, 7, 11).filter(([x]) => x >= 3 && x <= 7), power: 12 } }],
+      tail: [{ id: 'way-in', at: 330, shells: { tiles: rows(4, 5, 11).filter(([x]) => x >= 3 && x <= 7), power: 7 } }],
+      relay: [0, 10].map((x, i): UnitSetup => atMark({ side: 'foe', id: `turret-${i + 1}`, at: [x, 1], face: 'S', hp: { core: 8, left: 0, right: 6, legs: 8 }, arms: { left: null, right: 'rifle' }, charge: 0, move: 0, climb: 0, every: 100, first: 55 + i * 35, reactions: [], steady: true, machine: true }, mark)),
+      hangar: ['late-1', 'late-2'],
+      ledge: { her: [0, 7], blade: [1, 6], gun: [0, 6], net: [1, 7], med: [2, 7] },
+    },
     mark,
     orders: 2,
     prizes: [{ id: 'core/plated', at: [10, 0] }],

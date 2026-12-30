@@ -1,6 +1,7 @@
 // A sortie from the ship's bridge (docs/bridge.md): four of a pair at the stations, the bridge fight, and then the other party's five
 // down to the board below it, fought as the sortie left it. Everything's in the save, so closing the game anywhere loses nothing.
-import { PICKETS, STATION_FIT, STATIONS, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station } from '@cyber/rules/battle'
+// `Flight` is the sortie itself, wherever it's flown from: the deck's picket, or a capital's keel ship before its Herald.
+import { PICKETS, STATION_FIT, STATION_STAT, STATIONS, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
 import { partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from './rooms'
 import { useGame } from '@luismlorenzana/uma-engine/react'
@@ -8,11 +9,12 @@ import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useState } from 'react'
 import { Bridge } from './Bridge'
 import { needsTime } from './brief'
-import { castFor } from './going'
+import { castFor, sheetsFor } from './going'
 import type { Cast } from './cast'
 import { CastContext } from './cast'
 import { fightSounds } from './sound'
 import { CREWED, STATION } from './staging/picket'
+import { WARSHIP_STAGE } from './staging/warship'
 import StoryBattle from './StoryBattle'
 import { Face } from './ui/parts'
 import { PART } from './words'
@@ -24,6 +26,13 @@ const PICKET = 'picket'
  * and the Med (`missions/five.ts`). */
 const JOBS: readonly BackId[] = ['launcher', 'thruster', 'bulwark', 'deck', 'med']
 const KNACK: Readonly<Record<string, string>> = { 'quick-helm': 'Turns for nothing', 'steady-guns': 'Every shot hits harder', 'thick-shields': 'Raises them higher', 'free-mend': 'Mends for nothing', 'more-power': 'Finds a Power more' }
+/** What her stat at a station does, in words, when it's anything but ordinary. */
+const STAT_SAYS: Readonly<Record<Station, (n: number) => string | null>> = {
+  helm: (n) => (n >= 4 ? 'Holds the helm under fire' : null),
+  guns: (n) => (n > 3 ? `Shots hit ${n - 3} harder` : n < 3 ? `Shots hit ${3 - n} softer` : null),
+  shields: (n) => (n > 3 ? `Raises ${n - 3} higher` : n < 3 ? `Raises ${3 - n} lower` : null),
+  engineering: (n) => (n >= 5 ? 'Finds a Power more' : null),
+}
 /** Four of them, one a station, each at the one she's made for where she can be. The fifth stays below. */
 export function stationsFor(up: readonly HeroineId[]): HeroineId[] {
   const jobOf = (id: HeroineId) => JOBS[up.indexOf(id)]!, left = [...up], out: HeroineId[] = []
@@ -35,17 +44,12 @@ export function stationsFor(up: readonly HeroineId[]): HeroineId[] {
   return [...out, ...left]
 }
 
+/** The deck's sortie: the first pair aboard, her party down and its sister party flying, over the dry lock. */
 export default function Sortie() {
-  const { state, send, library, person, go, hasSound, settings, sample } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
-  useEffect(() => () => sounds.close(), [sounds])
+  const { state, library, person, go } = useGame()
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), below = PICKETS[PICKET]!.below
   /** The first pair aboard: her party goes down, and its sister party flies. */
   const [pair, setPair] = useState<{ down: HeroineId[]; up: HeroineId[] } | null>()
-  // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
-  const [rooms, setRooms] = useState<Room[]>([])
-  useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
-  const [order, setOrder] = useState<HeroineId[]>(), [picked, pick] = useState<number | null>(null), [cast, setCast] = useState<Cast>(), [trouble, setTrouble] = useState<string>()
-  const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   useEffect(() => {
     let live = true
     const aboard = Object.keys(life?.bonds ?? {}).find((id) => life?.bonds[id]?.aboard && person(id)?.party)
@@ -56,44 +60,63 @@ export default function Sortie() {
     })()
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
-  useEffect(() => { if (pair && !order) setOrder(stationsFor(pair.up)) }, [pair, order])
+  if (pair === null) return <div className="rg rg-title"><div><h1>The bridge</h1><p>A pair has to be aboard to fly her.</p><div><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></div></div></div>
+  if (!pair) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
+  // Down below: the board the sortie flew over, as it left it.
+  if (rpg.approach?.below === below || rpg.fight?.encounter === below) return <StoryBattle encounter={below} heroine={pair.down[0]} onDone={() => go('home')} />
+  return <Flight id={PICKET} up={pair.up} down={pair.down[0]!} onBack={() => go('home')} />
+}
+
+/** One sortie: who's at which station, then the bridge fight, then down. Once it's landed, the save has how, for the board below. */
+export function Flight({ id, up, down, onBack }: { id: string; up: readonly HeroineId[]; /** Who leads the five who go down. */ down: HeroineId; onBack: () => void }) {
+  const { state, send, library, person, hasSound, settings, sample } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
+  useEffect(() => () => sounds.close(), [sounds])
+  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = PICKETS[id]!, keeled = !!ship.picket.keel
+  // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
+  const [rooms, setRooms] = useState<Room[]>([])
+  useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
+  // Each of them as the pack has her: her stats count at her station (docs/bridge.md).
+  const [sheets, setSheets] = useState<Awaited<ReturnType<typeof sheetsFor>>>({})
+  useEffect(() => { void sheetsFor(library, up, person).then(setSheets, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
+  const [order, setOrder] = useState<HeroineId[]>(() => stationsFor(up)), [picked, pick] = useState<number | null>(null), [cast, setCast] = useState<Cast>(), [trouble, setTrouble] = useState<string>()
+  const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
+  const mine = rpg.sortie?.picket === id ? rpg.sortie : undefined
   // Whoever's at each station, drawn from the seat whose face that station shows.
-  const who = rpg.sortie?.who ?? (order && Object.fromEntries(STATIONS.map((at, i) => [at, order[i]!])) as Partial<Record<Station, HeroineId>>)
+  const who = mine?.who ?? (Object.fromEntries(STATIONS.map((at, i) => [at, order[i]!])) as Partial<Record<Station, HeroineId>>)
   useEffect(() => {
-    if (!who) return
     let live = true
-    void castFor(library, { encounter: below, who: Object.fromEntries(STATIONS.map((at) => [CREWED[at], who[at]!])) }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
+    void castFor(library, { encounter: ship.below, who: Object.fromEntries(STATIONS.map((at) => [CREWED[at], who[at]!])) }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
     return () => { live = false }
   }, [JSON.stringify(who)]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's where changes
 
-  const crewOf = (o: readonly HeroineId[]): Crewed => Object.fromEntries(STATIONS.map((at, i) => [at, JOBS[pair!.up.indexOf(o[i]!)]!]))
-  if (pair === null) return <div className="rg rg-title"><div><h1>The bridge</h1><p>A pair has to be aboard to fly her.</p><div><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></div></div></div>
+  const crewOf = (o: readonly HeroineId[]): Crewed => Object.fromEntries(STATIONS.map((at, i) => [at, JOBS[up.indexOf(o[i]!)]!]))
+  const statsOf = (o: readonly HeroineId[]): StationStats => Object.fromEntries(STATIONS.flatMap((at, i) => { const s = sheets[o[i]!]?.stats; return s ? [[at, s]] : [] }))
   if (trouble) return <div className="rg rg-title"><div role="alert"><p>{trouble}</p><div><button type="button" className="rg-act" onClick={() => setTrouble(undefined)}>Back</button></div></div></div>
-  // Down below: the board the sortie flew over, as it left it.
-  if (pair && (rpg.approach?.below === below || rpg.fight?.encounter === below)) return <StoryBattle encounter={below} heroine={pair.down[0]} onDone={() => go('home')} />
-  if (!pair || !order || !cast) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  if (rpg.sortie) {
-    const saved = rpg.sortie
-    return <CastContext.Provider value={cast}><Bridge saved={saved} crew={saved.crew} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
+  if (!cast) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
+  if (mine) {
+    return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
-        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: saved.picket, who: saved.who, crew: saved.crew })
-        else if (next.rewinds > saved.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
+        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }) })
+        else if (next.rewinds > mine.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
         else tell({ type: 'rpg/sail', orders: next.rounds.at(-1)! })
       }}
       onDone={(a) => tell(a.hard && !a.broken.length && a.low && !a.quick ? { type: 'rpg/land', anyway: true } : { type: 'rpg/land', ...(a.site && { site: a.site }) })} /></CastContext.Provider>
   }
   // Who's at which station: tap two to swap them, the one below too.
-  const tap = (i: number) => { if (picked === null) pick(i); else { if (picked !== i) setOrder(order.map((id, k) => (k === picked ? order[i]! : k === i ? order[picked]! : id))); pick(null) } }
+  const tap = (i: number) => { if (picked === null) pick(i); else { if (picked !== i) setOrder(order.map((h, k) => (k === picked ? order[i]! : k === i ? order[picked]! : h))); pick(null) } }
+  const lead = person(down)?.short ?? person(down)?.name
   return <CastContext.Provider value={cast}><div className="rg rg-title"><div className="rg-brief">
-    <header><small>The bridge</small><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p>
-      <p className="rg-want"><b>Get under her</b> · four at the stations, then {person(pair.down[0]!)?.short ?? person(pair.down[0]!)?.name}’s five go down</p></header>
-    <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((id, i) => {
-      const at = STATIONS[i], job = JOBS[pair.up.indexOf(id)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[id]?.bar ?? 0
-      return <button key={id} type="button" className="rg-seat" aria-pressed={picked === i} onClick={() => tap(i)}>
-        {at ? <Face id={CREWED[at]} /> : <i />}<b>{person(id)?.short ?? person(id)?.name ?? id}</b><small>{at ? STATION[at] : 'Stays below'} · {PART[job]!.name}</small>
-        <span data-tired={needsTime(bar) || undefined}>{knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`}</span>
+    <header><small>The bridge</small>{keeled
+      ? <><h2>{WARSHIP_STAGE.title}</h2><p>{WARSHIP_STAGE.intro}</p><p className="rg-want"><b>Break her keel</b> · four at the stations, then {lead}’s five go down</p></>
+      : <><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p><p className="rg-want"><b>Get under her</b> · four at the stations, then {lead}’s five go down</p></>}</header>
+    <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
+      const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0
+      const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null
+      return <button key={h} type="button" className="rg-seat" aria-pressed={picked === i} onClick={() => tap(i)}>
+        {at ? <Face id={CREWED[at]} /> : <i />}<b>{person(h)?.short ?? person(h)?.name ?? h}</b><small>{at ? STATION[at] : 'Stays below'} · {PART[job]!.name}</small>
+        <span data-tired={needsTime(bar) || undefined}>{[knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`, stat].filter(Boolean).join(' · ')}</span>
       </button>
     })}</div>
-    <footer><button type="button" className="rg-act" onClick={() => go('home')}>Back</button><button type="button" className="rg-act" data-main onClick={() => tell({ type: 'rpg/embark', picket: PICKET, who: who!, crew: crewOf(order), ...(rooms.length && { rooms }) })}>Fly</button></footer>
+    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), ...(rooms.length && { rooms }), ...(Object.keys(stats).length && { stats }) }) }}>Fly</button></footer>
   </div></div></CastContext.Provider>
 }
