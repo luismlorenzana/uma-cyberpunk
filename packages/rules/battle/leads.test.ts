@@ -56,7 +56,7 @@ describe.each(LEADS)('%s, by the six rules', (id, lead, crew) => {
           const all = turnsOf(s), hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
           return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
         }, crew, i).state.over?.won) won += 1
-        await new Promise((r) => setTimeout(r, 0))
+        await new Promise((r) => setImmediate(r))
       }
       return won / n
     }

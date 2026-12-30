@@ -22,7 +22,7 @@ async function wins(mission: string, good: number, n: number, crew?: Crew, terms
   let won = 0
   for (let i = 0; i < n; i += 1) {
     if (fight(mission, careful(good, i), crew, i, terms).state.over?.won) won += 1
-    await new Promise((r) => setTimeout(r, 0))
+    await new Promise((r) => setImmediate(r))
   }
   return won / n
 }

@@ -15,7 +15,7 @@ async function fight(mission: string, player: Player, c: Crew, seed = 7): Promis
   let f = prepare(mission, seed, {}, undefined, c)
   while (!f.state.over && f.turns.length < 90) {
     f = step(f, player(f.state))
-    if (f.turns.length % 5 === 0) await new Promise((r) => setTimeout(r, 0))
+    if (f.turns.length % 5 === 0) await new Promise((r) => setImmediate(r))
   }
   return f
 }

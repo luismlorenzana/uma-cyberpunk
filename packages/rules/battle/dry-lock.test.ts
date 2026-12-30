@@ -74,7 +74,7 @@ describe('the dry lock', () => {
           return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
         }
         if (fight(talk ? speaks(p) : p, i).state.over?.won) won += 1
-        await new Promise((r) => setTimeout(r, 0))
+        await new Promise((r) => setImmediate(r))
       }
       return won / n
     }
