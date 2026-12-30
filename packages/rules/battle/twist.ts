@@ -12,6 +12,8 @@ export interface BoardTwist {
   system: string
   /** The second party of its sister pair: the arrivals come in from the other side. */
   second?: true
+  /** Which of the four waves its party is in (docs/rpg/definition.md §6, "Each wave"): the first when it's left out. */
+  wave?: 1 | 2 | 3 | 4
 }
 /** What lies between the two sides where each system's fought: water, fire, smoke or oil. Water matters where the board has current or
  * fire on it; live from the start, or with a junction to throw, it swung boards out of their band. The first release's system's boards
@@ -23,6 +25,10 @@ export const TWIST_GROUND: Readonly<Record<string, Extract<GroundKind, 'water' |
 export const TWIST_PATCH = 3
 /** On a board where nobody can come in from the other side, the second party's arrivals come this much sooner: half a round. */
 export const TWIST_SOONER = 50
+/** The second and fourth waves meet the arrivals half a round sooner: a whole round took the dry lock out of its band (17 in 40). */
+export const WAVE_SOONER = 50
+/** The wave a party's in, by its number: ten parties a wave (the canon's `games/cyberpunk/index.md`, "The parties"). */
+export const waveOf = (party: number): 1 | 2 | 3 | 4 => Math.min(4, Math.max(1, Math.ceil(party / 10))) as 1 | 2 | 3 | 4
 
 /** Every tile the board already has a use for, where nothing new may lie or stand. */
 function spoken(m: Mission): Set<string> {
@@ -52,11 +58,16 @@ export function patchOf(m: Mission, ground: GroundKind = 'water', n = TWIST_PATC
 /** The board as this party meets it. */
 export function twistOn(m: Mission, t: BoardTwist | undefined): Mission {
   if (!t) return m
-  const ground = TWIST_GROUND[t.system] ?? null, patch = ground ? patchOf(m, ground) : []
+  const ground = TWIST_GROUND[t.system] ?? null, patch = ground ? patchOf(m, ground) : [], wave = t.wave ?? 1
+  // The third and fourth waves meet the system's trouble twice over, the next three tiles nearest the middle as well; where it has none,
+  // they meet the second wave's addition.
+  const both = wave >= 3 && !!ground, sooner = wave === 2 || wave === 4 || (wave === 3 && !ground)
+  const lies = both ? patchOf(m, ground!, TWIST_PATCH * 2) : patch
+  const units = (t.second ? mirrored(m) : m.units).map((u) => (sooner && u.arrives ? { ...u, first: Math.max(0, u.first - WAVE_SOONER) } : u))
   return {
     ...m,
-    ...(patch.length && { floor: { ...m.floor, lies: { ...m.floor?.lies, [ground!]: [...(m.floor?.lies?.[ground!] ?? []), ...patch] } } }),
-    ...(t.second && { units: mirrored(m) }),
+    ...(lies.length && { floor: { ...m.floor, lies: { ...m.floor?.lies, [ground!]: [...(m.floor?.lies?.[ground!] ?? []), ...lies] } } }),
+    ...((t.second || sooner) && { units }),
   }
 }
 /** The arrivals from the other side: each comes in on the same row, mirrored, all of them at once, so where they came in pairs, the one

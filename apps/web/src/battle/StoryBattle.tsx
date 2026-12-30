@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, twistable, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -101,7 +101,9 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
   const start = (worn?: Kit) => {
     began.current = true
-    const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }) } : undefined
+    // And by its wave: a party's by its number, a pair's by its parties' (docs/rpg/definition.md §6, "Each wave").
+    const numbered = /^(party|pair)\/(\d+)\//.exec(address), wave = numbered ? waveOf(numbered[1] === 'pair' ? Number(numbered[2]) * 2 : Number(numbered[2])) : 1
+    const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }), ...(wave > 1 && { wave }) } : undefined
     const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }

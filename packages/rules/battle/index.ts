@@ -12,7 +12,7 @@ export { ANYWAY, paceOf, reopen, reopenSortie, reportOf, rpg, type Pace, type Rp
 export { decoyAt, fateOf, inVoice, leaderOf, openExits, returned, scars, slotOf, wayOf, WAYS, type Fate, type Rank as FoeRank, type Slot, type Way } from './foes'
 export { castOn, linked, managed, onTerms, twisted, ROOM_ORDER, ROOMS_FREED, type Aboard, type Difficulty, type Fit, type Room, type Terms, type Worn } from './difficulty'
 export { groundStop, hurt, wornBy, type Carried, type StopChoice } from './operation'
-export { patchOf, TWIST_GROUND, TWIST_PATCH, TWIST_SOONER, twistable, twistOn, type BoardTwist } from './twist'
+export { patchOf, TWIST_GROUND, TWIST_PATCH, TWIST_SOONER, twistable, twistOn, WAVE_SOONER, waveOf, type BoardTwist } from './twist'
 export { aimable, coverFor, hoseTarget, joiners, pairArm, partnersOf, rowMate, runTo, shielded, showing, targetable } from './strike'
 export { afterwards, begin, canJob, canOpen, canPick, canUse, cantSay, dropTo, jobCost, jobsOf, shellTiles, orbitTiles, ordered, play, reached, switchCost, take, upcoming, type Took, type Upcoming } from './turn'
 export { canSign, fieldTiles, lineTiles, signs, signTiles } from './sign'
