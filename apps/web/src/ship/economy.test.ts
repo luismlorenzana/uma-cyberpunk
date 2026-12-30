@@ -3,6 +3,7 @@
 import type { BattleReport, World } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
 import { aboard, BUY, economy, PAY, payOf, PRICE, STORES, WEAR, type Economy } from './economy'
+import { LIST, pace } from './pace'
 import { empty, ship } from './ship'
 
 const world = (more: Record<string, unknown> = {}) => ({ read: (id: string) => more[id] }) as unknown as World
@@ -53,29 +54,16 @@ describe('the ship’s stores', () => {
 })
 
 describe('the pace (docs/ship.md, "The pace")', () => {
-  // Sixty days aboard: a chapter every other day, its road and its objective won (one in three an Operation, with a sortie over it), the
-  // galley stocked and the parts topped up at every port (two a week), everything bought as soon as it can be, half the kept parts sold.
+  // Sixty days of a steady player without the gathering (ship/pace.ts).
   it('neither starves nor floods', () => {
-    let s = start(), bought = 0, lowest = Infinity, short = 0
-    const buyable = [BUY.room, BUY.room, BUY.room, BUY.plating, BUY.armour, BUY.condenser]
-    for (let d = 1; d <= 60; d += 1) {
-      s = hear(s, day(d))
-      if (s.short.galley) short += 1
-      if (d % 2 === 0) {
-        const operation = d % 6 === 0
-        s = hear(s, won(operation ? 'the-roofs' : 'the-sweep'))
-        if (operation) { s = hear(s, won('picket')); s = hear(s, won('capital-nacre')) } else s = hear(s, won('dry-lock'))
-        if (d % 4 === 0) s = hear(s, { type: 'rpg/parted', id: 'arm/shield', how: 'sell' })
-      }
-      if (d % 7 === 3 || d % 7 === 6) try { s = economy.apply(s, { type: 'economy/stock', amount: 99 }, world()).state as Economy } catch { /* full already */ }
-      if ((d % 7 === 3 || d % 7 === 6) && (s.have.parts ?? 0) < 10) try { s = economy.apply(s, { type: 'economy/parts', amount: 10 }, world()).state as Economy } catch { /* full */ }
-      while (bought < buyable.length && Object.entries(buyable[bought]!).every(([id, n]) => (s.have[id] ?? 0) >= n)) { s = hear(s, { type: 'ship/bought', amounts: buyable[bought] }); bought += 1 }
-      lowest = Math.min(lowest, s.have.credits ?? 0)
-    }
-    // Never short of food; all but the last fit bought within the two months, so there's always something to work towards.
-    expect([short, bought]).toEqual([0, buyable.length - 1])
-    expect(lowest).toBeGreaterThanOrEqual(0)
+    const { days, bought, short, lowest } = pace(60)
+    // Never short of food, never in debt; all but the last fit bought within the two months, so there's always something to work towards.
+    expect([short, lowest >= 0, bought.length]).toEqual([0, true, LIST.length - 1])
     // And without the gathering the strongbox is never near full.
-    expect(s.have.credits).toBeLessThan(STORES.stores.credits.cap / 2)
+    expect(days.at(-1)!.credits).toBeLessThan(STORES.stores.credits.cap / 2)
+  })
+  it('gives the numbers the docs give', () => {
+    const p = pace(90)
+    expect([p.bought, p.days[59]!.credits, p.days[89]!.credits]).toEqual([[1, 12, 24, 36, 50, 68], 54, 98])
   })
 })
