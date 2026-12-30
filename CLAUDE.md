@@ -74,7 +74,8 @@
   Story). `node tools/story-viewer/sync.mjs pull` in uma-platform brings it (before work), `push` sends a change
   (after). Read it in the story viewer, `node tools/story-viewer/serve.mjs` in uma-platform, then
   http://127.0.0.1:4329/#/books/cyberpunk, or signed in anywhere at https://uma-platform.web.app/story.
-- Locally, `content/story-authoring/` links to this game's book, `../uma-story/books/cyberpunk/`. It holds `README.md`
+- This game's book is `../uma-story/books/cyberpunk/`, read in place: the old `content/story-authoring/` link is retired. It
+  holds `README.md`
   and `BOOK.json` (every path), `CANON.md` (where the canon is and how to read it) and the book. The game never reads the
   home at run time: the new game plays the checked packs uma-platform's content packs build from the book and the
   golden stories ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)). The book's gate runs
