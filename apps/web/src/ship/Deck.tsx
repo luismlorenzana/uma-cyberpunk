@@ -6,6 +6,7 @@ import { drawnKit, PlaceView } from '@luismlorenzana/uma-stage/place'
 import { use, useEffect, useMemo, useState } from 'react'
 import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
+import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
 import { arrivals, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
 import './ship.css'
 import { canSee, localDay, location } from './watch'
@@ -18,8 +19,6 @@ function systemsOf(library: Library) {
 
 const kit = () => drawnKit('ship')
 
-/** What each capital freed sends the ship, in the battle rules' order (`ROOMS_FREED`, docs/rpg/definition.md §3). */
-export const BATTLE_ROOMS = ['Battery', 'Med bay', 'Flight deck', 'Workshop', 'Reactor'] as const
 
 export default function Deck({ area, people, busy, onArea, onVisit }: DayPlaceProps) {
   const { state, library, art, files, person, go, send, settings } = useGame()
@@ -45,14 +44,16 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const ashore = area === PORT && landing
   const [room, setRoom] = useState('bridge')
   const [panel, open] = useState(false)
-  const decks = useMemo(() => layout(ship.rooms), [ship.rooms])
+  // The rooms the freed capitals have sent, in the rules' order (docs/ship.md, "The rooms"): walkable, off the lower deck.
+  const sent = useMemo(() => FREED_ROOMS.slice(0, systems.filter(s => freed(s, story)).length), [systems, story])
+  const decks = useMemo(() => layout(ship.rooms, sent), [ship.rooms, sent])
   const here = shore.includes(room) === ashore ? room : ashore ? 'port' : 'bay'
   const place = decks.get(here)!
   const name = (id: string) => person(id)?.name ?? 'Crew member'
   const local = people.filter(p => crew.includes(p.heroine) && canSee(life, p.heroine, ship.exchange))
     .map(p => ({ ...p, ...location(life, p.heroine, ship.exchange) }))
     .filter(p => p.area === (ashore ? PORT : SHIP))
-  const hereNow = local.filter(p => roomOf(p, ship.rooms) === here)
+  const hereNow = local.filter(p => roomOf(p, ship.rooms, sent) === here)
   const visit = (id: string) => {
     if (hereNow.some(p => p.heroine === id && p.may)) onVisit(id)
     else if (crew.includes(id)) go(`life/her/${id}`)
@@ -63,12 +64,12 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     open(false)
   }
   function order(command: Order) { send(command) }
-  const count = (id: string) => local.filter(p => roomOf(p, ship.rooms) === id).length
+  const count = (id: string) => local.filter(p => roomOf(p, ship.rooms, sent) === id).length
   const present = (id: string) => {
     const p = people.find(p => p.heroine === id)
     if (!p) return 'Away'
     if (!canSee(life, id, ship.exchange)) return 'On watch'
-    return titles[roomOf({ ...p, ...location(life, id, ship.exchange) }, ship.rooms)]
+    return titles[roomOf({ ...p, ...location(life, id, ship.exchange) }, ship.rooms, sent)]
   }
   return <section className="cp-ship" data-deck={here} inert={busy}>
     <PlaceView place={place} title={titles[here]!} walker="captain" kits={kit} figures={figure}
@@ -87,7 +88,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             const aboard = s?.parties.filter(p => boarded.has(p.pair)).length ?? 0
             return <li key={i}><b>{s?.name || `System ${i + 1}`}</b><small>{s && freed(s, story) ? 'Free' : 'Closed'} · {aboard} parties aboard</small></li>
           })}</ol>
-          {systems.some(s => freed(s, story)) && <p data-rooms>From the freed places: {BATTLE_ROOMS.slice(0, systems.filter(s => freed(s, story)).length).join(' · ')}</p>}
+          {sent.length > 0 && <p data-rooms>From the freed places: {sent.map(r => titles[r]).join(' · ')}, on the lower deck</p>}
           <button onClick={() => go('life/book')}>Crew pages</button>
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
           {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
@@ -104,6 +105,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
           {landing ? <button onClick={() => move('port')}>Go ashore · {destination?.name}</button>
             : <p>{life.part === 'second' ? 'No landing today' : 'Twice a week · Free watch'}</p>}
         </>}
+        {shipRoom(here)?.does && here !== 'bridge' && <p data-does>{shipRoom(here)!.does}</p>}
         {here === 'port' && <button onClick={() => move('bay')}>Return aboard</button>}
         {here === 'office' && <button onClick={() => go('quarters')}>Shared quarters</button>}
         {hereNow.map(p => <button key={p.heroine} onClick={() => visit(p.heroine)}>{p.known ? name(p.heroine) : 'Someone new'} · {p.may ? 'Visit' : 'Page'}</button>)}
