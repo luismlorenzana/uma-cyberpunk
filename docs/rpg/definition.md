@@ -573,21 +573,45 @@ noted for the day people play it. A test in CI plays each of the first act's boa
 
 ### Each wave
 
-**Not built yet: [#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356).** A twist reads the system and which of its sister
-pair the party is, so the ten parties of a wave meet a board ten ways; but the canon has four waves, and a system's party in the second,
-third or fourth meets each board exactly as the first did. Each wave adds one thing to the twist:
+**Each of the four waves meets a board its own way** ([#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356)). A twist
+reads the system and which of its sister pair the party is, so the ten parties of a wave meet a board ten ways; and the canon has four
+waves, so a system's party in the second, third or fourth used to meet each board exactly as the first did. Now the twist reads its wave
+too (`waveOf`, ten parties a wave; a pair's chapter reads its parties'), and each wave adds one thing:
 
 | Wave | Parties | It adds |
 |---|---|---|
 | **The first** | 1 to 10 | Nothing: the twist as it is |
-| **The second** | 11 to 20 | Their second wave, or their reinforcements, come a round sooner. On a board with none, a lead voice among the soldiers |
-| **The third** | 21 to 30 | The system's trouble on both halves: its three tiles again, mirrored on the other side of the board. At `arclight`, which has none, the second wave's addition |
+| **The second** | 11 to 20 | The arrivals come half a round sooner (`WAVE_SOONER`), never before the fight starts. Every shared board has arrivals |
+| **The third** | 21 to 30 | The system's trouble twice over: six tiles of it, the next three nearest the middle as well. At `arclight`, which has none, the second wave's addition |
 | **The fourth** | 31 to 40 | The second's and the third's |
 
-- **The bands hold, or it's dropped there:** the careful player as above, 40 fights a board and wave; where an addition takes a board out
-  of a half to nine in ten, that board's wave keeps the twist as it is, and the table here says so, as water's line does above.
-- **A pair's chapter reads its wave as well:** both parties of a pair are of one wave.
+- **A whole round sooner was too much:** it took the dry lock to 17 in 40 and the sweep to 24. Half a round keeps every board in band.
+- **The trouble was to be mirrored** onto the other half, but on the sweep no mirrored tile was free; the next nearest the middle always is.
 - **It's in the fight's terms,** like the twist, so a replay is exact.
+
+**The bands hold.** The careful player, a good choice 85 times in 100, meeting each board as a whole wave does: its ten twists, four
+fights each, 40 a board and wave; the third act's with a crew at level 12, rank 3, and the far side with the gate's lock worked. Won, of
+40:
+
+| Board | The first wave | The second | The third | The fourth |
+|---|---|---|---|---|
+| The sweep | 32 | 24 | 29 | 24 |
+| The dry lock | 29 | 29 | 29 | 29 |
+| The roofs | 36 | 34 | 36 | 35 |
+| The cage car | 29 | 31 | 32 | 31 |
+| The relay | 30 | 32 | 30 | 33 |
+| The challenge | 29 | 22 | 28 | 22 |
+| The last way | 25 | 26 | 27 | 27 |
+| The sweep at Mark 3 | 36 | 35 | 37 | 35 |
+| The gate | 33 | 30 | 34 | 29 |
+| The far side | 39 | 33 | 33 | 31 |
+| The relay at Mark 3 | 33 | 27 | 31 | 27 |
+| The approach | 34 | 36 | 35 | 36 |
+| The conductor | 30 | 28 | 31 | 27 |
+
+The second wave's arrivals make the sweep and the challenge harder (24 and 22 in 40), and the far side, easiest of all as built, comes
+down towards the rest. A test in CI plays each of the first act's boards as the third and fourth waves meet it, the forty fights each
+above, between 45 and 97 in 100 as the twists' own test asks.
 
 ## 7. Who you fight
 
