@@ -3,12 +3,22 @@
 // managed (docs/operations.md).
 import { STORY_LATER } from './tuning'
 import { returned } from './foes'
-import { RpgError, type Link, type Managed, type Mission, type Order, type Part, type State } from './types'
+import { RpgError, type Link, type Managed, type Mark, type Mission, type Order, type Part, type State, type UnitSetup } from './types'
 
 export type Difficulty = 'story' | 'standard' | 'hard'
-/** The rooms aboard that give the Captain something to say. */
-export type Room = 'battery' | 'flight-deck' | 'med-bay'
-export const ROOM_ORDER = { battery: 'strike-from-orbit', 'flight-deck': 'drop-a-wall', 'med-bay': 'pull-her-out' } as const satisfies Record<Room, Order['kind']>
+/** The rooms the freed places give the ship (docs/rpg/definition.md §3): three give the Captain something to say, the Workshop the
+ * next Mark of parts, and the Reactor a Power more on the bridge. */
+export type Room = 'battery' | 'flight-deck' | 'med-bay' | 'workshop' | 'reactor'
+export const ROOM_ORDER = { battery: 'strike-from-orbit', 'flight-deck': 'drop-a-wall', 'med-bay': 'pull-her-out' } as const satisfies Partial<Record<Room, Order['kind']>>
+/** Each capital freed sends the ship one room, in this order (docs/rpg/definition.md §3). */
+export const ROOMS_FREED: readonly Room[] = ['battery', 'med-bay', 'flight-deck', 'workshop', 'reactor']
+const orderOf = (r: Room): Order['kind'] | undefined => (ROOM_ORDER as Partial<Record<Room, Order['kind']>>)[r]
+/** Whatever the Workshop's turned out: every part of everyone's rig a Mark better, up to the last. */
+const shopped = (u: UnitSetup): UnitSetup => {
+  if (!u.rig || u.side !== 'crew') return u
+  const at = (p: Part): Mark => Math.min(4, (u.rig!.marks?.[p] ?? 1) + 1) as Mark
+  return { ...u, rig: { ...u.rig, marks: { core: at('core'), left: at('left'), right: at('right'), legs: at('legs') } } }
+}
 
 /** The terms a fight's on: chosen at the briefing, and the same all through it. */
 export interface Terms {
@@ -56,8 +66,9 @@ function landed(m: Mission, landing = 0): Mission {
 export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before }: Terms = {}): Mission {
   const came = landed(before ? linked(first, before) : first, landing)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
-  const said: Mission = rooms.length ? { ...m, calls: rooms.map((r) => ROOM_ORDER[r]) } : m
-  if (difficulty === 'story') return { ...said, temper: 'gentle', rewinds: Infinity, units: m.units.filter((u) => !m.fewer?.includes(u.id)), counts: m.counts.map((c) => ({ ...c, at: c.at + STORY_LATER })) }
-  if (difficulty === 'hard') return { ...said, temper: 'fierce', rewinds: 1, units: [...m.units, ...(m.more ?? [])].map((u) => (u.side === 'foe' && !u.collar && !u.fixed ? { ...u, charge: u.charge + 1 } : u)), counts: [...m.counts, ...(m.again ?? [])] }
+  const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
+  const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }
+  if (difficulty === 'story') return { ...said, temper: 'gentle', rewinds: Infinity, units: said.units.filter((u) => !m.fewer?.includes(u.id)), counts: m.counts.map((c) => ({ ...c, at: c.at + STORY_LATER })) }
+  if (difficulty === 'hard') return { ...said, temper: 'fierce', rewinds: 1, units: [...said.units, ...(m.more ?? [])].map((u) => (u.side === 'foe' && !u.collar && !u.fixed ? { ...u, charge: u.charge + 1 } : u)), counts: [...m.counts, ...(m.again ?? [])] }
   return said
 }

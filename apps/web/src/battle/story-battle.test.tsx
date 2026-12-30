@@ -108,6 +108,14 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await press('Go')
     expect(mine().fight!.crew!['her']).toMatchObject({ level: 4, sheet: { id: 'a1', habit: 'first-in', role: 'deck' } })
   }, 60_000)
+  it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
+    await open('party/1/strike/road', 'a1')
+    await press('Story')
+    await open('party/1/strike/road', 'a1')
+    expect(mine().difficulty).toBe('story')
+    await press('Go')
+    expect(mine().fight!.terms).toMatchObject({ difficulty: 'story' })
+  }, 60_000)
   it('opens the Hangar from the briefing, and what’s built there goes in', async () => {
     await open('party/1/strike/road', 'a1')
     await press('Hangar')

@@ -1,11 +1,13 @@
 // The briefing before a chapter's fight (docs/operations.md, "Before and after"): the brief, who goes in which seat, and where they come
 // down. On the second of two linked boards it says what the first five left it.
-import { MISSIONS, seatsOf, setupOf, type HabitId, type Managed } from '@cyber/rules/battle'
+import { MISSIONS, seatsOf, setupOf, type Difficulty, type HabitId, type Managed } from '@cyber/rules/battle'
+
+const DIFFICULTIES: readonly Difficulty[] = ['story', 'standard', 'hard']
 import { useState } from 'react'
 import { landingsOf, leftBy, needsTime, OBJECTIVE } from '../brief'
 import { useCast } from '../cast'
 import { stagingOf } from '../staging'
-import { HABIT, PART, partName } from '../words'
+import { DIFFICULTY, HABIT, PART, partName } from '../words'
 import { Face } from './parts'
 import './brief.css'
 
@@ -20,6 +22,9 @@ export interface BriefProps {
   /** The crew's level, and each seat's habit from her sheet (docs/rpg/definition.md §9 and §10). */
   level?: number | undefined
   habits?: readonly (HabitId | undefined)[] | undefined
+  /** Story, Standard or Hard (RG21): picked here, and kept for every fight after. */
+  difficulty?: Difficulty | undefined
+  onDifficulty?: ((d: Difficulty) => void) | undefined
   before?: Managed | undefined
   landing: number
   onSwap: (a: number, b: number) => void
@@ -27,7 +32,7 @@ export interface BriefProps {
   onHangar?: (() => void) | undefined
   onGo: () => void
 }
-export function Brief({ encounter, line, five, bars, level, habits, before, landing, onSwap, onLanding, onHangar, onGo }: BriefProps) {
+export function Brief({ encounter, line, five, bars, level, habits, difficulty, onDifficulty, before, landing, onSwap, onLanding, onHangar, onGo }: BriefProps) {
   const cast = useCast(), m = MISSIONS[encounter]!, staging = stagingOf(encounter), seats = seatsOf(encounter), [picked, pick] = useState<number | null>(null)
   const tap = (i: number) => { if (picked === null) pick(i); else { if (picked !== i) onSwap(picked, i); pick(null) } }
   return <div className="rg-brief">
@@ -46,6 +51,7 @@ export function Brief({ encounter, line, five, bars, level, habits, before, land
       </button>
     })}</div>
     {landingsOf(m).length > 1 && <div className="rg-sites" role="radiogroup" aria-label="Where they come down">{landingsOf(m).map((name, i) => <button key={name + i} type="button" className="rg-act" role="radio" aria-checked={landing === i} aria-pressed={landing === i} onClick={() => onLanding(i)}>{name}</button>)}</div>}
+    {onDifficulty && <div className="rg-sites" role="radiogroup" aria-label="How hard">{DIFFICULTIES.map((d) => <button key={d} type="button" className="rg-act" data-quiet role="radio" aria-checked={difficulty === d} aria-pressed={difficulty === d} onClick={() => onDifficulty(d)}>{DIFFICULTY[d].name}<small>{DIFFICULTY[d].does}</small></button>)}</div>}
     <footer>{onHangar && <button type="button" className="rg-act" data-quiet onClick={onHangar}>Hangar</button>}<button type="button" className="rg-act" data-main onClick={onGo}>Go</button></footer>
   </div>
 }
