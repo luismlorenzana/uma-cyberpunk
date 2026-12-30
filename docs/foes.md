@@ -83,6 +83,44 @@ timed one yet.
 The third act's fights are for ten, on two linked boards. The conductor is the expedition's second board, after the approach
 ([Operations](operations.md#two-linked-boards)).
 
+## Who's on the board
+
+A board is built for one of a people's Lieutenants, or one of their Heralds, but forty parties meet forty Lieutenants. So the story
+says who she is: a chapter's fight carries the slots its chapter sends (`Terms.cast`), and each takes the place of the board's own
+named foe of the same people and rank (`castOn`). Her name and picture come from the pack by that slot, and so does what she remembers
+of you: a Lieutenant back in the third act is heavier where the five broke her, by her own slot. Whoever the story sends that the
+board has no room for stays home. A fight outside a chapter keeps the board's own.
+
+## A board for every way
+
+Every people's Lieutenant has a board of her own ([#303](https://github.com/luismlorenzana/uma-cyberpunk/issues/303)): the
+challenge for the duel, the last way for the seal, and `lieutenant-<people>` for the other eight (`missions/lieutenants.ts`). Each is
+10 × 8 at the first Mark, with her big attack on a countdown in her right arm and two more of hers by round three, and she leaves at
+half her Core. Her people's way shapes the rest:
+
+| Board | Her way | The board | Her big attack |
+|---|---|---|---|
+| `lieutenant-nacre-outer` | The water keeps rising | A sunk yard with a cut cable in it. The water spreads from her feet a tile a turn, and once it reaches the cable all of it is live. She's above it | Down the line she faces |
+| `lieutenant-nacre-inner` | The first blow lands on a decoy | A gantry right across the back. She keeps to it, her own keep by her, and her arms and Legs are heavy | All round her |
+| `lieutenant-cindervale-outer` | The floor's alight where they strike | Terraces down from the furnace, with oil on the floor | Down the line she faces |
+| `lieutenant-cindervale-inner` | The first break doesn't take | Two raised plates either side, and her up between them | On the line you came in on |
+| `lieutenant-far-meridian-outer` | Nobody aims at her from further off until she's struck | A yard of pillars | On the middle |
+| `lieutenant-far-meridian-inner` | Where they charge in a line, it ices | A long hall cut into lanes | Down the lane she faces |
+| `lieutenant-virelai-outer` | Three round one strike as one | Pens with low walls, four of hers from the start, and her on the gantry, a step at a time | Where you'd stand to shoot at her |
+| `lieutenant-virelai-inner` | She lights one side and comes in from the other | A hall half in the dark | Down the line she faces |
+
+**How often a careful player wins**, first try: the game's own player, right 17 turns in 20, over sixteen seeds at the first act's
+ranks. Somebody who waits, or only runs at her, never does.
+
+| Board | Wins | Board | Wins |
+|---|---|---|---|
+| `lieutenant-nacre-outer` | 12 of 16 | `lieutenant-far-meridian-outer` | 13 of 16 |
+| `lieutenant-nacre-inner` | 14 of 16 | `lieutenant-far-meridian-inner` | 12 of 16 |
+| `lieutenant-cindervale-outer` | 14 of 16 | `lieutenant-virelai-outer` | 10 of 16 |
+| `lieutenant-cindervale-inner` | 11 of 16 | `lieutenant-virelai-inner` | 12 of 16 |
+
+**Where they're fought:** a party's `lieutenant` chapter is fought on her people's board, from the first slot its chapter sends.
+
 ## The last foes
 
 Every lead foe on the way to the end has a fight of her own ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)),
@@ -91,7 +129,7 @@ Operations"). The boards are `missions/last.ts`.
 
 ### The five capitals' Heralds
 
-Act II: each system's inner people holds its capital with a Herald (`<system>.inner.herald-1`), against the five Leaders the canon
+Act II: each system's inner people holds its capital with a Herald (whichever of their three the home's chapter sends), against the five Leaders the canon
 sends. One board, `capital-<system>`, 11 × 8 at the second Mark: the Herald on the rise at the back with her lead voice and her
 Chorus, two more of them by round three, and her big attack on the middle of the yard. Her people's way shapes the rest:
 

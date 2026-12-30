@@ -5,15 +5,17 @@ import { atMark } from '../rig'
 import type { CountSetup, Mark, Mission, Tile, UnitSetup } from '../types'
 import { theFive } from './five'
 
-const SOLDIER = { side: 'foe', hp: { core: 18, left: 8, right: 8, legs: 10 }, charge: 1, move: 3, climb: 1, every: 100, reactions: ['counter'] } as const satisfies Partial<UnitSetup>
-const CHORUS = { ...SOLDIER, sings: true } as const satisfies Partial<UnitSetup>
-const LIGHT = { hp: { core: 14, left: 6, right: 6, legs: 8 } } as const satisfies Partial<UnitSetup>
-const GUNS = { left: 'shield', right: 'machine-gun' } as const, KNIFE = { left: null, right: 'blade' } as const, RIFLE = { left: null, right: 'rifle' } as const
+/** The rank and file, as every lead fight has them. */
+export const SOLDIER = { side: 'foe', hp: { core: 18, left: 8, right: 8, legs: 10 }, charge: 1, move: 3, climb: 1, every: 100, reactions: ['counter'] } as const satisfies Partial<UnitSetup>
+export const CHORUS = { ...SOLDIER, sings: true } as const satisfies Partial<UnitSetup>
+export const LIGHT = { hp: { core: 14, left: 6, right: 6, legs: 8 } } as const satisfies Partial<UnitSetup>
+export const GUNS = { left: 'shield', right: 'machine-gun' } as const, KNIFE = { left: null, right: 'blade' } as const, RIFLE = { left: null, right: 'rifle' } as const
 
 /** The five systems, and the two peoples of each: the outer raids it, the inner holds its capital. */
 export const SYSTEMS = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai'] as const
 export type System = (typeof SYSTEMS)[number]
-const rows = (from: number, to: number, w: number): Tile[] => Array.from({ length: to - from + 1 }, (_, k) => Array.from({ length: w }, (_, x): Tile => [x, from + k])).flat()
+/** Every tile of those rows, `w` wide. */
+export const rows = (from: number, to: number, w: number): Tile[] => Array.from({ length: to - from + 1 }, (_, k) => Array.from({ length: w }, (_, x): Tile => [x, from + k])).flat()
 
 /** How each capital's measured out (`last.test.ts`): her Core, how long you have, and whether one more of her Chorus is there from the
  * start. Each people's way makes its own Herald harder or easier, so each is set to the same three wins in four. */
