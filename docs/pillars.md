@@ -159,7 +159,7 @@ day and shore leave change, and the Crew Book; the spec's §11 gives the four pe
 | 2 | [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354): patrols, the deck's sortie a new way | The bigger mode | [bridge.md](bridge.md#patrols) | Built |
 | 3 | [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355): Open Channel, every channel open | Bonds | [life.md](life.md#the-captains-own-days) | Built |
 | 4 | [#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356): each wave meets the boards its own way | The fight | [definition §6](rpg/definition.md#each-wave) | Built |
-| 5 | [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357): the ledger before a capital | The place you run | [ship.md](ship.md#the-ledger) | Filed |
+| 5 | [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357): the ledger before a capital | The place you run | [ship.md](ship.md#the-ledger) | Built |
 | 6 | [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358): her habit at her station | The bigger mode | [bridge.md](bridge.md#her-habit-at-her-station) | Filed |
 
 The first round's, all built: [#320](https://github.com/luismlorenzana/uma-cyberpunk/issues/320) the bridge on screen (the bigger mode),

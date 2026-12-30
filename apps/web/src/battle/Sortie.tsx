@@ -6,7 +6,7 @@ import type { PerkName } from '@luismlorenzana/uma-engine'
 import type { Way } from '@cyber/rules/battle'
 import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from './rooms'
-import { aboard, readiness, type Economy } from '../ship/economy'
+import { aboard, ledgerOf, readiness, type Economy, type LedgerRow } from '../ship/economy'
 import type { Ship } from '../ship/ship'
 import { useGame, usePlayer } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -48,6 +48,12 @@ const SHIP_WAY: Readonly<Partial<Record<Way, string>>> = {
   freeze: 'A station she knocks out is frozen: no mending it the round after.',
   unlit: 'Her bow guns come in on the side before the one you show.',
   unseen: 'You can’t see her from far: close in to fire.',
+}
+/** The ledger's rows in the briefing's words (docs/ship.md, "The ledger"): what missing means, and how to keep it up. */
+const LEDGER: Readonly<Record<LedgerRow['store'], { name: string; missing: string; way: string }>> = {
+  parts: { name: 'Parts', missing: 'wear after, the hull 4 lower next time for each point not mended', way: 'The market, the cutters, the extractors and the workshop bring them.' },
+  galley: { name: 'The galley', missing: 'half rations, a Power less in the first round', way: 'The market, a crops extractor and the garden stock it.' },
+  wear: { name: 'Wear', missing: 'the hull starts 4 lower a point', way: 'Parts mend it at the day’s end, and so does the med bay.' },
 }
 /** What's lit between you and her does at her station (docs/bridge.md, "Her perks at her station"). */
 const PERK_SAYS: Readonly<Record<PerkName, (at: Station) => string>> = {
@@ -172,6 +178,10 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
       {ship.picket.way && <p className="rg-want">{SHIP_WAY[ship.picket.way]}</p>}
       {brings.some((b) => !rooms.includes(b as Room)) && <p data-ship>{readiness(brings)}</p>}
+      {(keeled || id === 'crossing') && <ul data-ledger aria-label="The ledger">{ledgerOf(stock).rows.map((r) => <li key={r.store} data-ok={r.ok || undefined}>
+        <b>{LEDGER[r.store].name} · {r.store === 'wear' ? (r.have ? `${r.have} unmended` : 'none') : `${r.have} of ${r.need}`}</b>
+        <small>{r.ok ? 'Kept up' : `Missing: ${LEDGER[r.store].missing}. ${LEDGER[r.store].way}`}</small>
+      </li>)}</ul>}
       <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · {patrolling ? 'four at the stations, and nobody goes down' : `four at the stations, then ${lead}’s five go down`}</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0

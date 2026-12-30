@@ -2,7 +2,7 @@
 // over two months of play, which neither starves nor floods.
 import type { BattleReport, World } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
-import { aboard, BUY, economy, PAY, payOf, PRICE, STORES, WEAR, type Economy } from './economy'
+import { aboard, BUY, economy, LEDGER_NEEDS, ledgerOf, PAY, payOf, PRICE, STORES, WEAR, type Economy } from './economy'
 import { LIST, pace } from './pace'
 import { empty, ship } from './ship'
 
@@ -52,6 +52,15 @@ describe('the ship’s stores', () => {
     expect(aboard(['armour'], start())).toEqual(['armour'])
     expect(aboard([], { ...start(), worn: 6, short: { galley: 1 } })).toEqual(['worn', 'worn', 'worn', 'worn', 'lean'])
     expect(aboard([], { ...start(), order: 'lean' })).toEqual(['lean'])
+  })
+})
+
+describe('the ledger before a capital (docs/ship.md, "The ledger")', () => {
+  it('shows what’s kept up and what’s missing: parts for both mendings, two days of the galley, no wear', () => {
+    expect(LEDGER_NEEDS).toEqual({ parts: WEAR + 3, galley: 4 })
+    expect(ledgerOf(start())).toEqual({ ok: true, rows: [{ store: 'parts', have: 8, need: 5, ok: true }, { store: 'galley', have: 14, need: 4, ok: true }, { store: 'wear', have: 0, need: 0, ok: true }] })
+    const short = ledgerOf({ ...start(), have: { credits: 0, parts: 3, galley: 2 }, worn: 2 })
+    expect([short.ok, short.rows.map((r) => r.ok)]).toEqual([false, [false, false, false]])
   })
 })
 

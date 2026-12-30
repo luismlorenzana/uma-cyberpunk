@@ -130,9 +130,10 @@ Without the gathering it's never half full; with it, it fills only once everythi
 
 ## The ledger
 
-**Not built yet: [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357).** The upkeep research aims the upkeep at the big
-fights (uma-platform's `docs/ecosystem/place.md`, rule 9): before a capital's sortie and the crossing, the briefing shows the stores'
-ledger (uma-life's `ledger`), what's kept up and what's missing, so a shortfall is never silent:
+**The ledger before a big fight** ([#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357)). The upkeep research aims the
+upkeep at the big fights (uma-platform's `docs/ecosystem/place.md`, rule 9): before a capital's sortie and the crossing, the briefing
+shows the stores' ledger (uma-life's `ledger`, through `ledgerOf` in `apps/web/src/ship/economy.ts`), what's kept up and what's missing,
+so a shortfall is never silent:
 
 | Row | Kept up | Missing, it means |
 |---|---|---|
@@ -140,7 +141,8 @@ ledger (uma-life's `ledger`), what's kept up and what's missing, so a shortfall 
 | **The galley** | 4 or more: two days on full rations | Half rations: a Power less in the first round |
 | **Wear** | None | The hull starts lower, 4 a point |
 
-Each row says which, in a word, and the way to keep it up (the market, the cutters, the extractors); the sortie can be flown either way.
+Each row says how much there is against what's needed, kept up or missing, and when it's missing, what that means and the way to keep
+it up (the market, the cutters, the extractors, the posted crew). The sortie can be flown either way.
 
 ## The cutters
 
