@@ -9,18 +9,24 @@ const crew = (level: number, rank: 1 | 2 | 3 | 4 | 5): Crew => Object.fromEntrie
 /** The second act's Leaders, and the fourth act's crew: job ranks rise with the acts (definition section 10). */
 const SECOND = crew(8, 2), FOURTH = crew(16, 3)
 const ALL = [...CAPITALS.map((m) => [m.id, 'herald', SECOND] as const), ...QUEENS.map((m) => [m.id, 'queen', FOURTH] as const)]
-function fight(mission: string, player: Player, c: Crew, seed = 7): Fight {
+/** A whole fight. A Queen's can be ninety turns of the game's own player, so it lets the worker breathe every few, and a slow machine
+ * never holds up the runner's own messages (#294). */
+async function fight(mission: string, player: Player, c: Crew, seed = 7): Promise<Fight> {
   let f = prepare(mission, seed, {}, undefined, c)
-  while (!f.state.over && f.turns.length < 90) f = step(f, player(f.state))
+  while (!f.state.over && f.turns.length < 90) {
+    f = step(f, player(f.state))
+    if (f.turns.length % 5 === 0) await new Promise((r) => setTimeout(r, 0))
+  }
   return f
 }
-/** How often that player wins, over that many seeds. It lets the worker breathe between fights (#294). */
+/** The first of the careful player's fights she wins. */
+async function firstWin(mission: string, c: Crew): Promise<{ f: Fight; seed: number } | undefined> {
+  for (let seed = 0; seed < 12; seed += 1) { const f = await fight(mission, careful(0.85, seed), c, seed); if (f.state.over?.won) return { f, seed } }
+}
+/** How often that player wins, over that many seeds. */
 async function wins(mission: string, good: number, n: number, c: Crew): Promise<number> {
   let won = 0
-  for (let i = 0; i < n; i += 1) {
-    if (fight(mission, careful(good, i), c, i).state.over?.won) won += 1
-    await new Promise((r) => setTimeout(r, 0))
-  }
+  for (let i = 0; i < n; i += 1) if ((await fight(mission, careful(good, i), c, i)).state.over?.won) won += 1
   return won / n
 }
 
@@ -32,9 +38,9 @@ describe.each(ALL)('%s, by the six rules', (id, rank, c) => {
     for (const u of m.units.filter((k) => k.side === 'foe')) expect(u.way, u.id).toBe(WAYS[slot.people])
     expect(m.goal).toMatchObject({ kind: 'beat', unit: lead.id })
   })
-  it.each([['waits', waits], ['only runs at her', rushes]] as const)('1 and 2. is lost by somebody who only %s', (_, player) => {
-    for (const seed of [1, 7]) expect(fight(id, player, c, seed).state.over).toMatchObject({ won: false })
-  })
+  it.each([['waits', waits], ['only runs at her', rushes]] as const)('1 and 2. is lost by somebody who only %s', async (_, player) => {
+    for (const seed of [1, 7]) expect((await fight(id, player, c, seed)).state.over).toMatchObject({ won: false })
+  }, 120_000)
   it('3. a quarter of the board is off the ground, on two levels or more', () => {
     const levels = [...m.heights.join('')].map(Number)
     expect(levels.filter(Boolean).length / levels.length).toBeGreaterThanOrEqual(0.25)
@@ -45,9 +51,9 @@ describe.each(ALL)('%s, by the six rules', (id, rank, c) => {
     expect(m.units.some((u) => u.arrives && u.first <= 300) && m.counts.some((k) => k.at <= 300)).toBe(true)
     expect(m.prizes).toHaveLength(1)
   })
-  it('can be won, plays back the same, and says who went home free', () => {
+  it('can be won, plays back the same, and says who went home free', async () => {
     // The same careful player as below: right 17 turns in 20, on the first seed she wins.
-    const seed = Array.from({ length: 12 }, (_, k) => k).find((k) => fight(id, careful(0.85, k), c, k).state.over?.won)!, f = fight(id, careful(0.85, seed), c, seed)
+    const { f, seed } = (await firstWin(id, c))!
     expect(f.state.over).toEqual({ won: true })
     expect(replay(id, seed, f.turns, {}, undefined, c).state).toEqual(f.state)
     expect(result(f, { her: 'h1' })!.barSpent).toEqual({ h1: m.bar })
@@ -113,8 +119,8 @@ describe('the tenth way (the book’s, #249)', () => {
 })
 
 describe('what becomes of them', () => {
-  it('a Herald goes home free, and a Queen ends', () => {
-    const h = Array.from({ length: 12 }, (_, k) => fight('capital-arclight', careful(0.85, k), SECOND, k)).find((f) => f.state.over?.won)!
+  it('a Herald goes home free, and a Queen ends', async () => {
+    const h = (await firstWin('capital-arclight', SECOND))!.f
     expect(result(h, { her: 'h1' })?.won).toBe(true)
     expect(fateOf(setupOf(h.state.mission, 'herald'))).toBe('freed')
     expect(fateOf(setupOf(MISSIONS['queen-nacre-inner']!, 'queen'))).toBe('ends')
