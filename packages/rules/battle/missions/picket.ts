@@ -1,7 +1,7 @@
 // Their ships (docs/rpg/definition.md §13 and docs/bridge.md): the picket over the dry lock, and a keel ship over each capital. What you
 // break up here isn't there when you land.
 import type { Picket, Ward } from '../bridge'
-import { WAYS } from '../foes'
+import { WAYS, type Way } from '../foes'
 import { SYSTEMS, type System } from './last'
 
 export const PICKET: Picket = {
@@ -55,4 +55,21 @@ export const PICKETS: Readonly<Record<string, { picket: Picket; below: string }>
   [PICKET.id]: { picket: PICKET, below: 'dry-lock' },
   [CROSSING.id]: { picket: CROSSING, below: 'the-gate' },
   ...Object.fromEntries(SYSTEMS.map((system, i) => [WARSHIPS[i]!.id, { picket: WARSHIPS[i]!, below: `capital-${system}` }])),
+}
+
+/** Patrols (docs/bridge.md, "Patrols"): the deck's own sortie, flown again after its first. Each comes with one of the six ways the bridge
+ * plays, in turn, and every second one with something of yours out there too: the cues won by breaking her guns before she gets it, in
+ * turn. A picket runs in rounds two and four, so holding something through her was no fight (random orders landed over half of those).
+ * Six patrols and it starts again. Nobody goes down after one. */
+export const PATROL_WAYS: readonly Way[] = ['seal', 'decoy', 'shrug', 'freeze', 'unlit', 'unseen']
+export const PATROL_WARDS: readonly Ward[] = [...WARSHIPS.map((w) => w.ward!), CROSSING.ward!].filter((w) => w.rule === 'guns')
+export const PATROL = /^patrol-(\d+)$/
+export function patrol(n: number): Picket {
+  const way = PATROL_WAYS[(n - 1) % PATROL_WAYS.length]!, ward = n % 2 === 0 ? PATROL_WARDS[(n / 2 - 1) % PATROL_WARDS.length] : undefined
+  return { ...PICKET, id: `patrol-${n}`, way, ...(ward && { ward }) }
+}
+/** Any sortie by its id, a patrol's included, and the board below it, if there is one. */
+export function sortieAt(id: string): { picket: Picket; below?: string } | undefined {
+  const n = PATROL.exec(id)?.[1]
+  return PICKETS[id] ?? (n && Number(n) > 0 ? { picket: patrol(Number(n)) } : undefined)
 }
