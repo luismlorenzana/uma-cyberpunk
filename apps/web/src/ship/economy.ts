@@ -3,7 +3,22 @@
 // day's end on a standing order; a shortfall weakens a sortie a step at a time and never ends anything; nothing moves in real time.
 import { MISSIONS, PICKETS, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
-import { stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
+import { ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
+
+/** Planetary gathering (docs/ship.md, "Gathering"): what a freed world's three hotspots give a day to their cap, and what each world
+ * has the most of, where an extractor fills half as fast again. */
+export const HOTSPOTS = { salvage: { daily: { parts: 1 }, cap: { parts: 5 } }, crops: { daily: { galley: 1 }, cap: { galley: 5 } }, trade: { daily: { credits: 1 }, cap: { credits: 5 } } } as const
+export type Hotspot = keyof typeof HOTSPOTS
+export const WORLDS = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai'] as const
+const RICH: Readonly<Record<(typeof WORLDS)[number], Hotspot>> = { arclight: 'salvage', nacre: 'crops', cindervale: 'salvage', 'far-meridian': 'trade', virelai: 'crops' }
+/** An extractor's cost, in parts: once, and it stays where it's set. */
+export const EXTRACTOR = { parts: 6 } as const
+const times = (a: Amounts, k: number): Amounts => Object.fromEntries(Object.entries(a).map(([id, n]) => [id, Math.round(n * k)]))
+/** Each hotspot on each freed world, as a source the stores engine builds up: `nacre:crops`. */
+export const sourceOf = (world: string, kind: Hotspot) => `${world}:${kind}`
+const SOURCES = Object.fromEntries(WORLDS.flatMap((w) => (Object.keys(HOTSPOTS) as Hotspot[]).map((k) => [sourceOf(w, k), { daily: times(HOTSPOTS[k].daily, RICH[w] === k ? 2 : 1), cap: times(HOTSPOTS[k].cap, RICH[w] === k ? 2 : 1) }])))
+/** What each world's hotspots are, richest first, once it's surveyed. */
+export const hotspotsOf = (world: string): { kind: Hotspot; daily: Amounts; cap: Amounts }[] => (Object.keys(HOTSPOTS) as Hotspot[]).map((kind) => ({ kind, ...SOURCES[sourceOf(world, kind)]! })).sort((a, b) => Number(RICH[world as keyof typeof RICH] === b.kind) - Number(RICH[world as keyof typeof RICH] === a.kind))
 
 // The ship's own news, for the stores to hear: what it bought, and what a kept part fetched at port.
 declare module '@luismlorenzana/uma-engine' {
@@ -11,23 +26,29 @@ declare module '@luismlorenzana/uma-engine' {
 }
 
 export const STORES = {
-  stores: { credits: { start: 60 }, parts: { start: 8, cap: 40 }, galley: { start: 14, cap: 28 } },
+  // The credits' strongbox holds 300 (docs/ship.md, "The pace"): more than the dearest thing to buy three times over, so it never stands
+  // in the way of buying, and the gathering can't make a hoard of them.
+  stores: { credits: { start: 60, cap: 300 }, parts: { start: 8, cap: 40 }, galley: { start: 14, cap: 28 } },
   // The crew eat aboard every day: two of the galley's stores a day, or one on half rations, when the first round of a sortie has a Power
   // less (`lean`).
   orders: { standard: { galley: -2 }, lean: { galley: -1 } },
   // A cutter run (docs/ship.md, "The cutters"): one of the crew takes a cutter out to salvage what the fights left, back after three days
-  // or one fight, whichever comes first, never failing. The gathering's runs to a freed world's extractors are #332's.
-  runs: { cutter: { days: 3, fights: 1, brings: { parts: 4, credits: 6 } } },
+  // or one fight, whichever comes first, never failing. And the haul (docs/ship.md, "Gathering"): a cutter sent for what the extractors
+  // have built up, back after two days or one Operation's board (its other fights don't count). Only a haul brings that home.
+  runs: { cutter: { days: 3, fights: 1, brings: { parts: 4, credits: 6 } }, haul: { days: 2, fights: 1, brings: {} } },
+  sources: SOURCES,
 } as const satisfies StoresConfig
 /** The ship's cutters: as many runs as can be out at once. */
 export const CUTTERS = 2
 
 /** What a won fight pays, by how big it was (its Morale cost: a short one's 10, a standard 15, an Operation's 25), and a sortie landed. */
-export const PAY = { short: { credits: 6, parts: 1 }, standard: { credits: 12, parts: 2 }, operation: { credits: 24, parts: 3 }, sortie: { credits: 6, parts: 1 } } as const
-/** The parts a sortie takes to mend after it, landed or not. Whatever the parts can't pay is wear, mended at the day's end when they can. */
+export const PAY = { short: { credits: 4, parts: 1 }, standard: { credits: 8, parts: 2 }, operation: { credits: 16, parts: 3 }, sortie: { credits: 4, parts: 1 } } as const
+/** The parts a sortie takes to mend after it, landed or not, and an Operation's board: the ship carries the five down and back.
+ * Whatever the parts can't pay is wear, mended at the day's end when they can. */
 export const WEAR = 2
+export const OPERATION_WEAR = 3
 /** At port, a unit of the galley's stores costs this, and a kept part sells for this or breaks down for that many parts. */
-export const PRICE = { galley: 3, sell: 10, scrap: 3 } as const
+export const PRICE = { galley: 3, sell: 10, scrap: 3, part: 5 } as const
 
 /** What the ship can buy (docs/ship.md): a room fitted as each pair arrives, and three fits for the bridge. */
 export const BUY = {
@@ -39,8 +60,10 @@ export type BridgeFit = 'plating' | 'armour' | 'condenser'
 export interface Economy extends StoresState {
   /** Points of wear the parts haven't mended: each takes 4 off the hull at the start of a sortie. */
   worn?: number
+  /** The freed worlds surveyed for their hotspots. */
+  surveyed?: string[]
 }
-export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number }
+export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number } | { type: 'economy/parts'; amount: number } | { type: 'economy/survey'; world: string } | { type: 'economy/extract'; world: string; kind: Hotspot }
 /** Who's out on a cutter. */
 export const awayOf = (state: Economy | undefined): string[] => state?.away?.flatMap((a) => a.who) ?? []
 
@@ -68,6 +91,31 @@ export const economy: Module<Economy, EconomyCommand> = {
       if (n <= 0) return refuse('There aren’t the credits.')
       return { state: { ...state, have: put(state.have, { credits: -n * PRICE.galley, galley: n }) } }
     }
+    // At port, parts too, as far as the hold takes them and the credits cover.
+    if (command.type === 'economy/parts') {
+      const room = STORES.stores.parts.cap - (state.have.parts ?? 0), n = Math.min(command.amount, room, Math.floor((state.have.credits ?? 0) / PRICE.part))
+      if (room <= 0) return refuse('The hold’s full.')
+      if (n <= 0) return refuse('There aren’t the credits.')
+      return { state: { ...state, have: put(state.have, { credits: -n * PRICE.part, parts: n }) } }
+    }
+    // Gathering (docs/ship.md, "Gathering"): survey a freed world, then set its one extractor; a haul brings home what it's built up.
+    if (command.type === 'economy/survey') {
+      if (!WORLDS.includes(command.world as (typeof WORLDS)[number])) return refuse('There’s no such world.')
+      return { state: { ...state, surveyed: [...new Set([...state.surveyed ?? [], command.world])] } }
+    }
+    if (command.type === 'economy/extract') {
+      if (!state.surveyed?.includes(command.world)) return refuse('Survey it first.')
+      if (Object.keys(state.open).some((id) => id.startsWith(`${command.world}:`))) return refuse('That world has its extractor.')
+      if ((state.have.parts ?? 0) < EXTRACTOR.parts) return refuse('There aren’t the parts.')
+      return { state: { ...state, have: put(state.have, { parts: -EXTRACTOR.parts }), open: { ...state.open, [sourceOf(command.world, command.kind)]: {} } } }
+    }
+    if (command.type === 'stores/gather') {
+      const { amounts, back } = ready(state, STORES), hauled = back.some((a) => a.run === 'haul')
+      const fromRuns = back.reduce<Record<string, number>>((all, a) => { for (const [id, n] of Object.entries(STORES.runs[a.run as keyof typeof STORES.runs].brings as Amounts)) all[id] = (all[id] ?? 0) + n; return all }, {})
+      const take = hauled ? amounts : fromRuns
+      if (!back.length) return refuse(Object.values(amounts).some((n) => n > 0) ? 'Send a cutter for the haul.' : 'Nothing’s ready yet.')
+      return { state: { ...state, have: put(state.have, take), open: hauled ? Object.fromEntries(Object.keys(state.open).map((id) => [id, {}])) : state.open, away: state.away.filter((a) => !back.includes(a)) } }
+    }
     // A cutter each, one of the crew in it, and only as many out as the ship has.
     if (command.type === 'stores/send') {
       if (command.who.length !== 1) return refuse('One of the crew takes each cutter.')
@@ -80,10 +128,13 @@ export const economy: Module<Economy, EconomyCommand> = {
     if (event.type === 'battle/done') {
       const report = (event as { report: BattleReport }).report, pay = payOf(report)
       next = { ...next, have: put(next.have, pay) }
-      // A sortie wears the ship: the parts mend it, and whatever they can't is wear until they can.
-      if (PICKETS[report.encounter]) {
-        const paid = Math.min(WEAR, next.have.parts ?? 0)
-        next = { ...next, have: put(next.have, { parts: -paid }), ...(WEAR - paid > 0 && { worn: (next.worn ?? 0) + WEAR - paid }) }
+      // A sortie wears the ship, and so does an Operation's board: the parts mend it, and whatever they can't is wear until they can.
+      const operation = (MISSIONS[report.encounter]?.bar ?? 0) >= 25, wear = PICKETS[report.encounter] ? WEAR : operation ? OPERATION_WEAR : 0
+      // A haul counts only an Operation's board as its fight.
+      if (!operation) next = { ...next, away: next.away.map((a) => (a.run === 'haul' ? { ...a, fights: Math.max(0, a.fights - 1) } : a)) }
+      if (wear) {
+        const paid = Math.min(wear, next.have.parts ?? 0)
+        next = { ...next, have: put(next.have, { parts: -paid }), ...(wear - paid > 0 && { worn: (next.worn ?? 0) + wear - paid }) }
       }
     }
     if (event.type === 'stores/earned') next = { ...next, have: put(next.have, event.amounts) }
