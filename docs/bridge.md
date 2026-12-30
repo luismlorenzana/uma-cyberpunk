@@ -84,10 +84,55 @@ isn't there.
   two loses nothing. The landing screen says what's waiting below and what isn't.
 - **Only a board a ship flies over** carries it. The dry lock is the picket's.
 
+## Keel ships: the capitals' sorties
+
+Each capital has a keel ship over it, and her sortie is flown before its Herald ([#305](https://github.com/luismlorenzana/uma-cyberpunk/issues/305)):
+`warship-<system>`, over `capital-<system>`. The pair's sister party flies her, as the picket's does, and the five Leaders go down.
+
+- **She stays and fights.** No running: six rounds, and her guns are heavier than a picket's. Near or alongside is only where you
+  shoot from, because her decks are manned while she's whole.
+- **Her keel is the target.** It's the one part that ends it: break it, and you're aboard her as she goes down. She does nothing below
+  at all then, so the capital's fought without her shells, turrets or second wave. Hold out to the end without breaking it, and she's
+  held you off.
+- **No one order lands under her,** and the tests fly every one: doing nothing, only closing in, only firing, only raising shields,
+  closing in and firing, only firing at the keel, closing in and firing at it, and closing in, raising the side she shows and firing at
+  it. Random orders don't land. A plan does: raise what she's about to hit, reroute, fire at the keel, and mend the guns when a shot gets
+  through.
+- **Each is her own,** by her keel, her guns and when her fighters come:
+
+| Ship | Keel | Bow and stern guns | Fighters, in rounds |
+|---|---|---|---|
+| `warship-arclight` | 48 | 10 and 7 | 1, 3, 5 |
+| `warship-nacre` | 50 | 9 and 6 | 1, 2, 4, 5 |
+| `warship-cindervale` | 40 | 11 and 8 | 2, 4 |
+| `warship-far-meridian` | 54 | 9 and 6 | 1, 4 |
+| `warship-virelai` | 46 | 9 and 9 | 2, 3, 5 |
+
+**Go down without her sunk**, and the capital's under all of it: shells on your landing in rounds one and two, two turrets on the back
+ledges, the second wave, and shells on the way in near the end, with one Order and no Charge.
+
+## Who she is, by her stats
+
+Each Heroine's stats count at her station, beside what her job adds (definition section 9):
+
+| Station | Her stat | What it does |
+|---|---|---|
+| **Guns** | Power | Every shot a point harder for each over 3, softer for each under |
+| **Shields** | Stamina | A raise goes a point higher for each over 3, lower for each under |
+| **Engineering** | Wit | At 5, a reroute finds a Power more |
+| **Helm** | Guts | At 4 or more, she stays at the helm when a shot gets through the bow |
+
+They're on the crew's briefing, station by station, and kept with the sortie so it plays back the same.
+
+## The repair stop
+
+An Operation gets one repair stop (definition RG20), between the bridge and the board below: on the briefing, once the sortie's
+landed. The hull's mended, so there's no Order lost for it, but the time it took is spent, so there's nothing early about the landing
+either. Going down anyway after a sortie that never got there, it's your Order back. Once taken, it's gone for the Operation.
+
 ## What isn't here yet
 
 | What | Where |
 |---|---|
-| The capitals' sorties, before their Heralds | [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
-| Bigger ships, with a keel to aim at | With the capitals, [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
-| The canon's other sortie cues: a relief convoy, a shelter evacuation, an escort, a lane held, the first crossing covered | Each with its chapter, [#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227) |
+| A Heroine's habit counting at her station | Not yet given to anybody |
+| The canon's other sortie cues: a relief convoy, a shelter evacuation, an escort, a lane held, the first crossing covered | [#306](https://github.com/luismlorenzana/uma-cyberpunk/issues/306) |

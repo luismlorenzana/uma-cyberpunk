@@ -1,13 +1,14 @@
 // The bridge on screen: their ship ahead, yours along the bottom, and a round's orders given by touching what they're about.
 // A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules/battle.
-import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Ship, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type Crewed } from '@cyber/rules/battle'
+import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Picket, type Room, type Ship, type ShipAim, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type StationStats, type Crewed } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SkyView } from './board/sky'
 import type { Pop } from './director'
 import { SILENT, type Sounds } from './sound'
 import type { Line, Say } from './staging'
-import { CREWED, FLANK, PARTS, PICKET_STAGE as STAGE, STATION } from './staging/picket'
+import { CREWED, FLANK, PICKET_STAGE, STATION } from './staging/picket'
+import { KEEL, partsOf, WARSHIP_STAGE } from './staging/warship'
 import { Face, Goal, Radio } from './ui/parts'
 import './ui/rpg.css'
 import './ui/bridge.css'
@@ -21,9 +22,12 @@ const key = (c: Command) => JSON.stringify(c)
 /** What's still allowed of these, first come first served. */
 const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 
-export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipPart, HTMLElement>())
-  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(PICKET, saved.rounds, crew) : embark(PICKET, crew)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
+export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Which ship of theirs: the picket, or a capital's keel ship. */ picket?: Picket; rooms?: readonly Room[] | undefined; /** Each Heroine's stats, by her station. */ stats?: StationStats | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipAim, HTMLElement>())
+  // A keel ship's words are about her capital, and the keel's one more thing to aim at.
+  const keeled = !!picket.keel, STAGE = keeled ? WARSHIP_STAGE : PICKET_STAGE, PARTS = partsOf(keeled), AIMS: readonly ShipAim[] = keeled ? [...SHIP_PARTS, 'keel'] : SHIP_PARTS
+  const nameOf = (p: ShipAim) => (p === 'keel' ? KEEL.name : PARTS[p].name), hpOf = (s: Ship, p: ShipAim) => (p === 'keel' ? s.keel : s.hp[p]), fullOf = (p: ShipAim) => (p === 'keel' ? picket.keel! : picket.hp[p])
+  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(picket, saved.rounds, crew, rooms, stats) : embark(picket, crew, rooms, stats)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
   const [shown, setShown] = useState<Ship>(sortie.ship)
   const [stage, setStage] = useState<Stage>('opening'), [given, setGiven] = useState<readonly Command[]>([]), [site, setSite] = useState<Site>('gate')
@@ -59,7 +63,7 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
   const choosing = stage === 'choose'
   /** The round as it would go. Nothing here is a guess: it's the round itself, on a copy. */
   const ahead = useMemo(() => (choosing ? lookAhead(shown, given) : null), [choosing, shown, given])
-  const left = shown.power - spent(given, shown), has = (c: Command) => given.some((x) => key(x) === key(c)), shots = (p: ShipPart) => given.filter((c) => c.do === 'fire' && c.at === p).length
+  const left = shown.power - spent(given, shown), has = (c: Command) => given.some((x) => key(x) === key(c)), shots = (p: ShipAim) => given.filter((c) => c.do === 'fire' && c.at === p).length
   /** Gives an order, or takes it back. Whatever only made sense with it goes too. */
   function toggle(c: Command) {
     if (!choosing) return
@@ -69,10 +73,10 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
     sounds.play('tile.pick'); setGiven([...given, c])
   }
   /** One shot, two, and none again. */
-  function aim(p: ShipPart) {
-    if (!choosing || shown.hp[p] <= 0) return
+  function aim(p: ShipAim) {
+    if (!choosing || hpOf(shown, p) <= 0) return
     const n = shots(p), c: Command = { do: 'fire', at: p }, rest = given.filter((x) => key(x) !== key(c)), reach = Math.min(2, shown.reach + (has({ do: 'close' }) ? 1 : 0))
-    const enough = n * SHIP.ours[reach]! >= shown.hp[p], why = refused(shown, [...given, c])
+    const enough = n * SHIP.ours[reach]! >= hpOf(shown, p), why = refused(shown, [...given, c])
     if (n && (enough || why)) { sounds.play('tile.pick'); setGiven(rest); return }
     if (why) { setToast(why); return }
     sounds.play('tile.pick'); setGiven([...given, c])
@@ -112,8 +116,8 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
     } else if (c.kind === 'reach') { show({ reach: c.now }); if (c.ran) pop(v.point('engines'), 'She runs', 'call'); await v.reach(c.now, !!c.ran) }
     else if (c.kind === 'shot') {
       sounds.play('shot.rifle'); await v.shot(c.at, !c.now); sounds.play(c.now ? 'hit.core' : 'break.arm')
-      pop(v.point(c.at), `${c.was - c.now}`, c.now ? 'hit' : 'break'); show({ hp: { ...now.hp, [c.at]: c.now } }); await clock.wait(240)
-    } else if (c.kind === 'broke') { const at = v.point(c.part); pop({ x: at.x, y: at.y - em * 2.4 }, `${PARTS[c.part].name} gone`, 'call'); await clock.wait(480) }
+      pop(v.point(c.at), `${c.was - c.now}`, c.now ? 'hit' : 'break'); show(c.at === 'keel' ? { keel: c.now } : { hp: { ...now.hp, [c.at]: c.now } }); await clock.wait(240)
+    } else if (c.kind === 'broke') { const at = v.point(c.part); pop({ x: at.x, y: at.y - em * 2.4 }, `${nameOf(c.part)} gone`, 'call'); await clock.wait(480) }
     else if (c.kind === 'flak') { await v.flak(); show({ fighters: 0 }) }
     else if (c.kind === 'launch') { await v.launches(); show({ fighters: now.fighters + 1 }); await clock.wait(200) }
     else if (c.kind === 'taken') {
@@ -129,7 +133,7 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
     const next = order(latest.current, { rewind: n })
     sounds.play('rewind'); latest.current = next; setSortie(next); onRound?.({ rounds: next.rounds, rewinds: next.rewinds }); view.current!.sync(next.ship); settle(next)
   }
-  function again() { const next = embark(PICKET, crew); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(PICKET, crew)); settle(next) }
+  function again() { const next = embark(picket, crew, rooms, stats); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(picket, crew, rooms, stats)); settle(next) }
 
   useEffect(() => {
     if (!debug) return
@@ -147,17 +151,17 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
   if (shown.fighters) chips.push({ id: 'fighters', name: 'Fighters', what: `${shown.fighters * SHIP.strafe} past shields`, off: has({ do: 'flak' }) })
   if (plan.some((t) => t.kind === 'launch')) chips.push({ id: 'launch', name: 'Hangar', what: 'sends fighters', off: sunk ? broke('hangar') : !sends })
   if (runs || plan.some((t) => t.kind === 'run')) chips.push({ id: 'run', name: 'Engines', what: 'she runs', off: sunk ? broke('engines') : !runs })
-  const after = ahead?.ship, ends = after?.over && !after.over.landed ? after.over.why : null, rewinds = PICKET.rewinds - sortie.rewinds
+  const after = ahead?.ship, ends = after?.over && !after.over.landed ? after.over.why : null, rewinds = picket.rewinds - sortie.rewinds
   const approach = stage === 'landed' ? approachOf(sortie.ship) : null
 
   return <div className="rg" style={{ fontSize: em }} data-stage={stage} data-still={still || undefined}>
-    <canvas ref={canvas} aria-label="Their ship, over the port" />
-    {stage !== 'opening' && !shown.over && SHIP_PARTS.map((p) => {
-      const hp = shown.hp[p], n = shots(p), then = after ? after.hp[p] : hp
+    <canvas ref={canvas} aria-label="Their ship" />
+    {stage !== 'opening' && !shown.over && AIMS.map((p) => {
+      const hp = hpOf(shown, p), n = shots(p), then = after ? hpOf(after, p) : hp
       return <div key={p} className="rg-over rg-part-at" ref={(el) => { if (el) labels.current.set(p, el); else labels.current.delete(p) }}>
-        <button type="button" className="rg-part" data-part={p} data-shots={n || undefined} data-gone={hp <= 0 || undefined} disabled={!choosing || hp <= 0} aria-label={`${PARTS[p].name}: ${hp <= 0 ? 'gone' : `${hp} left${n ? `, ${n} ${n > 1 ? 'shots' : 'shot'}` : ''}`}`} onClick={() => aim(p)}>
-          <span>{PARTS[p].name}{n > 0 && <em>{'◎'.repeat(n)}</em>}</span>
-          {hp > 0 && <i><u style={{ width: `${(then / PICKET.hp[p]) * 100}%` }} /><s style={{ width: `${((hp - then) / PICKET.hp[p]) * 100}%` }} /></i>}
+        <button type="button" className="rg-part" data-part={p} data-shots={n || undefined} data-gone={hp <= 0 || undefined} disabled={!choosing || hp <= 0} aria-label={`${nameOf(p)}: ${hp <= 0 ? 'gone' : `${hp} left${n ? `, ${n} ${n > 1 ? 'shots' : 'shot'}` : ''}`}`} onClick={() => aim(p)}>
+          <span>{nameOf(p)}{n > 0 && <em>{'◎'.repeat(n)}</em>}</span>
+          {hp > 0 && <i><u style={{ width: `${(then / fullOf(p)) * 100}%` }} /><s style={{ width: `${((hp - then) / fullOf(p)) * 100}%` }} /></i>}
           <small>{hp <= 0 ? 'gone' : n && then <= 0 ? 'breaks' : n ? `${hp} → ${then}` : hp}</small>
         </button>
       </div>
@@ -165,7 +169,7 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && !shown.over && <div className="rg-hud" data-quiet={!choosing || undefined}>
       <div className="rg-top">
-        <Goal {...STAGE.goal(shown)} close={shown.round >= PICKET.rounds - 1 && !shown.reach} />
+        <Goal {...STAGE.goal(shown)} close={shown.round >= picket.rounds - 1 && (keeled ? shown.keel > 0 : !shown.reach)} />
         <ol className="rg-plan" aria-label="What they’ll do this round">{choosing && chips.map((c) => <li key={c.id} data-off={c.off || undefined}>{c.id === 'fighters'
           ? <button type="button" aria-pressed={has({ do: 'flak' })} onClick={() => toggle({ do: 'flak' })}><small>{c.name}</small><b>{has({ do: 'flak' }) ? 'Flak' : c.what}</b></button>
           : <><small>{c.name}</small><b>{c.what}</b></>}</li>)}</ol>
@@ -182,7 +186,7 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
         {sortie.rounds.length > 0 && rewinds > 0 && <button type="button" className="rg-act" data-quiet onClick={() => takeBack()}>Take back<small>{rewinds} left</small></button>}
         <button type="button" className="rg-act" data-order aria-pressed={!!turned} onClick={turn}>{turned?.do === 'turn' ? `Show ${FLANK[turned.to].toLowerCase()}` : 'Turn'}<small>1 Power</small></button>
         <button type="button" className="rg-act" data-order aria-pressed={has({ do: 'close' })} onClick={() => toggle({ do: 'close' })}>Close in<small>2 Power</small></button>
-        <button type="button" className="rg-act" data-main data-wins={(after?.over?.landed && !after.over.hard) || undefined} data-doom={!!ends || undefined} onClick={() => void go()}>{after?.over?.landed ? (after.over.hard ? 'Jump for it' : 'Go under her') : 'Go'}<small>{ends ? (ends === 'hull' ? 'your hull won’t take it' : 'she’d get away') : left ? `${left} Power spare` : 'all of it spent'}</small></button>
+        <button type="button" className="rg-act" data-main data-wins={(after?.over?.landed && !after.over.hard) || undefined} data-doom={!!ends || undefined} onClick={() => void go()}>{after?.over?.landed ? (after.over.sunk ? 'Break her keel' : after.over.hard ? 'Jump for it' : 'Go under her') : 'Go'}<small>{ends ? (ends === 'hull' ? 'your hull won’t take it' : keeled ? 'she’d hold you off' : 'she’d get away') : left ? `${left} Power spare` : 'all of it spent'}</small></button>
       </div>}
       {toast && <div className="rg-toast" role="status">{toast}</div>}
     </div>}
@@ -190,13 +194,13 @@ export function Bridge({ saved, crew, sounds = SILENT, tier = 'medium', still = 
       <h2>{STAGE.landed(approach).title}</h2>
       <p>{STAGE.landed(approach).text}{approach.low && ' Your own ship’s badly hit, so you’ll have one Order and not two.'}</p>
       <ul className="rg-waits">{SHIP_PARTS.map((p) => <li key={p} data-gone={approach.broken.includes(p) || undefined}>{approach.broken.includes(p) ? PARTS[p].gone : PARTS[p].below}</li>)}</ul>
-      {approach.quick && <div className="rg-sites">{([['gate', 'By the gate', 'All five together'], ['ledge', 'On the ledge', 'Three of them over their lane']] as const).map(([id, name, does]) => <button key={id} type="button" className="rg-act" data-order aria-pressed={site === id} onClick={() => { sounds.play('tile.pick'); setSite(id) }}>{name}<small>{does}</small></button>)}</div>}
+      {approach.quick && <div className="rg-sites">{(keeled ? [['gate', 'Through the middle', 'All five together'], ['ledge', 'From the left', 'Down the side of the yard']] as const : [['gate', 'By the gate', 'All five together'], ['ledge', 'On the ledge', 'Three of them over their lane']] as const).map(([id, name, does]) => <button key={id} type="button" className="rg-act" data-order aria-pressed={site === id} onClick={() => { sounds.play('tile.pick'); setSite(id) }}>{name}<small>{does}</small></button>)}</div>}
       <button type="button" className="rg-act" data-main onClick={() => onDone({ ...approach, ...(approach.quick && { site }) })}>Take them down</button>
     </div></div>}
     {stage === 'lost' && sortie.ship.over && !sortie.ship.over.landed && <div className="rg-sheet"><div>
       <h2>{STAGE.lost(sortie.ship.over).title}</h2>
       <p>{STAGE.lost(sortie.ship.over).text}{rewinds > 0 && ` Go back to a round? You can ${rewinds > 1 ? `${rewinds} more times` : 'once more'}.`}</p>
-      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(PICKET, sortie.rounds.slice(0, i), crew).ship.hull}</small></button>)}</div>}
+      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(picket, sortie.rounds.slice(0, i), crew, rooms, stats).ship.hull}</small></button>)}</div>}
       <button type="button" className="rg-act" onClick={again}>Start again</button>
       <button type="button" className="rg-act" onClick={() => onDone({ broken: [], low: true, quick: false, hard: true })}>Go down anyway<small>{STAGE.anyway}</small></button>
     </div></div>}

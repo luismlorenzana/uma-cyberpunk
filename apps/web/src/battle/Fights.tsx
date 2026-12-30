@@ -1,6 +1,6 @@
 // Every fight there is, for whoever's building the game: it opens at `/rpg` after `?dev=1`, and a player who finds the address is
 // sent back to the day. Nothing here touches the save or the bonds, so a fight can be tried as often as you like.
-import { MISSIONS, paceOf, PLAIN_STATS, rpg, seatsOf, type Crew, type Crewed, type Kit, type RpgCommand, type RpgState, type Signature } from '@cyber/rules/battle'
+import { MISSIONS, paceOf, PICKETS, PLAIN_STATS, rpg, seatsOf, type Crew, type Crewed, type Kit, type RpgCommand, type RpgState, type Signature } from '@cyber/rules/battle'
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
 import { Picture, useGame } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -26,7 +26,7 @@ export default function Fights() {
   const { dev, go, settings } = useGame()
   useEffect(() => { if (!dev) go('home') }, [dev, go])
   const [now, setNow] = useState<RpgState>(START), [learned, setLearned] = useState(false), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState(''), latest = useRef(now)
-  const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [flying, setFlying] = useState(false)
+  const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [flying, setFlying] = useState<string | false>(false)
   const tell = (command: RpgCommand) => { try { latest.current = rpg.apply(latest.current, command, world).state; setNow(latest.current) } catch (error) { setSaid(error instanceof Error ? error.message : String(error)) } }
   const keep = useMemo((): Keep => ({ turn: (turn) => tell({ type: 'rpg/turn', turn }), back: (to) => tell({ type: 'rpg/back', to }), again: () => tell({ type: 'rpg/again' }), pace: (pace) => tell({ type: 'rpg/pace', pace }) }), [])
   const cast = useMemo((): Cast | null => (open ? castOf(MISSIONS[open]!, STAGINGS[open]!.names) : null), [open])
@@ -41,7 +41,7 @@ export default function Fights() {
     onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { tell({ type: 'rpg/finish' }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
   // A board with somewhere else to come down is briefed first, as a chapter's is (docs/operations.md).
   // The picket, with the five who hold the seats at the stations they're made for (docs/bridge.md). Nothing's kept.
-  if (flying) return <CastContext.Provider value={castOf(MISSIONS['dry-lock']!)}><Bridge crew={CREW_AT_HOME} still={settings.still} invented debug onDone={(a) => { setFlying(false); setSaid(`The picket: ${a.broken.length} broken`) }} /></CastContext.Provider>
+  if (flying) return <CastContext.Provider value={castOf(MISSIONS['dry-lock']!)}><Bridge crew={CREW_AT_HOME} picket={PICKETS[flying]!.picket} still={settings.still} invented debug onDone={(a) => { setFlying(false); setSaid(`${flying}: ${a.broken.length} broken`) }} /></CastContext.Provider>
   if (open && cast && MISSIONS[open]!.landings) return <CastContext.Provider value={cast}><div className="rg rg-title">{hangar
     ? <Hangar encounter={open} kept={Object.keys(now.bag)} last={kit} onTry={() => {}} onReady={(worn) => { setKit(worn); setHangar(false) }} />
     : <Brief encounter={open} bars={seatsOf(open).map((_, i) => (i === 1 ? 20 : 80))} landing={landing} onSwap={() => {}} onLanding={setLanding} onHangar={MISSIONS[open]!.hangar ? () => setHangar(true) : undefined} onGo={() => start(open, kit, landing)} />}</div></CastContext.Provider>
@@ -49,7 +49,7 @@ export default function Fights() {
   return <div className="rg rg-title"><div>
     <h1>Every fight</h1>
     <p role="status">{said || 'Nothing here is kept.'}</p>
-    <nav aria-label="Every fight">{Object.entries(STAGINGS).map(([id, s]) => <button key={id} type="button" className="rg-act" onClick={() => { setSaid(''); setOpen(id); setLanding(0); setKit(undefined); if (!MISSIONS[id]!.bench && !MISSIONS[id]!.landings) start(id) }}>{s.title}<small>{now.won[id] ? 'won' : 'not yet'}</small></button>)}<button type="button" className="rg-act" onClick={() => { setSaid(''); setFlying(true) }}>The picket<small>from the bridge</small></button></nav>
+    <nav aria-label="Every fight">{Object.entries(STAGINGS).map(([id, s]) => <button key={id} type="button" className="rg-act" onClick={() => { setSaid(''); setOpen(id); setLanding(0); setKit(undefined); if (!MISSIONS[id]!.bench && !MISSIONS[id]!.landings) start(id) }}>{s.title}<small>{now.won[id] ? 'won' : 'not yet'}</small></button>)}<button type="button" className="rg-act" onClick={() => { setSaid(''); setFlying('picket') }}>The picket<small>from the bridge</small></button><button type="button" className="rg-act" onClick={() => { setSaid(''); setFlying(`warship-${new URLSearchParams(location.search).get('system') ?? 'arclight'}`) }}>The keel ship<small>from the bridge</small></button></nav>
     <div><button type="button" className="rg-act" data-quiet data-charge aria-pressed={learned} onClick={() => setLearned(!learned)}>Everything learned</button><button type="button" className="rg-act" data-quiet onClick={() => go('home')}>Back to the day</button></div>
   </div></div>
 }
