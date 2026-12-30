@@ -63,3 +63,14 @@ activity number for the story, replies and morning. Only the pack can assign a r
 `dateLook` to it. A look grants no leave and changes no shift, invitation or plan.
 Use the shared availability rules before showing an offer and again when starting it.
 See uma-platform docs/ecosystem/contracts.md.
+
+The five groups stay in Life's order. A group without an eligible activity stays
+disabled. If more than one activity shares a preview, choose one within the group.
+The activity number belongs to that subject. A start or reload does not count a
+date. The invitation needs one explicit answer, and only a mutual stay schedules
+the selected activity's morning.
+
+Run `pnpm --filter web exec node scripts/check-date-art.mjs` for the synthetic fresh-save
+check. The fixture exercises seven separate selectors through all three entry points,
+including a blocked group, a missing picture and a refused start. It supplies no
+release assignments.
