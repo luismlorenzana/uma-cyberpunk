@@ -3,7 +3,6 @@
 import { datesWith, TUNINGS } from '@luismlorenzana/uma-life'
 import type { HeroineId } from '@luismlorenzana/uma-engine'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import './dates.css'
 
 export default function Dates({ heroine }: { heroine: HeroineId }) {
   const it = useLife()

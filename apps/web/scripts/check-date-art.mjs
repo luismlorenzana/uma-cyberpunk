@@ -1,6 +1,7 @@
 // docs/life.md. Build only the invented game. Add a local starting save and solid
 // colour swatches for this check. Production receives neither the fixture nor its screen.
 import { DATE_LOOKS } from '@luismlorenzana/uma-engine'
+import { dateLook } from '@luismlorenzana/uma-life'
 import { openGame, PHONES } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { resolve } from 'node:path'
@@ -14,7 +15,7 @@ const fixture = {
   name: 'date-phone', enforce: 'pre',
   transform(source, id) {
     if (id.endsWith('/src/sample.ts')) return source.replace('pieces: pieces()', 'pieces: [...pieces(), ...invites]').concat(`
-const invites = ${JSON.stringify([...activities, 5])}.map(n => ({
+const invites = ${JSON.stringify([...activities, 5, 3])}.map(n => ({
   id: 'heroine/sample-heroine/date/' + n + '/invite',
   kind: 'scene', source: 'stand-in', heroine: 'sample-heroine',
   data: { title: 'Test', place: 'here', cast: ['her'], steps: [
@@ -32,10 +33,14 @@ import { roster } from './roster'
 const activities = ${JSON.stringify(activities)}
 const sample = DATE_LOOKS.map((dateLook, i) => ({ n: activities[i], kind: 'walk', anyDay: true, dateLook }))
 sample.push({ ...sample[3], n: 5 })
+sample.push({ n: 3, kind: 'walk', anyDay: true })
 const practice = [
   { id: 'practice', screens: [{ path: 'practice', menu: false, title: 'Practice', load: async () => ({ default: Start }) }],
     layers: async () => ({ art: [{ source: 'authored', find(_, slot) {
-      if (slot.subject !== sessionStorage.getItem('demo') || slot.kind !== 'splash' || !DATE_LOOKS.includes(slot.look)) return
+      if (slot.subject !== sessionStorage.getItem('demo')) return
+      if (slot.kind === 'splash') {
+        if (!DATE_LOOKS.includes(slot.look) || sessionStorage.getItem('missing') === slot.look) return
+      } else if (slot.kind !== 'portrait' || (slot.mood && slot.mood !== 'neutral')) return
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="teal"/></svg>'
       return { url: 'data:image/svg+xml,' + encodeURIComponent(svg) + '#' + slot.look, width: 160, height: 90, focus: [.5,.5] }
     } }] })
@@ -65,7 +70,11 @@ function Start() {
 }
 
 await build({ root: web, plugins: [fixture], mode: 'phone-check', logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
-async function verify(size, index, early) {
+async function verify(size, index, early, missing = false) {
+  const group = DATE_LOOKS[index]
+  const activity = group ? activities[index] : 3
+  const splash = !!group && !missing
+  const expected = splash ? group : dateLook({ dateLook: group })
   const game = await openGame({ dist, still: true })
   const { page } = game
   try {
@@ -73,6 +82,7 @@ async function verify(size, index, early) {
     await page.go('/practice')
     await page.until('[data-start]')
     await page.eval(`sessionStorage.setItem('timing','${early ? 'second' : 'evening'}')`)
+    if (missing) await page.eval(`sessionStorage.setItem('missing','${group}')`)
     await page.press('[data-start]')
     if (early) {
       await page.until('.ul-tabs [role=tab]:nth-last-child(2)')
@@ -93,9 +103,14 @@ async function verify(size, index, early) {
       assert(centre, 'Small or covered control ' + selector)
       await game.touch(...centre)
     }
-    const image = (screen) => screen + ' img[src$="#' + DATE_LOOKS[index] + '"]'
-    await press(buttons + ':nth-child(' + (index + 1) + ')')
-    await page.until(image(panel + ' .date-splash'))
+    const image = (screen) => screen + ' img[src$="#' + expected + '"]'
+    if (group) await press(buttons + ':nth-child(' + (index + 1) + ')')
+    else await press(panel + ' .ul-legacy')
+    await page.until(image(panel + ' .ul-card-art'))
+    if (!splash) {
+      assert.equal(await page.eval('document.querySelectorAll(".date-splash").length'), 0)
+      assert.equal(await page.eval(`getComputedStyle(document.querySelector('${image(panel + ' .ul-card-art')}')).objectFit`), 'contain')
+    }
     if (index === 3) {
       // Sorting is seeded. Choose by the synthetic activity ID, independent of its position.
       const choices = panel + ' .ul-kinds:not(.ul-looks) button'
@@ -104,14 +119,14 @@ async function verify(size, index, early) {
       await press(choices + ':nth-child(' + (ids.indexOf(activities[index]) + 1) + ')')
     }
     await press(panel + ' .ul-main')
-    await page.until(image('.ul-play .ul-place'))
+    await page.until(image(splash ? '.ul-play .ul-place' : '.ul-play'))
     const selected = await page.eval('testSession.view().save.state.life.evening')
-    assert.equal(selected.date, activities[index])
-    assert.equal(selected.dateLook, DATE_LOOKS[index])
+    assert.equal(selected.date, activity)
+    assert.equal(selected.dateLook, group)
     assert.equal(!!selected.early, early)
     await page.go('/home')
-    await page.until(image('.ul-play .ul-place'))
-    assert.equal(await page.eval('checkLife().evening.date'), activities[index])
+    await page.until(image(splash ? '.ul-play .ul-place' : '.ul-play'))
+    assert.equal(await page.eval('checkLife().evening.date'), activity)
     await press('.ul-open')
     for (let step = 0; step < 3; step++) {
       await page.until('.ul-ways button')
@@ -132,6 +147,10 @@ async function verify(size, index, early) {
   } finally { await game.close() }
 }
 for (const size of Object.keys(PHONES)) {
-  for (const early of [false, true]) for (const index of DATE_LOOKS.keys()) await verify(size, index, early)
-  console.log(size, DATE_LOOKS.length * 2, 'matching previews, starts, reloads, activities and declines')
+  for (const early of [false, true]) {
+    for (const index of DATE_LOOKS.keys()) await verify(size, index, early)
+    await verify(size, DATE_LOOKS.length, early) // unbound legacy offer
+    await verify(size, 3, early, true) // an eligible group without its splash
+  }
+  console.log(size, (DATE_LOOKS.length + 2) * 2, 'matching previews, starts, reloads, activities and declines')
 }
