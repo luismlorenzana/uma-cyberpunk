@@ -60,6 +60,51 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
   ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)) and the people aboard
   ([#331](https://github.com/luismlorenzana/uma-cyberpunk/issues/331)).
 
+## The ship's stores
+
+**The ship has something to spend now** ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)), on uma-life's shared stores
+engine ([uma-platform #463](https://github.com/luismlorenzana/uma-platform/issues/463)) and the upkeep research (uma-platform's
+`docs/ecosystem/place.md`). Its two counts are the battle spec's (definition section 8: credits and parts), with the galley's stores as
+the third, and each has a bond use and a fight use. They settle at the day's end, on a standing order, so a short session ends with
+nothing owed, and nothing moves while the game's closed (`apps/web/src/ship/economy.ts`).
+
+| Store | Starts | Holds | Comes from | Goes on | Its bond use and its fight use |
+|---|---|---|---|---|---|
+| **Credits** | 60 | No limit | A won fight: a short one 6, a standard one 12, an Operation's 24, a sortie landed 6. A kept part sold at port, 10 | Fitting a room, 40. The bridge's fits. The galley's stores at port, 3 a day's half | The meals the galley's stores make; the fits a sortie flies with |
+| **Parts** | 8 | 40 | A won fight: 1, 2 or 3 by its size, and 1 for a sortie. A kept part broken down in the launch bay, 3 | Mending a sortie's wear, 2 each. The bridge's fits | The ship mended; a hull that starts whole |
+| **The galley's stores** | 14 | 28 | Bought at port, at the market | Two a day, as the crew eat aboard; one on half rations | A meal aboard; a crew that starts a sortie with its full Power |
+
+**Standing orders,** chosen at the mess: full rations, two of the galley's stores a day; or half rations, one, when every sortie's first
+round has a Power less. Run out, and it's half rations until the galley's stocked again: weaker, never anything worse.
+
+**Wear.** A sortie wears the ship: 2 parts mend it, landed or not. What the parts can't pay is wear, and each point takes 4 off the
+hull at the start of the next sortie (never below 20), until the day's end finds the parts to mend it.
+
+**What the ship buys,** each once, and kept with the ship:
+
+| | Costs | Does |
+|---|---|---|
+| **A room fitted** (garden, gym or lookout), one as each pair arrives | 40 credits | A place for the crew off watch, as before; it used to be free |
+| **Plating** | 60 credits, 8 parts | A raise goes 2 further on the bridge, and its top 2 higher |
+| **Armour** | 60 credits, 8 parts | The hull 6 more |
+| **A condenser** | 80 credits, 10 parts | A reroute finds a Power more |
+
+- **Plating helps whoever raises, and never starts a shield higher:** a head start on every side let "close in and fire, every round"
+  land the picket, which [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340) closes. A test flies every one order with all
+  three fits under the picket and every keel ship, and none of them lands.
+- **The crew's briefing for a sortie says what the ship brings:** its fits, its wear, and half rations.
+- **The launch bay keeps the parts kept from fights,** the Hangar's shelves, where each can be broken down; the market ashore buys them.
+  Rigs are still built at a fight's briefing.
+
+## The pace
+
+Sixty days aboard, held by `economy.test.ts`: a chapter every other day with its road and its objective won, one in three an Operation
+with a sortie over it; the galley stocked at every port, twice a week; everything bought as soon as the stores allow it; and half the
+kept parts sold. The galley's never short, everything's bought by day 36, the credits never go below nothing, and at day 60 there are
+214 left, the parts hold full. That's a few weeks' upkeep in hand and nothing like a hoard: the gathering
+([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)) and the ports ([#330](https://github.com/luismlorenzana/uma-cyberpunk/issues/330))
+add what's next to spend on.
+
 ## Walking figures
 
 Life selects the seasonal walking sprite even during a date. Use the exact sheet and

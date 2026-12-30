@@ -16,7 +16,8 @@ it('waits for the pair and counts a replay only once', () => {
   expect(passengers(life, both, systems)).toEqual(['a', 'b'])
 })
 it('fits once per arrival across reloads without spending time', () => {
-  const world = { read: () => story('pair/1/boarding/scene') } as unknown as World
+  // A room costs credits now (docs/ship.md, "The ship's stores"), and there are enough.
+  const world = { read: (id: string) => (id === 'stores' ? { have: { credits: 100 } } : story('pair/1/boarding/scene')) } as unknown as World
   const fit = { type: 'ship/fit', room: 'gym' } as const
   const { state } = ship.apply(empty, fit, world)
   expect(ship.apply(structuredClone(state), fit, world).state.rooms).toEqual(['gym'])

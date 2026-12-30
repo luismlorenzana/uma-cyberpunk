@@ -1,11 +1,13 @@
 import { hasPlayed, partyPiece, refuse, type Library, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-life'
 import { exchangeAllowed, type Exchange } from './watch'
+import { affords, BUY, type BridgeFit, type Economy } from './economy'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
-export interface Ship { rooms: Fitting[]; ready: boolean; exchange?: Exchange }
-export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange }
+export interface Ship { rooms: Fitting[]; ready: boolean; exchange?: Exchange; /** What's been fitted on the bridge, bought (docs/ship.md, "The ship's stores"). */ fits?: BridgeFit[] }
+export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit }
+export const bridgeFits: readonly BridgeFit[] = ['plating', 'armour', 'condenser']
 
 export const empty: Ship = { rooms: [], ready: false }
 
@@ -28,11 +30,20 @@ export const ship: Module<Ship, Order> = {
       return { state: { ...state, exchange: order.exchange } }
     }
     if (order.type === 'ship/ready') return { state: { ...state, ready: true } }
+    // What the ship buys is paid from its stores: the economy hears what it cost (`ship/bought`).
+    const stock = world.read<Economy>('stores')
+    if (order.type === 'ship/upgrade') {
+      if (!bridgeFits.includes(order.fit)) return refuse('No such fit.')
+      if (state.fits?.includes(order.fit)) return { state }
+      if (!affords(stock, BUY[order.fit])) return refuse('There isn’t enough in the stores.')
+      return { state: { ...state, fits: [...state.fits ?? [], order.fit] }, events: [{ type: 'ship/bought', amounts: BUY[order.fit] }] }
+    }
     if (order.type !== 'ship/fit' || !fittings.includes(order.room)) return refuse('No such room.')
     if (state.rooms.includes(order.room)) return { state }
     const story = world.read<StoryState>('story')
     if (state.rooms.length >= arrivals(story).size) return refuse('Wait for another pair.')
-    return { state: { ...state, rooms: [...state.rooms, order.room] } }
+    if (!affords(stock, BUY.room)) return refuse('There aren’t the credits.')
+    return { state: { ...state, rooms: [...state.rooms, order.room] }, events: [{ type: 'ship/bought', amounts: BUY.room }] }
   },
 }
 

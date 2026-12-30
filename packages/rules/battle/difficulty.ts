@@ -10,6 +10,11 @@ export type Difficulty = 'story' | 'standard' | 'hard'
 /** The rooms the freed places give the ship (docs/rpg/definition.md §3): three give the Captain something to say, the Workshop the
  * next Mark of parts, and the Reactor a Power more on the bridge. */
 export type Room = 'battery' | 'flight-deck' | 'med-bay' | 'workshop' | 'reactor'
+/** What else the ship brings to a sortie (docs/ship.md, "The ship's stores"): a fit bought for the bridge (`plating`, `armour`, `condenser`),
+ * a point of wear the parts haven't mended yet (`worn`, once for each), and half rations in the galley (`lean`). */
+export type Fit = 'plating' | 'armour' | 'condenser' | 'worn' | 'lean'
+/** What the bridge reads of the ship: its rooms, and its fits. */
+export type Aboard = Room | Fit
 export const ROOM_ORDER = { battery: 'strike-from-orbit', 'flight-deck': 'drop-a-wall', 'med-bay': 'pull-her-out' } as const satisfies Partial<Record<Room, Order['kind']>>
 /** Each capital freed sends the ship one room, in this order (docs/rpg/definition.md §3). */
 export const ROOMS_FREED: readonly Room[] = ['battery', 'med-bay', 'flight-deck', 'workshop', 'reactor']

@@ -1,7 +1,7 @@
 // The bridge (docs/rpg/definition.md §13): their ship is a rig, side on. Each round it shows what it'll do, you give orders
 // with never enough Power, and it all plays out at once. No dice: what the page shows is this, played on a copy.
-import { FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
-import type { Room } from './difficulty'
+import { FITS, FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
+import type { Aboard } from './difficulty'
 import type { Stats } from './sheet'
 import type { Way } from './foes'
 import { RpgError, type BackId, type Perk } from './types'
@@ -171,10 +171,14 @@ export type StationStats = Readonly<Partial<Record<Station, Stats>>>
 /** What's lit between you and whoever's at each station, as it was when she went up: a bar that moves later doesn't change a sortie
  * that's flying. */
 export type StationPerks = Readonly<Partial<Record<Station, Readonly<Partial<Record<Perk, boolean>>>>>>
-export function launch(picket: Picket, crew?: Crewed, rooms: readonly Room[] = [], stats?: StationStats, perks: StationPerks = {}): Ship {
+export function launch(picket: Picket, crew?: Crewed, rooms: readonly Aboard[] = [], stats?: StationStats, perks: StationPerks = {}): Ship {
   // Nobody at a station, and it's as good as knocked out.
   const out = crew ? STATIONS.filter((at) => !crew[at]) : [], all = [...knacks(crew), ...(rooms.includes('reactor') ? ['reactor' as const] : [])]
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: powerOf(all), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: edgeOf(stats, perks), lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
+  // What the ship brings (docs/ship.md, "The ship's stores"): plating and armour bought, wear not yet mended, and half rations.
+  // Plating helps whoever raises: a raise goes 2 further, and so does its top. A head start on every shield let closing in win (#340).
+  const shield = SHIP.shield, worn = rooms.filter((r) => r === 'worn').length, base = edgeOf(stats, perks), plated = rooms.includes('plating') ? FITS.plating : 0
+  const hull = Math.max(Math.min(FITS.wornFloor, SHIP.hull), SHIP.hull + (rooms.includes('armour') ? FITS.armour : 0) - worn * FITS.worn)
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)
@@ -299,8 +303,8 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
 export function lookAhead(s: Ship, all: readonly Command[]): { ship: Ship; cues: ShipCue[] } | null { return refused(s, all) ? null : sail(s, all) }
 
 /** The fight so far is its rounds, one after another, and nothing else. */
-export interface Sortie { picket: Picket; crew?: Crewed | undefined; rooms?: readonly Room[] | undefined; stats?: StationStats | undefined; perks?: StationPerks | undefined; rounds: (readonly Command[])[]; rewinds: number; ship: Ship }
-export const embark = (picket: Picket, crew?: Crewed, rooms?: readonly Room[], stats?: StationStats, perks?: StationPerks): Sortie => ({ picket, ...(crew && { crew }), ...(rooms?.length && { rooms }), ...(stats && { stats }), ...(perks && Object.keys(perks).length && { perks }), rounds: [], rewinds: 0, ship: launch(picket, crew, rooms, stats, perks) })
+export interface Sortie { picket: Picket; crew?: Crewed | undefined; rooms?: readonly Aboard[] | undefined; stats?: StationStats | undefined; perks?: StationPerks | undefined; rounds: (readonly Command[])[]; rewinds: number; ship: Ship }
+export const embark = (picket: Picket, crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks): Sortie => ({ picket, ...(crew && { crew }), ...(rooms?.length && { rooms }), ...(stats && { stats }), ...(perks && Object.keys(perks).length && { perks }), rounds: [], rewinds: 0, ship: launch(picket, crew, rooms, stats, perks) })
 export function order(f: Sortie, move: readonly Command[] | { rewind: number }): Sortie {
   if (!('rewind' in move)) return { ...f, rounds: [...f.rounds, move], ship: sail(f.ship, move).ship }
   if (f.ship.over?.landed) throw new RpgError('You’re already down.')
@@ -308,7 +312,7 @@ export function order(f: Sortie, move: readonly Command[] | { rewind: number }):
   if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= f.rounds.length) throw new RpgError('There’s no such round.')
   return { ...resume(f.picket, f.rounds.slice(0, move.rewind), f.crew, f.rooms, f.stats, f.perks), rewinds: f.rewinds + 1 }
 }
-export const resume = (picket: Picket, rounds: readonly (readonly Command[])[], crew?: Crewed, rooms?: readonly Room[], stats?: StationStats, perks?: StationPerks): Sortie => rounds.reduce<Sortie>(order, embark(picket, crew, rooms, stats, perks))
+export const resume = (picket: Picket, rounds: readonly (readonly Command[])[], crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks): Sortie => rounds.reduce<Sortie>(order, embark(picket, crew, rooms, stats, perks))
 
 /** Everything that can be ordered with this much Power, for looking through them all. */
 export function ordersOf(s: Ship): Command[][] {
