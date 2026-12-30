@@ -6,9 +6,12 @@ import type { Reveal } from '../board/scene'
 import type { Seat } from '../cast'
 import { DRY_LOCK } from './dry-lock'
 import { LAST_LIFT } from './last-lift'
-import { CHALLENGE, CONDUCTOR, LAST_WAY } from './leads'
+import { CHALLENGE, CONDUCTOR, HOLD, LAST_WAY } from './leads'
 import { SHIFT_CHANGE } from './shift-change'
-import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SWEEP, SWEEP_3 } from './operations'
+import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SCRAPYARD, SWEEP, SWEEP_3, TANKS } from './operations'
+import { CAPITALS, QUEENS } from './last'
+import { HERALD_STAGINGS } from './heralds'
+import { LIEUTENANT_STAGINGS } from './lieutenants'
 
 /** Something said on the channel, and the seat it comes from. */
 export interface Line { who: string; says: string }
@@ -20,7 +23,8 @@ export interface Staging {
   intro: string
   /** What people are called in this place, when it isn't what they're carrying. */
   names?: Readonly<Record<string, Partial<Seat>>>
-  build: (m: Mission) => Place
+  /** Its place, dressed as wherever the story's fighting it: a system's id, or nothing outside the story. */
+  build: (m: Mission, system?: string) => Place
   reveal: Reveal
   /** The channel: one short line the first time something matters, eight words at most (§5). Only the invented fight says these. */
   lines: Readonly<Record<string, Line>>
@@ -50,5 +54,10 @@ export const STAGINGS: Readonly<Record<string, Staging>> = {
   'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK, 'the-challenge': CHALLENGE, 'the-last-way': LAST_WAY, 'the-conductor': CONDUCTOR,
   // Operations (docs/operations.md)
   'the-sweep': SWEEP, 'the-roofs': ROOFS, 'the-cage-car': CAGE_CAR, 'the-relay': RELAY, 'the-sweep-3': SWEEP_3, 'the-relay-3': RELAY_3, 'the-gate': GATE, 'the-far-side': FAR_SIDE, 'the-approach': APPROACH,
+  // Every people's Lieutenant, every pair's Herald, and the last foes (docs/foes.md)
+  ...LIEUTENANT_STAGINGS, ...HERALD_STAGINGS,
+  ...CAPITALS, ...QUEENS,
+  // Contracts (docs/rpg/definition.md §3)
+  'contract-scrapyard': SCRAPYARD, 'contract-hold': HOLD, 'contract-tanks': TANKS,
 }
 export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

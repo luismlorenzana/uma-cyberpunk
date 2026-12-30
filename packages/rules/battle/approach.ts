@@ -14,10 +14,20 @@ export interface Approach {
   /** You had to jump for it: nobody has any Charge. */
   hard: boolean
   site?: Site
+  /** The Operation's one repair stop's been taken (RG20): the hull's mended, and the time it took is spent. */
+  repaired?: true
 }
 export function approachOf(s: Ship): Approach {
   if (!s.over?.landed) throw new RpgError('You haven’t landed.')
-  return { broken: SHIP_PARTS.filter((p) => s.hp[p] <= 0), low: s.hull < SHIP.hull / 2, quick: !s.over.hard && s.round <= 3, hard: !!s.over.hard }
+  // A keel ship you landed on as she went down does nothing below at all.
+  return { broken: s.over.sunk ? [...SHIP_PARTS] : SHIP_PARTS.filter((p) => s.hp[p] <= 0), low: s.hull < SHIP.hull / 2, quick: !s.over.hard && s.round <= 3, hard: !!s.over.hard }
+}
+/** The Operation's repair stop, between the bridge and the board (docs/bridge.md, "The repair stop"): the hull's mended, so there's no
+ * Order lost for it, but the time's gone, so there's nothing early about the landing either. Once an Operation. */
+export function repaired(a: Approach): Approach {
+  if (a.repaired) throw new RpgError('You’ve had your stop.')
+  const { site: _, ...rest } = a
+  return { ...rest, low: false, quick: false, repaired: true }
 }
 
 /** The mission as it's fought under that ship. */

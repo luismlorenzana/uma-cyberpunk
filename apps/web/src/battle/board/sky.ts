@@ -2,7 +2,7 @@
 // bottom of the glass. Same look path and same clock as the boards. It decides nothing.
 import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3, type Texture } from 'three'
 import { SceneStage, type LookScene, type TierName } from '@luismlorenzana/uma-stage/look'
-import { SHIP_PARTS, type Flank, type Ship, type ShipPart } from '@cyber/rules/battle'
+import { SHIP_PARTS, type Flank, type Ship, type ShipAim, type ShipPart } from '@cyber/rules/battle'
 import { between, FOV, place, type View } from '../view'
 import { merge, workshop } from './builder'
 import { Clock, linear, out, smooth } from './clock'
@@ -14,7 +14,7 @@ const VIEWS: readonly View[] = [
   { elevation: 5, azimuth: -13, distance: 50, target: [2, 0.2, 0] }, { elevation: 6, azimuth: -11, distance: 39, target: [1.6, 0.2, 0] }, { elevation: 3, azimuth: -7, distance: 27, target: [0.6, 0, 0] },
 ]
 /** Where each part is, for shots, numbers and the page's labels. */
-const AT: Readonly<Record<ShipPart, readonly [number, number, number]>> = { guns: [-5.5, 0.95, 1.3], relay: [-1.5, 3.2, 0], hangar: [0, -0.25, 1.6], tail: [3.6, 1.75, 1.1], engines: [6.7, 0.1, 0.5] }
+const AT: Readonly<Record<ShipAim, readonly [number, number, number]>> = { keel: [2.8, -1.45, 0.9], guns: [-5.5, 0.95, 1.3], relay: [-1.5, 3.2, 0], hangar: [0, -0.25, 1.6], tail: [3.6, 1.75, 1.1], engines: [6.7, 0.1, 0.5] }
 /** Which way your sides are, across the glass. */
 const ACROSS: Readonly<Record<Flank, number>> = { port: -3.1, bow: 0, starboard: 3.1 }
 interface Spark { mesh: Mesh; v: Vector3; life: number; total: number }
@@ -145,10 +145,10 @@ export class SkyView {
     return m
   }
   private async pop(colour: string, size: number, at: Vector3, ms = 220) { const m = this.card(colour, size, at); await this.clock.tween(ms, (t) => { m.material.opacity = (1 - t) ** 1.5; m.scale.setScalar(0.6 + t * 0.9) }, linear); m.removeFromParent(); m.geometry.dispose(); m.material.dispose() }
-  private where(p: ShipPart) { return this.ship.localToWorld(new Vector3(...AT[p])) }
+  private where(p: ShipAim) { return this.ship.localToWorld(new Vector3(...AT[p])) }
   private css(v: Vector3) { const q = v.clone().project(this.stage.camera); return { x: ((q.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - q.y) / 2) * this.canvas.clientHeight } }
   /** Where a part is on the glass. */
-  point(p: ShipPart) { return this.css(this.where(p)) }
+  point(p: ShipAim) { return this.css(this.where(p)) }
   /** Where a hit on that side of yours would show. */
   side(f: Flank | null) { return this.css(this.mine.localToWorld(new Vector3(f ? ACROSS[f] : 0, -1.1, 0))) }
 
@@ -187,7 +187,7 @@ export class SkyView {
     m.removeFromParent(); m.geometry.dispose(); m.material.dispose()
   }
   /** Yours: both guns, and where it lands. */
-  async shot(p: ShipPart, broke: boolean) {
+  async shot(p: ShipAim, broke: boolean) {
     const to = this.where(p)
     for (const g of this.guns) { g.position.z = -0.1; void this.clock.tween(260, (t) => { g.position.z = -0.1 - t * 0.3 }, out) }
     this.shake(0.2)
@@ -196,7 +196,7 @@ export class SkyView {
     for (let i = 0; i < 12; i += 1) this.bit(to, '#ffc36a', 1 + (i % 3) * 0.4, new Vector3(Math.cos(i * 2.4) * 3.4, Math.sin(i * 1.7) * 2.6, 1.5), 0.5 + (i % 4) * 0.08)
     if (!broke) return
     this.clock.freeze(110); this.shake(0.9)
-    this.parts[p].whole.visible = false; this.parts[p].wreck.visible = true
+    if (p !== 'keel') { this.parts[p].whole.visible = false; this.parts[p].wreck.visible = true }
     void this.pop('#ffb14d', 9, to, 420)
     for (let i = 0; i < 34; i += 1) this.bit(to, i % 3 ? '#ffb14d' : '#fff0c2', 1.4 + (i % 5) * 0.4, new Vector3(Math.cos(i * 2.399) * (2 + (i % 4)), Math.sin(i * 1.3) * 3.4, Math.sin(i * 2.1) * 2), 0.9 + (i % 6) * 0.12)
     await this.clock.wait(420)

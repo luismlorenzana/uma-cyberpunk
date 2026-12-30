@@ -124,8 +124,8 @@ const walk = async (page) => {
   await everythingLearned(page)
   await operations(page)
   await sortie(page)
-  // One of each objective, Operations' included: defeat all, reach, hack and escort.
-  for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor', 'The sweep', 'The roofs', 'The relay', 'The far side'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
+  // One of each objective, Operations' included: defeat all, reach, hack and escort. Then a capital's Herald, and a Queen.
+  for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor', 'The sweep', 'The roofs', 'The relay', 'The far side', 'The capital', 'The Queen'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
 }
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/feel')

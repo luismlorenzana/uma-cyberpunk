@@ -10,7 +10,7 @@ packets. Read this before changing anything.
    (`docs/ecosystem/dispatch.md` there): what's being built, in what order, and how to claim a packet. Every task is an
    [issue](https://github.com/luismlorenzana/uma-cyberpunk/issues) in this repo.
 2. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
-   this game's own canon in `games/cyberpunk/`. `content/story-authoring/CANON.md` (a link into the Cyberpunk book) says
+   this game's own canon in `games/cyberpunk/`. `../uma-story/books/cyberpunk/CANON.md`, in the Cyberpunk book, says
    how to read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
 3. The spec page of the system you're changing, in `docs/`. The battle's is `docs/rpg/definition.md`.
 4. `apps/web/README.md` and `packages/rules/battle/README.md`: what the new game already has, and

@@ -2,13 +2,18 @@
 // that are over. A fight is kept as how it began and the player's own turns, which play it back exactly, so closing the game in the
 // middle loses nothing and a save stays small.
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
-import { approachOf, type Approach, type Site } from './approach'
-import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station } from './bridge'
+import { approachOf, repaired, type Approach, type Site } from './approach'
+import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationStats } from './bridge'
 import { PICKETS } from './missions/picket'
-import { replay, step, type Crew, type Fight } from './battle'
-import { battleOf, seatsOf, type Going } from './contract'
-import { managed, type Terms } from './difficulty'
-import { RpgError, type Kit, type Managed, type Turn } from './types'
+import { MISSIONS, replay, step, type Crew, type Fight } from './battle'
+import { battleOf, seatsOf, type Going, type Own } from './contract'
+import { managed, type Difficulty, type Room, type Terms } from './difficulty'
+import { scars } from './foes'
+
+import { canChip, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
+import type { Sheet } from './sheet'
+import type { SkillId } from './skills'
+import { RpgError, type BackId, type Kit, type Managed, type Part, type Turn } from './types'
 
 export interface SavedFight {
   encounter: string
@@ -38,12 +43,22 @@ export interface RpgState {
   sortie?: SavedSortie
   /** How the last sortie ended, kept for the board below it until that fight begins. */
   approach?: { below: string; approach: Approach }
+  /** What the crew's grown into over its fights (`crewbook.ts`). */
+  crew?: CrewBook
+  /** What each named foe remembers of the first fight with you: the first part you broke, by her slot (RG11). */
+  scars?: Readonly<Record<string, Part>>
+  /** Story, Standard or Hard, as picked at the last briefing (RG21). */
+  difficulty?: Difficulty
 }
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
   picket: string
   who: Readonly<Partial<Record<Station, HeroineId>>>
   crew: Crewed
+  /** The rooms the freed places have given the ship, as it flew. */
+  rooms?: readonly Room[]
+  /** Each Heroine's stats, by the station she's at, as she flew. */
+  stats?: StationStats
   rounds: readonly (readonly Command[])[]
   rewinds: number
 }
@@ -52,7 +67,15 @@ export type Pace = 'full' | 'quick' | 'off'
 export const paceOf = (state: RpgState): Pace => state.pace ?? (Object.keys(state.won).length ? 'quick' : 'full')
 export type RpgCommand =
   /** Goes in. Whatever was on is put down for it. `kit` is by seat. */
-  | { type: 'rpg/begin'; encounter: string; party: readonly HeroineId[]; kit?: Kit; terms?: Terms; approach?: Approach }
+  | { type: 'rpg/begin'; encounter: string; party: readonly HeroineId[]; kit?: Kit; terms?: Terms; approach?: Approach
+    /** Each Heroine's sheet, from the pack. Whoever has none fights on the seat's own. */
+    sheets?: Readonly<Record<HeroineId, Sheet>>
+    /** The act it's fought in, for the floor under her ranks. */
+    act?: Act }
+  /** How hard the fights are from here on. The opening is always Standard. */
+  | { type: 'rpg/difficulty'; difficulty: Difficulty }
+  /** What she carries in her Chip, or nothing. */
+  | { type: 'rpg/chip'; her: HeroineId; skill: SkillId | null; role: BackId }
   /** One of the player's turns. */
   | { type: 'rpg/turn'; turn: Turn }
   /** Back to the start of the player's nth turn. */
@@ -65,13 +88,15 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
-  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed }
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Room[]; stats?: StationStats }
   /** One round's orders. */
   | { type: 'rpg/sail'; orders: readonly Command[] }
   /** Back to the start of the nth round. */
   | { type: 'rpg/sail-back'; to: number }
   /** It's over up there: down to the board below, where it was won, or anyway, with everything mended there. */
   | { type: 'rpg/land'; site?: Site; anyway?: true }
+  /** The Operation's one repair stop, between the bridge and the board below (docs/bridge.md). */
+  | { type: 'rpg/repair' }
 
 // Unversioned commands and saves both predate the shorter opening.
 function pinned(encounter: string, terms?: Terms): Terms | undefined {
@@ -81,10 +106,10 @@ function pinned(encounter: string, terms?: Terms): Terms | undefined {
 /** The fight as it stands. */
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
 /** The sortie as it stands. */
-export function reopenSortie({ picket, crew, rounds, rewinds }: SavedSortie): Sortie {
+export function reopenSortie({ picket, crew, rooms, stats, rounds, rewinds }: SavedSortie): Sortie {
   const at = PICKETS[picket]
   if (!at) throw new RpgError(`There’s no sortie called ${picket}.`)
-  return { ...resume(at.picket, rounds, crew), rewinds }
+  return { ...resume(at.picket, rounds, crew, rooms, stats), rewinds }
 }
 /** Going down anyway, after a sortie that never got there: they've had time to mend everything, and it's one Order and no Charge. */
 export const ANYWAY: Approach = { broken: [], low: true, quick: false, hard: true }
@@ -108,10 +133,21 @@ export const rpg: Module<RpgState, RpgCommand> = {
       case 'rpg/begin': {
         // A board under the last sortie is fought as the sortie left it, once.
         const kept = state.approach?.below === command.encounter ? state.approach.approach : undefined
-        const { encounter, party, kit = {}, terms, approach = kept } = command, seats = seatsOf(encounter)
+        const { encounter, party, kit = {}, approach = kept } = command, seats = seatsOf(encounter)
+        // The briefing's difficulty, everywhere but her opening, and what any foe who comes back remembers of you.
+        const again = MISSIONS[encounter]?.units.some((u) => u.again), opening = encounter === 'last-lift'
+        // A contract's played on its next twist: how often it's been won.
+        const asked: Terms = { ...command.terms, ...(state.difficulty && !opening && !command.terms?.difficulty && { difficulty: state.difficulty }), ...(again && state.scars && { scars: state.scars }), ...(MISSIONS[encounter]?.variations && { variation: state.won[encounter] ?? 0 }) }
+        const terms = Object.keys(asked).length ? asked : undefined
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
-        const own = (her: HeroineId) => { const rig = kit[seats[party.indexOf(her)] ?? '']; return rig ? { rig } : {} }
+        // What she's grown into comes from the save and her sheet from the pack. A Chip goes only where the rigs can change.
+        const rigs = !!MISSIONS[encounter]?.hangar
+        const own = (her: HeroineId): Own => {
+          const { rig: chip, ...grown } = ownOf(state.crew, her, party, command.act, command.sheets?.[her]), rig = kit[seats[party.indexOf(her)] ?? '']
+          const both = { ...(rigs && chip), ...rig }
+          return { ...grown, ...(Object.keys(both).length && { rig: both }) }
+        }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
         const { approach: _, ...left } = without(state)
         return { state: { ...(kept ? left : without(state)), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0 } } }
@@ -129,18 +165,30 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const report = read(() => reportOf(reopen(fight), fight.who))
         if (!report) return refuse('It isn’t over yet.')
         return {
-          state: { ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }) },
+          state: {
+            ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
+            // Whatever's over, it's a mission each for whoever went, and a level for the crew if it was won.
+            crew: grown(state.crew, reopen(fight), fight.who, report.won, report.moments),
+            // She remembers the first part you ever broke, and nothing after it.
+            ...(() => { const all = { ...scars(reopen(fight).state), ...state.scars }; return Object.keys(all).length ? { scars: all } : {} })(),
+          },
           events: [{ type: 'battle/done', report }],
         }
       }
       case 'rpg/leave': return { state: without(state) }
       case 'rpg/pace': return { state: { ...state, pace: command.pace } }
+      case 'rpg/difficulty': return { state: { ...state, difficulty: command.difficulty } }
+      case 'rpg/chip': {
+        const { her, skill, role } = command, book = state.crew ?? NEW_CREW, { [her]: _, ...rest } = book.chips
+        if (skill && !canChip(book, her, skill, role)) return refuse('She hasn’t learned that yet.')
+        return { state: { ...state, crew: { ...book, chips: skill ? { ...rest, [her]: skill } : rest } } }
+      }
       case 'rpg/embark': {
         const { picket, who, crew } = command
         if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)
         if (Object.values(who).length !== STATIONS.length || new Set(Object.values(who)).size !== STATIONS.length) return refuse('A station each, and four of them.')
         const { sortie: _, ...rest } = state
-        return { state: { ...rest, sortie: { picket, who, crew, rounds: [], rewinds: 0 } } }
+        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), rounds: [], rewinds: 0 } } }
       }
       // Read back whole each time, like a fight's turns.
       case 'rpg/sail':
@@ -159,6 +207,11 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const approach = ship.over.landed ? read(() => approachOf(ship)) : ANYWAY
         if (command.site === 'ledge' && !approach.quick) return refuse('You weren’t quick enough to choose.')
         return { state: { ...rest, approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) } } } }
+      }
+      case 'rpg/repair': {
+        const kept = state.approach
+        if (!kept) return refuse('There’s nothing between the bridge and a board to stop for.')
+        return { state: { ...state, approach: { ...kept, approach: read(() => repaired(kept.approach)) } } }
       }
       default: return refuse('That isn’t something you can do in a fight.')
     }

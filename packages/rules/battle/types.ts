@@ -139,6 +139,10 @@ export interface UnitSetup {
   escort?: true
   /** Somebody you're bringing through (docs/operations.md): yours to walk, and she does nothing else. */
   ward?: true
+  /** A Queen's Core, up on her rig (docs/foes.md): nobody can aim at it, hack it or drop on it from further than the next tile. */
+  aloft?: true
+  /** One of a Queen's limbs, part of the board: when it breaks it comes apart into light, and its tile is ground to climb. */
+  limb?: 'left' | 'right' | 'legs'
   /** At half her Core she breaks off and leaves (RG11). */
   retreats?: true
   /** She's been taught her weapon's charged move (RG27). */
@@ -230,6 +234,12 @@ export interface Prize { id: string; at: Tile }
 /** What went on at the bench or in the Hangar before a mission, by unit. */
 export type Kit = Readonly<Record<string, Partial<Readonly<Rig>>>>
 
+/** One of a contract's twists: more of them, other salvage, other ground. */
+export interface Variation {
+  more?: readonly UnitSetup[]
+  prizes?: readonly Prize[]
+  floor?: Mission['floor']
+}
 export interface Mission {
   /** Preview the counted part from the matching side on a first tap. */
   hintSide?: boolean
@@ -268,6 +278,8 @@ export interface Mission {
   above?: Above
   /** What falls, burns and blows up keeps pace with everybody's parts. */
   mark?: Mark
+  /** A contract's twists (definition §3, "Short"): it's repeatable, and each time it's played it's the next of these. */
+  variations?: readonly Variation[]
   /** The second of two linked boards: the first, and what it changes here (`linked`). */
   after?: { from: string; links: readonly Link[] }
   /** The lights are out from the start until then. */

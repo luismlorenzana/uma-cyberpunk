@@ -98,11 +98,25 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 - **Losing costs nothing lasting** (`games/cyberpunk/battle.md`, "Never in Cyberpunk"): rewind, start again, or back to the
   ship. A lost mission never takes a Heroine, a bond, a day or a thing she found.
 
+## Contracts
+
+Short boards you can take from the ship's deck as often as you like, once a party's aboard (definition section 3, "Short";
+[#307](https://github.com/luismlorenzana/uma-cyberpunk/issues/307)). None of them has to be done, and each time one's won the next is
+its next twist, round and round (`Mission.variations`, `twisted`): more of them, the ground moved, other salvage. They pay what any
+board does: whatever's on it worth fetching. They're built of what section 5 says a contract teaches, oil, water and live wires, and
+each has something the rules have that no story board stood on:
+
+| Contract | The board | What's new on it |
+|---|---|---|
+| `contract-scrapyard` | A yard of scrap, oil on the ground and a cut cable live in it. Clear it | Two **Mutes walking a beat**, a stop a turn and round again, and whoever's in reach of where one stops gets it. A **lift** at the side takes whoever's on it up to the high ledge |
+| `contract-hold` | A cargo hold on one of their ships, catwalks either side. Bring the quartermaster down | An **airlock**: thrown, its **vacuum** drags everybody in its line two tiles toward it. Two Mutes guard her |
+| `contract-tanks` | A tank farm, water on the low ground and grating that carries current like water. Clear it | A switch that puts it all **live** for a round, and a Mute walking its beat across the wet |
+
+They're short: won inside five rounds. The careful player wins 10 to 13 of 16 on every twist with a second act's crew, and waiting or
+rushing never does (`contracts.test.ts`). Each is dressed as the leading Heroine's home.
+
 ## What isn't here yet
 
 | What | Where |
 |---|---|
-| The capitals' Heralds, and the ten Queens | [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
-| A bridge sortie before a landing, and its stations | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
-| An Operation's repair stop between its parts | With the capitals, [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
 | Every chapter on its requirements, through the four acts | [#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227) |

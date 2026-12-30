@@ -116,6 +116,12 @@ flowchart LR
 | **A flight field** | Flight deck | More landing tiles, and one swap with someone on the ship mid-mission |
 | **A power station** | Reactor | One more Power each round on the bridge |
 
+**Which place gives which** ([#302](https://github.com/luismlorenzana/uma-cyberpunk/issues/302)): the canon doesn't say, so it's
+the order they're freed in. Each capital freed sends the ship one room: the first the Battery, then the Med bay, the Flight deck, the
+Workshop and the Reactor (`ROOMS_FREED`). The Uplink waits, since the canon keeps the Captain at two Orders. They're worked out from
+the story each time, so the save keeps nothing extra, and the ship's bridge lists them. The Workshop makes every part of every rig a
+Mark better, up to the fourth; the Flight deck's extra landing tiles and swap wait for a board that has them.
+
 ### When the ten go together
 
 Act III sends ten. Ten turns before anything changes is too slow on a phone, and the old game's ten-seat battles averaged
@@ -449,7 +455,9 @@ This table was written first, and the six rules under it still hold every board.
 6. There's a second thing worth wanting: a crate, a cable to save, a guard to leave whole. Missing it costs nothing but itself.
 
 **Boards:** about 30 made by hand, each used four to six ways (other side, other hour, other job, another trick), instead of
-172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall.
+172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall. Today it's 57
+boards on 32 maps, and each is dressed as the place it's fought in: a system's home, capital, Reach or node, or the Concord
+([Every place as itself](../foes.md#every-place-as-itself)).
 
 ## 7. Who you fight
 
@@ -468,7 +476,7 @@ of them.
 **Ten peoples, ten habits.** Each of the enemy's peoples brings one habit to every one of her units, so a system feels like
 itself. The canon's `games/cyberpunk/foes.md` settles nine: packs of three · floods the floor · burns it · leaves a decoy · picks
 one of you to duel · charges in a line and freezes it · can't be seen until she hits · shrugs off her first break · shuts
-every way out but one. The tenth is the book's to set.
+every way out but one. The tenth the book set ([who you fight](../foes.md)): she comes in on the flank you aren't watching.
 
 **The AI** keeps the old game's scorer: she rates every sensible turn with the forecast's own numbers. New: each rank and habit
 weighs things its own way, and none of them knows anything you don't.
@@ -687,6 +695,21 @@ nobody Covers her and nobody answers. It takes a Charge each, once a mission.
 
 Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it.
 
+**How it's kept, and how it reaches a fight** ([#301](https://github.com/luismlorenzana/uma-cyberpunk/issues/301)). The save keeps only
+counts (`crew` in `rpg`, `crewbook.ts`): story missions won, each Heroine's missions in each job, each pair's missions together, the
+pairs who've made their move, and the skill in each one's Chip. Every story fight is built from them as it begins:
+
+| | From | In the fight |
+|---|---|---|
+| **Crew level** | One a story mission won | Everyone's, with what each level gives |
+| **Her ranks** | Her missions in each job, with the act's floor under them | The skills of the job on her back, as far as she's got |
+| **The job she practises** | The seat she fights in: its rig's back unit | A mission there, won or lost; half as much again in her own role |
+| **Partners** | Missions with each of the others going | Crossfire at full, the free Cover, the pair move, by rank |
+| **Her sheet** | The pack's `sheet/<soul id>`: her role, stats, habit and signature | Her speed, how much her parts take, what she carries, her habit and her own signature. Whoever has none fights on the seat's own |
+| **The Chip** | Opens once she has a second rank in a job that isn't her role; she picks one skill she's learned from another job, in the Hangar | That skill, wherever the rigs can change |
+
+The briefing shows the crew's level and each Heroine's habit. All of it survives a reload, because it's counts.
+
 ## 11. What a bond does here
 
 The Life track owns the tier, the bar and whether a perk is lit: Friend above 0, Trusted above 25, Dating above 50, True Love
@@ -813,8 +836,9 @@ So rushing in and taking her apart are both plans, and the ledge is only a good 
 better), pulling away (she does that for you), and the keel as a target on a picket (it would be one order, over and over).
 The keel is for ships that stay and fight: Capitals and up.
 
-**Who's at each station counts now,** by her job ([the bridge](../bridge.md)). **Still to come:** her stats and habit counting
-there too, a repair stop inside an Operation, and bigger ships.
+**Who's at each station counts now,** by her job and one of her stats, and each capital has a keel ship that stays and fights,
+flown before its Herald, with the Operation's one repair stop before the board below ([the bridge](../bridge.md)). **Still to
+come:** her habit counting at a station.
 
 ## 14. Losing, difficulty and never dying
 
@@ -834,7 +858,11 @@ there too, a repair stop inside an Operation, and bigger ships.
 | **Big attacks** | A round longer to answer | As written | As written, and Lieutenants have two |
 | **On the board** | Fewer guards | As written | One more group, and every foe comes in with a Charge more |
 
-Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard.
+Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard. The pick is kept
+in the save (`rpg.difficulty`), and every fight after it is on it until it's changed.
+
+**What a named foe remembers** (RG11) is kept the same way: the first part you broke of each, by her slot (`rpg.scars`). Only the
+first: whatever else you break of her later, that's what she's rebuilt heavier, and only a fight with somebody coming back reads it.
 
 **How far apart they are,** for a careful player on her first try, and nobody wins any of them by waiting:
 
@@ -882,6 +910,11 @@ Low perspective, about 40 degrees, on the shared HD-2D stage. **It doesn't spin.
 stands in front fades, a pinch gives two sizes, and a two-finger pull tips it into a flat plan with the heights written on.
 Turning a full circle is what Triangle Strategy does, and it's lovely, but on a phone it's a third hand, and every board
 would need four good sides instead of one.
+
+**Built** ([#307](https://github.com/luismlorenzana/uma-cyberpunk/issues/307), `apps/web/src/battle/view.ts`): two fingers spread
+go nearer in and pinch back to the whole board, from the same angle; two fingers pulled down tip it straight down into the flat plan,
+with a height on every raised tile, and pulled up leave it. A trackpad's pinch does the same. A strike's dive comes back to whichever
+it was.
 
 ### The hit
 
@@ -973,7 +1006,7 @@ the Hangar between missions, and the bridge from the ship ([the bridge](../bridg
 | **The bridge: The picket** · **playable** | One patrol ship over the lock, five rounds. What you leave whole is waiting in the dry lock: shells, turrets, a second wave |
 | **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
 | **Signatures** · **playable** | All ten shapes and ten twists, at three Charge, each with its moment |
-| **The three lead fights** · **playable** | [Who you fight](../foes.md): the challenge, the last way and the conductor, each on its own board |
+| **The lead fights** · **playable** | [Who you fight](../foes.md): a board for every people's Lieutenant (the challenge, the last way and eight more), one for every pair's Herald with both Lieutenants back (the conductor and nineteen more), and the last foes; whoever the story sends is the one on the board |
 | **Everything she can learn** · **playable** | All 25 skills, the Chip, partners, and what's between you. Each is a button on her card or beside Strike, and only while the rules would take it |
 | **Every Order, and calling her name** · **playable** | The three that need one of the ship's rooms, and the one that needs her, wait for those |
 

@@ -18,6 +18,9 @@ function systemsOf(library: Library) {
 
 const kit = () => drawnKit('ship')
 
+/** What each capital freed sends the ship, in the battle rules' order (`ROOMS_FREED`, docs/rpg/definition.md §3). */
+export const BATTLE_ROOMS = ['Battery', 'Med bay', 'Flight deck', 'Workshop', 'Reactor'] as const
+
 export default function Deck({ area, people, busy, onArea, onVisit }: DayPlaceProps) {
   const { state, library, art, files, person, go, send, settings } = useGame()
   const life = state<LifeState>('life')!
@@ -84,8 +87,10 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             const aboard = s?.parties.filter(p => boarded.has(p.pair)).length ?? 0
             return <li key={i}><b>{s?.name || `System ${i + 1}`}</b><small>{s && freed(s, story) ? 'Free' : 'Closed'} · {aboard} parties aboard</small></li>
           })}</ol>
+          {systems.some(s => freed(s, story)) && <p data-rooms>From the freed places: {BATTLE_ROOMS.slice(0, systems.filter(s => freed(s, story)).length).join(' · ')}</p>}
           <button onClick={() => go('life/book')}>Crew pages</button>
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
+          {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
         </>}
         {here === 'mess' && <>
           <h2>Steward · {Math.max(0, Math.min(fittings.length, boarded.size) - ship.rooms.length)} rooms to fit</h2>
