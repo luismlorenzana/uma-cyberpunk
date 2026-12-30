@@ -81,6 +81,21 @@ const operations = async (page) => {
   await button(page, 'Go'); await page.until('.rg-brief'); await button(page, 'From the left'); await button(page, 'Go'); await ready(page); await page.look('an Operation')
   await enter(page, 'The far side'); await page.until('.rg-brief'); await button(page, 'Go'); await ready(page); await page.look('somebody to bring through')
 }
+/** The bridge (docs/bridge.md): the picket, with a crew at their stations, flown to its end with two shots a round at the first part
+ * still there. */
+const sortie = async (page) => {
+  await page.go('/rpg'); await page.until('.rg-title nav button'); await button(page, 'The picket')
+  const until = (want) => page.eval(`(async () => { const stage = () => document.querySelector('.rg[data-stage]')?.dataset.stage, nap = (ms) => new Promise((r) => setTimeout(r, ms))
+    for (let i = 0; i < 200 && !window.__sky; i++) await nap(50)
+    for (let i = 0; i < 300 && !${JSON.stringify(want)}.includes(stage()); i++) { await __sky.run(400); await nap(1) } })()`)
+  await until(['choose']); await page.look('a sortie')
+  for (let round = 0; round < 6 && await page.has('.rg[data-stage="choose"]'); round++) {
+    await page.eval(`(() => { const p = [...document.querySelectorAll('.rg-part:not(:disabled)')][0]; p?.click(); p?.click() })()`)
+    await page.press('.rg-hud [data-main]')
+    await until(['choose', 'landed', 'lost'])
+  }
+  await page.look('a sortie that’s over')
+}
 /** Every fight to its end, by turns picked at random from all there are, so there's nothing that can happen that the board can't show. What
  * breaks is in the page's own errors, and the check fails on those. */
 const toTheEnd = async (page, title, learned, seed) => {
@@ -108,6 +123,7 @@ const walk = async (page) => {
   await nextFights(page)
   await everythingLearned(page)
   await operations(page)
+  await sortie(page)
   // One of each objective, Operations' included: defeat all, reach, hack and escort.
   for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor', 'The sweep', 'The roofs', 'The relay', 'The far side'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
 }

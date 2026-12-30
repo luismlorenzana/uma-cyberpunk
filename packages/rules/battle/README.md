@@ -30,7 +30,7 @@ SIM=dry-lock N=200 G=0.75,1 pnpm --filter @cyber/rules test simulate
 | **10. Levels, jobs, partners** | The crew level, job ranks, all 25 skills, partners and their own move | – |
 | **11. Bonds** | The four perks, what a mission takes, and the moments a fight hands back, through uma-engine's contract (`contract.ts`) | – |
 | **12. Orders** | All six, and the rooms aboard that give three of them | The rooms ([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220)) |
-| **13. The bridge** | The picket: one patrol ship, and what breaking her changes below | More than one sortie, and who's at each station counting ([#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226)) |
+| **13. The bridge** ([its page](../../../docs/bridge.md)) | The picket: one patrol ship, and what breaking her changes below. Four stations, each with what her job adds there (`knacks`), and the sortie in the save until the board below it begins | More sorties: the capitals' ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)) and the canon's other cues ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227)) |
 | **14. Losing** | Rewinds, the way out for whoever knelt, and Story, Standard and Hard | – |
 
 The canon's `games/cyberpunk/power.md` and `pages/combat.md` win where they differ from the spec.

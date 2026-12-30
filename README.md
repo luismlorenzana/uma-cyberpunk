@@ -21,7 +21,6 @@ session takes one.
 | [apps/web/](apps/web/README.md) | The new game, as an app you install. [The fight's page](apps/web/src/battle/README.md) says how its screen works |
 | [apps/api/](apps/api/) | Its API: sign-in, saves and released content |
 | [packages/rules/](packages/rules/README.md) | Its rules, pure and tested. [The battle's page](packages/rules/battle/README.md) says what's built of the spec |
-| [harvest/](harvest/README.md) | The Hangar's and the bridge's screens, kept from the old game, waiting for the packets that take them |
 | [infra/](infra/README.md) | Its cloud pieces, and what they cost |
 | [scripts/](scripts/) | The checks CI runs, and the icon maker |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |

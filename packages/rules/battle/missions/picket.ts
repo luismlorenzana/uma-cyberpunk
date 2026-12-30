@@ -10,3 +10,6 @@ export const PICKET: Picket = {
   runs: [2, 4],
   rewinds: 3,
 }
+
+/** Every sortie there is, by its id, and the board the five go down to after it (docs/bridge.md). */
+export const PICKETS: Readonly<Record<string, { picket: Picket; below: string }>> = { [PICKET.id]: { picket: PICKET, below: 'dry-lock' } }
