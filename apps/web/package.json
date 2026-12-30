@@ -11,7 +11,8 @@
     "lint": "tsc --noEmit && node scripts/check-words.mjs",
     "feel": "node scripts/check-feel.mjs",
     "play": "node scripts/check-play.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "design": "DESIGN_EXPORT=1 vitest run src/design"
   },
   "dependencies": {
     "@cyber/rules": "workspace:*",

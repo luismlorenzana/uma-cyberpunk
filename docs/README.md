@@ -14,3 +14,21 @@ One page for each system: `docs/<system>.md`. Code and tests cite these pages by
 | [bridge.md](bridge.md) | The bridge: a sortie, the four stations and who's at them, and what it changes below |
 | [operations.md](operations.md) | Operations: the seven objectives, the first release's boards, two linked boards, and what goes before and after a mission |
 | [rpg/definition.md](rpg/definition.md) | The battle: on the ground, from the bridge, and what goes between them. [With things to try](rpg/previews/definition.html) |
+
+## Uma Design's numbers
+
+uma-platform's **Uma Design** (signed in at https://uma-platform.web.app/design) charts each game's mechanics from numbers the
+game exports, never typed by hand. `pnpm design:export` writes Cyberpunk's to `.cache/design/design.json` (ignored by git), and
+uma-platform's `node tools/design/sync.mjs push` reads it from there.
+
+- **What's in it:** charts computed from the real rules and the game's own players, each with a stable id, its pillar, and the
+  spec page its numbers come from: how often a standard mission is won by how well you choose, and what each job costs in
+  Charge ([the battle](rpg/definition.md), §4); what the crew's level has given level by level, and the missions before each job
+  rank and partner rank (§10); what a mission takes from her Morale (§11). Then Life's tuning with Morale's own numbers
+  (`apps/web/src/morale.ts`), from which uma-platform draws what time together fills, her road's pace and Life's simulator
+  ([Morale aboard](life.md#morale-aboard)), and the stores once the ship has them
+  ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)).
+- **Numbers and the rules' words only:** no story text, no names and no mission ids.
+- **Where it's built:** `apps/web/src/design/design.ts`, beside the app because Morale's tuning is the app's, and its test holds
+  every chart to its shape and its spec page to a file that exists. A packet that changes a number changes the chart with it;
+  one that adds a mechanic worth seeing adds its chart there.
