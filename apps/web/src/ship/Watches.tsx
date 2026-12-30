@@ -35,7 +35,8 @@ export default function Watches() {
     const on = duty.includes(id)
     const where = location(life, id, ship.exchange)
     const remote = where.area === CHANNEL
-    const available = today && (!on || life.part !== 'first') && mayCallOn(life, 'cyberpunk', id)
+    // On watch she can be lent a hand at her post: the one visit there (docs/life.md, "Watches and ports").
+    const available = today && mayCallOn(life, 'cyberpunk', id)
     const label = remote ? 'Call' : where.area === PORT ? 'Ashore' : titles[roomOf({ ...where, known: true, may: available }, ship.rooms, sent)]
     return <li key={id}>
       <button onClick={() => go(`life/her/${id}`)}>{name(id)}</button>

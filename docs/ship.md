@@ -18,7 +18,8 @@ Fitting a room makes it a destination for crew on break. Ship work spends no tim
 The duty roster controls visits. A page stays accessible during duty. Private rooms
 have no command actions.
 
-On Wednesday and Saturday during free watch, a ready boat can reach a liberated
+The boat stands down at each day's end: it's readied for a landing, and readied again for the next
+([#330](https://github.com/luismlorenzana/uma-cyberpunk/issues/330)). On Wednesday and Saturday during free watch, a ready boat can reach a liberated
 capital. The return door always works. Travel spends no watch. The calendar and
 campaign own time and liberation respectively. When a calendar lists specific ports,
 only that day's destination qualifies. With dates alone, calls rotate through the

@@ -57,6 +57,22 @@ describe('docs/life.md · two daylight watches and a night', () => {
     for (const who of crew) expect(onDuty(life, who, day + 1, trade)).toBe(onDuty(life, who, day + 1))
   })
 
+  it('lets her be lent a hand at her post on watch, the one visit there, and keeps going somewhere for ashore (docs/life.md)', () => {
+    const { life, crew } = make()
+    const world = (save: Ship) => ({ read: (key: string) => key === 'ship' ? save : life, game: 'cyberpunk' }) as unknown as World
+    const duty = crew.find(id => onDuty(life, id))!, free = crew.find(id => !onDuty(life, id))!
+    const visit = (who: string, as: 'talk' | 'hand' | 'outing') => () => roster.apply(life, { type: 'life/visit', with: [who], as }, world(empty))
+    expect(visit(duty, 'talk')).toThrow('Lend her a hand')
+    expect(visit(duty, 'hand')).not.toThrow('on watch')
+    // Aboard, there's nowhere to go: going somewhere with her is going ashore, on a port day.
+    expect(visit(free, 'outing')).toThrow('ashore')
+  })
+  it('stands the boat down at the day’s end', () => {
+    const ready = { ...empty, ready: true }
+    expect(ship.hear!(ready, { type: 'life/day', day: 2 } as never, {} as World)).toEqual({ ...ready, ready: false })
+    expect(ship.hear!(empty, { type: 'life/day', day: 2 } as never, {} as World)).toBe(empty)
+  })
+
   it('opens the channel after her own second part', () => {
     const { life } = make()
     const before = { ...life, bonds: {} }

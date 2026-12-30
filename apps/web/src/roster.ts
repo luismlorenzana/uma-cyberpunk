@@ -1,7 +1,7 @@
-import { life, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import { life, PORT, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
 import { tuneMorale } from './morale'
 import { arrivals, type Ship } from './ship/ship'
-import { canSee } from './ship/watch'
+import { canSee, location } from './ship/watch'
 import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
 
 /** docs/story.md. The pack's forty parties are numbered in adjacent pairs. Life keeps the personal road. */
@@ -20,8 +20,13 @@ tuneMorale()
 export const roster: typeof life = {
   ...life,
   apply(state, order, world) {
-    if (order.type === 'life/visit' && order.with.some(id => !canSee(state, id, world.read<Ship>('ship')?.exchange)))
-      return refuse('She’s on watch. Try later.')
+    // Watches and ports (docs/life.md, "Watches and ports"): on watch, the one visit is a hand at her post; and going somewhere with her,
+    // on a ship, is going ashore, on a port day.
+    if (order.type === 'life/visit') {
+      const trade = world.read<Ship>('ship')?.exchange
+      if (order.as !== 'hand' && order.with.some(id => !canSee(state, id, trade))) return refuse('She’s on watch. Lend her a hand at her post, or try later.')
+      if (order.as === 'outing' && order.with.some(id => location(state, id, trade).area !== PORT)) return refuse('Going somewhere with her is going ashore, on a port day.')
+    }
     if (order.type !== 'life/cast') return life.apply(state, order, world)
     const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>
       [id, entry.party ? { ...entry, waits: true as const } : entry]))
