@@ -210,18 +210,32 @@ have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits
 | | | `queen-virelai-inner` | 9 of 12 |
 
 **Where they're fought:** a home's `capital` chapter is its capital's Herald, and its `node` chapter is its outer Queen. The game's
-`finale-1` (the five inner Queens together) and `finale-2` (where the outer Queens sleep) are each a board of these, and which of
-them, in what order, is the story's packet's ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227)).
+own two last chapters ([#323](https://github.com/luismlorenzana/uma-cyberpunk/issues/323)) are each a Queen's board, and nothing in
+the story falls to a win nobody fought:
+
+| Chapter | Its road | Its objective |
+|---|---|---|
+| `story/finale-1`: the five who rule it all | The relay at Mark 3, as a node's road is the sweep | The inner Queen the story sends, on her own board in the Concord (`queen-<system>-inner`) |
+| `story/finale-2`: where the rest are sleeping | The sweep at Mark 3 | The outer Queen the story sends, in the Hush (`hush-<system>`) |
+
+- **Which Queen:** the story sends both finales the same two Queens, by slot, and each takes the one it's about: the Concord an
+  inner Queen, the Hush an outer one. With none sent, it's the first system's. Which two, and in what order, is the story's packet's
+  ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227)).
+- **The Hush is her own board, fought again where she sleeps.** An outer Queen's voice anchors her node, and her body sleeps in the
+  Hush (the canon's `games/cyberpunk/foes.md`, "The ranks"), so `hush-<system>` is her node's board, rig, tuning and all, dressed as
+  the Hush. Her node's three wins in four hold there, and a test says the two boards are the same but for where they are.
+- **Both are Operations** (definition section 3, "What carries"): what breaks on the road carries to the Queen.
 
 ## Every place as itself
 
-There are 57 boards on 32 maps ([#304](https://github.com/luismlorenzana/uma-cyberpunk/issues/304)): the first fights', the first
-release's Operations, a Lieutenant's for each way, four Herald stages, each capital's yard, each system's node, and the Concord. A
+There are 65 boards on 35 maps ([#304](https://github.com/luismlorenzana/uma-cyberpunk/issues/304)): the first fights', the first
+release's Operations, the contracts, a Lieutenant's for each way, four Herald stages, each capital's yard, each system's node (each outer
+Queen's board twice, at her node and in the Hush), and the Concord. A
 board's map is the same wherever it's fought; **what stands round it is the place's**, and every board is somewhere. There's no plain
 yard left (`apps/web/src/battle/board/places.ts`).
 
-- **Twenty-one places,** by id: each system's `home`, `capital`, `reach` and `node` (`arclight/home` and the rest), and
-  `halcyon/concord`. Their names are the pack's; the code says none.
+- **Twenty-two places,** by id: each system's `home`, `capital`, `reach` and `node` (`arclight/home` and the rest),
+  `halcyon/concord`, and `the-hush`, still, cold and nearly dark. Their names are the pack's; the code says none.
 - **Which place:** a board is fought where its act is. Act I's boards at home, Act II's at the capital, Act III's in the Reach (their
   Mark is 3), an outer Queen at her node and an inner Queen in the Concord. A capital's and a Queen's place is their own; every other
   board is in the system the story's fighting it in: a home's chapter says so, a named foe's slot does, and otherwise it's the

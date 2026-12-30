@@ -9,7 +9,7 @@ import { LAST_LIFT } from './last-lift'
 import { CHALLENGE, CONDUCTOR, HOLD, LAST_WAY } from './leads'
 import { SHIFT_CHANGE } from './shift-change'
 import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SCRAPYARD, SWEEP, SWEEP_3, TANKS } from './operations'
-import { CAPITALS, QUEENS } from './last'
+import { CAPITALS, HUSHES, QUEENS } from './last'
 import { HERALD_STAGINGS } from './heralds'
 import { LIEUTENANT_STAGINGS } from './lieutenants'
 
@@ -56,7 +56,7 @@ export const STAGINGS: Readonly<Record<string, Staging>> = {
   'the-sweep': SWEEP, 'the-roofs': ROOFS, 'the-cage-car': CAGE_CAR, 'the-relay': RELAY, 'the-sweep-3': SWEEP_3, 'the-relay-3': RELAY_3, 'the-gate': GATE, 'the-far-side': FAR_SIDE, 'the-approach': APPROACH,
   // Every people's Lieutenant, every pair's Herald, and the last foes (docs/foes.md)
   ...LIEUTENANT_STAGINGS, ...HERALD_STAGINGS,
-  ...CAPITALS, ...QUEENS,
+  ...CAPITALS, ...QUEENS, ...HUSHES,
   // Contracts (docs/rpg/definition.md §3)
   'contract-scrapyard': SCRAPYARD, 'contract-hold': HOLD, 'contract-tanks': TANKS,
 }

@@ -15,7 +15,7 @@ afterAll(() => { vi.restoreAllMocks() })
 
 describe('the places', () => {
   it('are every system’s home, capital, Reach and node, and the Concord, and no two look the same', () => {
-    expect(Object.keys(PLACES).sort()).toEqual([...SYSTEMS.flatMap((s) => ['capital', 'home', 'node', 'reach'].map((k) => `${s}/${k}`)), 'halcyon/concord'].sort())
+    expect(Object.keys(PLACES).sort()).toEqual([...SYSTEMS.flatMap((s) => ['capital', 'home', 'node', 'reach'].map((k) => `${s}/${k}`)), 'halcyon/concord', 'the-hush'].sort())
     const looks = Object.values(PLACES).map((l) => JSON.stringify([l.light, l.lamps, l.props, l.kind]))
     expect(new Set(looks).size).toBe(looks.length)
     // A system's four share its colour and what its occupation takes; the kind of place changes the light.
@@ -23,13 +23,13 @@ describe('the places', () => {
   })
   it('each board’s is the act it’s fought in: a capital and a Queen their own, and every other wherever the story fights it', () => {
     expect([kindOf(MISSIONS['the-sweep']!), kindOf(MISSIONS['lieutenant-nacre-outer']!), kindOf(MISSIONS['the-approach']!), kindOf(MISSIONS['herald-virelai-inner-1']!)]).toEqual(['home', 'home', 'reach', 'reach'])
-    expect([placeOf(MISSIONS['capital-nacre']!, 'virelai'), placeOf(MISSIONS['queen-cindervale-outer']!), placeOf(MISSIONS['queen-nacre-inner']!)]).toEqual(['nacre/capital', 'cindervale/node', 'halcyon/concord'])
+    expect([placeOf(MISSIONS['capital-nacre']!, 'virelai'), placeOf(MISSIONS['queen-cindervale-outer']!), placeOf(MISSIONS['queen-nacre-inner']!), placeOf(MISSIONS['hush-nacre']!, 'virelai')]).toEqual(['nacre/capital', 'cindervale/node', 'halcyon/concord', 'the-hush'])
     expect([placeOf(MISSIONS['the-roofs']!, 'far-meridian'), placeOf(MISSIONS['the-gate']!, 'virelai'), placeOf(MISSIONS['the-relay']!)]).toEqual(['far-meridian/home', 'virelai/reach', 'arclight/home'])
   })
 })
 
 describe.each(Object.keys(STAGINGS).filter((id) => MISSIONS[id]))('%s', (id) => {
-  const m = MISSIONS[id]!, kind = kindOf(m), own = kind === 'capital' || kind === 'node' || kind === 'concord'
+  const m = MISSIONS[id]!, kind = kindOf(m), own = kind === 'capital' || kind === 'node' || kind === 'concord' || kind === 'hush'
   it(own ? 'is built as its own place' : 'is built as every system’s place it can be fought in', () => {
     for (const system of own ? [undefined] : SYSTEMS) {
       const place = STAGINGS[id]!.build(m, system)

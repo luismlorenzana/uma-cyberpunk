@@ -9,7 +9,7 @@ import type { builder } from './builder'
 export type System = 'arclight' | 'nacre' | 'cindervale' | 'far-meridian' | 'virelai'
 export const SYSTEMS: readonly System[] = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai']
 /** Act I is at home, Act II at the capital, Act III in the Reach, and Act IV at the node; the inner Queens are in the Concord. */
-export type Kind = 'home' | 'capital' | 'reach' | 'node' | 'concord'
+export type Kind = 'home' | 'capital' | 'reach' | 'node' | 'concord' | 'hush'
 
 export interface Look {
   light: Partial<SceneLight>
@@ -35,6 +35,8 @@ const KIND: Readonly<Record<Exclude<Kind, 'reach'>, { sky: readonly [string, str
   capital: { sky: ['#0a0712', '#241634', '#5a3050', '#b06a5a'], fog: '#22182c', warm: '#ffcf83' },
   node: { sky: ['#030308', '#0e0a1e', '#251a42', '#4a3070'], fog: '#0e0a1e', warm: '#d3a8ff' },
   concord: { sky: ['#0a0a12', '#22223a', '#4a4a6a', '#a0a0c0'], fog: '#1a1a2a', warm: '#fff0c8' },
+  // Where the outer Queens' bodies sleep: still, cold and nearly dark.
+  hush: { sky: ['#020204', '#07070d', '#12121c', '#3a3c52'], fog: '#06060a', warm: '#9aa4d0' },
 }
 
 /** Every place there is: `arclight/home` and the rest, and `halcyon/concord`. */
@@ -44,11 +46,13 @@ export const PLACES: Readonly<Record<string, Look>> = Object.fromEntries([
     return [`${system}/${kind}`, { light: sky(k.sky, k.fog, own.court, kind === 'reach' ? 0.016 : 0.012), lamps: [k.warm, own.court], wall: own.wall, props: own.props, kind }]
   })),
   ['halcyon/concord', { light: sky(KIND.concord.sky, KIND.concord.fog, '#fff0c8'), lamps: [KIND.concord.warm, '#c8d8ff'], wall: '#8a8aa0', props: 'concord', kind: 'concord' }],
+  ['the-hush', { light: sky(KIND.hush.sky, KIND.hush.fog, '#5a6488', 0.02), lamps: [KIND.hush.warm, '#4a5070'], wall: '#2a2a36', props: 'concord', kind: 'hush' }],
 ])
 
 /** Which kind of place a board is fought in: by its Mark, the act it's fought in, and a Queen by which of her people she is. */
 export function kindOf(m: Pick<Mission, 'id' | 'mark'>): Kind {
   if (m.id.startsWith('queen-')) return m.id.endsWith('-inner') ? 'concord' : 'node'
+  if (m.id.startsWith('hush-')) return 'hush'
   return m.id.startsWith('capital-') ? 'capital' : m.mark === 3 ? 'reach' : 'home'
 }
 /** The place a board's fought in: a capital's and a Queen's are their own, and every other board is wherever the story's fighting it.
@@ -56,6 +60,7 @@ export function kindOf(m: Pick<Mission, 'id' | 'mark'>): Kind {
 export function placeOf(m: Pick<Mission, 'id' | 'mark'>, system?: string): string {
   const kind = kindOf(m)
   if (kind === 'concord') return 'halcyon/concord'
+  if (kind === 'hush') return 'the-hush'
   const own = SYSTEMS.find((s) => m.id.startsWith(`capital-${s}`) || m.id.startsWith(`queen-${s}-`)) ?? SYSTEMS.find((s) => s === system) ?? 'arclight'
   return `${own}/${kind}`
 }

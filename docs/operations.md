@@ -52,6 +52,9 @@ one for each fight in the first release's chapters, where every party plays the 
 | **The lieutenant** (Act I) | **The relay** · hack | **Her people's lead fight** ([foes.md](foes.md)) · defeat the leader |
 | **The crossing** (Act III, a pair) | The sweep, at Mark 3 | **The gate, then the far side** · hack, then escort, on two linked boards |
 | **The expedition** (Act III, a pair) | The relay, at Mark 3, with more of them in rounds four and five | **The approach, then the conductor** · defeat all, then defeat the leader, on two linked boards |
+| **A home's capital** (Act II, an Operation) | The roofs | **Its capital** · defeat the leader, with a keel ship over it ([foes.md](foes.md)) |
+| **A home's node** (Act IV, an Operation) | The sweep, at Mark 3 | **Its outer Queen** · defeat the leader |
+| **The finales** (Act IV, the game's, Operations) | The relay, then the sweep, at Mark 3 | **An inner Queen in the Concord, then an outer Queen in the Hush** · defeat the leader ([foes.md](foes.md)) |
 
 - **The sweep:** a yard on three levels, with a gantry along the back. A lead voice and four of the Chorus, two more at the
   start of round three, and a barrel of oil where they bunch.
