@@ -51,5 +51,7 @@ const campaign: Extension = {
   ],
 }
 const ship: Extension = { id: 'ship', module: () => import('./ship/ship').then(m => m.ship) }
+/** The ship's stores, on Life's shared stores engine (docs/ship.md, "The ship's stores"). */
+const economy: Extension = { id: 'economy', module: () => import('./ship/economy').then(m => m.economy) }
 const logbook: Extension = { id: 'logbook', module: () => import('./homeLife').then(m => m.logbook) }
-export const EXTENSIONS: readonly Extension[] = [campaign, ship, logbook, ...Object.values(battle).map((file) => file.default), standIns]
+export const EXTENSIONS: readonly Extension[] = [campaign, ship, economy, logbook, ...Object.values(battle).map((file) => file.default), standIns]

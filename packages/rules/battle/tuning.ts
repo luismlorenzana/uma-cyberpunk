@@ -97,6 +97,9 @@ export const PAIR_SHARE = 1.5
 export const IN_STEP = 2
 /** What calling her name takes from her bar, on top of the mission. */
 export const RESONANCE_BAR = 20
+/** What the ship's fits and its state do on the bridge (docs/ship.md, "The ship's stores"): what plating adds to a raise and its top,
+ * armour's hull, a condenser's Power more on a reroute, what each point of wear takes off the hull, and the hull it never goes below. */
+export const FITS = { plating: 2, armour: 6, condenser: 1, worn: 4, wornFloor: 20 } as const
 /** What a sortie takes of each of the four at the stations: a short mission's (docs/bridge.md, "What it takes, and what comes back"). */
 export const SORTIE_BAR = 10
 /** Foes (`foes.ts`): what a shut way out takes before it gives, how much sooner a Herald's turns come once she's dropped her

@@ -9,13 +9,18 @@ import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
 import { RESONANCE_BAR, SALVAGE_KEEP, SORTIE_BAR } from './tuning'
 import { battleOf, seatsOf, type Going, type Own } from './contract'
-import { managed, type Difficulty, type Room, type Terms } from './difficulty'
+import { managed, type Aboard, type Difficulty, type Room, type Terms } from './difficulty'
 import { scars } from './foes'
 
 import { canChip, flown, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
 import type { Sheet } from './sheet'
 import type { SkillId } from './skills'
 import { RpgError, type BackId, type Kit, type Managed, type Part, type Turn } from './types'
+
+// What the bag lets go of, for the ship's stores to hear (docs/ship.md, "The ship's stores"): a kept part sold at port, or broken down.
+declare module '@luismlorenzana/uma-engine' {
+  interface GameEvents { 'rpg/parted': { id: string; how: 'sell' | 'scrap' } }
+}
 
 export interface SavedFight {
   encounter: string
@@ -62,7 +67,7 @@ export interface SavedSortie {
   who: Readonly<Partial<Record<Station, HeroineId>>>
   crew: Crewed
   /** The rooms the freed places have given the ship, as it flew. */
-  rooms?: readonly Room[]
+  rooms?: readonly Aboard[]
   /** Each Heroine's stats, by the station she's at, as she flew. */
   stats?: StationStats
   /** Who leads the five who go down after it: which pair it is, when more than one is aboard (docs/bridge.md). */
@@ -101,13 +106,15 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
-  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Room[]; stats?: StationStats; /** Who leads the five going down after. */ down?: HeroineId }
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; /** Who leads the five going down after. */ down?: HeroineId }
   /** One round's orders. */
   | { type: 'rpg/sail'; orders: readonly Command[] }
   /** Back to the start of the nth round. */
   | { type: 'rpg/sail-back'; to: number }
   /** It's over up there: down to the board below, where it was won, or anyway, with everything mended there. */
   | { type: 'rpg/land'; site?: Site; anyway?: true }
+  /** A kept part let go of: sold at port, or broken down for the ship's parts (docs/ship.md, "The ship's stores"). */
+  | { type: 'rpg/part-out'; id: string; how: 'sell' | 'scrap' }
   /** The Operation's one repair stop: the ship's, between the bridge and the board below (docs/bridge.md), or with `ground`, the ground's
    * choice of three before its next board (docs/rpg/definition.md §3). */
   | { type: 'rpg/repair'; ground?: StopChoice }
@@ -249,6 +256,12 @@ export const rpg: Module<RpgState, RpgCommand> = {
           state: { ...rest, crew: flown(state.crew, report.fought), approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } },
           events: [{ type: 'battle/done', report }],
         }
+      }
+      case 'rpg/part-out': {
+        const n = state.bag[command.id] ?? 0
+        if (n < 1) return refuse('That isn’t in the bag.')
+        const { [command.id]: _, ...rest } = state.bag
+        return { state: { ...state, bag: n > 1 ? { ...rest, [command.id]: n - 1 } : rest }, events: [{ type: 'rpg/parted', id: command.id, how: command.how }] }
       }
       case 'rpg/repair': {
         // One stop an Operation (docs/rpg/definition.md §3): the ship's or the ground's, and once either's taken it's gone.

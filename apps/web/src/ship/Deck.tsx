@@ -7,7 +7,10 @@ import { use, useEffect, useMemo, useState } from 'react'
 import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
-import { arrivals, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
+import { arrivals, bridgeFits, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
+import { affords, BUY, PRICE, STORES, type Economy, type EconomyCommand } from './economy'
+import type { RpgCommand } from '@cyber/rules/battle'
+import { FOUND } from '../battle/words'
 import './ship.css'
 import { canSee, localDay, location } from './watch'
 
@@ -18,6 +21,8 @@ function systemsOf(library: Library) {
 }
 
 const kit = () => drawnKit('ship')
+/** The bridge's fits, in the deck's own words (docs/ship.md, "The ship's stores"). */
+const FIT_SAYS: Readonly<Record<string, string>> = { plating: 'Plating: every shield 2 higher to start', armour: 'Armour: the hull 6 more', condenser: 'A condenser: a reroute finds a Power more' }
 
 
 export default function Deck({ area, people, busy, onArea, onVisit }: DayPlaceProps) {
@@ -25,6 +30,11 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const life = state<LifeState>('life')!
   const figure = useMemo(() => deckFigures(art, files, life.cast, life.day), [art, files, life.cast, life.day])
   const ship = state<Ship>('ship') ?? empty
+  // The ship's stores (docs/ship.md, "The ship's stores"), and the parts kept from fights, on the launch bay's shelves.
+  const stock = state<Economy>('stores'), bag = state<{ bag: Readonly<Record<string, number>> }>('rpg')?.bag ?? {}, kept = Object.entries(bag).filter(([, n]) => n > 0)
+  // Commands for the stores and the bag, passed as values so the deck's `send` takes them.
+  const store = (c: EconomyCommand) => send(c), letGo = (id: string, how: 'sell' | 'scrap') => { const c: RpgCommand = { type: 'rpg/part-out', id, how }; send(c) }
+  const have = (id: string) => stock?.have[id] ?? 0, cost = (c: Readonly<Record<string, number>>) => Object.entries(c).map(([id, n]) => `${n} ${id}`).join(', ')
   const story = state<StoryState>('story')
   const systems = use(systemsOf(library))
   useEffect(() => {
@@ -79,6 +89,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     <aside className="cp-console">
       <button aria-expanded={panel} onClick={() => open(!panel)}>{titles[here]} · {panel ? 'Close' : 'Deck plan'}</button>
       {panel && <div className="cp-plan">
+        {stock && <p data-stores>Credits {have('credits')} · Parts {have('parts')} · Galley {Math.floor(have('galley') / 2)} days{stock.worn ? ` · Wear ${stock.worn}` : ''}</p>}
         <button data-bill onClick={() => go('watches')}>Watches</button>
         <nav>{place.doors.map(({ id }) => <button key={id} onClick={() => move(id)}>{titles[id]} {count(id) || ''}</button>)}</nav>
         {here === 'bridge' && <>
@@ -92,14 +103,20 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
           <button onClick={() => go('life/book')}>Crew pages</button>
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
           {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
+          <h2>Fits for the bridge</h2>
+          {bridgeFits.map(fit => ship.fits?.includes(fit) ? <p key={fit}>{FIT_SAYS[fit]} · Fitted</p>
+            : <button key={fit} disabled={!affords(stock, BUY[fit])} onClick={() => order({ type: 'ship/upgrade', fit })}>{FIT_SAYS[fit]}<small>{cost(BUY[fit])}</small></button>)}
         </>}
         {here === 'mess' && <>
           <h2>Steward · {Math.max(0, Math.min(fittings.length, boarded.size) - ship.rooms.length)} rooms to fit</h2>
           {fittings.map(room => ship.rooms.includes(room)
             ? <button key={room} onClick={() => move(room)}>{titles[room]}</button>
-            : <button key={room} disabled={ship.rooms.length >= boarded.size} onClick={() => order({ type: 'ship/fit', room })}>Fit {titles[room]}</button>)}
+            : <button key={room} disabled={ship.rooms.length >= boarded.size || !affords(stock, BUY.room)} onClick={() => order({ type: 'ship/fit', room })}>Fit {titles[room]}<small>{cost(BUY.room)}</small></button>)}
+          <h2>Galley</h2>
+          {Object.keys(STORES.orders).map(o => <button key={o} aria-pressed={stock?.order === o} onClick={() => store({ type: 'stores/order', order: o })}>{o === 'lean' ? 'Half rations' : 'Full rations'}<small>{o === 'lean' ? 'A day’s stores last two, and a sortie starts a Power less' : 'Two of the stores a day'}</small></button>)}
         </>}
         {here === 'bay' && <>
+          {kept.length > 0 && <><h2>Kept parts</h2>{kept.map(([id, n]) => <button key={id} onClick={() => letGo(id, 'scrap')}>{FOUND[id] ?? id} · {n}<small>Break down for {PRICE.scrap} parts</small></button>)}</>}
           <h2>{ship.ready ? 'Boat ready' : 'Boat on standby'}</h2>
           {!ship.ready && <button onClick={() => order({ type: 'ship/ready' })}>Ready boat</button>}
           {landing ? <button onClick={() => move('port')}>Go ashore · {destination?.name}</button>
@@ -107,6 +124,10 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
         </>}
         {shipRoom(here)?.does && here !== 'bridge' && <p data-does>{shipRoom(here)!.does}</p>}
         {here === 'port' && <button onClick={() => move('bay')}>Return aboard</button>}
+        {here === 'market' && <>
+          <button disabled={have('galley') >= STORES.stores.galley.cap || have('credits') < PRICE.galley} onClick={() => store({ type: 'economy/stock', amount: STORES.stores.galley.cap - have('galley') })}>Stock the galley<small>{PRICE.galley} credits a day’s half</small></button>
+          {kept.map(([id, n]) => <button key={id} onClick={() => letGo(id, 'sell')}>Sell {FOUND[id] ?? id} · {n}<small>{PRICE.sell} credits</small></button>)}
+        </>}
         {here === 'office' && <button onClick={() => go('quarters')}>Shared quarters</button>}
         {hereNow.map(p => <button key={p.heroine} onClick={() => visit(p.heroine)}>{p.known ? name(p.heroine) : 'Someone new'} · {p.may ? 'Visit' : 'Page'}</button>)}
         {here === 'cabins' && <>
