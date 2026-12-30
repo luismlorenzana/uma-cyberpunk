@@ -2,7 +2,7 @@
 // capital's sortie is flown before its Herald, and what's left of her ship is over the board below.
 import { describe, expect, it } from 'vitest'
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
-import { ANYWAY, approachOf, below, CROSSING, edgeOf, FLANKS, launch, MISSIONS, ordersOf, PICKET, PICKETS, refused, repaired, resume, rpg, sail, SHIP, SHIP_PARTS, SYSTEMS, WARSHIPS, type Command, type Crewed, type Picket, type RpgCommand, type RpgState, type Ship } from './index'
+import { ANYWAY, approachOf, below, CROSSING, edgeOf, FLANKS, kindOf, launch, MISSIONS, ordersOf, PICKET, PICKETS, refused, repaired, resume, rpg, sail, SHIP, SHIP_PARTS, SYSTEMS, WARSHIPS, type Command, type Crewed, type Picket, type RpgCommand, type RpgState, type Ship } from './index'
 import { PLAIN_STATS } from './sheet'
 import { roll } from './rng'
 
@@ -15,15 +15,15 @@ const FIT: Crewed = { helm: 'thruster', guns: 'launcher', shields: 'bulwark', en
 const AS_IT_IS: Crewed = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' }
 const keel: Command[] = [{ do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }]
 const fly = (w: Picket, p: (s: Ship) => Command[]) => { let s = launch(w); while (!s.over) s = sail(s, p(s)).ship; return s }
-/** A way under each, found by looking through a hundred and twenty ways a round: holding what you're protecting through, breaking
- * her guns before she gets it, or her keel. */
-const WAYS_UNDER: Readonly<Record<string, string>> = {
-  'warship-arclight': 'raise:bow+fire:guns+fire:keel / raise:bow+raise:starboard+flak+fire:guns / turn:starboard+fire:guns+fire:guns / raise:port+raise:bow+flak+fire:keel / turn:port+fire:keel+fire:keel / ',
-  'warship-nacre': 'close+raise:bow+fire:tail / close+raise:bow+fire:tail / mend:helm+fire:guns+fire:guns',
-  'warship-cindervale': 'reroute+raise:bow+fire:guns / turn:starboard+close+fire:guns+fire:guns / mend:guns+raise:port+flak+fire:tail / mend:guns+close+fire:tail / flak+fire:keel+fire:keel / ',
-  'warship-far-meridian': 'close+raise:bow+fire:tail / close+raise:bow+fire:tail / mend:helm+fire:guns+fire:guns',
-  'warship-virelai': 'raise:starboard+fire:guns+fire:guns / raise:starboard+fire:guns+fire:guns / mend:helm+turn:starboard+raise:port+raise:bow+flak / close+raise:port+raise:bow+flak / turn:port+fire:keel+fire:keel / ',
-  crossing: 'close+raise:bow+fire:guns / raise:bow+fire:tail+fire:tail / turn:port+fire:guns+fire:guns',
+/** Three ways under each, found by the search (`waysUnder`): different ways of landing, or different parts of hers broken on the way.
+ * Each ship's people have their own way up here (docs/bridge.md, "Their ways"), so none of them is one solved puzzle. */
+const WAYS_UNDER: Readonly<Record<string, readonly [string, string, string]>> = {
+  'warship-arclight': ['reroute+close+raise:starboard / mend:helm+close+fire:guns+fire:guns / flak+fire:tail+fire:tail / flak+fire:keel+fire:keel / mend:shields+fire:keel+fire:keel', 'reroute+close+raise:starboard / mend:helm+close+fire:guns+fire:guns / flak+fire:tail+fire:tail / flak+fire:engines+fire:engines / mend:shields+fire:hangar+fire:hangar / ', 'reroute+close+raise:starboard / mend:helm+close+fire:guns+fire:guns / flak+fire:tail+fire:tail / flak+fire:engines+fire:engines / mend:shields+fire:hangar+fire:hangar / turn:port+fire:relay+fire:relay'],
+  'warship-nacre': ['reroute+raise:port+raise:bow+raise:starboard / close+raise:bow+fire:relay+fire:relay / turn:port+close+raise:bow+flak / raise:starboard+fire:guns+fire:guns / turn:bow+fire:tail+fire:tail', 'reroute+turn:port+raise:port+raise:bow / close+raise:port+fire:relay+fire:relay / close+raise:port+raise:bow+flak / mend:guns+fire:guns+fire:guns / raise:starboard+fire:engines+fire:engines / turn:bow+fire:tail+fire:tail', 'reroute+turn:port+raise:port+raise:bow / close+raise:port+fire:relay+fire:relay / close+raise:port+raise:bow+flak / mend:guns+fire:guns+fire:guns / raise:starboard+fire:hangar+fire:hangar / turn:bow+fire:tail+fire:tail'],
+  'warship-cindervale': ['raise:bow+fire:relay+fire:relay / turn:port+raise:port+raise:bow+raise:starboard / turn:starboard+raise:port+raise:bow+raise:starboard+flak / turn:bow+raise:bow+raise:starboard+fire:relay / raise:bow+raise:starboard+flak+fire:relay / ', 'raise:port+raise:bow+raise:starboard+fire:guns / turn:port+raise:bow+raise:starboard+fire:guns / turn:starboard+raise:port+flak+fire:guns / raise:starboard+fire:guns+fire:guns / mend:shields+close+raise:starboard+flak / mend:shields+fire:relay+fire:relay', 'raise:port+raise:bow+raise:starboard+fire:guns / turn:port+raise:bow+raise:starboard+fire:guns / turn:starboard+raise:port+flak+fire:guns / raise:starboard+fire:guns+fire:guns / mend:shields+close+raise:starboard+flak / '],
+  'warship-far-meridian': ['reroute+close+raise:bow / close+raise:starboard+fire:guns+fire:guns / turn:port+fire:tail+fire:tail', 'reroute+close+raise:bow / reroute+turn:port+raise:port+raise:bow+raise:starboard+flak / close+raise:starboard+fire:guns+fire:guns / raise:starboard+fire:engines+fire:engines / turn:bow+fire:tail+fire:tail', 'reroute+close+raise:bow / reroute+turn:port+raise:port+raise:bow+raise:starboard+flak / close+raise:starboard+fire:guns+fire:guns / raise:starboard+fire:relay+fire:relay / raise:starboard+fire:engines+fire:engines / turn:bow+fire:tail+fire:tail'],
+  'warship-virelai': ['reroute+turn:starboard+raise:port+raise:bow / reroute+close+raise:port+raise:bow+raise:starboard / close+flak+fire:guns+fire:guns / raise:starboard+fire:keel+fire:keel / mend:shields+fire:keel+fire:keel', 'reroute+turn:starboard+raise:port+raise:bow / reroute+close+raise:port+raise:bow+raise:starboard / close+flak+fire:guns+fire:guns / flak+fire:tail+fire:tail / turn:port+fire:engines+fire:engines / ', 'reroute+turn:starboard+raise:port+raise:bow / reroute+close+raise:port+raise:bow+raise:starboard / close+flak+fire:guns+fire:guns / flak+fire:tail+fire:tail / turn:port+fire:engines+fire:engines / turn:bow+fire:relay+fire:relay'],
+  crossing: ['reroute+close+raise:bow / close+raise:starboard+fire:guns+fire:guns / turn:port+fire:tail+fire:tail', 'reroute+close+raise:bow / close+raise:starboard+fire:guns+fire:guns / close+raise:starboard+fire:relay / turn:port+fire:tail+fire:tail', 'reroute+close+raise:bow / turn:port+close+fire:guns+fire:relay / mend:helm+raise:starboard+flak+fire:guns / flak+fire:engines+fire:engines / turn:bow+fire:tail+fire:tail'],
 }
 
 describe.each([...WARSHIPS, CROSSING].map((w) => [w.id, w] as const))('%s', (id, w) => {
@@ -31,12 +31,16 @@ describe.each([...WARSHIPS, CROSSING].map((w) => [w.id, w] as const))('%s', (id,
     expect(PICKETS[id]).toEqual({ picket: w, below: w.keel ? id.replace('warship-', 'capital-') : 'the-gate' })
     expect(w.ward).toMatchObject({ cue: expect.any(String), hp: expect.any(Number) })
   })
-  it('is landed under the cue’s way: what you’re protecting got through, or she can’t hurt it any more', () => {
-    const { ship } = resume(w, read(WAYS_UNDER[id]!))
-    expect(ship.over).toMatchObject({ landed: true })
-    expect([ship.hull > 0, ship.ward > 0]).toEqual([true, true])
-    if (w.ward!.rule === 'guns') expect([ship.hp.guns, ship.hp.tail]).toEqual([0, 0])
-    else expect(ship.round).toBe(w.rounds)
+  it('is landed under three ways, each the cue’s: what you’re protecting got through, she can’t hurt it any more, or her keel broke', () => {
+    const kinds = WAYS_UNDER[id]!.map((line) => {
+      const { ship } = resume(w, read(line))
+      expect(ship.over).toMatchObject({ landed: true })
+      expect([ship.hull > 0, ship.ward > 0]).toEqual([true, true])
+      if (w.ward!.rule === 'guns') expect([ship.hp.guns, ship.hp.tail]).toEqual([0, 0])
+      else expect(ship.over!.landed && (ship.over!.sunk || ship.round === w.rounds)).toBe(true)
+      return kindOf(ship)
+    })
+    expect(new Set(kinds).size).toBe(3)
   })
   it.each([
     ['does nothing', () => []], ['only closes in', (s: Ship) => fill(s, [{ do: 'close' }])], ['only fires', (s: Ship) => fill(s, fire(s))],
@@ -90,7 +94,7 @@ describe('what you’re protecting', () => {
 describe('the crossing, covered', () => {
   const m = MISSIONS['the-gate']!
   it('is over the gate: break her guns, and the lock’s fought without her shells', () => {
-    const { ship } = resume(CROSSING, read(WAYS_UNDER['crossing']!)), under = below(m, approachOf(ship))
+    const { ship } = resume(CROSSING, read(WAYS_UNDER['crossing']![0])), under = below(m, approachOf(ship))
     expect(under.changes?.some((c) => c.id === 'landing' || c.id === 'lock-shells')).toBe(false)
     expect(below(m, ANYWAY).changes!.map((c) => c.id)).toEqual(['landing', 'landing-2', 'lock-shells'])
   })
@@ -111,8 +115,11 @@ describe('who she is, at her station', () => {
     const after = (stats?: Parameters<typeof launch>[3]) => sail(launch(PICKET, undefined, [], stats), [{ do: 'reroute' }]).ship.power
     expect(after({ engineering: quick }) - after()).toBe(1)
     // Nothing on the bow, so the first shot gets through to whoever's behind it.
-    const bare = (stats?: Parameters<typeof launch>[3]) => sail({ ...launch(PICKET, undefined, [], stats), shield: { port: 10, bow: 0, starboard: 10 } }, []).ship.out
-    expect([bare(), bare({ helm: brave })]).toEqual([['helm'], []])
+    // Behind a bow she's just had raised, and only then: a helm that can't be knocked out lets closing in win (#340).
+    const bare = (stats: Parameters<typeof launch>[3], raise: boolean) => sail({ ...launch(PICKET, undefined, [], stats), shield: { port: 10, bow: 0, starboard: 10 } }, raise ? [{ do: 'raise', side: 'bow' }] : []).ship.out
+    const bow = (stats: Parameters<typeof launch>[3]) => sail({ ...launch(PICKET, undefined, [], stats), reach: 2, shield: { port: 10, bow: 0, starboard: 10 } }, [{ do: 'raise', side: 'bow' }]).ship.out
+    expect([bare(undefined, false), bare({ helm: brave }, false)]).toEqual([['helm'], ['helm']])
+    expect([bow(undefined), bow({ helm: brave })]).toEqual([['helm'], []])
   })
 })
 
@@ -122,7 +129,7 @@ describe('an Operation’s repair stop', () => {
   const apply = (s: RpgState, c: RpgCommand) => rpg.apply(s, c, world).state
   const landed = (id: string, line: string) => apply(read(line).reduce((s, orders) => apply(s, { type: 'rpg/sail', orders }), apply(rpg.start(world), { type: 'rpg/embark', picket: id, who, crew: AS_IT_IS, stats: { guns: { ...PLAIN_STATS } } })), { type: 'rpg/land' })
   it('mends the hull, so there’s no Order lost, and costs the time that made it early; once', () => {
-    const down = landed('warship-cindervale', WAYS_UNDER['warship-cindervale']!), was = down.approach!.approach
+    const down = landed('warship-cindervale', WAYS_UNDER['warship-cindervale']![1]), was = down.approach!.approach
     expect(down.approach!.below).toBe('capital-cindervale')
     const stopped = apply(down, { type: 'rpg/repair' })
     expect(stopped.approach!.approach).toEqual({ ...was, low: false, quick: false, repaired: true })

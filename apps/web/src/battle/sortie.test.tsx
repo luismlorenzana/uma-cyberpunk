@@ -29,7 +29,8 @@ const open = async () => {
   await act(async () => root?.unmount())
   document.body.innerHTML = '<div id="root"></div>'
   root = createRoot(document.getElementById('root')!)
-  for (let i = 0; i < 60; i += 1) { await act(async () => root!.render(<Sortie />)); await settle(); if (document.querySelector('button') || here.bridge || here.below) break }
+  // Until there's something to look at: the crew's seats, the choice of pair, the bridge, or the board below. A slow runner takes longer.
+  for (let i = 0; i < 200; i += 1) { await act(async () => root!.render(<Sortie />)); await settle(); if (document.querySelector('.rg-seat, [aria-label="Which pair"], .rg-title button') || here.bridge || here.below) break }
 }
 const bridge = () => here.bridge as { saved: SavedSortie; onRound: (s: SavedSortie) => void; onDone: (a: Approach) => void }
 beforeEach(() => {

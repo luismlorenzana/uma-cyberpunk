@@ -1,6 +1,7 @@
 // Their ships (docs/rpg/definition.md §13 and docs/bridge.md): the picket over the dry lock, and a keel ship over each capital. What you
 // break up here isn't there when you land.
 import type { Picket, Ward } from '../bridge'
+import { WAYS } from '../foes'
 import { SYSTEMS, type System } from './last'
 
 export const PICKET: Picket = {
@@ -31,7 +32,7 @@ const KEEL_TUNE: Readonly<Record<System, { keel: number; guns: number; tail: num
  * boards her until her keel breaks. Each is the sortie of one of the canon's cues: something of yours is out there too. */
 export function warship(system: System): Picket {
   const t = KEEL_TUNE[system]
-  return { id: `warship-${system}`, rounds: 6, hp: { guns: 24, tail: 20, hangar: 22, relay: 16, engines: 24 }, launches: t.launches, runs: [], rewinds: 3, keel: t.keel, guns: { guns: t.guns, tail: t.tail }, ward: t.ward }
+  return { id: `warship-${system}`, rounds: 6, hp: { guns: 24, tail: 20, hangar: 22, relay: 16, engines: 24 }, launches: t.launches, runs: [], rewinds: 3, keel: t.keel, guns: { guns: t.guns, tail: t.tail }, ward: t.ward, way: WAYS[`${system}.inner`]! }
 }
 export const WARSHIPS: readonly Picket[] = SYSTEMS.map(warship)
 
@@ -45,6 +46,8 @@ export const CROSSING: Picket = {
   runs: [2, 4],
   rewinds: 3,
   ward: { cue: 'crossing', hp: 22, rule: 'guns' },
+  // The third act's picket can't be seen from far, until you're near enough to be shot at (docs/bridge.md, "Their ways").
+  way: 'unseen',
 }
 
 /** Every sortie there is, by its id, and the board the five go down to after it (docs/bridge.md). */

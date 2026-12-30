@@ -14,18 +14,18 @@ const fly = (p: (s: Ship) => Command[]) => { let s = launch(PICKET); while (!s.o
 const fill = (s: Ship, want: Command[]) => want.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 const fire = (s: Ship): Command[] => { const at = SHIP_PARTS.find((p) => s.hp[p] > 0); return at ? [{ do: 'fire', at }, { do: 'fire', at }] : [] }
 
-/** Every three there are, and a way to have them and still land. Found by looking through a few hundred ways a round. */
+/** Every three there are, and a way to have them and still land with more than half the hull. Found by the search (`waysUnder`). */
 const THREE: Readonly<Record<string, string>> = {
-  'guns,relay,hangar': 'close+raise:bow+fire:guns / raise:starboard+fire:guns+fire:hangar / close+flak+fire:hangar / turn:starboard+close+fire:relay / mend:shields+turn:port+close+raise:bow',
-  'guns,relay,tail': 'raise:starboard+fire:guns+fire:guns / flak+fire:guns+fire:tail / close+raise:bow+fire:tail / close+flak+fire:relay / reroute+turn:port+close',
-  'guns,relay,engines': 'raise:starboard+fire:guns+fire:guns / flak+fire:guns+fire:relay / reroute+raise:starboard+fire:relay / close+flak+fire:engines+fire:engines / reroute+turn:starboard+close',
-  'guns,hangar,tail': 'raise:starboard+fire:guns+fire:guns / reroute+flak+fire:guns / close+raise:starboard+fire:hangar+fire:hangar / close+raise:starboard+fire:tail / turn:port+close+fire:tail',
-  'guns,hangar,engines': 'raise:starboard+fire:guns+fire:guns / reroute+flak+fire:guns / close+raise:starboard+fire:hangar+fire:hangar / raise:starboard+fire:engines+fire:engines / reroute+turn:starboard+close',
-  'guns,tail,engines': 'raise:starboard+fire:guns+fire:guns / flak+fire:guns+fire:tail / close+raise:bow+fire:tail / flak+fire:engines+fire:engines / reroute+turn:port+close',
-  'relay,hangar,tail': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:tail / close+raise:bow+fire:hangar+fire:hangar / turn:port+close+fire:tail / mend:shields+turn:bow+close+raise:bow',
-  'relay,hangar,engines': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:engines / close+raise:starboard+fire:hangar+fire:hangar / raise:bow+fire:engines+fire:engines / mend:helm+turn:port+close+raise:bow',
-  'relay,tail,engines': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:tail / close+raise:bow+fire:tail+fire:engines / raise:bow+raise:starboard+flak+fire:engines / reroute+turn:port+close',
-  'hangar,tail,engines': 'close+raise:starboard+fire:engines / raise:bow+raise:starboard+flak+fire:engines / raise:bow+fire:hangar+fire:hangar / raise:bow+fire:tail+fire:tail / mend:helm+turn:port+close+raise:port',
+  'guns,relay,hangar': 'raise:bow+fire:guns+fire:guns / reroute+flak+fire:guns / turn:port+close+fire:hangar+fire:hangar / close+raise:port+fire:relay / reroute+turn:bow+close',
+  'guns,relay,tail': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:tail / turn:port+close+fire:guns+fire:guns / close+flak+fire:tail / reroute+turn:bow+close',
+  'guns,relay,engines': 'close+raise:bow+fire:engines / turn:starboard+raise:starboard+flak+fire:engines / raise:starboard+fire:guns+fire:guns / turn:port+close+fire:relay',
+  'guns,hangar,tail': 'raise:bow+fire:guns+fire:guns / reroute+flak+fire:guns / turn:port+close+fire:hangar+fire:hangar / close+raise:port+fire:tail / turn:bow+close+fire:tail',
+  'guns,hangar,engines': 'reroute+raise:bow+fire:hangar / close+raise:bow+fire:engines+fire:engines / turn:port+fire:guns+fire:guns / close+flak+fire:hangar',
+  'guns,tail,engines': 'close+raise:bow+fire:guns / raise:bow+fire:engines+fire:engines / turn:port+fire:guns+fire:tail / close+flak+fire:tail',
+  'relay,hangar,tail': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:tail / turn:port+close+fire:hangar+fire:tail / close+raise:port+fire:hangar / reroute+turn:bow+close',
+  'relay,hangar,engines': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:hangar / close+raise:bow+fire:engines+fire:engines / turn:port+close+fire:hangar',
+  'relay,tail,engines': 'raise:bow+fire:relay+fire:relay / reroute+flak+fire:tail / turn:port+close+fire:tail+fire:engines / turn:bow+close+fire:engines',
+  'hangar,tail,engines': 'close+raise:bow+fire:engines / raise:bow+raise:starboard+flak+fire:engines / raise:bow+fire:tail+fire:tail / raise:bow+fire:hangar+fire:hangar / mend:helm+turn:port+close',
 }
 
 describe('the picket', () => {

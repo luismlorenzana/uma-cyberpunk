@@ -156,6 +156,10 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, perks, voic
       if (c.through) pop({ x: at.x + em * 2.4, y: at.y }, c.ward ? `−${c.through} ${CUES[picket.ward!.cue].name.toLowerCase().replace(/^the /, '')}` : `−${c.through}`, 'mine')
       show({ ...(c.ward ? { ward: Math.max(0, now.ward - c.through) } : { hull: Math.max(0, now.hull - c.through) }), ...(c.side && { shield: { ...now.shield, [c.side]: now.shield[c.side] - c.soaked } }) }); await clock.wait(320)
     } else if (c.kind === 'held') { sounds.play('ship.shield'); show({ hull: 1 }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, 'Got you', 'call'); await clock.wait(480) }
+    // Her people's way (docs/bridge.md, "Their ways"), said where it happens.
+    else if (c.kind === 'decoy') { sounds.play('ship.fire'); pop(v.point(c.at), 'Decoy', 'dull'); await clock.wait(360) }
+    else if (c.kind === 'shrugged') { pop(v.point(c.at), 'Shrugs it off', 'call'); await clock.wait(420) }
+    else if (c.kind === 'frozen') { pop({ x: v.side(null).x, y: v.side(null).y - em * 4.5 }, `${STATION[c.station]} frozen`, 'call'); await clock.wait(360) }
     else if (c.kind === 'out') { sounds.play('ship.break'); show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
   }
   function takeBack(n = latest.current.rounds.length - 1) {
