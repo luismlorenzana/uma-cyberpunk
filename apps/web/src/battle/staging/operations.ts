@@ -120,3 +120,20 @@ export const APPROACH = operation({
   says: (_, cues) => (cues.some((c) => c.kind === 'use') ? ['live'] : []),
   won: { title: 'The way in is clear.', text: 'Nobody’s going to reach the Herald now. The other five go in.' }, button: 'Over to them', lost: 'They’re still in the way.',
 })
+
+// --- Contracts (docs/rpg/definition.md §3): short, optional, and a new twist each time
+
+/** A Mute is what it does: it says nothing, and its name is its order. */
+const MUTES: Staging['names'] = { 'mute-1': { name: 'Mute' }, 'mute-2': { name: 'Mute' }, 'mute-3': { name: 'Mute' } }
+export const SCRAPYARD = operation({
+  title: 'The scrapyard', intro: 'Oil on the ground, a cut cable in it, and two Mutes walking the same loop. Clear the yard.', dress: { seed: 401 }, first: 'mute-1', names: MUTES,
+  lines: { beat: { who: 'gun', says: 'That Mute walks the same loop. Use it.' }, lift: { who: 'blade', says: 'Lift’s up. I can see everything.' } },
+  says: (s, cues) => [...(s.turns < 2 ? ['beat'] : []), ...(cues.some((c) => c.kind === 'use') && s.used.includes('lift') ? ['lift'] : [])],
+  won: { title: 'The yard’s clear.', text: 'Whatever was worth having is yours.' }, button: 'Back aboard', lost: 'They’ve still got the yard.',
+})
+export const TANKS = operation({
+  title: 'The tank farm', intro: 'Water on the low ground, grating that carries current, and a switch that puts it live.', dress: { seed: 409 }, first: 'mute-1', names: MUTES,
+  lines: { live: { who: 'net', says: 'Current’s on. Stay out of the wet.' } },
+  says: (_, cues) => (cues.some((c) => c.kind === 'use') ? ['live'] : []),
+  won: { title: 'The tanks are quiet.', text: 'Whatever was worth having is yours.' }, button: 'Back aboard', lost: 'They’ve still got the tanks.',
+})

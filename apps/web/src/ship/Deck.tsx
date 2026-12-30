@@ -89,6 +89,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
           {systems.some(s => freed(s, story)) && <p data-rooms>From the freed places: {BATTLE_ROOMS.slice(0, systems.filter(s => freed(s, story)).length).join(' · ')}</p>}
           <button onClick={() => go('life/book')}>Crew pages</button>
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
+          {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
         </>}
         {here === 'mess' && <>
           <h2>Steward · {Math.max(0, Math.min(fittings.length, boarded.size) - ship.rooms.length)} rooms to fit</h2>

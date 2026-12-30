@@ -11,7 +11,7 @@ import { Gate, Machine, Rig, type Person } from './people'
 import type { Pose } from './pixels'
 import { LEVEL, spot, type Place } from './builder'
 import { GroundView } from './ground'
-import { between, fit, FOV, place, STRIKE_VIEW, type View } from '../view'
+import { between, fit, FOV, nearView, place, planView, STRIKE_VIEW, type View } from '../view'
 
 export const NIGHT: SceneLight = {
   key: { colour: '#b9d3ff', intensity: 1.9, from: [-9, 15, 6], to: [0, 0, 0], box: 11 },
@@ -94,9 +94,10 @@ export class BoardView {
     for (let x = 0; x < widthOf(m); x += 1) for (const z of [0, depthOf(m) - 1]) for (const y of [0, heightAt(m, [x, z]) * LEVEL + 1.25]) {
       const p = spot(m, [x, z], y); points.push(new Vector3(p.x + (x ? 0.5 : -0.5), y, p.z + (z ? 0.5 : -0.5)))
     }
-    const wasHome = !this.view || this.view === this.home
+    // Wherever it rests now, by value: a pinch's or a plan's view is worked out from the board's each time.
+    const wasHome = !this.view || JSON.stringify(this.view) === JSON.stringify(this.rest())
     this.home = fit(this.stage.camera, points, [0, 0, 0])
-    if (wasHome) this.view = this.home
+    if (wasHome) this.view = this.rest()
     this.look(this.view)
   }
   private look(view: View) {
@@ -159,7 +160,21 @@ export class BoardView {
   shake(amount: number) { if (!this.still) this.shaking = Math.min(1, Math.max(this.shaking, amount)) }
   /** Moves the camera, or cuts to where it's going. */
   private travel(ms: number, to: (t: number) => View, ease: Ease): Promise<void> { return this.still ? (this.look(to(1)), this.clock.wait(Math.min(ms, 120))) : this.clock.tween(ms, (t) => this.look(to(t)), ease) }
-  async cameraHome(ms = 420) { if (this.view !== this.home) { const from = this.view; await this.travel(ms, (t) => between(from, this.home, t), smooth); this.look(this.home) } }
+  async cameraHome(ms = 420) { const to = this.rest(); if (this.view !== to) { const from = this.view; await this.travel(ms, (t) => between(from, to, t), smooth); this.look(to) } }
+  /** How it's looked at between moments (RG22): the whole board, nearer in after a pinch, or the flat plan after a two-finger pull. */
+  size: 'whole' | 'near' = 'whole'
+  flat = false
+  private rest(): View { return this.flat ? planView(this.home) : this.size === 'near' ? nearView(this.home) : this.home }
+  /** A pinch: the board whole, or nearer in. */
+  async zoom(near: boolean) { this.size = near ? 'near' : 'whole'; await this.cameraHome(320) }
+  /** A two-finger pull: down to the flat plan, or back up. */
+  async plan(on: boolean) { this.flat = on; await this.cameraHome(420) }
+  /** Each raised tile's height, and where it is on the glass: what the flat plan writes on. */
+  heights(): { key: string; x: number; y: number; level: number }[] {
+    const m = this.mission, out: { key: string; x: number; y: number; level: number }[] = []
+    for (let z = 0; z < depthOf(m); z += 1) for (let x = 0; x < widthOf(m); x += 1) { const level = heightAt(m, [x, z]); if (level) out.push({ key: `${x},${z}`, level, ...this.css(spot(m, [x, z])) }) }
+    return out
+  }
   /** Down beside the two of them, with whoever strikes on her own side of the frame. */
   async cameraStrike(a: string, b: string, ms = 380) {
     const p = this.person(a).group.position, q = this.person(b).group.position, mid = p.clone().add(q).multiplyScalar(0.5)
@@ -178,8 +193,9 @@ export class BoardView {
     if (this.still) await this.clock.wait(900)
     else await this.clock.tween(1500, (t) => this.look(near(t)), linear)
     const from = this.view
-    await this.travel(1000, (t) => between(from, this.home, t), smooth)
-    this.look(this.home)
+    const to = this.rest()
+    await this.travel(1000, (t) => between(from, to, t), smooth)
+    this.look(to)
   }
   /** In close on one person, for the moment that's hers. */
   async cameraOn(id: string, ms = 420) {

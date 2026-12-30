@@ -34,6 +34,16 @@ export interface Terms {
   before?: Managed
   /** Who she is: the named foes the story sends, by slot (`castOn`). */
   cast?: readonly string[]
+  /** Which of a contract's twists it is this time: how often it's been won (`twisted`). */
+  variation?: number
+}
+
+/** A contract as it is this time (definition §3, "Short"): its next twist, round and round. */
+export function twisted(m: Mission, n = 0): Mission {
+  const all = m.variations
+  if (!all?.length) return m
+  const v = all[n % all.length]!
+  return { ...m, units: [...m.units, ...(v.more ?? [])], ...(v.prizes && { prizes: v.prizes }), ...(v.floor && { floor: v.floor }) }
 }
 
 /** The board with the story's own named foes on it (docs/foes.md, "Who's on the board"). A board's built for one of a people's
@@ -79,8 +89,8 @@ function landed(m: Mission, landing = 0): Mission {
   return { ...m, units: m.units.map((u) => (at[u.id] ? { ...u, at: at[u.id]! } : u)) }
 }
 
-export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast }: Terms = {}): Mission {
-  const came = castOn(landed(before ? linked(first, before) : first, landing), cast)
+export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast, variation }: Terms = {}): Mission {
+  const came = castOn(landed(before ? linked(twisted(first, variation), before) : twisted(first, variation), landing), cast)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
   const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
   const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }

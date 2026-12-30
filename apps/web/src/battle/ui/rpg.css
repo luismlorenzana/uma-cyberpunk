@@ -8,6 +8,8 @@
 /* As wide as a word, so the strip hears when words change size. */
 .rg-probe { position: absolute; width: 1em; height: 1em; visibility: hidden }
 .rg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+/* The flat plan's heights (RG22): a number on every raised tile, readable over any floor. */
+.rg-level { translate: -50% -50%; min-width: 1.4em; padding: .05em .3em; border-radius: .3em; background: rgb(10 8 20 / .72); color: #ffe7a8; font-size: max(var(--least), .8em); font-weight: 700; text-align: center }
 .rg button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation }
 .rg button:focus-visible, .rg g:focus-visible { outline: .15em solid #fff; outline-offset: .1em }
 .rg-hud { position: absolute; inset: 0; pointer-events: none; padding: max(.6em, var(--inset-top, 0px)) max(.8em, var(--inset-right, 0px)) max(.6em, var(--inset-bottom, 0px)) max(.8em, var(--inset-left, 0px)); transition: opacity .25s }

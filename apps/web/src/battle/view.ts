@@ -16,6 +16,18 @@ export function place(camera: PerspectiveCamera, view: View) {
   camera.lookAt(x, y, z)
   camera.updateMatrixWorld()
 }
+/** A pinch's second size (definition §15, "The camera"): the same view, nearer in. */
+export const nearView = (v: View): View => ({ ...v, distance: v.distance * 0.72 })
+/** A two-finger pull's flat plan: straight down on the board, every tile its own square, with the heights written on. */
+export const planView = (v: View): View => ({ ...v, elevation: 88, distance: v.distance * 1.08 })
+/** Two fingers on the board, from where they started to where they are: a pinch (wider is nearer in), a pull down to the flat plan and
+ * up out of it, or nothing yet. A pull has to be mostly a pull, so a pinch that drifts isn't one. */
+export function readGesture(from: { apart: number; y: number }, to: { apart: number; y: number }): { near: boolean } | { flat: boolean } | null {
+  const wider = to.apart - from.apart, down = to.y - from.y
+  if (Math.abs(wider) > 40) return { near: wider > 0 }
+  if (Math.abs(down) > 60 && Math.abs(wider) < 30) return { flat: down > 0 }
+  return null
+}
 export const between = (a: View, b: View, t: number): View => {
   const mix = (x: number, y: number) => x + (y - x) * t
   return { elevation: mix(a.elevation, b.elevation), azimuth: mix(a.azimuth, b.azimuth), distance: mix(a.distance, b.distance), target: [mix(a.target[0], b.target[0]), mix(a.target[1], b.target[1]), mix(a.target[2], b.target[2])] }
