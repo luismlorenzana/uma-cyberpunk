@@ -2,6 +2,7 @@ import { life, PORT, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
 import { tuneMorale } from './morale'
 import { arrivals, type Ship } from './ship/ship'
 import { canSee, location } from './ship/watch'
+import { awayOf, type Economy } from './ship/economy'
 import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
 
 /** docs/story.md. The pack's forty parties are numbered in adjacent pairs. Life keeps the personal road. */
@@ -26,6 +27,8 @@ export const roster: typeof life = {
       const trade = world.read<Ship>('ship')?.exchange
       if (order.as !== 'hand' && order.with.some(id => !canSee(state, id, trade))) return refuse('She’s on watch. Lend her a hand at her post, or try later.')
       if (order.as === 'outing' && order.with.some(id => location(state, id, trade).area !== PORT)) return refuse('Going somewhere with her is going ashore, on a port day.')
+      // Out on a cutter, she isn't aboard to see (docs/ship.md, "The cutters").
+      if (order.with.some(id => awayOf(world.read<Economy>('stores')).includes(id))) return refuse('She’s out on a cutter.')
     }
     if (order.type !== 'life/cast') return life.apply(state, order, world)
     const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>

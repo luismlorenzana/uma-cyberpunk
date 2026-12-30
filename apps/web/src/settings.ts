@@ -43,6 +43,7 @@ const campaign: Extension = {
   screens: [
     { path: 'quarters', title: 'Shared quarters', menu: false, load: () => import('./Quarters') },
     { path: 'watches', title: 'Watches', menu: false, load: () => import('./ship/Watches') },
+    { path: 'crewbook', title: 'Crew Book', menu: false, load: () => import('./ship/CrewBook') },
     ...decks.screens!.map(screen => ({ ...screen, load: async () => {
       const [day, { withChapters }] = await Promise.all([screen.load(), import('./Campaign')])
       return { default: withChapters(day.default) }
