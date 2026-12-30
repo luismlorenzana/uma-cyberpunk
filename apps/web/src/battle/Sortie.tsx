@@ -3,6 +3,7 @@
 // `Flight` is the sortie itself, wherever it's flown from: the deck's picket, or a capital's keel ship before its Herald.
 import { PICKETS, STATION_FIT, STATION_STAT, STATIONS, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
 import type { PerkName } from '@luismlorenzana/uma-engine'
+import type { Way } from '@cyber/rules/battle'
 import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from './rooms'
 import { useGame, usePlayer } from '@luismlorenzana/uma-engine/react'
@@ -34,6 +35,15 @@ const STAT_SAYS: Readonly<Record<Station, (n: number) => string | null>> = {
   guns: (n) => (n > 3 ? `Shots hit ${n - 3} harder` : n < 3 ? `Shots hit ${3 - n} softer` : null),
   shields: (n) => (n > 3 ? `Raises ${n - 3} higher` : n < 3 ? `Raises ${3 - n} lower` : null),
   engineering: (n) => (n >= 5 ? 'Finds a Power more' : null),
+}
+/** Her people's way, up here (docs/bridge.md, "Their ways"): what she'll do that no other ship does. */
+const SHIP_WAY: Readonly<Partial<Record<Way, string>>> = {
+  seal: 'She jams the side she’s looking at: no raising it while her bow guns are there.',
+  decoy: 'Her relay throws decoys: the first shot at each part of her hits nothing until it’s broken.',
+  shrug: 'The first part of hers you break holds on at 1.',
+  freeze: 'A station she knocks out is frozen: no mending it the round after.',
+  unlit: 'Her bow guns come in on the side before the one you show.',
+  unseen: 'You can’t see her from far: close in to fire.',
 }
 /** What's lit between you and her does at her station (docs/bridge.md, "Her perks at her station"). */
 const PERK_SAYS: Readonly<Record<PerkName, (at: Station) => string>> = {
@@ -149,6 +159,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       : ward ? <><h2>The crossing</h2><p>A picket over the gate, and the first of you going through it. She’s looking for them.</p></>
         : <><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p></>}
       {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
+      {ship.picket.way && <p className="rg-want">{SHIP_WAY[ship.picket.way]}</p>}
       <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · four at the stations, then {lead}’s five go down</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0

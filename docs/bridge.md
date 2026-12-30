@@ -73,6 +73,15 @@ The old game's sorties were won by giving one order over and over (definition se
 The tests fly every one of these with no crew at all, with the crew each station's made for, and with a crew at the wrong
 stations. Any three of her five parts can still be broken on the way to a clean landing, with no crew (definition section 13).
 
+**And with whatever a crew brings** ([#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340)): a stat of 5 at any station,
+any perk lit at every station, or the Reactor, each on its own and with the crew each station's made for, no one order wins the picket
+or the crossing. Two things had let "close in and fire" through, and both are closed: a Guts of 4 held the helm whatever happened,
+and now holds it only behind a bow she's had raised that round; and the Reactor's Power a round broke the bow guns before they hit
+the bow, and now breaking them turns her stern guns on the side you show (below). A keel ship is flown before the Reactor comes, and
+holds against each of these with no crew in particular. With the crew each station's made for, the two cues won by breaking her guns
+(the lane and the survey) can be won by closing in and firing at them, which is those cues' own goal, and a crew at its best at every
+station at once can take a keel ship by firing alone: building that crew is what it's for.
+
 ## What it changes below
 
 The picket flies over the dry lock (definition section 13): her bow guns shell your landing, her relay wakes two turrets,
@@ -108,19 +117,61 @@ Each capital has a keel ship over it, and her sortie is flown before its Herald 
   through.
 - **Each is her own,** by her keel, her guns and when her fighters come:
 
-| Ship | Keel | Bow and stern guns | Fighters, in rounds |
-|---|---|---|---|
-| `warship-arclight` | 48 | 10 and 7 | 1, 3, 5 |
-| `warship-nacre` | 50 | 9 and 6 | 1, 2, 4, 5 |
-| `warship-cindervale` | 52 | 11 and 8 | 2, 4 |
-| `warship-far-meridian` | 54 | 9 and 6 | 1, 4 |
-| `warship-virelai` | 46 | 9 and 9 | 2, 3, 5 |
+| Ship | Keel | Bow and stern guns | Fighters, in rounds | Her way |
+|---|---|---|---|---|
+| `warship-arclight` | 48 | 10 and 7 | 1, 3, 5 | Jams the side she's looking at |
+| `warship-nacre` | 50 | 9 and 6 | 1, 2, 4, 5 | Decoys, while her relay's whole |
+| `warship-cindervale` | 52 | 11 and 8 | 2, 4 | Shrugs off the first break |
+| `warship-far-meridian` | 54 | 9 and 6 | 1, 4 | Freezes what she knocks out |
+| `warship-virelai` | 46 | 9 and 9 | 2, 3, 5 | Comes in on the unlit flank |
 
 Cindervale's keel is the second heaviest because her guns are the heaviest: on a keel of 40, firing at it and nothing else landed under
 her, so one order won. 52 keeps every order on its own short of her.
 
 **Go down without her sunk**, and the capital's under all of it: shells on your landing in rounds one and two, two turrets on the back
 ledges, the second wave, and shells on the way in near the end, with one Order and no Charge.
+
+## Their ways
+
+Every enemy ship had the same five parts and the same rounds, so each sortie was one solved puzzle: every way under a keel ship broke
+both her guns. Now each fights her people's way up here, as each does on the ground ([foes](foes.md)), new ones come as the acts go,
+and every ship's plan answers what you break ([#327](https://github.com/luismlorenzana/uma-cyberpunk/issues/327)).
+
+| Act | Ship | Her way up here | What it asks |
+|---|---|---|---|
+| I | The picket | None: the plan as it was, and its answer | Learn the bridge |
+| II | `warship-arclight` (`seal`) | She jams the side she's looking at: no raising it while her bow guns are there | Turn before she fires, or take it |
+| II | `warship-nacre` (`decoy`) | Her relay throws decoys: the first shot at each part of hers hits nothing, until the relay's broken | Break the relay first |
+| II | `warship-cindervale` (`shrug`) | The first part of hers you'd break holds on at 1 | Spend something small first, or hold it through |
+| II | `warship-far-meridian` (`freeze`) | A station she knocks out is frozen: no mending it the round after | Keep her off the station you'll need |
+| II | `warship-virelai` (`unlit`) | Her bow guns come in on the side before the one you show | Raise the flank you aren't showing |
+| III | The crossing (`unseen`) | No firing at her from far | Close in under fire |
+
+A keel ship's way is her capital's people's: each holds the capital the five go down to. Each is said on the crew's briefing, and
+shown where it happens on the bridge ("Decoy", "Shrugs it off", a station "frozen"), and the forecast plays it as it will be.
+
+## A plan that answers
+
+Break her bow guns, and her stern guns don't go on firing at the side they were: in the round the bow guns go, the stern guns train on
+the side you show, or, where something of yours is out there, on it. So breaking the bow guns first is a choice with a cost, and the
+plan that wins isn't always the same.
+
+**Three ways under every sortie,** found by the search (`waysUnder`: every order there's Power for, round by round, keeping the most
+promising few hundred) and kept in the tests: different ways of landing, or different parts of hers broken on the way. With no crew it
+finds, for each:
+
+| Sortie | Ways found | Among them |
+|---|---|---|
+| `warship-arclight` | 16 | Her keel broken; held through with four of her parts broken, or with her stern guns still firing |
+| `warship-nacre` | 3 | Each breaks her relay before her guns |
+| `warship-cindervale` | 8 | Held through with only her relay broken, with only her bow guns, or with both |
+| `warship-far-meridian` | 7 | Her guns broken, with or without her engines and relay |
+| `warship-virelai` | 9 | Her keel broken, or held through |
+| The crossing | 6 | Her guns broken, with or without her relay and engines |
+| The picket | 24 | Each of the ten sets of three parts, with a clean landing |
+
+Random orders still land the picket about one time in twelve (32 of 400, all but one the hard way), and a keel ship or the crossing all
+but never (1 of 1,200).
 
 ## Who she is, by her stats
 
@@ -131,7 +182,7 @@ Each Heroine's stats count at her station, beside what her job adds (definition 
 | **Guns** | Power | Every shot a point harder for each over 3, softer for each under |
 | **Shields** | Stamina | A raise goes a point higher for each over 3, lower for each under, and so does the top a raise can reach, which is never lowered |
 | **Engineering** | Wit | At 5, a reroute finds a Power more |
-| **Helm** | Guts | At 4 or more, she stays at the helm when a shot gets through the bow |
+| **Helm** | Guts | At 4 or more, she stays at the helm when a shot gets through the bow, behind a bow she's had raised that round |
 
 They're on the crew's briefing, station by station, and kept with the sortie so it plays back the same.
 
@@ -150,8 +201,8 @@ says what's lit at each seat.
 | **True Love**, Resonance | The Captain calls her name, once a sortie: her station's orders cost nothing that round. It's 20 more of her Morale, as on the ground |
 
 - **None of them holds a station or adds Power every round.** A helm that can't be knocked out lets "close in and fire, every round"
-  land, and so does a Power more a round: both were found doing it already, with a Guts of 4 and with the Reactor, and are
-  [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340)'s to fix. So Friend saves the ship and not her station, Dating
+  land, and so does a Power more a round: both were found doing it already, with a Guts of 4 and with the Reactor, and
+  [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340) closed both ("Every order matters"). So Friend saves the ship and not her station, Dating
   is a free turn at the helm and never her Guts, and True Love's free round is once.
 - **No one order wins with every perk lit at every station,** with no crew or the crew each station's made for, under the picket and a
   keel ship. Random orders land the picket under a third of the time with all of them lit, and under a fifth with any one lit

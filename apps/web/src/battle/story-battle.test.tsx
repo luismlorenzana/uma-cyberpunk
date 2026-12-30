@@ -1,5 +1,5 @@
 // A scene's fight and the save: it begins once, it's picked up where it was, and it's told to the rules and then to the scene.
-import { careful, MISSIONS, NEW_CREW, playTurn, reopen, reopenSortie, rpg, wayOut, type RpgCommand, type RpgState } from '@cyber/rules/battle'
+import { careful, MISSIONS, NEW_CREW, playTurn, reopen, reopenSortie, rpg, wayOut, type Command, type RpgCommand, type RpgState } from '@cyber/rules/battle'
 import { HABIT } from './words'
 import { viewBond, type BattleReport, type World } from '@luismlorenzana/uma-engine'
 import { act } from 'react'
@@ -32,6 +32,8 @@ const open = async (encounter = 'last-lift', heroine = 'actor-1') => {
   for (let i = 0; i < 200 && !here.shown && !document.querySelector('button'); i += 1) { await draw(); await settle() }
 }
 const shown = () => here.shown as BattleProps, mine = () => (here.state as RpgState)
+/** `close+fire:guns / flak`: a sortie's rounds, as the bridge's own tests write them (`warships.test.ts` keeps three under each ship). */
+const read = (line: string): Command[][] => line.split(' / ').map((r) => r.split('+').filter(Boolean).map((c) => { const [k, v] = c.split(':'); return (k === 'fire' ? { do: k, at: v } : k === 'raise' ? { do: k, side: v } : k === 'turn' ? { do: k, to: v } : k === 'mend' ? { do: k, station: v } : { do: k }) as Command }))
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); Object.assign(here, { state: rpg.start(world), sent: [], shown: undefined, told: [], parties: {}, bars: {} }); done = [] })
 afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals() })
 
@@ -117,9 +119,9 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(document.body.textContent).toContain('The keel ship')
     expect(document.body.textContent).toContain('Break her guns before she shuts the lane')
     expect(document.querySelectorAll('.rg-seat')).toHaveLength(5)
-    // Flown and landed (the bridge itself is `bridge.test.tsx`'s): the lane's held, because both her guns are gone.
+    // Flown and landed (the bridge itself is `bridge.test.tsx`'s): the lane's held, because her relay and both her guns are gone.
     const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const, who = { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }
-    const line = [[{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }], [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }], [{ do: 'mend', station: 'helm' }, { do: 'fire', at: 'guns' }, { do: 'fire', at: 'guns' }]] as const
+    const line = read('reroute+raise:port+raise:bow+raise:starboard / close+raise:bow+fire:relay+fire:relay / turn:port+close+raise:bow+flak / raise:starboard+fire:guns+fire:guns / turn:bow+fire:tail+fire:tail')
     let s = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'warship-nacre', who, crew }, world).state
     for (const orders of line) s = rpg.apply(s, { type: 'rpg/sail', orders: [...orders] }, world).state
     here.state = rpg.apply(s, { type: 'rpg/land' }, world).state
@@ -131,9 +133,9 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(document.body.textContent).toContain('You stopped to repair')
     await press('Go')
     expect(mine().fight).toMatchObject({ encounter: 'capital-nacre', approach: { repaired: true } })
-    // Her guns are gone, so nothing's shelling them; her relay's turrets are still awake.
+    // Her guns are gone, so nothing's shelling them, and her relay's gone, so no turrets wake.
     const under = reopen(mine().fight!).state.mission
-    expect([under.changes?.some((c) => c.id === 'landing') ?? false, under.units.some((u) => u.id.startsWith('turret'))]).toEqual([false, true])
+    expect([under.changes?.some((c) => c.id === 'landing') ?? false, under.units.some((u) => u.id.startsWith('turret'))]).toEqual([false, false])
   }, 60_000)
   it('briefs the board under the deck’s sortie too, with the Operation’s repair stop (docs/bridge.md)', async () => {
     const who = { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }, crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const
@@ -205,7 +207,7 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     // The crossing's covered first (`warships.test.ts` flies it): her guns broken, so it got through.
     const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const
     let up = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'crossing', who: { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }, crew }, world).state
-    for (const orders of [[{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'guns' }], [{ do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }, { do: 'fire', at: 'tail' }], [{ do: 'turn', to: 'port' }, { do: 'fire', at: 'guns' }, { do: 'fire', at: 'guns' }]] as const) up = rpg.apply(up, { type: 'rpg/sail', orders: [...orders] }, world).state
+    for (const orders of read('reroute+close+raise:bow / close+raise:starboard+fire:guns+fire:guns / turn:port+fire:tail+fire:tail')) up = rpg.apply(up, { type: 'rpg/sail', orders }, world).state
     here.state = rpg.apply(up, { type: 'rpg/land' }, world).state
     await open('pair/1/crossing/objective', 'a1')
     expect(document.body.textContent).toContain('The first five')

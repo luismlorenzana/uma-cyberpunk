@@ -3,6 +3,7 @@
 import { FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
 import type { Room } from './difficulty'
 import type { Stats } from './sheet'
+import type { Way } from './foes'
 import { RpgError, type BackId, type Perk } from './types'
 
 /** Yours. Each keeps its own shield, and a station behind it. */
@@ -73,6 +74,8 @@ export interface Picket {
   guns?: Readonly<{ guns: number; tail: number }>
   /** What you're there to protect, on the sorties the canon cues (docs/bridge.md, "Six cues"). */
   ward?: Ward
+  /** Her people's way, up here as on the ground (docs/bridge.md, "Their ways"): a keel ship's is her capital's people's. */
+  way?: Way
 }
 /** The canon's six sortie cues (`games/cyberpunk/battle.md`, "Ship combat"). */
 export type SortieCue = 'convoy' | 'evacuation' | 'survey' | 'lane' | 'escort' | 'crossing'
@@ -106,6 +109,9 @@ export interface Ship {
    * ones have gone: `friend` and `call`. */
   lit: StationPerks
   spentPerks: readonly string[]
+  /** What her way's used up, or left behind: `decoy:<part>`, `shrug`, and `freeze:<station>:<round>` for a station that can't be mended
+   * in that round. */
+  wayUsed: readonly string[]
   /** What's left of a keel ship's keel; 0 on a picket. */
   keel: number
   /** What's left of what you're protecting; 0 when there's nothing. */
@@ -131,6 +137,8 @@ export type ShipCue =
   | { kind: 'out'; station: Station }
   /** A Friend at that station took the blow that would have sunk you: the hull's at 1, once a sortie. */
   | { kind: 'held'; station: Station }
+  /** Her way: a shot spent on a decoy, a break she shrugged off at 1, a station frozen out for the next round. */
+  | { kind: 'decoy'; at: ShipAim } | { kind: 'shrugged'; at: ShipAim } | { kind: 'frozen'; station: Station }
   | { kind: 'over'; landing: Landing }
 
 /** What an order costs, with whoever's at its station. */
@@ -166,18 +174,22 @@ export type StationPerks = Readonly<Partial<Record<Station, Readonly<Partial<Rec
 export function launch(picket: Picket, crew?: Crewed, rooms: readonly Room[] = [], stats?: StationStats, perks: StationPerks = {}): Ship {
   // Nobody at a station, and it's as good as knocked out.
   const out = crew ? STATIONS.filter((at) => !crew[at]) : [], all = [...knacks(crew), ...(rooms.includes('reactor') ? ['reactor' as const] : [])]
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: powerOf(all), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: edgeOf(stats, perks), lit: perks, spentPerks: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: powerOf(all), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: edgeOf(stats, perks), lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)
 const next = (f: Flank): Flank => FLANKS[(FLANKS.indexOf(f) + 1) % FLANKS.length]!
+const prev = (f: Flank): Flank => FLANKS[(FLANKS.indexOf(f) + FLANKS.length - 1) % FLANKS.length]!
 
 /** What they'll do this round as things stand, in the order they'll do it. Break the part, and it doesn't. */
 export function threats(s: Ship): Threat[] {
   if (s.over) return []
   const gun = (part: 'guns' | 'tail', side: Flank): Threat[] => (s.hp[part] > 0 ? [{ kind: 'gun', part, side, power: Math.floor(((s.picket.guns ?? SHIP.theirs)[part] + (s.hp.relay > 0 ? SHIP.aimed : 0)) * SHIP.nearer[s.reach]!) }] : [])
+  // Her plan answers what you've broken: with her bow guns gone, her stern guns train on the side you show, or, where something of yours
+  // is out there, on it. A ship of the people who come in on the flank you aren't watching (`unlit`) aims her bow guns at the side before
+  // the one you show.
   return [
-    ...gun('guns', s.showing), ...gun('tail', next(s.showing)),
+    ...gun('guns', s.picket.way === 'unlit' ? prev(s.showing) : s.showing), ...gun('tail', s.hp.guns > 0 ? next(s.showing) : s.picket.ward ? WARD_SIDE : s.showing),
     ...(s.fighters ? [{ kind: 'strafe' as const, power: s.fighters * SHIP.strafe }] : []),
     ...(s.hp.hangar > 0 && s.picket.launches.includes(s.round) ? [{ kind: 'launch' as const }] : []),
     ...(s.hp.engines > 0 && s.picket.runs.includes(s.round) && s.reach > 0 ? [{ kind: 'run' as const }] : []),
@@ -202,6 +214,10 @@ export function refused(s: Ship, all: readonly Command[]): string | null {
     if (c.do === 'fire' && c.at === 'keel' && !s.picket.keel) return 'She hasn’t a keel worth aiming at. She won’t stay for it.'
     if (c.do === 'fire' && (c.at === 'keel' ? s.keel : s.hp[c.at]) <= 0) return 'That’s already broken.'
     if (c.do === 'flak' && !s.fighters) return 'There’s nothing out there to shoot down.'
+    // Her way (docs/bridge.md, "Their ways"): a jammed side, a frozen station, a ship you can't see from far.
+    if (c.do === 'raise' && s.picket.way === 'seal' && s.hp.guns > 0 && c.side === s.showing) return 'She’s jammed that side this round.'
+    if (c.do === 'mend' && s.wayUsed.includes(`freeze:${c.station}:${s.round}`)) return 'It’s frozen. Next round.'
+    if (c.do === 'fire' && s.picket.way === 'unseen' && s.reach === 0) return 'You can’t see her from out here.'
     if (c.do === 'close' && s.reach >= 2) return 'You’re there.'
   }
   if (n('turn') > 1 || n('close') > 1 || n('flak') > 1 || n('reroute') > 1 || n('call') > 1 || new Set(mended).size < mended.length) return 'Once a round.'
@@ -213,7 +229,7 @@ const ORDER: readonly Command['do'][] = ['call', 'mend', 'reroute', 'turn', 'clo
 export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues: ShipCue[] } {
   const why = refused(before, all)
   if (why) throw new RpgError(why)
-  const s: Ship = { ...before, shield: { ...before.shield }, hp: { ...before.hp }, out: [...before.out], spentPerks: [...before.spentPerks] }, cues: ShipCue[] = []
+  const used: string[] = [...before.wayUsed], s: Ship = { ...before, shield: { ...before.shield }, hp: { ...before.hp }, out: [...before.out], spentPerks: [...before.spentPerks], wayUsed: used }, cues: ShipCue[] = []
   let more = 0
   // A name called is the sortie's one.
   if (all.some((c) => c.do === 'call')) s.spentPerks = [...s.spentPerks, 'call']
@@ -227,7 +243,12 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
     if (c.do === 'flak') { cues.push({ kind: 'flak', flights: s.fighters }); s.fighters = 0 }
     // The second shot at something the first one broke goes wide.
     if (c.do === 'fire' && (c.at === 'keel' ? s.keel : s.hp[c.at]) > 0) {
-      const amount = shotOf(s, s.reach), was = c.at === 'keel' ? s.keel : s.hp[c.at], now = Math.max(0, was - amount)
+      // The first shot at each part of a ship that leaves decoys lands on the decoy, while her relay's there to throw them.
+      if (s.picket.way === 'decoy' && s.hp.relay > 0 && c.at !== 'relay' && !s.wayUsed.includes(`decoy:${c.at}`)) { used.push(`decoy:${c.at}`); cues.push({ kind: 'decoy', at: c.at }); continue }
+      const amount = shotOf(s, s.reach), was = c.at === 'keel' ? s.keel : s.hp[c.at]
+      // Whatever would break first on a ship of the people who shrug off the first break stays at 1.
+      const shrugs = s.picket.way === 'shrug' && !s.wayUsed.includes('shrug') && amount >= was, now = shrugs ? 1 : Math.max(0, was - amount)
+      if (shrugs) { used.push('shrug'); cues.push({ kind: 'shrugged', at: c.at }) }
       if (c.at === 'keel') s.keel = now
       else s.hp[c.at] = now
       cues.push({ kind: 'shot', at: c.at, amount, was, now })
@@ -253,8 +274,14 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
     // "Got you": the blow that would have sunk you, a Friend at a station takes. The hull's left at 1, once a sortie.
     const friend = STATIONS.find((at) => s.lit[at]?.friend)
     if (!onWard && !s.hull && friend && !s.spentPerks.includes('friend')) { s.hull = 1; s.spentPerks = [...s.spentPerks, 'friend']; cues.push({ kind: 'held', station: friend }) }
-    // It got through the shield, so it got to whoever's behind it. Somebody with guts stays at the helm.
-    if (side && through && !s.out.includes(BEHIND[side]) && !(BEHIND[side] === 'helm' && s.edge.holds)) { s.out.push(BEHIND[side]); cues.push({ kind: 'out', station: BEHIND[side] }) }
+    // It got through the shield, so it got to whoever's behind it. Somebody with guts stays at the helm, behind a bow she's just had
+    // raised: holding it with nothing in front of her would let closing in win (#340). A ship that freezes what she hits leaves a station
+    // she's knocked out frozen for the next round.
+    const held = BEHIND[side ?? 'port'] === 'helm' && s.edge.holds && all.some((c) => c.do === 'raise' && c.side === 'bow')
+    if (side && through && !s.out.includes(BEHIND[side]) && !held) {
+      s.out.push(BEHIND[side]); cues.push({ kind: 'out', station: BEHIND[side] })
+      if (s.picket.way === 'freeze') { used.push(`freeze:${BEHIND[side]}:${s.round + 1}`); cues.push({ kind: 'frozen', station: BEHIND[side] }) }
+    }
     if (!s.hull) s.over = { landed: false, why: 'hull' }
     if (ward && !s.ward) s.over = { landed: false, why: 'ward' }
   }
