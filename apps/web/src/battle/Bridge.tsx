@@ -1,11 +1,12 @@
 // The bridge on screen: their ship ahead, yours along the bottom, and a round's orders given by touching what they're about.
 // A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules/battle.
-import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, raisedOf, refused, reroutedOf, resume, SHIP, SHIP_PARTS, shotOf, spent, threats, type Approach, type Command, type Flank, type Picket, type Room, type Ship, type ShipAim, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type StationStats, type Crewed } from '@cyber/rules/battle'
+import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, raisedOf, refused, reroutedOf, resume, rewindsOf, SHIP, SHIP_PARTS, shotOf, spent, STATIONS, threats, type StationPerks, type Approach, type Command, type Flank, type Picket, type Room, type Ship, type ShipAim, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type StationStats, type Crewed } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SkyView } from './board/sky'
 import type { Pop } from './director'
 import { SILENT, type Sounds } from './sound'
+import type { Voice } from './radio'
 import type { Line, Say } from './staging'
 import { CREWED, FLANK, PICKET_STAGE, STATION } from './staging/picket'
 import { CUES, goalOf, KEEL, partsOf, WARSHIP_STAGE } from './staging/warship'
@@ -20,6 +21,15 @@ const NONE: readonly Command[] = []
 const BACK: Readonly<Record<Flank, Station>> = { port: 'guns', bow: 'helm', starboard: 'shields' }
 const key = (c: Command) => JSON.stringify(c)
 const hpOf = (s: Ship, p: ShipAim) => (p === 'keel' ? s.keel : s.hp[p])
+/** What there is to say about a round, by whom, the most telling first: landing, her name called, a Friend's save, a part of hers
+ * broken, and a station knocked out. Each is one of her own fight lines from the pack (`radio.ts`), said about the ship. */
+export function callsOf(cues: readonly ShipCue[], ship: Ship): [Station, string][] {
+  return [
+    ...(ship.over?.landed ? [['helm', 'win'] as [Station, string]] : []),
+    ...cues.flatMap((c): [Station, string][] => (c.kind === 'command' && c.command.do === 'call' ? [[c.command.station, 'together/1']] : c.kind === 'held' ? [[c.station, 'cover']] : [])),
+    ...cues.flatMap((c): [Station, string][] => (c.kind === 'broke' ? [['guns', 'break']] : c.kind === 'out' ? [[c.station, 'part-lost/1']] : [])),
+  ]
+}
 /** Tapping a part of hers: one shot, two, and none again. A second shot is only offered while the first wouldn't break it, as hard as
  * whoever's at the guns hits from where you'll be (a second shot at something already broken goes wide). The orders it leaves, or why
  * not. */
@@ -32,12 +42,12 @@ export function aimAt(shown: Ship, given: readonly Command[], p: ShipAim): reado
 /** What's still allowed of these, first come first served. */
 const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 
-export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Which ship of theirs: the picket, or a capital's keel ship. */ picket?: Picket; rooms?: readonly Room[] | undefined; /** Each Heroine's stats, by her station. */ stats?: StationStats | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
+export function Bridge({ saved, crew, picket = PICKET, rooms, stats, perks, voice, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Which ship of theirs: the picket, or a capital's keel ship. */ picket?: Picket; rooms?: readonly Room[] | undefined; /** Each Heroine's stats, by her station. */ stats?: StationStats | undefined; /** What's lit between you and whoever's at each station. */ perks?: StationPerks | undefined; /** Her own lines, from the pack, by the seat her face is drawn from: the real game's crew speak these. */ voice?: Voice | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipAim, HTMLElement>())
   // A keel ship's words are about her capital, and the keel's one more thing to aim at.
   const keeled = !!picket.keel, STAGE = keeled ? WARSHIP_STAGE : PICKET_STAGE, PARTS = partsOf(picket), AIMS: readonly ShipAim[] = keeled ? [...SHIP_PARTS, 'keel'] : SHIP_PARTS
   const nameOf = (p: ShipAim) => (p === 'keel' ? KEEL.name : PARTS[p].name), fullOf = (p: ShipAim) => (p === 'keel' ? picket.keel! : picket.hp[p])
-  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(picket, saved.rounds, crew, rooms, stats) : embark(picket, crew, rooms, stats)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
+  const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(picket, saved.rounds, crew, rooms, stats, perks) : embark(picket, crew, rooms, stats, perks)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
   const [shown, setShown] = useState<Ship>(sortie.ship)
   const [stage, setStage] = useState<Stage>('opening'), [given, setGiven] = useState<readonly Command[]>([]), [site, setSite] = useState<Site>('gate')
@@ -52,6 +62,17 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setLine(null), 3800)
   }, [sounds, invented])
   useEffect(() => () => window.clearTimeout(quiet.current), [])
+  /** In the real game, the crew say their own lines, from the pack, about what the round did (docs/bridge.md, "Who says what"). */
+  const speak = useCallback((cues: readonly ShipCue[], ship: Ship) => {
+    if (invented || !voice) return
+    for (const [at, name] of callsOf(cues, ship)) {
+      const says = voice(CREWED[at], name), key = `${at}|${name}`
+      if (!says || said.current.has(key)) continue
+      said.current.add(key); sounds.play('radio.open'); setLine({ who: CREWED[at], says })
+      window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setLine(null), 3800)
+      return
+    }
+  }, [sounds, invented, voice])
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1500); return () => window.clearTimeout(t) }, [toast])
   const pop = (at: { x: number; y: number }, text: string, tone: Pop['tone']) => { count.current += 1; const id = count.current; setPops((all) => [...all.slice(-6), { ...at, text, tone, id }]); window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== id)), 900) }
 
@@ -109,7 +130,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     if (view.current !== v) return
     if (next.ship.over) { if (next.ship.over.landed) sounds.play('ship.alongside'); await (next.ship.over.landed ? v.lands() : v.sinks()) } else v.sync(next.ship)
     if (view.current !== v) return
-    settle(next); say(STAGE.onRound(next.ship, cues))
+    settle(next); say(STAGE.onRound(next.ship, cues)); speak(cues, next.ship)
   }
   /** One thing that happens, and the page's own numbers as it does. */
   async function play(v: SkyView, c: ShipCue, now: Ship, show: (more: Partial<Ship>) => void) {
@@ -134,13 +155,14 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
       if (c.soaked) pop(at, `${c.soaked}`, 'dull')
       if (c.through) pop({ x: at.x + em * 2.4, y: at.y }, c.ward ? `−${c.through} ${CUES[picket.ward!.cue].name.toLowerCase().replace(/^the /, '')}` : `−${c.through}`, 'mine')
       show({ ...(c.ward ? { ward: Math.max(0, now.ward - c.through) } : { hull: Math.max(0, now.hull - c.through) }), ...(c.side && { shield: { ...now.shield, [c.side]: now.shield[c.side] - c.soaked } }) }); await clock.wait(320)
-    } else if (c.kind === 'out') { sounds.play('ship.break'); show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
+    } else if (c.kind === 'held') { sounds.play('ship.shield'); show({ hull: 1 }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, 'Got you', 'call'); await clock.wait(480) }
+    else if (c.kind === 'out') { sounds.play('ship.break'); show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
   }
   function takeBack(n = latest.current.rounds.length - 1) {
     const next = order(latest.current, { rewind: n })
     sounds.play('rewind'); latest.current = next; setSortie(next); onRound?.({ rounds: next.rounds, rewinds: next.rewinds }); view.current!.sync(next.ship); settle(next)
   }
-  function again() { const next = embark(picket, crew, rooms, stats); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(picket, crew, rooms, stats)); settle(next) }
+  function again() { const next = embark(picket, crew, rooms, stats, perks); latest.current = next; setSortie(next); onRound?.({ rounds: [], rewinds: 0 }); view.current!.sync(launch(picket, crew, rooms, stats, perks)); settle(next) }
 
   useEffect(() => {
     if (!debug) return
@@ -158,7 +180,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
   if (shown.fighters) chips.push({ id: 'fighters', name: 'Fighters', what: `${shown.fighters * SHIP.strafe} past shields`, off: has({ do: 'flak' }) })
   if (plan.some((t) => t.kind === 'launch')) chips.push({ id: 'launch', name: 'Hangar', what: 'sends fighters', off: sunk ? broke('hangar') : !sends })
   if (runs || plan.some((t) => t.kind === 'run')) chips.push({ id: 'run', name: 'Engines', what: 'she runs', off: sunk ? broke('engines') : !runs })
-  const after = ahead?.ship, ends = after?.over && !after.over.landed ? after.over.why : null, rewinds = picket.rewinds - sortie.rewinds
+  const after = ahead?.ship, ends = after?.over && !after.over.landed ? after.over.why : null, rewinds = rewindsOf(picket, perks) - sortie.rewinds
   const approach = stage === 'landed' ? approachOf(sortie.ship) : null
 
   return <div className="rg" style={{ fontSize: em }} data-stage={stage} data-still={still || undefined}>
@@ -193,6 +215,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
         {sortie.rounds.length > 0 && rewinds > 0 && <button type="button" className="rg-act" data-quiet onClick={() => takeBack()}>Take back<small>{rewinds} left</small></button>}
         <button type="button" className="rg-act" data-order aria-pressed={!!turned} onClick={turn}>{turned?.do === 'turn' ? `Show ${FLANK[turned.to].toLowerCase()}` : 'Turn'}<small>1 Power</small></button>
         <button type="button" className="rg-act" data-order aria-pressed={has({ do: 'close' })} onClick={() => toggle({ do: 'close' })}>Close in<small>2 Power</small></button>
+        {STATIONS.filter((at) => shown.lit[at]?.trueLove && !shown.spentPerks.includes('call')).map((at) => <button key={at} type="button" className="rg-act" data-order aria-pressed={has({ do: 'call', station: at })} onClick={() => toggle({ do: 'call', station: at })}>Call her name<small>{STATION[at]}, free this round</small></button>)}
         <button type="button" className="rg-act" data-main data-wins={(after?.over?.landed && !after.over.hard) || undefined} data-doom={!!ends || undefined} onClick={() => void go()}>{after?.over?.landed ? (after.over.sunk ? 'Break her keel' : after.over.hard ? 'Jump for it' : 'Go under her') : 'Go'}<small>{ends ? (ends === 'hull' ? 'your hull won’t take it' : keeled ? 'she’d hold you off' : 'she’d get away') : left ? `${left} Power spare` : 'all of it spent'}</small></button>
       </div>}
       {toast && <div className="rg-toast" role="status">{toast}</div>}
@@ -207,7 +230,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     {stage === 'lost' && sortie.ship.over && !sortie.ship.over.landed && <div className="rg-sheet"><div>
       <h2>{STAGE.lost(sortie.ship.over).title}</h2>
       <p>{STAGE.lost(sortie.ship.over).text}{rewinds > 0 && ` Go back to a round? You can ${rewinds > 1 ? `${rewinds} more times` : 'once more'}.`}</p>
-      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(picket, sortie.rounds.slice(0, i), crew, rooms, stats).ship.hull}</small></button>)}</div>}
+      {rewinds > 0 && <div className="rg-sites">{sortie.rounds.map((_, i) => <button key={i} type="button" className="rg-act" data-order onClick={() => takeBack(i)}>{i + 1}<small>hull {resume(picket, sortie.rounds.slice(0, i), crew, rooms, stats, perks).ship.hull}</small></button>)}</div>}
       <button type="button" className="rg-act" onClick={again}>Start again</button>
       <button type="button" className="rg-act" onClick={() => onDone({ broken: [], low: true, quick: false, hard: true })}>Go down anyway<small>{STAGE.anyway}</small></button>
     </div></div>}

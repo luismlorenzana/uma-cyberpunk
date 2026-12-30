@@ -2,14 +2,16 @@
 // down to the board below it, fought as the sortie left it. Everything's in the save, so closing the game anywhere loses nothing.
 // `Flight` is the sortie itself, wherever it's flown from: the deck's picket, or a capital's keel ship before its Herald.
 import { PICKETS, STATION_FIT, STATION_STAT, STATIONS, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
-import { partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
+import type { PerkName } from '@luismlorenzana/uma-engine'
+import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from './rooms'
-import { useGame } from '@luismlorenzana/uma-engine/react'
+import { useGame, usePlayer } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useState } from 'react'
 import { Bridge } from './Bridge'
 import { needsTime } from './brief'
 import { castFor, sheetsFor } from './going'
+import { NO_VOICE, voiceOf, type Voice } from './radio'
 import type { Cast } from './cast'
 import { CastContext } from './cast'
 import { fightSounds } from './sound'
@@ -32,6 +34,13 @@ const STAT_SAYS: Readonly<Record<Station, (n: number) => string | null>> = {
   guns: (n) => (n > 3 ? `Shots hit ${n - 3} harder` : n < 3 ? `Shots hit ${3 - n} softer` : null),
   shields: (n) => (n > 3 ? `Raises ${n - 3} higher` : n < 3 ? `Raises ${3 - n} lower` : null),
   engineering: (n) => (n >= 5 ? 'Finds a Power more' : null),
+}
+/** What's lit between you and her does at her station (docs/bridge.md, "Her perks at her station"). */
+const PERK_SAYS: Readonly<Record<PerkName, (at: Station) => string>> = {
+  friend: () => 'Saves the ship once',
+  trusted: () => 'A round more to take back',
+  dating: (at) => ({ helm: 'Turns for nothing', guns: 'Shots 1 harder', shields: 'Raises 1 higher', engineering: 'Reroutes a Power more' })[at],
+  trueLove: () => 'You can call her name',
 }
 /** Four of them, one a station, each at the one she's made for where she can be. The fifth stays below. */
 export function stationsFor(up: readonly HeroineId[]): HeroineId[] {
@@ -95,7 +104,7 @@ export default function Sortie() {
 
 /** One sortie: who's at which station, then the bridge fight, then down. Once it's landed, the save has how, for the board below. */
 export function Flight({ id, up, down, onBack }: { id: string; up: readonly HeroineId[]; /** Who leads the five who go down. */ down: HeroineId; onBack: () => void }) {
-  const { state, send, library, person, hasSound, settings, sample } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
+  const { state, send, library, person, hasSound, settings, sample, bond, config } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = PICKETS[id]!, keeled = !!ship.picket.keel, ward = ship.picket.ward
   // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
@@ -104,14 +113,17 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   // Each of them as the pack has her: her stats count at her station (docs/bridge.md).
   const [sheets, setSheets] = useState<Awaited<ReturnType<typeof sheetsFor>>>({})
   useEffect(() => { void sheetsFor(library, up, person).then(setSheets, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
-  const [order, setOrder] = useState<HeroineId[]>(() => stationsFor(up)), [picked, pick] = useState<number | null>(null), [cast, setCast] = useState<Cast>(), [trouble, setTrouble] = useState<string>()
+  const [order, setOrder] = useState<HeroineId[]>(() => stationsFor(up)), [picked, pick] = useState<number | null>(null), [cast, setCast] = useState<Cast>(), [trouble, setTrouble] = useState<string>(), [voice, setVoice] = useState<Voice>(() => NO_VOICE)
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   const mine = rpg.sortie?.picket === id ? rpg.sortie : undefined
   // Whoever's at each station, drawn from the seat whose face that station shows.
   const who = mine?.who ?? (Object.fromEntries(STATIONS.map((at, i) => [at, order[i]!])) as Partial<Record<Station, HeroineId>>)
   useEffect(() => {
     let live = true
-    void castFor(library, { encounter: ship.below, who: Object.fromEntries(STATIONS.map((at) => [CREWED[at], who[at]!])) }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
+    const seats = Object.fromEntries(STATIONS.map((at) => [CREWED[at], who[at]!]))
+    void castFor(library, { encounter: ship.below, who: seats }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
+    // Their own lines, from the pack: up here, what they say in a fight they say about the ship.
+    void voiceOf(library, seats, (line, her) => fill(line, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })).then((v) => { if (live) setVoice(() => v) }, () => {})
     return () => { live = false }
   }, [JSON.stringify(who)]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's where changes
 
@@ -120,7 +132,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   if (trouble) return <div className="rg rg-title"><div role="alert"><p>{trouble}</p><div><button type="button" className="rg-act" onClick={() => setTrouble(undefined)}>Back</button></div></div></div>
   if (!cast) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   if (mine) {
-    return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
+    return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} perks={mine.perks} voice={voice} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
         if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.down && { down: mine.down }) })
         else if (next.rewinds > mine.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
@@ -140,10 +152,11 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · four at the stations, then {lead}’s five go down</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0
-      const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null
+      const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null, lit = at ? (Object.entries(bond(h).perks) as [PerkName, boolean][]).filter(([, on]) => on).map(([p]) => PERK_SAYS[p](at)) : []
       return <button key={h} type="button" className="rg-seat" aria-pressed={picked === i} onClick={() => tap(i)}>
         {at ? <Face id={CREWED[at]} /> : <i />}<b>{person(h)?.short ?? person(h)?.name ?? h}</b><small>{at ? STATION[at] : 'Stays below'} · {PART[job]!.name}</small>
         <span data-tired={needsTime(bar) || undefined}>{[knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`, stat].filter(Boolean).join(' · ')}</span>
+        {lit.length > 0 && <span data-lit>{lit.join(' · ')}</span>}
       </button>
     })}</div>
     <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(rooms.length && { rooms }), ...(Object.keys(stats).length && { stats }) }) }}>Fly</button></footer>

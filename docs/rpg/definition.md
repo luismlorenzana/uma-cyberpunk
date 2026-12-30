@@ -961,7 +961,8 @@ So rushing in and taking her apart are both plans, and the ledge is only a good 
 better), pulling away (she does that for you), and the keel as a target on a picket (it would be one order, over and over).
 The keel is for ships that stay and fight: Capitals and up.
 
-**Who's at each station counts now,** by her job and one of her stats, and each capital has a keel ship that stays and fights,
+**Who's at each station counts now,** by her job, one of her stats and what's lit between you (a sortie spends Morale like a short
+mission and reports back like a ground fight), and each capital has a keel ship that stays and fights,
 flown before its Herald, with the Operation's one repair stop before the board below ([the bridge](../bridge.md)). **Still to
 come:** her habit counting at a station.
 

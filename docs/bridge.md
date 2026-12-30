@@ -135,6 +135,45 @@ Each Heroine's stats count at her station, beside what her job adds (definition 
 
 They're on the crew's briefing, station by station, and kept with the sortie so it plays back the same.
 
+## Her perks at her station
+
+The canon calls Morale her spirit for the next sortie (`games/cyberpunk/power.md`), so what's lit between you and whoever's at a station
+works there ([#326](https://github.com/luismlorenzana/uma-cyberpunk/issues/326)). It's read from Life when the four go up, the same
+as a ground fight reads it, and kept with the sortie: a bar that moves later doesn't change one that's flying. The crew's briefing
+says what's lit at each seat.
+
+| Her perk | At her station |
+|---|---|
+| **Friend**, "Got you" | The blow that would have sunk you leaves the hull at 1, once a sortie, whoever's Friend and wherever she is |
+| **Trusted**, "Your turn" | One more round to take back. One however many are Trusted |
+| **Dating**, "In step" | What her station does is a point better: a shot 1 harder, a raise 1 higher, a reroute a Power more, and at the helm a turn for nothing |
+| **True Love**, Resonance | The Captain calls her name, once a sortie: her station's orders cost nothing that round. It's 20 more of her Morale, as on the ground |
+
+- **None of them holds a station or adds Power every round.** A helm that can't be knocked out lets "close in and fire, every round"
+  land, and so does a Power more a round: both were found doing it already, with a Guts of 4 and with the Reactor, and are
+  [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340)'s to fix. So Friend saves the ship and not her station, Dating
+  is a free turn at the helm and never her Guts, and True Love's free round is once.
+- **No one order wins with every perk lit at every station,** with no crew or the crew each station's made for, under the picket and a
+  keel ship. Random orders land the picket under a third of the time with all of them lit, and under a fifth with any one lit
+  everywhere (one in ten with nothing). A bond is worth something up there, and tapping still doesn't win.
+
+## What it takes, and what comes back
+
+A sortie reports back as a ground fight does (`battle/done`), when the five go down after it, landed or anyway:
+
+| | |
+|---|---|
+| **Morale** | A short mission's, 10, from each of the four, and 20 more from whoever's name was called. The same won or lost |
+| **Moments** | `covered` for a Friend's save, `resonance` for her name called, for Life to turn into scenes |
+| **Growth** | A mission together for each two of the four, so partners grow. The crew's level and her job's ranks come from the ground, so the deck's picket, flown as often as you like, doesn't raise them |
+
+## Who says what
+
+In the real game the crew say their own lines, from the pack: the ones each Heroine has for a fight (`heroine/<her>/battle/<name>`),
+said about the ship. Landing is the helm's `win`; her name called is hers, `together`; a Friend's save is hers, `cover`; a part of theirs
+broken is the guns', `break`; a station knocked out is that station's, `part-lost`. Each once a sortie, the most telling first, and
+nobody says anything her pack hasn't got. Only the invented game says the lines written here.
+
 ## The repair stop
 
 An Operation gets one repair stop (definition RG20), and this is one of its two kinds: between the bridge and the board below, on

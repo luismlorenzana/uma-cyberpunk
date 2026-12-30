@@ -12,7 +12,7 @@ const here = vi.hoisted(() => ({ state: undefined as unknown, sent: [] as string
 vi.mock('./Battle', () => ({ Battle: (props: BattleProps) => { here.shown = props; return null } }))
 vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
   ...(await real<object>()), usePlayer: () => ({ name: 'Rook' }), Picture: () => null,
-  useGame: () => ({
+  useGame: () => ({ bond: (her: string) => viewBond(her, { tier: null, bar: 0 }),
     state: (id: string) => (id === 'rpg' ? here.state : id === 'life' ? { bonds: Object.fromEntries(Object.entries(here.bars).map(([her, bar]) => [her, { bar }])) } : undefined),
     library: { find: async (id: string) => (here.parties[id] ? { data: here.parties[id] } : undefined) }, person: (id: string) => ({ name: `${id}, by name`, party: id.startsWith('b') ? 2 : 1, home: 'nacre' }), sample: false, settings: { still: false }, hasSound: false, dev: false, go: () => {}, config: { words: { office: 'Captain' } },
     send: (command: RpgCommand) => { here.sent.push(command.type); try { const { state, events } = rpg.apply(here.state as RpgState, command, world); here.state = state; here.told.push(...(events ?? [])); return { ok: true } } catch (e) { return { ok: false, reason: (e as Error).message } } },
