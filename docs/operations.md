@@ -68,8 +68,8 @@ one for each fight in the first release's chapters, where every party plays the 
 
 ## Two linked boards
 
-The canon's Act III sends a pair's ten through the Gate as two fives on two linked boards (`games/cyberpunk/power.md`, "The
-grid"; definition section 3, RG5). Each five is chosen at the briefing, and nobody is on both.
+The canon's Act III sends a pair's ten together, as two fives on two linked boards (`games/cyberpunk/power.md`, "The grid";
+definition section 3, RG5). Each five is chosen at the briefing, and nobody is on both.
 
 | | The first five | What changes the second board |
 |---|---|---|
