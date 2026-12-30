@@ -1,6 +1,7 @@
 // The first release's Operations boards (docs/operations.md): one staging for each, built on the yard. What's said is about the
 // objective, so one maker does them all. Who's there comes from the pack, by seat.
 import { goalUnit, sideOf, unitOf, type Cue, type State } from '@cyber/rules/battle'
+import { lookOf } from '../board/places'
 import { buildYard, type Dress } from '../board/yard'
 import type { Say, Staging } from './index'
 
@@ -12,10 +13,6 @@ const by = (s: State): number => { const { goal } = s.mission; return 'by' in go
 /** Theirs still up, and still to come. */
 const theirs = (s: State) => s.units.filter((u) => !u.kneels && !u.left && sideOf(s, u.id) === 'foe' && !s.mission.units.find((x) => x.id === u.id)!.fixed).length
 
-const NIGHT: Dress['light'] = { sky: ['#0a0712', '#1d1530', '#43305a', '#8a5a63'], fog: { colour: '#1c1830', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#d3c3ff' } }
-const DAWN: Dress['light'] = { sky: ['#0c0a14', '#2a1f3a', '#7a4a5a', '#e09a6a'], fog: { colour: '#2a2030', density: 0.011 }, rim: { strength: 1, dir: [-0.5, 0.8], colour: '#ffe0b8' } }
-const COLD: Dress['light'] = { sky: ['#050b14', '#0d2233', '#1f425a', '#6a7a86'], fog: { colour: '#10222f', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#b5f0ff' } }
-const DEEP: Dress['light'] = { sky: ['#04040a', '#120d24', '#2c1d4a', '#5a3a7a'], fog: { colour: '#140f24', density: 0.014 }, rim: { strength: 0.8, dir: [-0.6, 0.8], colour: '#e0c8ff' } }
 
 /** What the goal says, by the objective. */
 function wanted(s: State): { want: string; now: string } {
@@ -52,7 +49,7 @@ const COMMON: Staging['lines'] = {
 }
 function operation(t: Told): Staging {
   return {
-    title: t.title, intro: t.intro, build: (m) => buildYard(m, t.dress), lines: { ...COMMON, ...t.lines }, pieces: { late: 'late' }, ...(t.names && { names: t.names }),
+    title: t.title, intro: t.intro, build: (m, system) => buildYard(m, t.dress, lookOf(m, system)), lines: { ...COMMON, ...t.lines }, pieces: { late: 'late' }, ...(t.names && { names: t.names }),
     reveal: { unit: t.first, elevation: 17, azimuth: 10, distance: 9.4, from: [0, 0.9, 0.6], drift: -0.8 },
     onLook: () => [],
     onPlayed(played) {
@@ -77,48 +74,48 @@ const worked = (s: State, cues: readonly Cue[]): Say[] => (cues.some((c) => c.ki
 const HACK: Staging['lines'] = { working: { who: 'net', says: 'I’m in. Keep them off me.' } }
 
 export const SWEEP = operation({
-  title: 'The sweep', intro: 'A yard on three levels, and they’re all over it. Find the one who sings.', dress: { seed: 61, light: NIGHT, wall: '#5b6c80' }, first: 'voice',
+  title: 'The sweep', intro: 'A yard on three levels, and they’re all over it. Find the one who sings.', dress: { seed: 61 }, first: 'voice',
   lines: { voice: { who: 'gun', says: 'Her! Break any part of her.' } },
   says: (_, cues) => (cues.some((c) => c.kind === 'break' && c.target === 'voice') ? ['voice'] : []),
   won: { title: 'The yard goes quiet.', text: 'Whatever they were waiting for here, it won’t come now.' }, button: 'On we go', lost: 'They’ve still got the yard.',
 })
-export const SWEEP_3 = operation({ title: 'The far yard', intro: 'The same kind of yard, a long way from home. They’re better here.', dress: { seed: 67, light: DEEP, wall: '#4a3f66' }, first: 'voice',
+export const SWEEP_3 = operation({ title: 'The far yard', intro: 'The same kind of yard, a long way from home. They’re better here.', dress: { seed: 67 }, first: 'voice',
   won: { title: 'The yard goes quiet.', text: 'Ten of you, and the first stretch done.' }, button: 'On we go', lost: 'They’ve still got the yard.' })
 export const ROOFS = operation({
-  title: 'The roofs', intro: 'Get somebody to the mast. The stair’s shut, and the long way’s guarded.', dress: { seed: 71, light: DAWN, lamps: ['#ffd9a0', '#8dffb8'], wall: '#6b5a70' }, first: 'mast',
+  title: 'The roofs', intro: 'Get somebody to the mast. The stair’s shut, and the long way’s guarded.', dress: { seed: 71 }, first: 'mast',
   lines: { door: { who: 'net', says: 'Stair’s open. That’s the short way.' } },
   says: (_, cues) => (cues.some((c) => c.kind === 'use') ? ['door'] : []),
   won: { title: 'The mast is yours.', text: 'Up there you can see the whole district, and it can see you.' }, button: 'Come down', lost: 'They’ve still got the mast.',
 })
 export const CAGE_CAR = operation({
-  title: 'The cage car', intro: 'Same platform, later hour, more of them. All five of you this time.', dress: { seed: 73, light: NIGHT, wall: '#7a5560' }, first: 'dockhand',
+  title: 'The cage car', intro: 'Same platform, later hour, more of them. All five of you this time.', dress: { seed: 73 }, first: 'dockhand',
   names: { dockhand: { name: 'Dockhand' } },
   lines: { open: { who: 'her', says: 'She’s free. Walk her to the left.' } },
   says: (_, cues) => (cues.some((c) => c.kind === 'open') ? ['open'] : []),
   won: { title: 'She’s off the platform.', text: 'She doesn’t look back at the car. She looks at her hands.' }, button: 'Take her home', lost: 'The car door shuts.',
 })
 export const RELAY = operation({
-  title: 'The relay', intro: 'One terminal, four goes at it, and only a Deck can do it.', dress: { seed: 79, light: COLD, lamps: ['#ff6ad5', '#7fdcff'], wall: '#4f6b7c' }, first: 'heavy',
+  title: 'The relay', intro: 'One terminal, four goes at it, and only a Deck can do it.', dress: { seed: 79 }, first: 'heavy',
   lines: HACK, says: worked,
   won: { title: 'The relay’s ours.', text: 'Every screen in the district flickers once, and comes back with something else on it.' }, button: 'Pull out', lost: 'The relay’s still theirs.',
 })
-export const RELAY_3 = operation({ title: 'The deep relay', intro: 'Another terminal, further out. They keep coming here.', dress: { seed: 83, light: DEEP, lamps: ['#ff6ad5', '#c9b0ff'], wall: '#4a3f66' }, first: 'heavy',
+export const RELAY_3 = operation({ title: 'The deep relay', intro: 'Another terminal, further out. They keep coming here.', dress: { seed: 83 }, first: 'heavy',
   lines: HACK, says: worked, won: { title: 'The relay’s ours.', text: 'Ten of you, and the first stretch done.' }, button: 'On we go', lost: 'The relay’s still theirs.' })
 export const GATE = operation({
-  title: 'The gate', intro: 'The first five work the lock. The other five are waiting on the far side.', dress: { seed: 89, light: DEEP, lamps: ['#ff6ad5', '#eafaff'], wall: '#3f3a5a' }, first: 'heavy',
+  title: 'The gate', intro: 'The first five work the lock. The other five are waiting on the far side.', dress: { seed: 89 }, first: 'heavy',
   lines: { ...HACK, lights: { who: 'net', says: 'Lights out over there too. Go.' } },
   says: (s, cues) => [...worked(s, cues), ...(s.used.includes('lights') && cues.some((c) => c.kind === 'use') ? ['lights'] : [])],
   won: { title: 'The lock gives.', text: 'Half their garrison goes running back to it. On the far side, the others hear it.' }, button: 'Over to them', lost: 'The lock holds.',
 })
 export const FAR_SIDE = operation({
-  title: 'The far side', intro: 'Bring her through the gate in the wall, and out on the right. She only walks.', dress: { seed: 97, light: DEEP, lamps: ['#ffd27a', '#8df3ff'], wall: '#3f3a5a' }, first: 'ward',
+  title: 'The far side', intro: 'Bring her through the gate in the wall, and out on the right. She only walks.', dress: { seed: 97 }, first: 'ward',
   names: { ward: { name: 'Pilot' } },
   lines: { gate: { who: 'net', says: 'Gate’s open. Walk her, don’t run her.' } },
   says: (_, cues) => (cues.some((c) => c.kind === 'use') ? ['gate'] : []),
   won: { title: 'She’s through.', text: 'All ten of you, and her, on the far side of it.' }, button: 'Bring them in', lost: 'She doesn’t get through.',
 })
 export const APPROACH = operation({
-  title: 'The approach', intro: 'Clear the way in. Whoever’s left here goes to the Herald.', dress: { seed: 101, light: DEEP, lamps: ['#ffcf83', '#ff9fb8'], wall: '#5a3a4a' }, first: 'voice',
+  title: 'The approach', intro: 'Clear the way in. Whoever’s left here goes to the Herald.', dress: { seed: 101 }, first: 'voice',
   lines: { live: { who: 'net', says: 'Gantry’s live. Stay off the grating.' } },
   says: (_, cues) => (cues.some((c) => c.kind === 'use') ? ['live'] : []),
   won: { title: 'The way in is clear.', text: 'Nobody’s going to reach the Herald now. The other five go in.' }, button: 'Over to them', lost: 'They’re still in the way.',

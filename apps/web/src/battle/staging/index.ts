@@ -23,7 +23,8 @@ export interface Staging {
   intro: string
   /** What people are called in this place, when it isn't what they're carrying. */
   names?: Readonly<Record<string, Partial<Seat>>>
-  build: (m: Mission) => Place
+  /** Its place, dressed as wherever the story's fighting it: a system's id, or nothing outside the story. */
+  build: (m: Mission, system?: string) => Place
   reveal: Reveal
   /** The channel: one short line the first time something matters, eight words at most (§5). Only the invented fight says these. */
   lines: Readonly<Record<string, Line>>

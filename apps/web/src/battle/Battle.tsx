@@ -38,6 +38,8 @@ export interface BattleProps {
   after?: { won?: string | undefined; lost?: string | undefined }
   /** No pack behind it, so a mission's own lines are heard. */
   invented?: boolean
+  /** Which system it's being fought in, so the board's dressed as that place (`board/places.ts`). */
+  system?: string
   /** They've been taught this one before, so nobody explains it again. */
   plain?: boolean
   pace?: Pace
@@ -61,7 +63,7 @@ export function Battle(props: BattleProps) {
   return <CastContext.Provider value={props.cast}><Field key={round} {...props} onBroken={() => setBroken(true)} /></CastContext.Provider>
 }
 
-function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice = NO_VOICE, after, invented = false, plain = false, pace = 'full', still = false, portrait, sounds = SILENT, tier = 'medium', debug }: BattleProps & { onBroken: () => void }) {
+function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice = NO_VOICE, after, invented = false, system, plain = false, pace = 'full', still = false, portrait, sounds = SILENT, tier = 'medium', debug }: BattleProps & { onBroken: () => void }) {
   const encounter = saved.encounter, staging = stagingOf(encounter), nameOf = useCallback((id: string) => who(id).name, [who])
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<BoardView | null>(null), director = useRef<Director | null>(null)
@@ -110,7 +112,7 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     const box = canvas.current!
     let v: BoardView
     // A phone that won't give it a picture gets told so, and the fight's kept.
-    try { v = new BoardView({ canvas: box, mission: latest.current.state.mission, state: latest.current.state, build: staging.build, cast: who, tier, still }) } catch (error) { console.warn('No board:', error); onBroken(); return }
+    try { v = new BoardView({ canvas: box, mission: latest.current.state.mission, state: latest.current.state, build: (m) => staging.build(m, system), cast: who, tier, still }) } catch (error) { console.warn('No board:', error); onBroken(); return }
     view.current = v
     v.onFrame = () => { for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` } }
     const measure = () => v.resize()

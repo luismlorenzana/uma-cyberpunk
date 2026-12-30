@@ -1,26 +1,23 @@
 // Any mission's place, built from its own data: its levels, its walls, whatever can be shot away, set off or picked up. A mission with
-// something to show that no other has gets a builder of its own (`port.ts`, `platform.ts`, `lock.ts`). The rest are this, dressed.
+// something to show that no other has gets a builder of its own (`port.ts`, `platform.ts`, `lock.ts`). The rest are this, dressed as the
+// place they're fought in (`places.ts`): there's no yard that isn't somewhere.
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
-import type { SceneLight } from '@luismlorenzana/uma-stage/look'
 import { heightAt, same, type Mission, type State, type SwitchSetup, type Tile } from '@cyber/rules/battle'
 import { builder, LEVEL, spot, type Place } from './builder'
 import { linear, smooth } from './clock'
 import { mark, painted } from './paint'
+import { dress, type Look } from './places'
 
 export interface Dress {
-  /** Which windows are lit behind it, and what's on the far shore. */
+  /** Which windows are lit behind it, and what's on the far shore. The rest is the place's (`places.ts`). */
   seed: number
-  light: Partial<SceneLight>
-  /** The two lamps: warm on the left, cold on the right, unless it says otherwise. */
-  lamps?: readonly [warm: string, cold: string]
-  /** What its walls are made of. */
-  wall?: string
 }
 /** What each thing you can throw looks like while it still can be. Its shape says which it is, and so does its light. */
 const LIGHTS: Readonly<Record<SwitchSetup['does'], string>> = { live: '#c79bff', drop: '#ffd666', door: '#8dffb8', lift: '#7fd8ea', dark: '#eafaff', airlock: '#ff8a6a', hack: '#ff6ad5' }
 const HUNG = 3.4
 
-export function buildYard(m: Mission, { seed, light, lamps = ['#ffb765', '#7fdcff'], wall = '#5b6c80' }: Dress): Place {
+export function buildYard(m: Mission, { seed }: Dress, look: Look): Place {
+  const { light, lamps, wall } = look
   const b = builder(m), { root, box, plain, bright, lit, steel, rust, dark, yellow, wide: w, deep: d } = b, front = (d - 1) / 2, side = (w - 1) / 2
   b.ground({ pad: 6, behind: (x) => (x >= 0 && x < w ? heightAt(m, [x, 0]) : 1), gap: () => false })
   b.backdrop(seed, w + 11, 0)
@@ -38,6 +35,7 @@ export function buildYard(m: Mission, { seed, light, lamps = ['#ffb765', '#7fdcf
 
   // --- What can be thrown, each with its own light
   const consoles = switches.map((k) => { const p = spot(m, k.at), top = bright(LIGHTS[k.does]); box(0.5, 0.62, 0.4, dark, p.x, p.y + 0.31, p.z); box(0.42, 0.05, 0.3, top, p.x, p.y + 0.65, p.z); return { k, top } })
+  dress(b, look, Math.max(...[...m.heights[0]!].map(Number)) * LEVEL)
   b.set()
 
   // --- What a switch moves
