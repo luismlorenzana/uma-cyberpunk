@@ -46,19 +46,23 @@ describe.each(LEADS)('%s, by the six rules', (id, lead, crew) => {
     expect(replay(id, 7, f.turns, {}, undefined, crew).state).toEqual(f.state)
     expect(result(f, { her: 'h1' })!.barSpent).toEqual({ h1: m.bar })
   })
-  it('is fair: random taps hardly ever win, and good choices win about three in four', () => {
-    const wins = (g: number, n: number) => {
+  it('is fair: random taps hardly ever win, and good choices win about three in four', async () => {
+    // It lets the worker breathe between fights, so a long run doesn't hold up the runner's own messages (#294).
+    const wins = async (g: number, n: number) => {
       let won = 0
-      for (let i = 0; i < n; i += 1) if (fight(id, (s) => {
-        if (roll('good', s.turns, 'player', 'choice', i) < g) return advice(s).turn
-        const all = turnsOf(s), hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
-        return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
-      }, crew, i).state.over?.won) won += 1
+      for (let i = 0; i < n; i += 1) {
+        if (fight(id, (s) => {
+          if (roll('good', s.turns, 'player', 'choice', i) < g) return advice(s).turn
+          const all = turnsOf(s), hits = all.filter((t) => t.strike), pool = hits.length && roll('hit', s.turns, 'player', 'choice', i) < 0.7 ? hits : all
+          return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
+        }, crew, i).state.over?.won) won += 1
+        await new Promise((r) => setTimeout(r, 0))
+      }
       return won / n
     }
-    expect(wins(0, 30)).toBeLessThan(0.1)
+    expect(await wins(0, 30)).toBeLessThan(0.1)
     // On any forty seeds. Over a hundred it's 72 or 73 for each of them.
-    const good = wins(0.85, 40)
+    const good = await wins(0.85, 40)
     expect(good).toBeGreaterThan(0.55)
     expect(good).toBeLessThan(0.92)
   }, 60_000)
