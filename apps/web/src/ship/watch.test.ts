@@ -48,13 +48,13 @@ describe('docs/life.md · two daylight watches and a night', () => {
     expect(() => shift(save)).toThrow()
     expect(exchangeAllowed({ ...life, visited: [cover] }, trade)).toBe(false)
     expect(exchangeAllowed({ ...life, part: 'second' }, trade)).toBe(false)
-    expect(location(life, cover, trade).doing).toBe('work')
-    expect(location(life, relieved, trade).doing).toBe('free')
+    expect(location(life, cover, { exchange: trade }).doing).toBe('work')
+    expect(location(life, relieved, { exchange: trade }).doing).toBe('free')
     const visit = (who: string) => roster.apply(life, { type: 'life/visit', with: [who], as: 'talk' }, world(save)).state
     expect(() => visit(cover)).toThrow()
     expect(visit(relieved).visitsLeft).toBe(life.visitsLeft - 1)
-    expect(canSee({ ...life, part: 'second' }, cover, trade)).toBe(true)
-    for (const who of crew) expect(onDuty(life, who, day + 1, trade)).toBe(onDuty(life, who, day + 1))
+    expect(canSee({ ...life, part: 'second' }, cover, { exchange: trade })).toBe(true)
+    for (const who of crew) expect(onDuty(life, who, day + 1, { exchange: trade })).toBe(onDuty(life, who, day + 1))
   })
 
   it('lets her be lent a hand at her post on watch, the one visit there, and keeps going somewhere for ashore (docs/life.md)', () => {

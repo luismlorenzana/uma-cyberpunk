@@ -2,9 +2,11 @@
 // module. A chapter every other day with its road and its objective won, one in three an Operation with a sortie over it; half the
 // kept parts sold; the galley stocked and the parts topped up at every port (twice a week); and everything bought as soon as the
 // stores allow it. With the gathering, from day 30 two freed worlds are surveyed and given an extractor each, a haul goes out whenever
-// no haul is out, and the galley is bought at port only when it's low. The tests hold the docs' numbers to it, and Uma Design charts it.
+// no haul is out, and the galley is bought at port only when it's low. With the crew posted, someone's at the garden and the workshop from
+// the first day (docs/ship.md, "Posting the crew"). The tests hold the docs' numbers to it, and Uma Design charts it.
 import type { World } from '@luismlorenzana/uma-engine'
 import { BUY, economy, type Economy, type EconomyCommand, type Hotspot } from './economy'
+import type { Posts } from './watch'
 
 /** The six things to buy, in the order a steady player buys them. */
 export const LIST = [BUY.room, BUY.room, BUY.room, BUY.plating, BUY.armour, BUY.condenser] as const
@@ -23,13 +25,15 @@ export interface Pace {
   lowest: number
 }
 
-const world = { read: () => undefined, game: 'cyberpunk' } as unknown as World
-const apply = (s: Economy, c: EconomyCommand) => economy.apply(s, c, world).state as Economy
-const hear = (s: Economy, e: unknown) => economy.hear!(s, e as never, world) as Economy
-const tryApply = (s: Economy, c: EconomyCommand) => { try { return apply(s, c) } catch { return s } }
+/** The posts a steady player keeps: the garden and the workshop, from the first day. */
+export const POSTS: Posts = { garden: { id: 'cook', since: 1 }, workshop: { id: 'fitter', since: 1 } }
 const won = (encounter: string) => ({ type: 'battle/done', report: { encounter, won: true } })
 
-export function pace(days: number, { gathering = false } = {}): Pace {
+export function pace(days: number, { gathering = false, posted = false } = {}): Pace {
+  const world = { read: (id: string) => (posted && id === 'ship' ? { posts: POSTS } : undefined), game: 'cyberpunk' } as unknown as World
+  const apply = (s: Economy, c: EconomyCommand) => economy.apply(s, c, world).state as Economy
+  const hear = (s: Economy, e: unknown) => economy.hear!(s, e as never, world) as Economy
+  const tryApply = (s: Economy, c: EconomyCommand) => { try { return apply(s, c) } catch { return s } }
   let s = economy.start(world), short = 0, lowest = Infinity
   const out: Pace['days'] = [], bought: number[] = []
   for (let d = 1; d <= days; d += 1) {

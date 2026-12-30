@@ -4,10 +4,19 @@ import { useEffect, useState } from 'react'
 import type { Room } from '@cyber/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from '../battle/rooms'
-import { location, onDuty, weekOf } from './watch'
-import { type Order, type Ship } from './ship'
+import { location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
+import { postable, type Order, type Ship } from './ship'
+import { awayOf, POSTED, type Economy } from './economy'
 import { titles, roomOf } from './decks'
 import './watches.css'
+
+/** What a working room gives a day with someone at her post, in the bill's own words (docs/ship.md, "Posting the crew"). */
+const POST_SAYS: Readonly<Record<PostRoom, { title: string; gives: string }>> = {
+  garden: { title: 'Garden', gives: `${POSTED.garden.galley} of the galley’s stores a day` },
+  workshop: { title: 'Workshop', gives: `${POSTED.workshop.parts} part a day` },
+  'med-bay': { title: 'Med bay', gives: `A point of wear mended a day` },
+  observation: { title: 'Lookout', gives: 'A cutter out back a day sooner' },
+}
 
 export default function Watches() {
   const { state, go, person, send, library } = useGame()
@@ -23,17 +32,22 @@ export default function Watches() {
   const today = day === life.day
   const canTrade = today && life.part === 'first' && ship.exchange?.day !== life.day && !life.fair
   const party = Object.keys(life.cast).filter(id => life.bonds[id]?.aboard)
-  const duty = party.filter(id => onDuty(life, id, day, ship.exchange))
-  const free = party.filter(id => !onDuty(life, id, day, ship.exchange))
+  const duty = party.filter(id => onDuty(life, id, day, ship))
+  const free = party.filter(id => !onDuty(life, id, day, ship))
+  const story = state<StoryState>('story'), away = awayOf(state<Economy>('stores'))
   const friends = Object.keys(life.bonds).filter(id => life.bonds[id]?.tier && !life.bonds[id]?.aboard)
   const name = (id: string) => person(id)?.name ?? 'Crew member'
+  function postTo(room: PostRoom, id: string | null) {
+    const order: Order = { type: 'ship/post', room, id }
+    send(order)
+  }
   function exchange(cover: string) {
     const order: Order = { type: 'ship/exchange', exchange: { cover, relieved: relieve, day } }
     if (send(order).ok) pick('')
   }
   function row(id: string) {
     const on = duty.includes(id)
-    const where = location(life, id, ship.exchange)
+    const where = location(life, id, ship)
     const remote = where.area === CHANNEL
     // On watch she can be lent a hand at her post: the one visit there (docs/life.md, "Watches and ports").
     const available = today && mayCallOn(life, 'cyberpunk', id)
@@ -60,6 +74,22 @@ export default function Watches() {
       <div><h2>{parts.first} · {duty.length}</h2><ul>{duty.map(row)}</ul></div>
       <div><h2>{parts.second} · {free.length}</h2><ul>{free.map(row)}</ul></div>
       <div><h2>Channel · {friends.length}</h2><ul>{friends.map(row)}</ul></div>
+    </section>
+    <section className="cp-posts" aria-label="Posts">
+      <h2>Posts</h2>
+      <p>One of the crew a room, on {parts.first}: three days at her post, then a day’s rest.</p>
+      <ul>{POST_ROOMS.filter(room => postable(ship, story, room)).map(room => {
+        const post = ship.posts?.[room], off = post && resting(post, life.day)
+        return <li key={room}>
+          <label>{POST_SAYS[room].title}<small>{POST_SAYS[room].gives}</small>
+            <select value={post?.id ?? ''} onChange={e => postTo(room, e.target.value || null)}>
+              <option value="">Nobody</option>
+              {party.filter(id => !away.includes(id)).map(id => <option key={id} value={id}>{name(id)}</option>)}
+            </select>
+          </label>
+          {post && <small>{off ? 'Resting today' : 'At her post'}</small>}
+        </li>
+      })}</ul>
     </section>
   </section>
 }

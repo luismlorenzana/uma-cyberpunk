@@ -55,7 +55,7 @@ export function withChapters(Day: ComponentType) {
     const life = state<LifeState>('life')
     if (caller && life?.cast[caller]) {
       const unseen = !contact(life, caller, story)
-      if (unseen || !canSee(life, caller, state<Ship>('ship')?.exchange)) return <div className="cp-call-door">
+      if (unseen || !canSee(life, caller, state<Ship>('ship'))) return <div className="cp-call-door">
         <h1>{person(caller)?.name}</h1>
         {unseen ? <button className="ue-button" data-main onClick={() => go(`life/her/${caller}`)}>Her page</button>
           : <p>On watch</p>}

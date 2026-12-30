@@ -24,9 +24,9 @@ export const roster: typeof life = {
     // Watches and ports (docs/life.md, "Watches and ports"): on watch, the one visit is a hand at her post; and going somewhere with her,
     // on a ship, is going ashore, on a port day.
     if (order.type === 'life/visit') {
-      const trade = world.read<Ship>('ship')?.exchange
-      if (order.as !== 'hand' && order.with.some(id => !canSee(state, id, trade))) return refuse('She’s on watch. Lend her a hand at her post, or try later.')
-      if (order.as === 'outing' && order.with.some(id => location(state, id, trade).area !== PORT)) return refuse('Going somewhere with her is going ashore, on a port day.')
+      const bill = world.read<Ship>('ship')
+      if (order.as !== 'hand' && order.with.some(id => !canSee(state, id, bill))) return refuse('She’s on watch. Lend her a hand at her post, or try later.')
+      if (order.as === 'outing' && order.with.some(id => location(state, id, bill).area !== PORT)) return refuse('Going somewhere with her is going ashore, on a port day.')
       // Out on a cutter, she isn't aboard to see (docs/ship.md, "The cutters").
       if (order.with.some(id => awayOf(world.read<Economy>('stores')).includes(id))) return refuse('She’s out on a cutter.')
     }
