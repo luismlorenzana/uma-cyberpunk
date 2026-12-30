@@ -911,6 +911,11 @@ stands in front fades, a pinch gives two sizes, and a two-finger pull tips it in
 Turning a full circle is what Triangle Strategy does, and it's lovely, but on a phone it's a third hand, and every board
 would need four good sides instead of one.
 
+**Built** ([#307](https://github.com/luismlorenzana/uma-cyberpunk/issues/307), `apps/web/src/battle/view.ts`): two fingers spread
+go nearer in and pinch back to the whole board, from the same angle; two fingers pulled down tip it straight down into the flat plan,
+with a height on every raised tile, and pulled up leave it. A trackpad's pinch does the same. A strike's dive comes back to whichever
+it was.
+
 ### The hit
 
 The attack happens **on the board**, not on a separate screen: the camera drops down beside them, everything behind goes

@@ -4,7 +4,7 @@ import { at, forecast, harmed, isCrewTurn, isGuest, jobs, jobsOf, canPick, CHARG
 import type { BattleReport } from '@luismlorenzana/uma-engine'
 import { SettingsRows, Sheet } from '@luismlorenzana/uma-engine/react'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { BoardView } from './board/scene'
 import { CastContext, useCast, type Cast } from './cast'
 import { Director, type Pop } from './director'
@@ -14,6 +14,7 @@ import { aimedOf, aimsFrom, allowed, extrasFor, facing, goesOnTo, handy, litFor,
 import { Channel, NO_VOICE, type Voice } from './radio'
 import { SILENT, type Sounds } from './sound'
 import { stagingOf, type Line, type Say, type Staging } from './staging'
+import { readGesture } from './view'
 import { Doll } from './ui/doll'
 import { Orders, type Placing } from './ui/orders'
 import { Card, Face, Goal, Opening, Outcome, Pips, Preview, Radio, Says, Strip } from './ui/parts'
@@ -95,6 +96,23 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
   const channel = useRef<Channel>(null as never)
   channel.current ??= new Channel(staging, voice, { invented, plain })
   const heads = useRef(new Map<string, HTMLDivElement>()), quiet = useRef(0), count = useRef(0)
+  // The camera's two gestures (RG22): a pinch for the two sizes, and a two-finger pull down for the flat plan, with the heights written on.
+  const [flat, setFlat] = useState(false), levels = useRef(new Map<string, HTMLElement>())
+  const fingers = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef<{ apart: number; y: number; at: number } | null>(null)
+  const spread = () => { const [a, b] = [...fingers.current.values()]; return a && b ? { apart: Math.hypot(a.x - b.x, a.y - b.y), y: (a.y + b.y) / 2 } : null }
+  const onDown = (e: PointerEvent) => { fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); const s = spread(); if (s) gesture.current = { ...s, at: 0 } }
+  const onMove = (e: PointerEvent) => {
+    if (!fingers.current.has(e.pointerId)) return
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const s = spread(), g = gesture.current, v = view.current
+    if (!s || !g || !v) return
+    const read = readGesture(g, s)
+    if (read && 'near' in read) { void v.zoom(read.near); gesture.current = { ...s, at: Date.now() } }
+    else if (read) { void v.plan(read.flat); setFlat(read.flat); gesture.current = { ...s, at: Date.now() } }
+  }
+  const onUp = (e: PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2 && gesture.current) gesture.current = { ...gesture.current, apart: 0, y: 0 } }
+  /** A tap straight after a gesture was part of it. */
+  const gestured = () => !!gesture.current?.at && Date.now() - gesture.current.at < 400
 
   const hear = useCallback((next: Line | null) => {
     if (!next) return
@@ -114,7 +132,10 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     // A phone that won't give it a picture gets told so, and the fight's kept.
     try { v = new BoardView({ canvas: box, mission: latest.current.state.mission, state: latest.current.state, build: (m) => staging.build(m, system), cast: who, tier, still }) } catch (error) { console.warn('No board:', error); onBroken(); return }
     view.current = v
-    v.onFrame = () => { for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` } }
+    v.onFrame = () => {
+      for (const [id, el] of heads.current) { const p = v.point(id); el.style.transform = `translate(${p.x}px, ${p.y}px)` }
+      if (levels.current.size) for (const h of v.heights()) { const el = levels.current.get(h.key); if (el) el.style.transform = `translate(${h.x}px, ${h.y}px)` }
+    }
     const measure = () => v.resize()
     measure()
     const watch = new ResizeObserver(measure)
@@ -328,7 +349,9 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
   const mended = plan?.job?.kind === 'mend' ? plan.job : null, locked = plan?.job?.kind === 'lock' ? plan.job : null, subject = mended ?? locked
   return <div className="rg" ref={root} data-stage={stage} data-still={still || undefined}>
     <i className="rg-probe" aria-hidden />
-    <canvas ref={canvas} aria-label="The board, with everyone on it" onClick={(e) => tap(e.nativeEvent.offsetX, e.nativeEvent.offsetY)} />
+    <canvas ref={canvas} aria-label="The board, with everyone on it" data-flat={flat || undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+      onWheel={(e) => { if (e.ctrlKey && view.current) void view.current.zoom(e.deltaY < 0) }} onClick={(e) => { if (!gestured()) tap(e.nativeEvent.offsetX, e.nativeEvent.offsetY) }} />
+    {flat && view.current?.heights().map((h) => <span key={h.key} className="rg-over rg-level" aria-hidden ref={(el) => { if (el) levels.current.set(h.key, el); else levels.current.delete(h.key) }}>{h.level}</span>)}
     {hurt.map((u) => <div key={u.id} className="rg-over" ref={(el) => { if (el) heads.current.set(u.id, el); else heads.current.delete(u.id) }}><Doll mission={shown.mission} id={u.id} hp={u.hp} small /></div>)}
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>

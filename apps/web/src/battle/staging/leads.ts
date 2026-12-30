@@ -58,3 +58,11 @@ export const CONDUCTOR = leadFight({
   says: (_, cues) => [...(cues.some((c) => c.kind === 'sheds') ? ['shed'] : []), ...(cues.some((c) => c.kind === 'conducts') ? ['again'] : [])],
   won: { title: 'It goes quiet.', text: 'Her hand comes down, and nobody moves to it. One by one they put down what they’re holding.' }, button: 'Bring them in', lost: 'She closes her hand, and they’re gone.',
 })
+/** A contract (docs/rpg/definition.md §3): the cargo hold, with its airlock. */
+export const HOLD = leadFight({
+  title: 'The cargo hold', intro: 'Their quartermaster, two Mutes keeping by her, and an airlock at the far end that pulls everything in its line.', dress: { seed: 403 }, lead: 'quartermaster', want: 'Bring the quartermaster down', shot: 'It lands',
+  names: { 'mute-1': { name: 'Mute' }, 'mute-2': { name: 'Mute' } },
+  lines: { ...COMMON, start: { who: 'net', says: 'Airlock on the left. Mind the line.' }, pulled: { who: 'gun', says: 'Everything in that line just moved!' }, won: { who: 'med', says: 'Hold’s ours. Let’s see what’s in it.' } },
+  says: (s, cues) => (cues.some((c) => c.kind === 'use') && s.used.includes('airlock') ? ['pulled'] : []),
+  won: { title: 'The hold’s yours.', text: 'Whatever was worth having is yours.' }, button: 'Back aboard', lost: 'She’s kept her hold.',
+})

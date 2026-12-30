@@ -6,9 +6,9 @@ import type { Reveal } from '../board/scene'
 import type { Seat } from '../cast'
 import { DRY_LOCK } from './dry-lock'
 import { LAST_LIFT } from './last-lift'
-import { CHALLENGE, CONDUCTOR, LAST_WAY } from './leads'
+import { CHALLENGE, CONDUCTOR, HOLD, LAST_WAY } from './leads'
 import { SHIFT_CHANGE } from './shift-change'
-import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SWEEP, SWEEP_3 } from './operations'
+import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SCRAPYARD, SWEEP, SWEEP_3, TANKS } from './operations'
 import { CAPITALS, QUEENS } from './last'
 import { HERALD_STAGINGS } from './heralds'
 import { LIEUTENANT_STAGINGS } from './lieutenants'
@@ -57,5 +57,7 @@ export const STAGINGS: Readonly<Record<string, Staging>> = {
   // Every people's Lieutenant, every pair's Herald, and the last foes (docs/foes.md)
   ...LIEUTENANT_STAGINGS, ...HERALD_STAGINGS,
   ...CAPITALS, ...QUEENS,
+  // Contracts (docs/rpg/definition.md §3)
+  'contract-scrapyard': SCRAPYARD, 'contract-hold': HOLD, 'contract-tanks': TANKS,
 }
 export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

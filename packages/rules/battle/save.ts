@@ -136,7 +136,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const { encounter, party, kit = {}, approach = kept } = command, seats = seatsOf(encounter)
         // The briefing's difficulty, everywhere but her opening, and what any foe who comes back remembers of you.
         const again = MISSIONS[encounter]?.units.some((u) => u.again), opening = encounter === 'last-lift'
-        const asked: Terms = { ...command.terms, ...(state.difficulty && !opening && !command.terms?.difficulty && { difficulty: state.difficulty }), ...(again && state.scars && { scars: state.scars }) }
+        // A contract's played on its next twist: how often it's been won.
+        const asked: Terms = { ...command.terms, ...(state.difficulty && !opening && !command.terms?.difficulty && { difficulty: state.difficulty }), ...(again && state.scars && { scars: state.scars }), ...(MISSIONS[encounter]?.variations && { variation: state.won[encounter] ?? 0 }) }
         const terms = Object.keys(asked).length ? asked : undefined
         // Her bond comes from Life, whatever the command says, and so does everything it lights.
         const order = battleOrder(party, encounter, 1 + Math.floor(world.random('fight')() * 1e9), world.bond)
