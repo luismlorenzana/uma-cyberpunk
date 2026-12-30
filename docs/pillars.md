@@ -20,7 +20,8 @@
   two cutters, the freed worlds' extractors, the Crew Book; the sims say it neither starves nor floods. What's left: nobody's posted to a
   room (the watch bill is seeded, and the women don't run the place yet), and the ledger before a capital never says what's missing.
 - **Bonds are precise, and Cyberpunk's own.** Morale on its own numbers, watches and ports that change what time together gives, bond
-  perks at the bridge's stations, the Crew Book's ties. What's left: the Captain's Calendar's own days, the Free Days and Open Channel.
+  perks at the bridge's stations, the Crew Book's ties, the pack's festivals and each freed capital's Free Day. What's left: Open Channel's
+  open channels.
 - **Not yet at M4's stop:** no pillar plays like another game's, but the place you run and bonds aren't deep, and six packets are
   filed, in order: [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353) to
   [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358), below.
@@ -30,7 +31,7 @@
 | **The fight** | Ground tactics on the grid, in rigs | Deep: [the battle spec](rpg/definition.md) §3 to §14, [Operations](operations.md), [the foes](foes.md), with numbers, rulings and the simulator's bands | All of it, with tests: the seven objectives, Operations that carry, the finales, twists, contracts. Every Heroine on her own sheet from the pack | The four waves meet a system's boards the same way |
 | **The bigger mode** | Ship combat: bridge sorties, Umas at four stations, the Captain giving orders | Deep: [the bridge](bridge.md) and the spec's §13, with every ship's numbers and the measured bands | All of it, with tests: the picket, five keel ships and the crossing, the six cues, their ways, the crew's perks and voices, outcomes below | The deck's sortie is the same picket every time; her habit doesn't count at her station |
 | **The place you run** | The Homestretch: its rooms, residents, ports and cutters | Precise: [the ship](ship.md), the rooms, the stores, the cutters, the gathering and the pace, with numbers | The rooms and what they do, three stores and the market, the cutters, extractors and hauls, the Crew Book | Nobody's posted to a room; the ledger before a capital says nothing's missing; the residents wait on the pack |
-| **Bonds** | Crew life on the Captain's Calendar | Precise: [life on watch](life.md) (Morale aboard, watches and ports, the Crew Book), the spec's §11 | Life's road with Cyberpunk's Morale, watches and ports, perks in battle and at the stations, ties | The Free Days and Open Channel aren't built |
+| **Bonds** | Crew life on the Captain's Calendar | Precise: [life on watch](life.md) (Morale aboard, watches and ports, the Crew Book), the spec's §11 | Life's road with Cyberpunk's Morale, watches and ports, perks in battle and at the stations, ties, the festivals and the Free Days | Open Channel doesn't open the channels |
 
 ## How it was reviewed
 
@@ -119,14 +120,14 @@ day and shore leave change, and the Crew Book; the spec's §11 gives the four pe
 
 | | What |
 |---|---|
-| **Built and reachable** | Life's road on the Captain's Calendar, with Cyberpunk's Morale (a talk 5, a meal 10, supper 15, a hand 15, an outing ashore 30, her night fills it); a hand on her watch, outings only ashore; the four perks in battle and at the bridge's stations; Resonance when you call her name; the Crew Book's ties and what each partner rank does |
+| **Built and reachable** | Life's road on the Captain's Calendar, with Cyberpunk's Morale (a talk 5, a meal 10, supper 15, a hand 15, an outing ashore 30, her night fills it); a hand on her watch, outings only ashore; the four perks in battle and at the bridge's stations; Resonance when you call her name; the Crew Book's ties and what each partner rank does; the pack's four festivals, and each freed capital's Free Day, kept as a festival day every year |
 | **Measured** | The Morale a mission takes (a short one, a standard one, an Operation) and what time together gives, against Life's shared table, are charted from the game's own tuning |
-| **Not built** | The Free Days (each system's, on the day its capital was freed) and Open Channel (every channel open) |
+| **Not built** | Open Channel's own rule: every channel stays open that day |
 
 **The gaps, ranked:**
 
-1. **The Captain's Calendar's own days aren't built.** Its festivals play on Life's shared festival day; the Free Days and Open Channel
-   do nothing. → [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355),
+1. **Open Channel doesn't open the channels.** The four big festivals play from the pack, and each freed capital's Free Day is kept as
+   a festival day every year; but on Open Channel, when the canon has every channel stay open, a channel's as shut as any other day. → [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355),
    [the Captain's own days](life.md#the-captains-own-days).
 
 ## How it differs from the other two
@@ -156,7 +157,7 @@ day and shore leave change, and the Crew Book; the spec's §11 gives the four pe
 |---|---|---|---|---|
 | 1 | [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353): post the crew, the watch bill and the rooms | The place you run | [ship.md](ship.md#posting-the-crew) | Filed |
 | 2 | [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354): patrols, the deck's sortie a new way | The bigger mode | [bridge.md](bridge.md#patrols) | Filed |
-| 3 | [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355): the Captain's own days | Bonds | [life.md](life.md#the-captains-own-days) | Filed |
+| 3 | [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355): Open Channel, every channel open | Bonds | [life.md](life.md#the-captains-own-days) | Filed |
 | 4 | [#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356): each wave meets the boards its own way | The fight | [definition §6](rpg/definition.md#each-wave) | Filed |
 | 5 | [#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357): the ledger before a capital | The place you run | [ship.md](ship.md#the-ledger) | Filed |
 | 6 | [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358): her habit at her station | The bigger mode | [bridge.md](bridge.md#her-habit-at-her-station) | Filed |
