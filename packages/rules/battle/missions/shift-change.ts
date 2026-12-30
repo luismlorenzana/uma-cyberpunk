@@ -1,5 +1,5 @@
-// The second fight (docs/rpg/definition.md §5): a Collared dockhand, four guards, the two who come to relieve them, and three
-// of yours on a night platform.
+// Shift change (docs/rpg/definition.md §5), the cage car's first form: a Collared dockhand, four guards, the two who come to relieve
+// them, and three of yours on a night platform. No chapter sends it; the cage car is this platform with all five.
 // Somebody has to save two Charge and get to her back. Proved in `shift-change.test.ts`.
 import type { Mission, UnitSetup } from '../types'
 

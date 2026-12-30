@@ -52,20 +52,21 @@ export const closest = (u: Unit, parts: readonly Part[]): Part => parts.reduce((
 /** How far two of them have got as partners, if they are. */
 export const partnersOf = (s: State, a: string, b: string): 0 | 1 | 2 | 3 => setupOf(s.mission, a).partners?.[b] ?? setupOf(s.mission, b).partners?.[a] ?? 0
 /** Who'd join a strike on that target, from where they stand now, in the order they'd go. When you've called her name it's
- * everybody who can reach, whatever they've got left. */
-export function joiners(s: State, striker: string, target: string, part?: Part): { unit: string; arm: ArmSide; part: Part; /** It takes nothing out of her. */ free: boolean }[] {
+ * everybody who can reach, whatever they've got left. A Friend follows up on a crewmate's hit once a mission for nothing, with no
+ * Charge and whether or not she'd join (the canon's `games/cyberpunk/power.md`; definition §11, "Got you"). */
+export function joiners(s: State, striker: string, target: string, part?: Part): { unit: string; arm: ArmSide; part: Part; /** It takes nothing out of her. */ free: boolean; /** It's her Friend's follow-up, once a mission. */ follow?: true }[] {
   const side = sideOf(s, striker), t = unitOf(s, target)
   // Nobody piles on somebody who's being made to do it.
   const { resonant } = unitOf(s, striker)
   if (t.held || (hushed(s, side) && !resonant)) return []
-  const out: { unit: string; arm: ArmSide; part: Part; free: boolean }[] = []
+  const out: { unit: string; arm: ArmSide; part: Part; free: boolean; follow?: true }[] = []
   for (const u of standing(s)) {
-    const free = resonant || (packed(s, striker, t) && packed(s, u.id, t))
-    if (u.id === striker || sideOf(s, u.id) !== side || (!free && (u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')))) continue
+    const free = resonant || (packed(s, striker, t) && packed(s, u.id, t)), follow = !free && !!setupOf(s.mission, u.id).perks?.friend && !u.once.includes('follow')
+    if (u.id === striker || sideOf(s, u.id) !== side || (!free && !follow && (u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')))) continue
     const arm = armedWith(s, u.id).find((a) => reaches(s, weaponOf(s, u.id, a)!, at(u), at(t)))
     if (!arm) continue
     const seen = targetable(s, t, at(u), weaponOf(s, u.id, arm)!)
-    if (seen.length) out.push({ unit: u.id, arm, part: part && seen.includes(part) ? part : closest(t, seen), free })
+    if (seen.length) out.push({ unit: u.id, arm, part: part && seen.includes(part) ? part : closest(t, seen), free: free || follow, ...(follow && { follow: true as const }) })
     if (out.length === JOINERS && !resonant) break
   }
   return out
@@ -401,7 +402,8 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   // A joiner keeps her Charge when what they were after is already broken.
   for (const j of joiners(s, unit, t.id, aimed)) {
     if (s.over || gone(t) || (broke && !a.resonant) || strike.hold?.includes(j.unit)) continue
-    if (!j.free) spend(s, unitOf(s, j.unit), cues)
+    if (j.follow) unitOf(s, j.unit).once.push('follow')
+    else if (!j.free) spend(s, unitOf(s, j.unit), cues)
     broke = hit(s, 'join', j.unit, j.arm, t.id, j.part, cues, { led: unit, ...(partnersOf(s, unit, j.unit) >= 1 && { share: 1 }) }) || broke
   }
   if (s.over || gone(t) || t.charge < 1 || hushed(s, sideOf(s, t.id)) || (fromSide(t, at(a)) === 'back' && !does(s, t.id, 'eyes-behind')) || !setupOf(s.mission, t.id).reactions.includes('counter')) return
