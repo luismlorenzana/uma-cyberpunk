@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. Who people are is in ./cast, and what they say in ./radio.
-import { setupOf, type ArmId, type Charged, type From, type HabitId, type Job, type Mission, type Order, type Part, type Shape, type SkillId, type SwitchSetup, type Twist, type WeightClass } from '@cyber/rules/battle'
+import { setupOf, type ArmId, type Charged, type Difficulty, type From, type HabitId, type Job, type Mission, type Order, type Part, type Shape, type SkillId, type SwitchSetup, type Twist, type WeightClass } from '@cyber/rules/battle'
 import type { Seat } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm', flamer: 'Flamer arm', lance: 'Lance' }
@@ -42,6 +42,10 @@ export const SKILL: Readonly<Record<SkillId, { name: string; does: string }>> = 
   watch: { name: 'Watch', does: 'Shoots the first to come in' }, 'steady-aim': { name: 'Steady aim', does: 'A tile further if she stayed' }, through: { name: 'Through', does: 'Her rifle goes on to the next' }, 'high-ground': { name: 'High ground', does: 'Harder from above' }, 'call-it': { name: 'Call it', does: 'Any part, from any side' },
   jam: { name: 'Jam', does: 'Spills a foe’s Charge' }, lock: { name: 'Lock', does: 'An arm’s off for a turn' }, 'take-over': { name: 'Take over', does: 'A machine is yours' }, 'far-hands': { name: 'Long reach', does: 'Hacks two tiles further' }, blackout: { name: 'Blackout', does: 'Nobody answers for a round' },
   mend: { name: 'Mend', does: 'Mends a part' }, raise: { name: 'Help up', does: 'Stands somebody up' }, 'after-mend': { name: 'Moves on', does: 'Two tiles more after a mend' }, 'gives-charge': { name: 'Lift', does: 'A Charge to whoever she mends' }, 'field-bay': { name: 'Field bay', does: 'Mends whoever ends beside her' },
+}
+/** How hard the fights are (§14): picked at any briefing. */
+export const DIFFICULTY: Readonly<Record<Difficulty, { name: string; does: string }>> = {
+  story: { name: 'Story', does: 'Fewer of them, more time' }, standard: { name: 'Standard', does: 'As it is' }, hard: { name: 'Hard', does: 'More of them, one rewind' },
 }
 /** How she likes to fight (§9), in a few words. */
 export const HABIT: Readonly<Record<HabitId, string>> = {

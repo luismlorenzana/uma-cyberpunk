@@ -116,6 +116,12 @@ flowchart LR
 | **A flight field** | Flight deck | More landing tiles, and one swap with someone on the ship mid-mission |
 | **A power station** | Reactor | One more Power each round on the bridge |
 
+**Which place gives which** ([#302](https://github.com/luismlorenzana/uma-cyberpunk/issues/302)): the canon doesn't say, so it's
+the order they're freed in. Each capital freed sends the ship one room: the first the Battery, then the Med bay, the Flight deck, the
+Workshop and the Reactor (`ROOMS_FREED`). The Uplink waits, since the canon keeps the Captain at two Orders. They're worked out from
+the story each time, so the save keeps nothing extra, and the ship's bridge lists them. The Workshop makes every part of every rig a
+Mark better, up to the fourth; the Flight deck's extra landing tiles and swap wait for a board that has them.
+
 ### When the ten go together
 
 Act III sends ten. Ten turns before anything changes is too slow on a phone, and the old game's ten-seat battles averaged
@@ -849,7 +855,11 @@ there too, a repair stop inside an Operation, and bigger ships.
 | **Big attacks** | A round longer to answer | As written | As written, and Lieutenants have two |
 | **On the board** | Fewer guards | As written | One more group, and every foe comes in with a Charge more |
 
-Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard.
+Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard. The pick is kept
+in the save (`rpg.difficulty`), and every fight after it is on it until it's changed.
+
+**What a named foe remembers** (RG11) is kept the same way: the first part you broke of each, by her slot (`rpg.scars`). Only the
+first: whatever else you break of her later, that's what she's rebuilt heavier, and only a fight with somebody coming back reads it.
 
 **How far apart they are,** for a careful player on her first try, and nobody wins any of them by waiting:
 

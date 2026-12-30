@@ -1,8 +1,8 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Way } from '@cyber/rules/battle'
-import { fill, type Scene } from '@luismlorenzana/uma-engine'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, paceOf, ranksFor, reopen, reportOf, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Way } from '@cyber/rules/battle'
+import { fill, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -11,6 +11,7 @@ import { boardsOf, wayIn } from './boards'
 import { pieceOf } from './brief'
 import { castOf, CastContext, type Cast } from './cast'
 import { actOf, castFor, partyFor, sheetsFor, sisterFor, voicesFor } from './going'
+import { roomsFor } from './rooms'
 import type { Voice } from './radio'
 import { fightSounds } from './sound'
 import { STAGINGS } from './staging'
@@ -45,7 +46,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const [party, setParty] = useState<string[] | null>(), [ready, setReady] = useState<{ fight: SavedFight; cast: Cast; voice: Voice; after?: { won?: string | undefined; lost?: string | undefined } }>()
   const [trouble, setTrouble] = useState<string>(), ended = useRef(false), began = useRef(!!mine)
   // Each of them as the pack has her, and the act it's fought in: what she's grown into comes from the save (docs/rpg/definition.md §10).
-  const [grown, setGrown] = useState<{ sheets: Record<string, Sheet>; act: Act }>()
+  const [grown, setGrown] = useState<{ sheets: Record<string, Sheet>; act: Act; rooms: Room[] }>()
   const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
@@ -68,13 +69,13 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
   const start = (worn?: Kit) => {
     began.current = true
-    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(k && rpg.last && { before: rpg.last.managed }) }
+    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }) })
   }
   useEffect(() => {
     if (!party || mine) return
     let live = true
-    void Promise.all([sheetsFor(library, party, person), actOf(library, address)]).then(([sheets, act]) => { if (live) setGrown({ sheets, act }) }, () => { if (live) setGrown({ sheets: {}, act: 1 }) })
+    void Promise.all([sheetsFor(library, party, person), actOf(library, address), roomsFor(library, state<StoryState>('story'))]).then(([sheets, act, rooms]) => { if (live) setGrown({ sheets, act, rooms }) }, () => { if (live) setGrown({ sheets: {}, act: 1, rooms: [] }) })
     return () => { live = false }
   }, [party]) // eslint-disable-line react-hooks/exhaustive-deps -- once they're known
   useEffect(() => { if (party && grown && !began.current && !mission?.bench && !briefed) start() }, [party, grown]) // eslint-disable-line react-hooks/exhaustive-deps -- once they're known
@@ -107,7 +108,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     return <CastContext.Provider value={briefCast}><div className="rg rg-title">
       {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
         : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
-          level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)}
+          level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)} difficulty={rpg.difficulty ?? 'standard'} onDifficulty={(difficulty) => tell({ type: 'rpg/difficulty', difficulty })}
           onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} onGo={() => start(kit)} />}
     </div></CastContext.Provider>
   }

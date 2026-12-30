@@ -1,7 +1,8 @@
 // A sortie from the ship's bridge (docs/bridge.md): four of a pair at the stations, the bridge fight, and then the other party's five
 // down to the board below it, fought as the sortie left it. Everything's in the save, so closing the game anywhere loses nothing.
-import { PICKETS, STATION_FIT, STATIONS, type BackId, type Crewed, type RpgCommand, type RpgState, type Station } from '@cyber/rules/battle'
-import { partyPiece, type HeroineId } from '@luismlorenzana/uma-engine'
+import { PICKETS, STATION_FIT, STATIONS, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station } from '@cyber/rules/battle'
+import { partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
+import { roomsFor } from './rooms'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useState } from 'react'
@@ -40,6 +41,9 @@ export default function Sortie() {
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), below = PICKETS[PICKET]!.below
   /** The first pair aboard: her party goes down, and its sister party flies. */
   const [pair, setPair] = useState<{ down: HeroineId[]; up: HeroineId[] } | null>()
+  // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
+  const [rooms, setRooms] = useState<Room[]>([])
+  useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
   const [order, setOrder] = useState<HeroineId[]>(), [picked, pick] = useState<number | null>(null), [cast, setCast] = useState<Cast>(), [trouble, setTrouble] = useState<string>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   useEffect(() => {
@@ -90,6 +94,6 @@ export default function Sortie() {
         <span data-tired={needsTime(bar) || undefined}>{knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`}</span>
       </button>
     })}</div>
-    <footer><button type="button" className="rg-act" onClick={() => go('home')}>Back</button><button type="button" className="rg-act" data-main onClick={() => tell({ type: 'rpg/embark', picket: PICKET, who: who!, crew: crewOf(order) })}>Fly</button></footer>
+    <footer><button type="button" className="rg-act" onClick={() => go('home')}>Back</button><button type="button" className="rg-act" data-main onClick={() => tell({ type: 'rpg/embark', picket: PICKET, who: who!, crew: crewOf(order), ...(rooms.length && { rooms }) })}>Fly</button></footer>
   </div></div></CastContext.Provider>
 }
