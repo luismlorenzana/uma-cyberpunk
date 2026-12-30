@@ -571,6 +571,24 @@ test asks:
 The second party's arrivals make the dry lock, the gate and the third act's relay a little easier, and smoke the last way: in band, and
 noted for the day people play it. A test in CI plays each of the first act's boards as a whole wave meets it, all ten twists.
 
+### Each wave
+
+**Not built yet: [#356](https://github.com/luismlorenzana/uma-cyberpunk/issues/356).** A twist reads the system and which of its sister
+pair the party is, so the ten parties of a wave meet a board ten ways; but the canon has four waves, and a system's party in the second,
+third or fourth meets each board exactly as the first did. Each wave adds one thing to the twist:
+
+| Wave | Parties | It adds |
+|---|---|---|
+| **The first** | 1 to 10 | Nothing: the twist as it is |
+| **The second** | 11 to 20 | Their second wave, or their reinforcements, come a round sooner. On a board with none, a lead voice among the soldiers |
+| **The third** | 21 to 30 | The system's trouble on both halves: its three tiles again, mirrored on the other side of the board. At `arclight`, which has none, the second wave's addition |
+| **The fourth** | 31 to 40 | The second's and the third's |
+
+- **The bands hold, or it's dropped there:** the careful player as above, 40 fights a board and wave; where an addition takes a board out
+  of a half to nine in ten, that board's wave keeps the twist as it is, and the table here says so, as water's line does above.
+- **A pair's chapter reads its wave as well:** both parties of a pair are of one wave.
+- **It's in the fight's terms,** like the twist, so a replay is exact.
+
 ## 7. Who you fight
 
 Each rank asks a different question. **[Who you fight](../foes.md) has the numbers,** each people's way and what becomes

@@ -97,6 +97,19 @@ missions; now it's a screen of its own, opened from the bridge ([#331](https://g
   12 missions: definition section 10), with what it does in every fight: joining each other's strikes in full, covering each other once
   a mission for nothing, and a move of their own. Sorties count as missions together (the bridge's page).
 
+## The Captain's own days
+
+The Captain's Calendar is Cyberpunk's own: four seasons of thirty days, three watches, Charter Years, its four big festivals and the Free
+Days (`games/cyberpunk/hub.md`, "The Captain's Calendar"). The festivals are the pack's, each a whole day on Life's festival with its
+own stalls and dusk.
+
+| Day | When | What it does |
+|---|---|---|
+| **A Free Day** | Each system's: the day its capital's chapter ends is kept (`localDay`, Life's `life/keep-day`), and every year after it's a festival day of its own, on the watch bill and the calendar under the system's name from the pack | Built: a whole day's festival, as any other |
+| **Open Channel** | Signal 16, one of the four big festivals | **Not built yet: [#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355).** Every channel stays open: that day, a call with anyone you've met, aboard or not yet, whether or not her own channel has opened, and each call gives 5 more Morale |
+
+- **The dusk is the pack's,** as every festival's: on Open Channel the ship names someone on it, in the book's words.
+
 ## Calls and nights
 
 Her individual channel opens at the end of her second part, as in `pages/bonds.md`.

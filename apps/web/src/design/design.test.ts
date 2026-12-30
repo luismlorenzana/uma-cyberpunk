@@ -14,7 +14,7 @@ import { designExport } from './design'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 
 describe('the design export', () => {
-  const exported = designExport({ runs: 6, builtAt: '2027-01-01T00:00:00.000Z' })
+  const exported = designExport({ runs: 6, flights: 20, builtAt: '2027-01-01T00:00:00.000Z' })
   it('gives each chart a stable id, a pillar, a spec page that exists, and one number for every x', () => {
     expect(exported.schema).toBe(1)
     expect(new Set(exported.charts.map((c) => c.id)).size).toBe(exported.charts.length)
@@ -29,6 +29,9 @@ describe('the design export', () => {
     }
     expect(existsSync(join(root, exported.life.spec.path))).toBe(true)
   })
+  it('charts every one of the canon’s four pillars (#352)', () => {
+    for (const pillar of ['bonds', 'place', 'fight', 'bigger']) expect(exported.charts.some((c) => c.pillar === pillar), pillar).toBe(true)
+  })
   it('reads its numbers from the rules and the game’s own Morale', () => {
     const chart = (id: string) => exported.charts.find((c) => c.id === id)!
     // A short mission, a standard one and an Operation: a fourth cost would need its own word on the chart.
@@ -37,10 +40,19 @@ describe('the design export', () => {
     expect(chart('fight.winrate').series[0]!.values.every((v) => v !== null && v >= 0 && v <= 100)).toBe(true)
     expect(chart('growth.crew').series.length).toBeGreaterThan(0)
     expect(exported.life.tuning.bar.talk).toBe(MORALE.bar.talk)
+    // Bonds on this game's own tuning, and the bridge from real sorties: seven of them, the picket landed under by random orders now and
+    // then (about one in twelve, docs/bridge.md) and the six cues' ships all but never, and every one by a captain who looks ahead.
+    expect(chart('bonds.fill').series[0]!.values).toEqual([MORALE.bar.talk, MORALE.bar.eat, MORALE.bar.supper, MORALE.bar.hand, MORALE.bar.outing])
+    const landed = chart('bigger.landed')
+    expect(landed.x.values).toHaveLength(7)
+    expect(landed.series[0]!.values[0]).toBeLessThan(30)
+    expect(landed.series[0]!.values.slice(1).every((v) => v !== null && v < 5)).toBe(true)
+    expect(landed.series[1]!.values.every((v) => v !== null)).toBe(true)
     // The place you run: the ship's stores whole, and their charts, the pace a line a day for three months.
     expect(exported.stores.stores.credits.cap).toBe(STORES.stores.credits.cap)
     expect(existsSync(join(root, exported.stores.spec.path))).toBe(true)
-    expect(exported.charts.filter((c) => c.pillar === 'place').map((c) => c.id)).toEqual(['place.stores', 'place.pay', 'place.buy', 'place.hotspots', 'place.pace'])
+    expect(exported.charts.filter((c) => c.pillar === 'place').map((c) => c.id)).toEqual(['place.stores', 'place.pay', 'place.buy', 'place.hotspots', 'place.season', 'place.pace'])
+    expect(chart('place.season').series.map((s) => s.values.length)).toEqual([30, 30, 30])
     expect(chart('place.pace').series.map((s) => s.values.length)).toEqual([90, 90])
   })
   it.runIf(process.env.DESIGN_EXPORT === '1')('writes the full export', () => {
