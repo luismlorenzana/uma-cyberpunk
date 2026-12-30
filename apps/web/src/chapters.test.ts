@@ -3,7 +3,8 @@ import { createSession, type Store } from '@luismlorenzana/uma-engine/device'
 import { type LifeState } from '@luismlorenzana/uma-life'
 import { it, expect } from 'vitest'
 import { readFile } from 'node:fs/promises'
-import { encounterOf, FIRST, intro, resume, routeFor, solo, type Entry } from './chapters'
+import { FIRST, intro, resume, routeFor, solo, type Entry } from './chapters'
+import { boardsOf, encounterOf } from './battle/boards'
 import { roster } from './roster'
 import { arrivals } from './ship/ship'
 
@@ -30,8 +31,12 @@ it('keeps a group together only after all five have finished', async () => {
 })
 
 it('maps both kinds of encounter to a board and leaves a direct one alone', () => {
-  expect(encounterOf('party/17/strike/road')).toBe('shift-change')
-  expect(encounterOf('party/40/lieutenant/objective')).toBe('the-conductor')
+  // docs/operations.md, "The first release's boards".
+  expect(encounterOf('party/17/strike/road')).toBe('the-sweep')
+  expect(encounterOf('party/17/freed/objective')).toBe('the-cage-car')
+  expect(encounterOf('party/40/lieutenant/objective')).toBe('the-challenge')
+  expect(encounterOf('party/40/lieutenant/objective', 'seal')).toBe('the-last-way')
+  expect(boardsOf('pair/3/expedition/objective')).toEqual(['the-approach', 'the-conductor'])
   expect(encounterOf('last-lift')).toBe('last-lift')
 })
 

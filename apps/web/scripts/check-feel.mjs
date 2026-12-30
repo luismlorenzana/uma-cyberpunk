@@ -74,6 +74,13 @@ const everythingLearned = async (page) => {
   await button(page, 'Your turn'); await page.until('.rg-next'); await page.look('who goes next'); await shut(page)
   await touch(page, [5, 3]); await page.until('.rg-preview'); await page.look('a barrel to break'); await button(page, 'Break it'); await ready(page)
 }
+/** Operations (docs/operations.md): a board's briefed, the Hangar's a tap away, and somebody can come down somewhere else. */
+const operations = async (page) => {
+  await enter(page, 'The sweep'); await page.until('.rg-brief'); await page.look('a briefing')
+  await button(page, 'Hangar'); await page.until('.rg-hangar'); await page.look('the Hangar between missions')
+  await button(page, 'Go'); await page.until('.rg-brief'); await button(page, 'From the left'); await button(page, 'Go'); await ready(page); await page.look('an Operation')
+  await enter(page, 'The far side'); await page.until('.rg-brief'); await button(page, 'Go'); await ready(page); await page.look('somebody to bring through')
+}
 /** Every fight to its end, by turns picked at random from all there are, so there's nothing that can happen that the board can't show. What
  * breaks is in the page's own errors, and the check fails on those. */
 const toTheEnd = async (page, title, learned, seed) => {
@@ -100,7 +107,9 @@ const walk = async (page) => {
   await firstFight(page)
   await nextFights(page)
   await everythingLearned(page)
-  for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
+  await operations(page)
+  // One of each objective, Operations' included: defeat all, reach, hack and escort.
+  for (const [i, title] of ['The last lift', 'Shift change', 'The dry lock', 'The challenge', 'The last way', 'The conductor', 'The sweep', 'The roofs', 'The relay', 'The far side'].entries()) await toTheEnd(page, title, i > 1, 11 + i)
 }
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/feel')

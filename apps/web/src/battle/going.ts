@@ -25,6 +25,14 @@ export async function partyFor(library: Pick<Library, 'find'>, encounter: string
   return all.length >= seats.length ? all.slice(0, seats.length) : null
 }
 
+/** A pair's second five: her sister party (docs/operations.md, "Two linked boards"). Null when the pack hasn't got them. */
+export async function sisterFor(library: Pick<Library, 'find'>, encounter: string, her: HeroineId | undefined, person: (id: string) => Person | undefined): Promise<HeroineId[] | null> {
+  const number = her ? person(her)?.party : undefined, mine = number === undefined ? undefined : await library.find(partyPiece(number), 'party').catch(() => undefined)
+  const sister = mine?.data.sister, theirs = sister === undefined ? undefined : await library.find(partyPiece(sister), 'party').catch(() => undefined)
+  const all = theirs?.data.members ?? [], seats = seatsOf(encounter).length
+  return all.length >= seats ? all.slice(0, seats) : null
+}
+
 /** Everybody on the board, by the names the pack has for them. Whoever takes the second rig in her first fight is named by the line she
  * says as she does (`first-with`), and a signature by whoever's it is. */
 export async function castFor(library: Pick<Library, 'find'>, { encounter, who }: Pick<SavedFight, 'encounter' | 'who'>, person: (id: string) => Person | undefined, voice: Voice): Promise<Cast> {

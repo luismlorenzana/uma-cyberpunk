@@ -34,6 +34,8 @@ export interface BattleProps {
   onLeave?: () => void
   /** What everybody has to say. */
   voice?: Voice
+  /** The pack's line for what the board looks like after a win, and a hint after a loss (docs/operations.md). */
+  after?: { won?: string | undefined; lost?: string | undefined }
   /** No pack behind it, so a mission's own lines are heard. */
   invented?: boolean
   /** They've been taught this one before, so nobody explains it again. */
@@ -59,7 +61,7 @@ export function Battle(props: BattleProps) {
   return <CastContext.Provider value={props.cast}><Field key={round} {...props} onBroken={() => setBroken(true)} /></CastContext.Provider>
 }
 
-function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice = NO_VOICE, invented = false, plain = false, pace = 'full', still = false, portrait, sounds = SILENT, tier = 'medium', debug }: BattleProps & { onBroken: () => void }) {
+function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice = NO_VOICE, after, invented = false, plain = false, pace = 'full', still = false, portrait, sounds = SILENT, tier = 'medium', debug }: BattleProps & { onBroken: () => void }) {
   const encounter = saved.encounter, staging = stagingOf(encounter), nameOf = useCallback((id: string) => who(id).name, [who])
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<BoardView | null>(null), director = useRef<Director | null>(null)
@@ -342,12 +344,12 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
       {toast && <div className="rg-toast" role="status">{toast}</div>}
     </div>}
     {cut && <CutIn key={cut.id} id={cut.id} says={cut.says ?? signed(cut.id)} picture={who(cut.id).heroine && portrait?.(who(cut.id).heroine!)} />}
-    {stage === 'lost' && <Lost fight={fight} staging={staging} known={known.current} left={back} onBack={takeBack} onAgain={again} onLeave={() => onDone(report!)} />}
+    {stage === 'lost' && <Lost fight={fight} staging={staging} hint={after?.lost} known={known.current} left={back} onBack={takeBack} onAgain={again} onLeave={() => onDone(report!)} />}
     {report && reply ? <div className="rg-sheet"><div>
       {stage === 'won' && <h2>{staging.won.title}</h2>}
       <div className="rg-found" style={{ borderColor: 'var(--good)' }}><Face id={reply.who} /><h2>“<Says line={reply.says} />”</h2></div>
       <button type="button" className="rg-act" data-main onClick={() => onDone(report)}>{staging.last.button}</button>
-    </div></div> : stage === 'won' && report && <Won report={report} staging={staging} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
+    </div></div> : stage === 'won' && report && <Won report={report} staging={staging} board={after?.won} onKeep={() => { sounds.play('salvage'); setLine(null); if (ending.current) setStage('asked'); else onDone(report) }} />}
     {choosing && choosingNext && !plan?.next && <Sheet title="Who goes next?" onClose={() => setChoosingNext(false)}><div className="rg-next">{picks.map((id) => <button key={id} type="button" onClick={() => { sounds.play('tile.pick'); setPlan((p) => ({ ...(p ?? walking(at(unitOf(shown, acting!)))), next: id })); setChoosingNext(false) }}><Face id={id} /><b>{nameOf(id)}</b></button>)}</div></Sheet>}
     {paused && <Sheet title={staging.title} onClose={() => setPaused(false)}>
       <div className="ue-row"><button type="button" className="ue-button" data-main onClick={() => setPaused(false)}>Go on</button>
@@ -367,18 +369,18 @@ const SAYS: Partial<Readonly<Record<Job['kind'], string>>> = { watch: 'The first
 const extraName = (e: Extra, armed: (arm: 'left' | 'right') => string): string => (e.kind === 'charged' ? CHARGED[e.move].name : e.kind === 'arm' ? armed(e.arm) : EXTRA[e.kind].name)
 const PACES: Readonly<Record<Pace, string>> = { full: 'In full', quick: 'Quicker', off: 'From up here' }
 
-function Won({ report, staging, onKeep }: { report: BattleReport; staging: Staging; onKeep: () => void }) {
+function Won({ report, staging, board, onKeep }: { report: BattleReport; staging: Staging; board?: string | undefined; onKeep: () => void }) {
   const found = (report.found ?? []).flatMap((f) => FOUND[f.id] ?? [])
   return <div className="rg-sheet"><div>
     <h2>{staging.won.title}</h2>
-    <p>{staging.won.text}</p>
+    <p>{board ?? staging.won.text}</p>
     {found.length > 0 && <div className="rg-found" data-many={found.length > 1 || undefined}><i /><div>{found.map((f) => <b key={f}>{f}</b>)}<p>{found.length > 1 ? 'You left them whole, so they’re yours.' : 'You left it whole, so it’s yours.'}</p></div></div>}
     <button type="button" className="rg-act" data-main onClick={onKeep}>{found.length > 1 ? 'Keep them' : found.length ? 'Keep it' : 'Go on'}</button>
   </div></div>
 }
 
 /** Losing is where Rewind is learned: the turn that mattered is offered first (§5). */
-function Lost({ fight, staging, known, left, onBack, onAgain, onLeave }: { fight: Fight; staging: Staging; known: readonly (boolean | undefined)[]; left: number; onBack: (n: number) => void; onAgain: () => void; onLeave: () => void }) {
+function Lost({ fight, staging, hint, known, left, onBack, onAgain, onLeave }: { fight: Fight; staging: Staging; hint?: string | undefined; known: readonly (boolean | undefined)[]; left: number; onBack: (n: number) => void; onAgain: () => void; onLeave: () => void }) {
   const cast = useCast(), nameOf = (id: string) => cast(id).name
   const best = useMemo(() => turnThatMattered(fight, known), [fight, known]), states = useMemo(() => statesOf(fight), [fight]), list = useRef<HTMLDivElement>(null)
   // The one that mattered is the one in view.
@@ -398,6 +400,7 @@ function Lost({ fight, staging, known, left, onBack, onAgain, onLeave }: { fight
   return <div className="rg-sheet"><div>
     <h2>{title}</h2>
     <p>{text} {left > 0 ? 'Take a turn back?' : 'Start again?'}</p>
+    {hint && <p className="rg-hint">{hint}</p>}
     {left > 0 && <div className="rg-turns" ref={list}>{fight.turns.map((t, i) => <button key={i} type="button" className="rg-turn" data-best={i === best || undefined} onClick={() => onBack(i)}>
       <Face id={t.unit} /><b>{i + 1}. {nameOf(t.unit)} {did(t, i)}</b>{i === best && <small>This one mattered</small>}
     </button>)}</div>}

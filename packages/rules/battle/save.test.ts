@@ -44,13 +44,14 @@ describe('a fight in the save', () => {
   it('won, it leaves the guard standing on the short route, and Life hears of it once', () => {
     heard.length = 0
     const save = send(begin(), FIRST), done = send(save, ...turns(finish(reopen(mine(save).fight!))), { type: 'rpg/finish' })
-    expect(mine(done)).toEqual({ bag: {}, won: { 'last-lift': 1 } })
+    expect(mine(done)).toMatchObject({ bag: {}, won: { 'last-lift': 1 }, last: { encounter: 'last-lift', managed: { won: true } } })
     expect(heard.filter((e) => e.type === 'battle/done')).toMatchObject([{ report: { encounter: 'last-lift', won: true, fought: ['actor-1'], barSpent: {} } }])
     expect(rules.replay(done)).toEqual(done.state)
   })
   it('lost, it takes nothing that was there before', () => {
     const save = send(begin(), FIRST), lost = send(save, ...turns(idle(reopen(mine(save).fight!))), { type: 'rpg/finish' })
-    expect(mine(lost)).toEqual({ bag: {}, won: {} })
+    // What the five managed is kept, for a board linked to it (docs/operations.md), and nothing else.
+    expect(mine(lost)).toEqual({ bag: {}, won: {}, last: { encounter: 'last-lift', managed: { won: false, used: [], beaten: [], found: [] } } })
   })
   it('takes a turn back, a few times a fight, and starts over with all of them', () => {
     const save = send(begin(), FIRST), lost = send(save, ...turns(idle(reopen(mine(save).fight!)))), back = send(lost, { type: 'rpg/back', to: 1 }), { fight } = mine(back)

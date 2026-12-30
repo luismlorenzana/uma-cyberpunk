@@ -6,7 +6,7 @@ is empty by launch ([#231](https://github.com/luismlorenzana/uma-cyberpunk/issue
 
 | Folder | What it is | Taken by |
 |---|---|---|
-| [rpg/](rpg/README.md) | The Hangar, and the fight from the bridge | [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) and [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
+| [rpg/](rpg/README.md) | The fight from the bridge | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
 
 The fights on the ground were here too, until [the app](../apps/web/src/battle/README.md) took them. The rules all of them play are a
 package of their own, with its tests in CI: [packages/rules/battle](../packages/rules/battle/README.md).

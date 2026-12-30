@@ -8,6 +8,8 @@ import { Battle, type Keep } from './Battle'
 import { castOf, CastContext, type Cast } from './cast'
 import { STAGINGS } from './staging'
 import { Bench } from './ui/bench'
+import { Brief } from './ui/brief'
+import { Hangar } from './ui/hangar'
 import './ui/rpg.css'
 
 /** The world as the rules see it, for a fight that belongs to nobody: every bond's new, and it's the same fight each time. */
@@ -21,23 +23,28 @@ export default function Fights() {
   const { dev, go, settings } = useGame()
   useEffect(() => { if (!dev) go('home') }, [dev, go])
   const [now, setNow] = useState<RpgState>(START), [learned, setLearned] = useState(false), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState(''), latest = useRef(now)
+  const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false)
   const tell = (command: RpgCommand) => { try { latest.current = rpg.apply(latest.current, command, world).state; setNow(latest.current) } catch (error) { setSaid(error instanceof Error ? error.message : String(error)) } }
   const keep = useMemo((): Keep => ({ turn: (turn) => tell({ type: 'rpg/turn', turn }), back: (to) => tell({ type: 'rpg/back', to }), again: () => tell({ type: 'rpg/again' }), pace: (pace) => tell({ type: 'rpg/pace', pace }) }), [])
   const cast = useMemo((): Cast | null => (open ? castOf(MISSIONS[open]!, STAGINGS[open]!.names) : null), [open])
   if (!dev) return null
-  const start = (encounter: string, kit?: Kit) => {
-    const terms = encounter === 'last-lift' ? { opening: 'short' } as const : learned ? { rooms: ['battery', 'flight-deck', 'med-bay'] } as const : undefined
-    tell({ type: 'rpg/begin', encounter, party: seatsOf(encounter).map((seat) => `nobody-${seat}`), ...(kit && { kit }), ...(terms && { terms }) })
+  const start = (encounter: string, kit?: Kit, landing = 0) => {
+    const terms = encounter === 'last-lift' ? { opening: 'short' } as const : { ...(learned && { rooms: ['battery', 'flight-deck', 'med-bay'] as const }), ...(landing && { landing }) }
+    tell({ type: 'rpg/begin', encounter, party: seatsOf(encounter).map((seat) => `nobody-${seat}`), ...(kit && { kit }), ...(Object.keys(terms).length && { terms }) })
     const { fight } = latest.current
     if (learned && fight) { latest.current = { ...latest.current, fight: { ...fight, crew: LEARNED } }; setNow(latest.current) }
   }
   if (open && cast && now.fight?.encounter === open) return <Battle key={now.fight.seed} fight={now.fight} cast={cast} invented keep={keep} pace={paceOf(now)} still={settings.still} debug portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her }} />}
     onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { tell({ type: 'rpg/finish' }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
+  // A board with somewhere else to come down is briefed first, as a chapter's is (docs/operations.md).
+  if (open && cast && MISSIONS[open]!.landings) return <CastContext.Provider value={cast}><div className="rg rg-title">{hangar
+    ? <Hangar encounter={open} kept={Object.keys(now.bag)} last={kit} onTry={() => {}} onReady={(worn) => { setKit(worn); setHangar(false) }} />
+    : <Brief encounter={open} bars={seatsOf(open).map((_, i) => (i === 1 ? 20 : 80))} landing={landing} onSwap={() => {}} onLanding={setLanding} onHangar={MISSIONS[open]!.hangar ? () => setHangar(true) : undefined} onGo={() => start(open, kit, landing)} />}</div></CastContext.Provider>
   if (open && cast) return <CastContext.Provider value={cast}><div className="rg rg-title"><Bench encounter={open} kept={!!now.bag[`arm/${MISSIONS[open]!.bench!.arm}`]} onTry={() => {}} onReady={(kit) => start(open, kit)} /></div></CastContext.Provider>
   return <div className="rg rg-title"><div>
     <h1>Every fight</h1>
     <p role="status">{said || 'Nothing here is kept.'}</p>
-    <nav aria-label="Every fight">{Object.entries(STAGINGS).map(([id, s]) => <button key={id} type="button" className="rg-act" onClick={() => { setSaid(''); setOpen(id); if (!MISSIONS[id]!.bench) start(id) }}>{s.title}<small>{now.won[id] ? 'won' : 'not yet'}</small></button>)}</nav>
+    <nav aria-label="Every fight">{Object.entries(STAGINGS).map(([id, s]) => <button key={id} type="button" className="rg-act" onClick={() => { setSaid(''); setOpen(id); setLanding(0); setKit(undefined); if (!MISSIONS[id]!.bench && !MISSIONS[id]!.landings) start(id) }}>{s.title}<small>{now.won[id] ? 'won' : 'not yet'}</small></button>)}</nav>
     <div><button type="button" className="rg-act" data-quiet data-charge aria-pressed={learned} onClick={() => setLearned(!learned)}>Everything learned</button><button type="button" className="rg-act" data-quiet onClick={() => go('home')}>Back to the day</button></div>
   </div></div>
 }
