@@ -47,7 +47,7 @@ export const PICKET_STAGE = {
     if (a.quick) return { title: 'Under her before she knew it.', text: 'There’s less of it left to hold down there, and you can choose where they land.' }
     return a.hard ? { title: 'You have to jump for it.', text: 'Not close enough for a landing, so the five of them drop. Nobody has any Charge when they hit the quay.' } : { title: 'You’re under her.', text: 'The hatch is open and the lock’s right below.' }
   },
-  lost: (e: Extract<Landing, { landed: false }>) => (e.why === 'hull' ? { title: 'Your ship’s had enough.', text: 'She’ll fly, but not through any more of that.' } : { title: 'She’s slipped off.', text: 'You never got near enough to go down.' }),
+  lost: (e: Extract<Landing, { landed: false }>) => (e.why === 'ward' ? { title: 'It didn’t get through.', text: 'What you were out there for is lost.' } : e.why === 'hull' ? { title: 'Your ship’s had enough.', text: 'She’ll fly, but not through any more of that.' } : { title: 'She’s slipped off.', text: 'You never got near enough to go down.' }),
   /** Going down anyway: they've had time to put it all back. */
   anyway: 'They’ll have mended everything, and you’ll have one Order.',
 } as const

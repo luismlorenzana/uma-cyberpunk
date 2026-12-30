@@ -8,7 +8,7 @@ import type { Pop } from './director'
 import { SILENT, type Sounds } from './sound'
 import type { Line, Say } from './staging'
 import { CREWED, FLANK, PICKET_STAGE, STATION } from './staging/picket'
-import { KEEL, partsOf, WARSHIP_STAGE } from './staging/warship'
+import { CUES, goalOf, KEEL, partsOf, WARSHIP_STAGE } from './staging/warship'
 import { Face, Goal, Radio } from './ui/parts'
 import './ui/rpg.css'
 import './ui/bridge.css'
@@ -25,7 +25,7 @@ const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((hav
 export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SILENT, tier = 'medium', still = false, invented = false, onRound, onDone, debug }: { saved?: SavedSortie | undefined; crew?: Crewed | undefined; /** Which ship of theirs: the picket, or a capital's keel ship. */ picket?: Picket; rooms?: readonly Room[] | undefined; /** Each Heroine's stats, by her station. */ stats?: StationStats | undefined; /** The invented game: only there do they say the lines written here. A Heroine says nothing her pack hasn't got. */ invented?: boolean; /** Less movement: nothing goes on blinking. */ still?: boolean; sounds?: Sounds; tier?: TierName; onRound?: (s: SavedSortie) => void; onDone: (a: Approach) => void; debug?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipAim, HTMLElement>())
   // A keel ship's words are about her capital, and the keel's one more thing to aim at.
-  const keeled = !!picket.keel, STAGE = keeled ? WARSHIP_STAGE : PICKET_STAGE, PARTS = partsOf(keeled), AIMS: readonly ShipAim[] = keeled ? [...SHIP_PARTS, 'keel'] : SHIP_PARTS
+  const keeled = !!picket.keel, STAGE = keeled ? WARSHIP_STAGE : PICKET_STAGE, PARTS = partsOf(picket), AIMS: readonly ShipAim[] = keeled ? [...SHIP_PARTS, 'keel'] : SHIP_PARTS
   const nameOf = (p: ShipAim) => (p === 'keel' ? KEEL.name : PARTS[p].name), hpOf = (s: Ship, p: ShipAim) => (p === 'keel' ? s.keel : s.hp[p]), fullOf = (p: ShipAim) => (p === 'keel' ? picket.keel! : picket.hp[p])
   const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(picket, saved.rounds, crew, rooms, stats) : embark(picket, crew, rooms, stats)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
@@ -125,8 +125,8 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
       setStruck(c.side ?? 'hull'); window.setTimeout(() => setStruck(null), 420)
       const at = v.side(c.side)
       if (c.soaked) pop(at, `${c.soaked}`, 'dull')
-      if (c.through) pop({ x: at.x + em * 2.4, y: at.y }, `−${c.through}`, 'mine')
-      show({ hull: Math.max(0, now.hull - c.through), ...(c.side && { shield: { ...now.shield, [c.side]: now.shield[c.side] - c.soaked } }) }); await clock.wait(320)
+      if (c.through) pop({ x: at.x + em * 2.4, y: at.y }, c.ward ? `−${c.through} ${CUES[picket.ward!.cue].name.toLowerCase().replace(/^the /, '')}` : `−${c.through}`, 'mine')
+      show({ ...(c.ward ? { ward: Math.max(0, now.ward - c.through) } : { hull: Math.max(0, now.hull - c.through) }), ...(c.side && { shield: { ...now.shield, [c.side]: now.shield[c.side] - c.soaked } }) }); await clock.wait(320)
     } else if (c.kind === 'out') { show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
   }
   function takeBack(n = latest.current.rounds.length - 1) {
@@ -169,7 +169,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && !shown.over && <div className="rg-hud" data-quiet={!choosing || undefined}>
       <div className="rg-top">
-        <Goal {...STAGE.goal(shown)} close={shown.round >= picket.rounds - 1 && (keeled ? shown.keel > 0 : !shown.reach)} />
+        <Goal {...goalOf(shown, STAGE.goal(shown))} close={shown.round >= picket.rounds - 1 && (picket.ward ? picket.ward.rule === 'guns' : keeled ? shown.keel > 0 : !shown.reach)} />
         <ol className="rg-plan" aria-label="What they’ll do this round">{choosing && chips.map((c) => <li key={c.id} data-off={c.off || undefined}>{c.id === 'fighters'
           ? <button type="button" aria-pressed={has({ do: 'flak' })} onClick={() => toggle({ do: 'flak' })}><small>{c.name}</small><b>{has({ do: 'flak' }) ? 'Flak' : c.what}</b></button>
           : <><small>{c.name}</small><b>{c.what}</b></>}</li>)}</ol>

@@ -64,7 +64,16 @@ export interface Picket {
   keel?: number
   /** What her bow and stern guns hit for, when they're heavier than a picket's. */
   guns?: Readonly<{ guns: number; tail: number }>
+  /** What you're there to protect, on the sorties the canon cues (docs/bridge.md, "Six cues"). */
+  ward?: Ward
 }
+/** The canon's six sortie cues (`games/cyberpunk/battle.md`, "Ship combat"). */
+export type SortieCue = 'convoy' | 'evacuation' | 'survey' | 'lane' | 'escort' | 'crossing'
+/** Something of yours alongside your starboard side: whatever gets through that shield, and every fighter's strafe, is on it and not
+ * your hull. `hold`: it's won by getting it through to the last round. `guns`: by breaking her bow and stern guns before she gets it. */
+export interface Ward { cue: SortieCue; hp: number; rule: 'hold' | 'guns' }
+/** Where the ward is. */
+export const WARD_SIDE: Flank = 'starboard'
 export interface Ship {
   picket: Picket
   /** From 1. */
@@ -88,10 +97,12 @@ export interface Ship {
   edge: Edge
   /** What's left of a keel ship's keel; 0 on a picket. */
   keel: number
+  /** What's left of what you're protecting; 0 when there's nothing. */
+  ward: number
 }
 /** How it ended. `hard`: near was as close as you got, so you jump for it and they see you coming. `sunk`: her keel broke, and you
  * landed on her as she went. `hull`: yours had enough. `away`: they slipped off, or a keel ship held you off to the end. */
-export type Landing = { landed: true; hard?: true; sunk?: true } | { landed: false; why: 'hull' | 'away' }
+export type Landing = { landed: true; hard?: true; sunk?: true } | { landed: false; why: 'hull' | 'away' | 'ward' }
 
 export type Threat =
   | { kind: 'gun'; part: 'guns' | 'tail'; side: Flank; power: number }
@@ -105,7 +116,7 @@ export type ShipCue =
   | { kind: 'broke'; part: ShipAim }
   | { kind: 'flak'; flights: number }
   | { kind: 'launch' }
-  | { kind: 'taken'; from: 'guns' | 'tail' | 'fighters'; side: Flank | null; /** What the shield stopped, and what it didn't. */ soaked: number; through: number }
+  | { kind: 'taken'; from: 'guns' | 'tail' | 'fighters'; side: Flank | null; /** It hit what you're protecting, not you. */ ward?: true; /** What the shield stopped, and what it didn't. */ soaked: number; through: number }
   | { kind: 'out'; station: Station }
   | { kind: 'over'; landing: Landing }
 
@@ -118,7 +129,7 @@ export type StationStats = Readonly<Partial<Record<Station, Stats>>>
 export function launch(picket: Picket, crew?: Crewed, rooms: readonly Room[] = [], stats?: StationStats): Ship {
   // Nobody at a station, and it's as good as knocked out.
   const out = crew ? STATIONS.filter((at) => !crew[at]) : [], all = [...knacks(crew), ...(rooms.includes('reactor') ? ['reactor' as const] : [])]
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: powerOf(all), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: edgeOf(stats), keel: picket.keel ?? 0 }
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: SHIP.shield, bow: SHIP.shield, starboard: SHIP.shield }, hull: SHIP.hull, power: powerOf(all), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: edgeOf(stats), keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)
@@ -181,22 +192,30 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
   }
   // Her keel's gone: she's going down, and you're aboard her before she does.
   if (s.picket.keel && !s.keel) { s.over = { landed: true, sunk: true }; cues.push({ kind: 'over', landing: s.over }); return { ship: s, cues } }
+  // Both her guns are gone, so there's nothing left she can hurt it with: whatever you're protecting is safe, and you go down.
+  const ward = s.picket.ward
+  if (ward?.rule === 'guns' && s.ward && s.hp.guns <= 0 && s.hp.tail <= 0) { s.over = { landed: true }; cues.push({ kind: 'over', landing: s.over }); return { ship: s, cues } }
   for (const t of threats(s)) {
     if (s.over) break
     if (t.kind === 'launch') { s.fighters += 1; cues.push({ kind: 'launch' }); continue }
     if (t.kind === 'run') { s.reach -= 1; cues.push({ kind: 'reach', now: s.reach, ran: true }); continue }
     const side = t.kind === 'gun' ? t.side : null, soaked = side ? Math.min(s.shield[side], t.power) : 0, through = t.power - soaked
     if (side) s.shield[side] -= soaked
-    s.hull = Math.max(0, s.hull - through)
-    cues.push({ kind: 'taken', from: t.kind === 'gun' ? t.part : 'fighters', side, soaked, through })
+    // Whatever's alongside your starboard side takes what gets through there, and every fighter goes for it first.
+    const onWard = s.ward > 0 && (side === WARD_SIDE || !side)
+    if (onWard) s.ward = Math.max(0, s.ward - through)
+    else s.hull = Math.max(0, s.hull - through)
+    cues.push({ kind: 'taken', from: t.kind === 'gun' ? t.part : 'fighters', side, soaked, through, ...(onWard && { ward: true }) })
     // It got through the shield, so it got to whoever's behind it. Somebody with guts stays at the helm.
     if (side && through && !s.out.includes(BEHIND[side]) && !(BEHIND[side] === 'helm' && s.edge.holds)) { s.out.push(BEHIND[side]); cues.push({ kind: 'out', station: BEHIND[side] }) }
     if (!s.hull) s.over = { landed: false, why: 'hull' }
+    if (ward && !s.ward) s.over = { landed: false, why: 'ward' }
   }
   // Alongside a picket, you're aboard. A keel ship's decks are manned while she's whole, so near or alongside is only where you shoot from.
+  // Whoever's protecting something is there for it: she lands when it's safe, and not before.
   const keeled = !!s.picket.keel
-  if (!s.over && !keeled && s.reach >= 2) s.over = { landed: true }
-  if (!s.over && s.round >= s.picket.rounds) s.over = s.reach && !keeled ? { landed: true, hard: true } : { landed: false, why: 'away' }
+  if (!s.over && !keeled && !ward && s.reach >= 2) s.over = { landed: true }
+  if (!s.over && s.round >= s.picket.rounds) s.over = ward?.rule === 'hold' ? { landed: true } : s.reach && !keeled && !ward ? { landed: true, hard: true } : { landed: false, why: 'away' }
   if (s.over) cues.push({ kind: 'over', landing: s.over })
   else { s.round += 1; s.power = powerOf(s.knacks) + more }
   return { ship: s, cues }

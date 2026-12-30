@@ -2,7 +2,7 @@
 // capital's sortie is flown before its Herald, and what's left of her ship is over the board below.
 import { describe, expect, it } from 'vitest'
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
-import { ANYWAY, approachOf, below, edgeOf, FLANKS, launch, MISSIONS, ordersOf, PICKET, PICKETS, refused, repaired, resume, rpg, sail, SHIP, SHIP_PARTS, SYSTEMS, WARSHIPS, type Command, type Crewed, type Picket, type RpgCommand, type RpgState, type Ship } from './index'
+import { ANYWAY, approachOf, below, CROSSING, edgeOf, FLANKS, launch, MISSIONS, ordersOf, PICKET, PICKETS, refused, repaired, resume, rpg, sail, SHIP, SHIP_PARTS, SYSTEMS, WARSHIPS, type Command, type Crewed, type Picket, type RpgCommand, type RpgState, type Ship } from './index'
 import { PLAIN_STATS } from './sheet'
 import { roll } from './rng'
 
@@ -11,33 +11,39 @@ const read = (line: string): Command[][] => line.split(' / ').map((r) => r.split
 const fill = (s: Ship, want: Command[]) => want.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 const fire = (s: Ship): Command[] => { const at = SHIP_PARTS.find((p) => s.hp[p] > 0); return at ? [{ do: 'fire', at }, { do: 'fire', at }] : [] }
 const FIT: Crewed = { helm: 'thruster', guns: 'launcher', shields: 'bulwark', engineering: 'med' }
+/** Somebody at every station, and nobody where she's made for: each runs it as it is. */
+const AS_IT_IS: Crewed = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' }
 const keel: Command[] = [{ do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }]
 const fly = (w: Picket, p: (s: Ship) => Command[]) => { let s = launch(w); while (!s.over) s = sail(s, p(s)).ship; return s }
-/** A way under each, found by looking through a hundred and twenty ways a round. */
+/** A way under each, found by looking through a hundred and twenty ways a round: holding what you're protecting through, breaking
+ * her guns before she gets it, or her keel. */
 const WAYS_UNDER: Readonly<Record<string, string>> = {
-  'warship-arclight': 'raise:bow+fire:keel+fire:keel / reroute+raise:bow+raise:starboard+flak / turn:port+close+fire:keel+fire:keel / mend:guns+fire:keel+fire:keel',
-  'warship-nacre': 'reroute+raise:bow+fire:keel / close+raise:bow+raise:starboard+flak+fire:keel / turn:port+fire:keel+fire:keel / mend:guns+fire:keel+fire:keel',
-  'warship-cindervale': 'reroute+raise:bow+fire:keel / turn:port+close+fire:keel+fire:keel / mend:guns+fire:keel+fire:keel',
-  'warship-far-meridian': 'close+raise:bow+fire:keel / turn:port+raise:port+raise:bow+fire:keel / raise:port+fire:keel+fire:keel / mend:guns+fire:keel+fire:keel',
-  'warship-virelai': 'reroute+close+raise:bow / turn:port+close+fire:keel+fire:keel / mend:guns+fire:keel+fire:keel',
+  'warship-arclight': 'raise:bow+fire:guns+fire:keel / raise:bow+raise:starboard+flak+fire:guns / turn:starboard+fire:guns+fire:guns / raise:port+raise:bow+flak+fire:keel / turn:port+fire:keel+fire:keel / ',
+  'warship-nacre': 'close+raise:bow+fire:tail / close+raise:bow+fire:tail / mend:helm+fire:guns+fire:guns',
+  'warship-cindervale': 'reroute+raise:bow+fire:guns / turn:starboard+close+fire:guns+fire:guns / mend:guns+raise:port+flak+fire:tail / mend:guns+close+fire:tail / flak+fire:keel+fire:keel / ',
+  'warship-far-meridian': 'close+raise:bow+fire:tail / close+raise:bow+fire:tail / mend:helm+fire:guns+fire:guns',
+  'warship-virelai': 'raise:starboard+fire:guns+fire:guns / raise:starboard+fire:guns+fire:guns / mend:helm+turn:starboard+raise:port+raise:bow+flak / close+raise:port+raise:bow+flak / turn:port+fire:keel+fire:keel / ',
+  crossing: 'close+raise:bow+fire:guns / raise:bow+fire:tail+fire:tail / turn:port+fire:guns+fire:guns',
 }
 
-describe.each(WARSHIPS.map((w) => [w.id, w] as const))('%s', (id, w) => {
-  it('flies over its capital, and the Herald’s fought under it', () => { expect(PICKETS[id]).toEqual({ picket: w, below: id.replace('warship-', 'capital-') }) })
+describe.each([...WARSHIPS, CROSSING].map((w) => [w.id, w] as const))('%s', (id, w) => {
+  it('flies over its board, and something of yours is out there too: one of the canon’s six cues', () => {
+    expect(PICKETS[id]).toEqual({ picket: w, below: w.keel ? id.replace('warship-', 'capital-') : 'the-gate' })
+    expect(w.ward).toMatchObject({ cue: expect.any(String), hp: expect.any(Number) })
+  })
+  it('is landed under the cue’s way: what you’re protecting got through, or she can’t hurt it any more', () => {
+    const { ship } = resume(w, read(WAYS_UNDER[id]!))
+    expect(ship.over).toMatchObject({ landed: true })
+    expect([ship.hull > 0, ship.ward > 0]).toEqual([true, true])
+    if (w.ward!.rule === 'guns') expect([ship.hp.guns, ship.hp.tail]).toEqual([0, 0])
+    else expect(ship.round).toBe(w.rounds)
+  })
   it.each([
     ['does nothing', () => []], ['only closes in', (s: Ship) => fill(s, [{ do: 'close' }])], ['only fires', (s: Ship) => fill(s, fire(s))],
     ['only raises shields', (s: Ship) => fill(s, FLANKS.map((side) => ({ do: 'raise', side })))], ['closes in and fires', (s: Ship) => fill(s, [{ do: 'close' }, ...fire(s)])],
     ['only fires at her keel', (s: Ship) => fill(s, keel)], ['closes in and fires at her keel', (s: Ship) => fill(s, [{ do: 'close' }, ...keel])],
     ['closes in, raises the side she shows, and fires at her keel', (s: Ship) => fill(s, [{ do: 'close' }, keel[0]!, { do: 'raise', side: s.showing }, keel[1]!])],
   ] as const)('is never landed under by someone who %s', (_, p) => { expect(fly(w, p).over).toMatchObject({ landed: false }) })
-  it('stays and fights: alongside isn’t aboard while her keel holds, and breaking it is', () => {
-    const { ship } = resume(w, read(WAYS_UNDER[id]!))
-    expect(ship.over).toEqual({ landed: true, sunk: true })
-    expect([ship.keel, ship.hull > 0]).toEqual([0, true])
-    // Going down with her, she does nothing below at all.
-    expect(approachOf(ship).broken).toEqual([...SHIP_PARTS])
-    expect(w.runs).toEqual([])
-  })
   it('is hardly ever landed under by random orders', () => {
     let landed = 0
     for (let i = 0; i < 40; i += 1) if (fly(w, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) landed += 1
@@ -51,7 +57,42 @@ describe('a keel', () => {
     expect(launch(PICKET).keel).toBe(0)
   })
   it('makes each capital’s sortie her own', () => {
-    expect(new Set(WARSHIPS.map((w) => JSON.stringify([w.keel, w.guns, w.launches]))).size).toBe(SYSTEMS.length)
+    expect(new Set(WARSHIPS.map((w) => JSON.stringify([w.keel, w.guns, w.launches, w.ward]))).size).toBe(SYSTEMS.length)
+    expect(new Set([...WARSHIPS, CROSSING].map((w) => w.ward!.cue)).size).toBe(6)
+  })
+  it('stays and fights: alongside isn’t aboard while her keel holds, and when it breaks you’re aboard as she goes down', () => {
+    const w = WARSHIPS[0]!, alongside = { ...launch(w), reach: 2 }
+    expect(sail(alongside, []).ship.over).toBeNull()
+    const { ship } = sail({ ...alongside, keel: 1 }, [{ do: 'fire', at: 'keel' }])
+    expect(ship.over).toEqual({ landed: true, sunk: true })
+    // Going down with her, she does nothing below at all.
+    expect(approachOf(ship).broken).toEqual([...SHIP_PARTS])
+    expect(w.runs).toEqual([])
+  })
+})
+
+describe('what you’re protecting', () => {
+  const w = CROSSING
+  it('takes whatever gets through your starboard shield, and every fighter’s strafe, and not your hull', () => {
+    const bare = { ...launch(w), shield: { port: 10, bow: 10, starboard: 0 }, fighters: 1 }
+    const { ship, cues } = sail(bare, [])
+    expect([ship.hull, ship.ward < w.ward!.hp]).toEqual([bare.hull - cues.filter((c) => c.kind === 'taken' && !c.ward).reduce((n, c) => n + (c.kind === 'taken' ? c.through : 0), 0), true])
+    expect(cues.filter((c) => c.kind === 'taken' && c.ward).map((c) => (c.kind === 'taken' ? c.from : null)).sort()).toEqual(['fighters', 'tail'])
+  })
+  it('is lost when it’s gone, and so is the sortie', () => { expect(sail({ ...launch(w), ward: 1, shield: { port: 10, bow: 10, starboard: 0 } }, []).ship.over).toEqual({ landed: false, why: 'ward' }) })
+  it('keeps you from going alongside a picket and landing before it’s safe', () => { expect(sail({ ...launch(w), reach: 1 }, [{ do: 'close' }]).ship.over).toBeNull() })
+  it('holds to the last round on a holding cue, and that’s the landing', () => {
+    const hold = WARSHIPS.find((x) => x.ward!.rule === 'hold')!, last = { ...launch(hold), round: hold.rounds, shield: { port: 99, bow: 99, starboard: 99 } }
+    expect(sail(last, []).ship.over).toEqual({ landed: true })
+  })
+})
+
+describe('the crossing, covered', () => {
+  const m = MISSIONS['the-gate']!
+  it('is over the gate: break her guns, and the lock’s fought without her shells', () => {
+    const { ship } = resume(CROSSING, read(WAYS_UNDER['crossing']!)), under = below(m, approachOf(ship))
+    expect(under.changes?.some((c) => c.id === 'landing' || c.id === 'lock-shells')).toBe(false)
+    expect(below(m, ANYWAY).changes!.map((c) => c.id)).toEqual(['landing', 'landing-2', 'lock-shells'])
   })
 })
 
@@ -79,7 +120,7 @@ describe('an Operation’s repair stop', () => {
   const world = { random: () => () => 0.37, bond: (her: string) => viewBond(her, { tier: null, bar: 0 }) } as unknown as World
   const who = { helm: 'h1', guns: 'h2', shields: 'h3', engineering: 'h4' } as const
   const apply = (s: RpgState, c: RpgCommand) => rpg.apply(s, c, world).state
-  const landed = (id: string, line: string) => apply(read(line).reduce((s, orders) => apply(s, { type: 'rpg/sail', orders }), apply(rpg.start(world), { type: 'rpg/embark', picket: id, who, crew: FIT, stats: { guns: { ...PLAIN_STATS } } })), { type: 'rpg/land' })
+  const landed = (id: string, line: string) => apply(read(line).reduce((s, orders) => apply(s, { type: 'rpg/sail', orders }), apply(rpg.start(world), { type: 'rpg/embark', picket: id, who, crew: AS_IT_IS, stats: { guns: { ...PLAIN_STATS } } })), { type: 'rpg/land' })
   it('mends the hull, so there’s no Order lost, and costs the time that made it early; once', () => {
     const down = landed('warship-cindervale', WAYS_UNDER['warship-cindervale']!), was = down.approach!.approach
     expect(down.approach!.below).toBe('capital-cindervale')
