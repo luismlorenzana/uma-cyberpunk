@@ -137,6 +137,8 @@ export interface UnitSetup {
   guards?: string
   /** Walks at the back of whoever she guards, where a Collar opens. */
   escort?: true
+  /** Somebody you're bringing through (docs/operations.md): yours to walk, and she does nothing else. */
+  ward?: true
   /** At half her Core she breaks off and leaves (RG11). */
   retreats?: true
   /** She's been taught her weapon's charged move (RG27). */
@@ -180,8 +182,9 @@ export interface Above {
 /** Something on the board anybody beside it can set off, once. `live`: the cable there carries current for a round, through all
  * the water and grating it touches. `drop`: a load comes down on `tiles`, and stays there. `door`: `tiles` are shut until it's
  * thrown. `lift`: takes `tiles`, and whoever's on them, to level `to`. `dark`: the lights go out for a round. `airlock`: drags
- * everyone on `tiles` two tiles toward the first of them. */
-export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. */ anyone?: true }
+ * everyone on `tiles` two tiles toward the first of them. `hack`: a terminal a Deck works from beside it, a turn and a Charge a
+ * go, until it's had as many as the mission's goal needs. */
+export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock' | 'hack'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. */ anyone?: true }
 /** What the Captain can say (RG18, §12). Free, on any of your turns. The first two need only a voice, the next three a room
  * aboard, and the last her. */
 export type Order = { kind: 'go-now'; unit: string } | { kind: 'hold-that-thought'; count: string }
@@ -200,6 +203,26 @@ export type Goal =
   | { kind: 'beat'; unit: string; /** And before this. */ by?: number }
   /** Keep this standing until then. */
   | { kind: 'hold'; unit: string; until: number }
+  /** Nobody of theirs left standing, and nobody still coming, before then. */
+  | { kind: 'clear'; by: number }
+  /** One of yours ends a move on one of these, before then. */
+  | { kind: 'reach'; tiles: readonly Tile[]; by: number }
+  /** Walk her, unhurt, to an `exit`, before then. */
+  | { kind: 'escort'; unit: string; exit: readonly Tile[]; by: number }
+  /** Work that terminal this many times, before then. */
+  | { kind: 'hack'; terminal: string; needs: number; by: number }
+
+/** What the first five managed on a linked board (docs/operations.md, "Two linked boards"): plain data, kept with the second. */
+export interface Managed { won: boolean; used: readonly string[]; beaten: readonly string[]; found: readonly string[] }
+/** One thing the first five could have done, and what it changes on the second board: who isn't there, which doors are open from
+ * the start, how long the lights are out, and how much more Charge each of the second five comes in with. */
+export interface Link {
+  when: 'won' | { used: string } | { beaten: string } | { found: string }
+  without?: readonly string[]
+  open?: readonly string[]
+  dark?: number
+  charge?: number
+}
 
 /** The second thing worth wanting (RG9): whoever ends a move there picks it up. */
 export interface Prize { id: string; at: Tile }
@@ -245,6 +268,12 @@ export interface Mission {
   above?: Above
   /** What falls, burns and blows up keeps pace with everybody's parts. */
   mark?: Mark
+  /** The second of two linked boards: the first, and what it changes here (`linked`). */
+  after?: { from: string; links: readonly Link[] }
+  /** The lights are out from the start until then. */
+  dark?: number
+  /** Where else the five can come down, chosen at the briefing (docs/operations.md, "Before and after"). By seat. */
+  landings?: readonly Readonly<Record<string, Tile>>[]
   /** What it takes out of each Heroine's bar. The first fight takes nothing. */
   bar?: number
   rewinds: number
@@ -340,6 +369,8 @@ export interface State {
   dropped: Tile[]
   /** Orders left. */
   orders: number
+  /** How many times the terminal a hack needs has been worked. */
+  worked: number
   /** Nobody on that side answers until then. */
   quiet: { side: Side; until: number } | null
 }

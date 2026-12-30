@@ -9,8 +9,8 @@
 > [previews/definition.html](previews/definition.html).
 
 **Where the canon differs, it wins.** Two places do so far, both in `games/cyberpunk/power.md`. There are always five on the
-board, except in her opening, so Shift change needs two more seats
-([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)). And the Captain gives two Orders a mission, so there's no
+board, except in her opening, so a chapter's rescue is the cage car: Shift change's platform with all five
+([Operations](../operations.md)). And the Captain gives two Orders a mission, so there's no
 third: what the ship's Uplink gives instead is for the ship's own page
 ([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220)).
 
@@ -426,6 +426,9 @@ keeping the part and asking who you are, not asking to come aboard; the ship rea
 she calls back, and the Life track takes over. The crane hand is from her port, isn't one of her five, and stays behind.
 
 ## 6. Missions that ask for something
+
+The canon's own list of seven objectives, the first release's boards and the linked boards are in [Operations](../operations.md).
+This table was written first, and the six rules under it still hold every board.
 
 | Objective | What you want | How you lose it | What changes halfway |
 |---|---|---|---|

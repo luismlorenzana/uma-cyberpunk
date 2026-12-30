@@ -1,19 +1,20 @@
 // The fight as contracts have it: `prepare`, `step`, `result`, pure and seeded. A step is one of the player's turns, or a
 // rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
 import { below, type Approach } from './approach'
-import { isGuest, sideOf } from './board'
+import { isGuest, setupOf, sideOf } from './board'
 import { foeTurn } from './brain'
 import { onTerms, type Terms } from './difficulty'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT, ORIGINAL_LIFT } from './missions/last-lift'
 import { CHALLENGE, CONDUCTOR, LAST_WAY } from './missions/leads'
 import { SHIFT_CHANGE } from './missions/shift-change'
+import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SWEEP, SWEEP_3 } from './missions/operations'
 import { CORES, eased, rigged, unfit, type Grown } from './rig'
 import { RESONANCE_BAR } from './tuning'
 import { begin, play, type Took } from './turn'
 import { RpgError, type Kit, type Mission, type State, type Turn, type UnitSetup } from './types'
 
-export const MISSIONS: Readonly<Record<string, Mission>> = { [LAST_LIFT.id]: LAST_LIFT, [SHIFT_CHANGE.id]: SHIFT_CHANGE, [DRY_LOCK.id]: DRY_LOCK, [CHALLENGE.id]: CHALLENGE, [LAST_WAY.id]: LAST_WAY, [CONDUCTOR.id]: CONDUCTOR }
+export const MISSIONS: Readonly<Record<string, Mission>> = Object.fromEntries([LAST_LIFT, SHIFT_CHANGE, DRY_LOCK, CHALLENGE, LAST_WAY, CONDUCTOR, SWEEP, ROOFS, CAGE_CAR, RELAY, GATE, FAR_SIDE, APPROACH, SWEEP_3, RELAY_3].map((m) => [m.id, m]))
 
 /** What each of yours brings to her rig, by the seat she's in. */
 export type Crew = Readonly<Record<string, Grown>>
@@ -106,7 +107,7 @@ export interface Report {
 export function result(fight: Fight, who: Readonly<Record<string, string>>): Report | null {
   const { state } = fight
   if (!state.over) return null
-  const { bar } = state.mission, freed = state.units.filter((u) => isGuest(state, u.id)).map((u) => u.id)
+  const { bar } = state.mission, freed = state.units.filter((u) => isGuest(state, u.id) && !!setupOf(state.mission, u.id).collar).map((u) => u.id)
   const moments = state.happened.flatMap((h) => {
     const by = who[h.by], whom = h.whom && who[h.whom]
     return by ? [{ kind: h.kind, by, ...(whom && { whom }), ...(h.foe && { foe: h.foe }) }] : []

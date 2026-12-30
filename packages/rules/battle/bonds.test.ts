@@ -174,7 +174,8 @@ describe('through the engine’s own contract', () => {
   it('won’t start with the wrong number of them', () => { expect(() => battleOf().prepare(battleOrder(party.slice(1), 'dry-lock', 7, bond(100)))).toThrow('That takes 5, and 4 are going.') })
 })
 
-it('five on the board, always, but for her opening and the one still to be given two more', () => {
-  // The canon's `games/cyberpunk/power.md`. Shift change gets its other two with the missions (#225).
+it('five on the board, always, but for her opening and the fight that teaches the Collar', () => {
+  // The canon's `games/cyberpunk/power.md`. Shift change keeps its three to teach with: a chapter's rescue is the cage car, with all five
+  // (docs/operations.md).
   expect(Object.keys(MISSIONS).filter((m) => seatsOf(m).length !== 5)).toEqual(['last-lift', 'shift-change'])
 })

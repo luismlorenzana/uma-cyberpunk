@@ -1,0 +1,107 @@
+# Operations
+
+> **Status: 29 December 2026.** The battle half's missions ([#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225)),
+> from the canon's `games/cyberpunk/battle.md`, `games/cyberpunk/power.md` and `pages/combat.md`, and the battle spec's
+> sections 3, 5 and 6 ([definition.md](rpg/definition.md)). The rules are in
+> [`packages/rules/battle`](../packages/rules/battle/README.md) ([#290](https://github.com/luismlorenzana/uma-cyberpunk/issues/290)),
+> and the screens around them in the app ([#291](https://github.com/luismlorenzana/uma-cyberpunk/issues/291)).
+
+## The short answer
+
+- **Operations are where the fights are:** missions on boards with height, cover, props and terminals. They're never on
+  the calendar: no fight costs a day, names a day or has a deadline in days.
+- **A mission has one objective,** from the canon's seven: defeat them all, defeat the leader, free the leader, reach a
+  place, hold, escort, or hack.
+- **Each one is a real fight.** Waiting loses, and so does running straight at the goal. A careful player wins about three
+  times in four on Standard.
+- **Before it:** the brief, then who goes and the plan. **During it:** the Captain's two Orders. **After it:** what came home,
+  and rigs mended and built for the next one.
+- **When ten go together,** it's two fives on two linked boards. What the first five manage changes the second board.
+- **The party chat opens it.** Operations, and Act I, open when a party's chat is done (the canon's `pages/bonds.md`).
+
+## The seven objectives
+
+The canon's list (`games/cyberpunk/battle.md`, "A mission"), each as a goal the rules know. Section 6 of the definition says
+how an objective is made to matter: a second way in, a count, guards who turn, a board that changes.
+
+| The canon's objective | Goal | Won when | Lost when | What keeps it a fight |
+|---|---|---|---|---|
+| **Defeat all** | `clear` | Nobody of theirs is left standing, and nobody's still coming | The count runs out, or all five are down | More of them arrive by round three, and a lead voice makes the Chorus answer |
+| **Defeat the leader** | `beat` | She kneels, or leaves | The count runs out, or all five are down | Her big attack, and her way at half Core |
+| **Free the leader** | `rescue` | Her Collar's open, and she's walked out | She's hurt, or marched to the end of her route | The escort won't leave her back, and the next shift comes |
+| **Reach** | `reach` | One of yours is on the place, and nobody of theirs who can move is beside her | The count runs out, or all five are down | The short way is shut, and opens from a terminal. Guards stand in the long way, and walking past one stops you |
+| **Hold** | `hold` | It's still standing when the count ends | It breaks, or all five are down | A second way in opens behind you |
+| **Escort** | `escort` | She gets to the way out | She's hurt, the count runs out, or all five are down | She only walks, and she's every foe's first choice |
+| **Hack** | `hack` | The terminal's been worked enough times | The count runs out, or all five are down | Only a Deck works it, and from close. Whoever's working it is who they go for |
+
+- **One rule for "someone you bring":** a woman you escort, and a Collared woman once she's free, are both yours to walk, and
+  do nothing else. Nobody joins a strike on them, and their Core counts as their own.
+- **Working a terminal** takes a Deck's whole turn and one Charge, standing beside it. It's never a roll: the forecast says
+  how many more it needs. If everybody of theirs is down, the job's as good as done.
+
+## The first release's boards
+
+About thirty boards made by hand, each used several ways, is the definition's aim (section 6). The first release has these,
+one for each fight in the first release's chapters, where every party plays the golden campaign's (uma-platform's
+`packages/stand-in-story`, "The campaign"). A chapter's fight is `<chapter>/road` or `<chapter>/objective`.
+
+| Chapter | Its road | Its objective |
+|---|---|---|
+| **The strike** (Act I) | **The sweep** · defeat all | **The dry lock** · hold |
+| **The freed** (Act I) | **The roofs** · reach | **The cage car** · free the leader |
+| **The lieutenant** (Act I) | **The relay** · hack | **Her people's lead fight** ([foes.md](foes.md)) · defeat the leader |
+| **The crossing** (Act III, a pair) | The sweep, at Mark 3 | **The gate, then the far side** · hack, then escort, on two linked boards |
+| **The expedition** (Act III, a pair) | The relay, at Mark 3, with more of them in rounds four and five | **The approach, then the conductor** · defeat all, then defeat the leader, on two linked boards |
+
+- **The sweep:** a yard on three levels, with a gantry along the back. A lead voice and four of the Chorus, two more at the
+  start of round three, and a barrel of oil where they bunch.
+- **The roofs:** a mast on the far roof, two levels up. A door shuts the stair, and opens from a terminal in the street, which
+  a Deck can throw from four tiles off. A turret on the mast, a guard at the top of the stair and one on the bridge. The long
+  way round, over the near roof, is open, and slow.
+- **The cage car:** Shift change's platform at another hour, with all five of yours: three more guards, and the relief in
+  round three.
+- **The relay:** a terminal in the middle of the yard, with a sniper on the high side and soldiers coming in from both ends.
+  It takes four goes, and a heavy on the gantry winds up a shell on it in round three: step away, or break her gun.
+- **Her people's lead fight:** the first court's two are built ([foes.md](foes.md)). Another people's Lieutenant fights on
+  the nearer of those two boards, her own way, until her people's board is made.
+- **Act III's boards** are at Mark 3, as the act's parts are (definition section 8).
+
+## Two linked boards
+
+The canon's Act III sends a pair's ten together, as two fives on two linked boards (`games/cyberpunk/power.md`, "The grid";
+definition section 3, RG5). Each five is chosen at the briefing, and nobody is on both.
+
+| | The first five | What changes the second board |
+|---|---|---|
+| **The crossing** | Work the gate's lock | Worked, one of the garrison went back to the lock, and the way through the gate is clear. If they put the lights out as well, the far side starts dark for a round and a half |
+| **The expedition** | Clear the approach | Cleared, the Herald's second wave never comes. If they put current through the gantry as well, the second five start with a Charge more each |
+
+- **The first board always ends.** Won or lost, the second five go in, and the second board is the one the chapter needs.
+  Losing the first costs only what it would have given.
+- **The rules keep it as data:** what the first five managed (won or not, which terminals they threw, whom they beat, what
+  they found) is part of the second board's terms, so the second fight plays back the same from the save.
+
+## Before and after
+
+| Step | What happens | Where |
+|---|---|---|
+| **The brief** | One screen: where, what's wrong, the objective, one warning, and what it costs in Morale | `brief/<n>` from the pack, or the stand-in's |
+| **The five** | Her party's five, or the pair's ten split into two fives. Story fights name who leads. Nobody is ever too tired to go | The briefing |
+| **The plan** | Where to land: each board has two landings, and the brief says what each is near | The briefing |
+| **The fight** | Two Orders, free, on any of your turns | The board |
+| **After** | Two parts kept from what you left whole. Every limb mends free. The Hangar's open to build for the next one | The debrief |
+| **The bond bar** | Each Heroine's Morale is on her card at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
+
+- **Morale is paid after,** and the briefing says how much: 10 for a short mission, 15 for a standard one, 25 for an
+  Operation (definition section 11).
+- **Losing costs nothing lasting** (`games/cyberpunk/battle.md`, "Never in Cyberpunk"): rewind, start again, or back to the
+  ship. A lost mission never takes a Heroine, a bond, a day or a thing she found.
+
+## What isn't here yet
+
+| What | Where |
+|---|---|
+| The capitals' Heralds, and the ten Queens | [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
+| A bridge sortie before a landing, and its stations | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
+| An Operation's repair stop between its parts | With the capitals, [#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251) |
+| Every chapter on its requirements, through the four acts | [#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227) |

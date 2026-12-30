@@ -96,7 +96,7 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
     for (const p of standing(s)) if (p.id !== s.acting && does(s, p.id, 'for-her-partner') && setupOf(s.mission, p.id).partners?.[t.id]) p.next = s.time
     const { goal } = s.mission
     if (goal.kind === 'beat' && goal.unit === t.id) s.over = { won: true }
-    else if (goal.kind !== 'cancel' && goal.kind !== 'beat' && goal.unit === t.id) s.over = { won: false, why: goal.kind === 'rescue' ? 'hurt' : 'fell' }
+    else if ((goal.kind === 'hold' || goal.kind === 'rescue' || goal.kind === 'escort') && goal.unit === t.id) s.over = { won: false, why: goal.kind === 'hold' ? 'fell' : 'hurt' }
   }
   for (const c of [...s.counts]) {
     const setup = s.mission.counts.find((k) => k.id === c.id)!

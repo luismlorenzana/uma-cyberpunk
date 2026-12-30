@@ -1,4 +1,4 @@
-import { solid, aimedAt, at, atPar, behind, braced, fromSide, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
+import { solid, aimedAt, at, atPar, behind, braced, fromSide, goalUnit, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { armedWith, isGun, lunges, reachable, tilesOf, watchTiles, weaponOf } from './reach'
 import { inSight, inVoice, opens, wayOf } from './foes'
 import { does, PATIENT, ROLL } from './sheet'
@@ -14,7 +14,7 @@ export interface Took { state: State; cues: Cue[] }
 
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
-    mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null, duel: null, sealed: [],
+    mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: mission.dark ?? 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null, duel: null, sealed: [], worked: 0,
     units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen', fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
@@ -43,7 +43,7 @@ function coming(s: State): { kind: 'count' | 'change' | 'end'; id: string; at: n
   return [
     ...changes.filter((c) => !s.changed.includes(c.id)).map((c) => ({ kind: 'change' as const, id: c.id, at: c.at })),
     ...s.counts.map((c) => ({ kind: 'count' as const, id: c.id, at: c.at })),
-    ...(goal.kind === 'hold' ? [{ kind: 'end' as const, id: goal.unit, at: goal.until }] : goal.kind === 'beat' && goal.by ? [{ kind: 'end' as const, id: goal.unit, at: goal.by }] : []),
+    ...(goal.kind === 'hold' ? [{ kind: 'end' as const, id: goal.unit, at: goal.until }] : 'by' in goal && goal.by ? [{ kind: 'end' as const, id: 'unit' in goal ? goal.unit : 'end', at: goal.by }] : []),
   ].sort((a, b) => a.at - b.at)
 }
 /** A big attack goes off: on everyone in its way at once, hers or yours. */
@@ -129,13 +129,21 @@ function lift(s: State, cues: Cue[]) {
 /** Any of yours still on her feet. A guest, a gate and a borrowed machine don't count. */
 const isSeat = (s: State, id: string) => { const setup = setupOf(s.mission, id); return setup.side === 'crew' && !setup.fixed }
 const anyUp = (s: State) => standing(s).some((u) => sideOf(s, u.id) === 'crew' && !u.taken && !isGuest(s, u.id) && !setupOf(s.mission, u.id).fixed)
+/** A place is taken when one of yours who came to fight is on it, and nobody of theirs who can move is beside her. */
+export function reached(s: State): boolean {
+  const { goal } = s.mission
+  if (goal.kind !== 'reach') return false
+  return standing(s).some((u) => isSeat(s, u.id) && !isGuest(s, u.id) && sideOf(s, u.id) === 'crew' && goal.tiles.some((t) => same(t, at(u)))
+    && !standing(s).some((o) => sideOf(s, o.id) === 'foe' && !setupOf(s.mission, o.id).fixed && distance(at(o), at(u)) === 1))
+}
 /** On to whoever is next, or to whatever lands first. */
 function advance(s: State, cues: Cue[]) {
   if (!s.over && !anyUp(s)) s.over = { won: false, why: 'all-down' }
   // Nobody left to stop her, and nobody coming: she's as good as home, so nobody has to walk it.
   // The same goes for something you're keeping safe.
-  const { goal } = s.mission
-  if (!s.over && goal.kind !== 'cancel' && goal.kind !== 'beat' && !unitOf(s, goal.unit).held && !s.units.some((u) => !u.kneels && !u.left && (sideOf(s, u.id) === 'foe' || u.taken === 'turn'))) s.over = { won: true }
+  const { goal } = s.mission, kept = goalUnit(s.mission)
+  if (!s.over && reached(s)) s.over = { won: true }
+  if (!s.over && goal.kind !== 'cancel' && goal.kind !== 'beat' && !(kept && unitOf(s, kept).held) && !s.units.some((u) => !u.kneels && !u.left && (sideOf(s, u.id) === 'foe' || u.taken === 'turn'))) s.over = { won: true }
   while (!s.over) {
     const who = order(s)[0]!, next = coming(s)[0]
     if (next && next.at <= who.next) {
@@ -145,7 +153,8 @@ function advance(s: State, cues: Cue[]) {
       s.time = next.at
       age(s, cues)
       lift(s, cues)
-      if (next.kind === 'end') s.over = s.mission.goal.kind === 'beat' ? { won: false, why: 'count' } : { won: true }
+      // Holding, the count running out is the win. For anything else it's too late.
+      if (next.kind === 'end') s.over = s.mission.goal.kind === 'hold' ? { won: true } : { won: false, why: 'count' }
       else if (next.kind === 'change') {
         s.changed.push(next.id); cues.push({ kind: 'change', change: next.id })
         const { flood, pours, shells } = s.mission.changes!.find((c) => c.id === next.id)!
@@ -384,7 +393,10 @@ export const switchCost = (s: State, unit: string, w: SwitchSetup): number => ((
 /** Whether she could throw that switch from `where`: beside it, with the Charge, and with something for it to do. */
 export function canUse(s: State, unit: string, where: Tile, what: string): boolean {
   const w = s.mission.switches?.find((k) => k.id === what)
-  return !!w && !s.used.includes(w.id) && (sideOf(s, unit) === 'crew' || !!w.anyone) && !isGuest(s, unit) && unitOf(s, unit).charge >= switchCost(s, unit, w) && (distance(where, w.at) <= (has(s, unit, 'jam') ? handsOf(s, unit, DECK_REACH) : 0) || (distance(where, w.at) === 1 && Math.abs(heightAt(s.mission, where) - heightAt(s.mission, w.at)) <= 1))
+  const beside = !!w && distance(where, w.at) === 1 && Math.abs(heightAt(s.mission, where) - heightAt(s.mission, w.at)) <= 1
+  // The terminal a hack needs is worked by a Deck, standing at it (docs/operations.md).
+  if (w?.does === 'hack') return beside && sideOf(s, unit) === 'crew' && has(s, unit, 'jam') && !isGuest(s, unit) && unitOf(s, unit).charge >= w.cost && s.mission.goal.kind === 'hack' && s.mission.goal.terminal === w.id
+  return !!w && !s.used.includes(w.id) && (sideOf(s, unit) === 'crew' || !!w.anyone) && !isGuest(s, unit) && unitOf(s, unit).charge >= switchCost(s, unit, w) && (distance(where, w.at) <= (has(s, unit, 'jam') ? handsOf(s, unit, DECK_REACH) : 0) || beside)
     // A cable with nothing to run through does nothing.
     && (w.does !== 'live' || liveGround(s.ground, { ...floorOf(s), cables: [w.at] }).length > 1)
 }
@@ -395,6 +407,11 @@ function use(s: State, u: Unit, what: string, cues: Cue[]) {
   const cost = switchCost(s, u.id, w)
   if (cost) { u.charge -= cost; cues.push({ kind: 'charge', unit: u.id, now: u.charge, why: 'spent' }) }
   cues.push({ kind: 'use', unit: u.id, what })
+  if (w.does === 'hack') {
+    s.worked += 1
+    if (s.mission.goal.kind === 'hack' && s.worked >= s.mission.goal.needs) { s.used.push(w.id); s.over = { won: true } }
+    return
+  }
   const tiles = w.tiles ?? []
   charge(s, u.id, cues, () => {
     s.used.push(w.id)
@@ -470,7 +487,7 @@ function work(s: State, u: Unit, job: Job, cues: Cue[]) {
 /** What the tile she's stopped on means: the way out, the line, or something worth picking up. */
 function arrive(s: State, u: Unit, cues: Cue[]) {
   const { goal, prizes = [] } = s.mission
-  if (goal.kind === 'rescue' && goal.unit === u.id) {
+  if ((goal.kind === 'rescue' || goal.kind === 'escort') && goal.unit === u.id) {
     if (u.held ? same(at(u), setupOf(s.mission, u.id).collar!.route.at(-1)!) : goal.exit.some((t) => same(t, at(u)))) s.over = u.held ? { won: false, why: 'taken' } : { won: true }
     // Whoever walked her out is whoever's nearest when she gets there.
     if (s.over?.won) { const by = standing(s).filter((o) => isSeat(s, o.id)).sort((a, b) => distance(at(a), at(u)) - distance(at(b), at(u)))[0]; if (by) s.happened.push({ kind: 'carried', by: by.id, whom: u.id }) }

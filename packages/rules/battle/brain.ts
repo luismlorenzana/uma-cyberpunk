@@ -1,15 +1,15 @@
 // How a foe chooses, and how the game knows a good turn from a poor one. Both weigh turns by playing them on a copy, so
 // neither knows a number the player can't see.
-import { aimedAt, at, behind, distance, isGuest, same, setupOf, sideOf, standing, STEP, toward, unitOf } from './board'
+import { aimedAt, at, behind, DIRS, distance, heightAt, inside, isGuest, keyOf, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf } from './board'
 import { signs } from './sign'
 import { OPEN_COST, SIGN_COST, TEMPER } from './tuning'
 import { marched, reachable, reaches, weaponOf } from './reach'
 import { calls, chargedStrikes, dropIns, jobs, openings, smashes, strikes, throws, type Option } from './options'
 import { openExits, wayOf } from './foes'
 import { groundAt, isLive } from './terrain'
-import { sideOn } from './skills'
+import { has, sideOn } from './skills'
 import { aimable, blowFrom, closest, showing, shielded, targetable } from './strike'
-import { jobsOf, play, previews, take, type Took } from './turn'
+import { jobsOf, play, previews, reached, take, type Took } from './turn'
 import type { Cue, Job, Part, State, Tile, Turn } from './types'
 
 const BREAK_WORTH = { left: 3, right: 3, legs: 4, core: 20 } satisfies Record<Part, number>
@@ -53,8 +53,8 @@ export function foeTurn(s: State): Turn {
   if (unitOf(s, id).held) return marchedTurn(s, id)
   // Once she's free, she's who they want.
   const freed = s.units.find((u) => isGuest(s, u.id))
-  // And whatever you're keeping safe is what they came for.
-  const kept = s.mission.goal.kind === 'hold' ? s.mission.goal.unit : null
+  // And whatever you're keeping safe is what they came for, or whoever's working the terminal.
+  const kept = s.mission.goal.kind === 'hold' ? s.mission.goal.unit : null, workers = hackers(s)
   const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
   const post = ward && (close ? behind(ward) : at(ward))
   // Whoever's shut the other ways out is waiting by the last.
@@ -72,7 +72,7 @@ export function foeTurn(s: State): Turn {
     const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts
     for (const part of picks) {
       const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
-      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : 1) * mood(s, o.target) + stay(o.to) - 0.01 * o.path.length)
+      weigh(turn, harm(s, take(s, turn).cues, side) * (o.target === freed?.id ? 1.5 : o.target === kept ? 2.5 : workers.includes(o.target) ? 1.6 : 1) * mood(s, o.target) + stay(o.to) - 0.01 * o.path.length)
     }
   }
   // A terminal that's theirs to throw as well, if it hurts you more than it hurts them.
@@ -130,10 +130,51 @@ function goodGround(s: State, id: string): Tile[] {
   return out
 }
 
-/** How near a rescue is, in the same coin as harm. Held: how close somebody with the Charge is to her back, and how long
- * they have. Free: how far she still has to walk, and who's near enough to stop her. */
+/** Whoever could work the terminal a hack needs: the Decks on their feet. */
+function hackers(s: State): string[] {
+  return s.mission.goal.kind === 'hack' ? standing(s).filter((u) => sideOf(s, u.id) === 'crew' && !isGuest(s, u.id) && has(s, u.id, 'jam')).map((u) => u.id) : []
+}
+/** How many steps she is from the nearest of those tiles, by the ground alone: walls, cover, doors and height, but not people. */
+export function stepsTo(s: State, id: string, tiles: readonly Tile[], from: Tile = at(unitOf(s, id))): number {
+  const climb = setupOf(s.mission, id).climb, shut = new Set([...solid(s), ...s.cover.map((c) => c.at)].map((t) => keyOf(...t)))
+  const goal = new Set(tiles.map((t) => keyOf(...t))), seen = new Set([keyOf(...from)])
+  let edge: Tile[] = [from]
+  for (let n = 0; edge.length && n < 60; n += 1) {
+    if (edge.some((t) => goal.has(keyOf(...t)))) return n
+    const next: Tile[] = []
+    for (const t of edge) for (const d of DIRS) {
+      const to: Tile = [t[0] + STEP[d][0], t[1] + STEP[d][1]], k = keyOf(...to)
+      if (!inside(s.mission, to) || seen.has(k) || (shut.has(k) && !goal.has(k)) || Math.abs(heightAt(s.mission, to) - heightAt(s.mission, t)) > climb) continue
+      seen.add(k)
+      next.push(to)
+    }
+    edge = next
+  }
+  return 60
+}
+
+/** How near a rescue, an escort, a hack or a place is, in the same coin as harm. Held: how close somebody with the Charge is
+ * to her back, and how long they have. Free, or brought through: how far she still has to walk, and who's near enough to stop
+ * her. A place: how far the nearest of yours has to go. A terminal: how often it's been worked, and how far the nearest Deck is
+ * from it. */
 function hope(s: State): number {
   const { goal } = s.mission
+  if (goal.kind === 'reach') {
+    const mine = standing(s).filter((u) => sideOf(s, u.id) === 'crew' && !isGuest(s, u.id) && !setupOf(s.mission, u.id).fixed)
+    // And whoever of theirs is standing at the place has to be moved off it.
+    const held = standing(s).filter((o) => sideOf(s, o.id) === 'foe' && !setupOf(s.mission, o.id).fixed && goal.tiles.some((t) => distance(t, at(o)) <= 1)).length
+    return mine.length ? -6 * Math.min(...mine.map((u) => stepsTo(s, u.id, goal.tiles))) - 10 * held : -400
+  }
+  if (goal.kind === 'hack') {
+    const w = s.mission.switches!.find((k) => k.id === goal.terminal)!, decks = hackers(s)
+    const near = decks.length ? Math.min(...decks.map((id) => stepsTo(s, id, DIRS.map((d): Tile => [w.at[0] + STEP[d][0], w.at[1] + STEP[d][1]])) + 0.15 * (setupOf(s.mission, id).hp.core - unitOf(s, id).hp.core))) : 30
+    return 45 * s.worked - 4 * near
+  }
+  // Somebody brought through has only one way, and it's worth more to keep her whole than to hurry her.
+  if (goal.kind === 'escort') {
+    const her = unitOf(s, goal.unit), near = standing(s).filter((u) => sideOf(s, u.id) === 'foe').reduce((n, f) => n + Math.max(0, 5 - distance(at(f), at(her))), 0)
+    return 70 - 5 * stepsTo(s, her.id, goal.exit) - 1.5 * near + 1.5 * her.hp.core
+  }
   if (goal.kind !== 'rescue') return 0
   const her = unitOf(s, goal.unit)
   if (!her.held) {
@@ -172,8 +213,10 @@ export function worthOf(s: State, turn: Turn): number {
 
 function score(s: State, turn: Turn, { state, cues }: Took, ground: Tile[]): number {
   if (state.over) return state.over.won ? 1000 : -1000
-  if (s.mission.goal.kind === 'rescue') return harm(s, cues, 'crew') + hope(state) - hope(s)
-  if (s.mission.goal.kind === 'hold' || s.mission.goal.kind === 'beat') {
+  if (reached(state)) return 1000
+  const { kind } = s.mission.goal
+  if (kind === 'rescue' || kind === 'escort' || kind === 'reach' || kind === 'hack') return harm(s, cues, 'crew') + hope(state) - hope(s)
+  if (kind === 'hold' || kind === 'beat' || kind === 'clear') {
     const foes = standing(state).filter((u) => sideOf(state, u.id) === 'foe'), me = unitOf(state, turn.unit)
     // Wearing down the part that's going to fire counts for more, because it's the only thing on the board with a clock on it.
     const wear = s.counts.reduce((n, c) => { const k = s.mission.counts.find((x) => x.id === c.id)!; return n + unitOf(s, k.unit).hp[k.part] - unitOf(state, k.unit).hp[k.part] }, 0)
@@ -216,7 +259,7 @@ function signTurns(s: State, id: string): Turn[] {
 const LIKELY = 16
 function likelyTurns(s: State): Turn[] {
   const all = turnsOf(s)
-  if ((s.mission.goal.kind !== 'hold' && s.mission.goal.kind !== 'beat') || all.length <= LIKELY * 2) return all
+  if ((s.mission.goal.kind !== 'hold' && s.mission.goal.kind !== 'beat' && s.mission.goal.kind !== 'clear') || all.length <= LIKELY * 2) return all
   const guess = (t: Turn): number => {
     if (t.job) return t.job.kind === 'raise' ? 30 : t.job.kind === 'mend' ? 5 + (unitOf(s, t.job.unit).hp[t.job.part] === 0 ? 8 : 0) : t.job.kind === 'jam' ? 3 * unitOf(s, t.job.unit).charge : t.job.kind === 'take-over' ? 20 : t.job.kind === 'lock' || t.job.kind === 'bash' ? 4 : 10
     if (!t.strike) return 0

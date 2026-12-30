@@ -35,8 +35,10 @@ export function sideOf(s: State, id: string): Side {
   if (taken) return setup.side === 'crew' ? 'foe' : 'crew'
   return setup.collar && !held ? 'crew' : setup.side
 }
-/** Freed, and being walked out: she moves, and does nothing else. */
-export const isGuest = (s: State, id: string) => !!setupOf(s.mission, id).collar && !unitOf(s, id).held
+/** Freed, or brought through: she moves, and does nothing else. */
+export const isGuest = (s: State, id: string) => { const setup = setupOf(s.mission, id); return !!setup.ward || (!!setup.collar && !unitOf(s, id).held) }
+/** The one the mission's about, when it's about somebody. */
+export const goalUnit = (m: Mission): string | null => ('unit' in m.goal ? m.goal.unit : null)
 
 /** Where a big attack would land if it went off now: down the line she faces, or on its own tiles. */
 export function aimedAt(s: State, count: string): readonly Tile[] {

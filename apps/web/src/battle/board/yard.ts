@@ -17,7 +17,7 @@ export interface Dress {
   wall?: string
 }
 /** What each thing you can throw looks like while it still can be. Its shape says which it is, and so does its light. */
-const LIGHTS: Readonly<Record<SwitchSetup['does'], string>> = { live: '#c79bff', drop: '#ffd666', door: '#8dffb8', lift: '#7fd8ea', dark: '#eafaff', airlock: '#ff8a6a' }
+const LIGHTS: Readonly<Record<SwitchSetup['does'], string>> = { live: '#c79bff', drop: '#ffd666', door: '#8dffb8', lift: '#7fd8ea', dark: '#eafaff', airlock: '#ff8a6a', hack: '#ff6ad5' }
 const HUNG = 3.4
 
 export function buildYard(m: Mission, { seed, light, lamps = ['#ffb765', '#7fdcff'], wall = '#5b6c80' }: Dress): Place {
