@@ -1,5 +1,5 @@
 // The names of things as the player sees them, in one place. Who people are is in ./cast, and what they say in ./radio.
-import { setupOf, type ArmId, type Charged, type From, type Job, type Mission, type Order, type Part, type Shape, type SwitchSetup, type Twist, type WeightClass } from '@cyber/rules/battle'
+import { setupOf, type ArmId, type Charged, type From, type HabitId, type Job, type Mission, type Order, type Part, type Shape, type SkillId, type SwitchSetup, type Twist, type WeightClass } from '@cyber/rules/battle'
 import type { Seat } from './cast'
 
 const ARM: Record<ArmId, string> = { rifle: 'Rifle arm', 'machine-gun': 'Gun arm', scattergun: 'Scattergun arm', maul: 'Maul arm', blade: 'Blade arm', loader: 'Loader arm', shield: 'Shield arm', plate: 'Plate', cannon: 'Cannon arm', flamer: 'Flamer arm', lance: 'Lance' }
@@ -34,6 +34,22 @@ export const PART: Readonly<Record<string, { name: string; does: string }>> = {
   light: { name: 'Light', does: 'Easy to carry, easy to break' }, frame: { name: 'Frame', does: 'Nothing to remember about it' }, plated: { name: 'Plated', does: 'Takes the most, weighs the most' }, reactor: { name: 'Reactor', does: 'Starts with a Charge more. The weakest' },
   walkers: { name: 'Walkers', does: 'Steady' }, runners: { name: 'Runners', does: 'A tile further, and thin' }, anchors: { name: 'Anchors', does: 'Can’t be shoved. Long guns reach a tile more' }, hovers: { name: 'Hovers', does: 'Live water can’t touch her. No hiding behind crates' },
   bulwark: { name: 'Bulwark', does: 'Puts up a wall beside her' }, thruster: { name: 'Thruster', does: 'Climbs three levels in a step' }, launcher: { name: 'Launcher', does: 'Three shells, over anything, 3 to 6 off' }, deck: { name: 'Deck', does: 'Jams a foe, and throws switches from 4 tiles off' }, med: { name: 'Med', does: 'Mends a part, or stands somebody up' },
+}
+/** Each skill she can learn (docs/rpg/definition.md §10), for the Chip: what it's called, and what it does. */
+export const SKILL: Readonly<Record<SkillId, { name: string; does: string }>> = {
+  wall: { name: 'Wall', does: 'Cover beside her' }, 'far-cover': { name: 'Long cover', does: 'Covers a break from two tiles' }, 'free-bash': { name: 'Free bash', does: 'Bash costs nothing' }, unflanked: { name: 'Dug in', does: 'No sides while she’s still' }, 'not-today': { name: 'Not today', does: 'Takes a crewmate’s Rig Break' },
+  jump: { name: 'Jump', does: 'Over anything, three levels' }, slip: { name: 'Slip', does: 'Walks past their reach' }, plunge: { name: 'Plunge', does: 'Harder for each level dropped' }, 'after-break': { name: 'Follow through', does: 'Two tiles more after a break' }, 'drop-in': { name: 'Drop in', does: 'Lands behind anyone she sees' },
+  watch: { name: 'Watch', does: 'Shoots the first to come in' }, 'steady-aim': { name: 'Steady aim', does: 'A tile further if she stayed' }, through: { name: 'Through', does: 'Her rifle goes on to the next' }, 'high-ground': { name: 'High ground', does: 'Harder from above' }, 'call-it': { name: 'Call it', does: 'Any part, from any side' },
+  jam: { name: 'Jam', does: 'Spills a foe’s Charge' }, lock: { name: 'Lock', does: 'An arm’s off for a turn' }, 'take-over': { name: 'Take over', does: 'A machine is yours' }, 'far-hands': { name: 'Long reach', does: 'Hacks two tiles further' }, blackout: { name: 'Blackout', does: 'Nobody answers for a round' },
+  mend: { name: 'Mend', does: 'Mends a part' }, raise: { name: 'Help up', does: 'Stands somebody up' }, 'after-mend': { name: 'Moves on', does: 'Two tiles more after a mend' }, 'gives-charge': { name: 'Lift', does: 'A Charge to whoever she mends' }, 'field-bay': { name: 'Field bay', does: 'Mends whoever ends beside her' },
+}
+/** How she likes to fight (§9), in a few words. */
+export const HABIT: Readonly<Record<HabitId, string>> = {
+  'first-off': 'Quick off the mark', 'from-a-friend': 'Moves further beside a friend', climber: 'Climbs a level more', cornered: 'Moves further when hurt',
+  'looks-down': 'Hits harder from above', 'catches-still': 'Hits a still foe harder', 'in-company': 'Hits harder with friends near', 'first-mark': 'Hits an unhurt part harder',
+  'one-for-free': 'One free Cover', 'eyes-behind': 'Counters from behind', 'comes-ready': 'Starts with a Charge more', 'holds-on': 'Keeps her Charge through a break',
+  patient: 'Waits well', 'on-a-roll': 'Acts sooner after a break', 'first-in': 'Goes first', 'for-her-partner': 'Goes when her partner falls',
+  fireproof: 'Fire can’t touch her', 'sees-through': 'Shoots through smoke', 'live-wire': 'Live floors charge her', 'knows-the-door': 'Doors cost her nothing',
 }
 export const CLASS: Readonly<Record<WeightClass, { name: string; does: string }>> = {
   light: { name: 'Light', does: 'Acts sooner, goes a tile further, climbs two levels' }, medium: { name: 'Medium', does: 'As she is' }, heavy: { name: 'Heavy', does: 'Can’t be shoved, first Cover’s free. Slower, a tile less' },

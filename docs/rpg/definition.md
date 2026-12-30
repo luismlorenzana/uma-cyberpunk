@@ -687,6 +687,21 @@ nobody Covers her and nobody answers. It takes a Charge each, once a mission.
 
 Partner rank counts missions, nothing else. It never moves a romance tier, and a tier never moves it.
 
+**How it's kept, and how it reaches a fight** ([#301](https://github.com/luismlorenzana/uma-cyberpunk/issues/301)). The save keeps only
+counts (`crew` in `rpg`, `crewbook.ts`): story missions won, each Heroine's missions in each job, each pair's missions together, the
+pairs who've made their move, and the skill in each one's Chip. Every story fight is built from them as it begins:
+
+| | From | In the fight |
+|---|---|---|
+| **Crew level** | One a story mission won | Everyone's, with what each level gives |
+| **Her ranks** | Her missions in each job, with the act's floor under them | The skills of the job on her back, as far as she's got |
+| **The job she practises** | The seat she fights in: its rig's back unit | A mission there, won or lost; half as much again in her own role |
+| **Partners** | Missions with each of the others going | Crossfire at full, the free Cover, the pair move, by rank |
+| **Her sheet** | The pack's `sheet/<soul id>`: her role, stats, habit and signature | Her speed, how much her parts take, what she carries, her habit and her own signature. Whoever has none fights on the seat's own |
+| **The Chip** | Opens once she has a second rank in a job that isn't her role; she picks one skill she's learned from another job, in the Hangar | That skill, wherever the rigs can change |
+
+The briefing shows the crew's level and each Heroine's habit. All of it survives a reload, because it's counts.
+
 ## 11. What a bond does here
 
 The Life track owns the tier, the bar and whether a perk is lit: Friend above 0, Trusted above 25, Dating above 50, True Love

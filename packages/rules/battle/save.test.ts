@@ -1,7 +1,7 @@
 // A fight in the save: kept by its turns, read back exactly, and handed to the story and to Life when it's over.
 import { createRules, Refusal, story, viewBond, type GameEvent, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
-import { paceOf, playTurn, reopen, replay, rpg, seatsOf, unitOf, wayOut, type Fight, type RpgCommand, type RpgState } from './index'
+import { NEW_CREW, paceOf, playTurn, reopen, replay, rpg, seatsOf, unitOf, wayOut, type Fight, type RpgCommand, type RpgState } from './index'
 
 /** Life, as far as a fight needs it: how close everybody is, and what it hears. */
 const heard: GameEvent[] = []
@@ -51,7 +51,7 @@ describe('a fight in the save', () => {
   it('lost, it takes nothing that was there before', () => {
     const save = send(begin(), FIRST), lost = send(save, ...turns(idle(reopen(mine(save).fight!))), { type: 'rpg/finish' })
     // What the five managed is kept, for a board linked to it (docs/operations.md), and nothing else.
-    expect(mine(lost)).toEqual({ bag: {}, won: {}, last: { encounter: 'last-lift', managed: { won: false, used: [], beaten: [], found: [] } } })
+    expect(mine(lost)).toEqual({ bag: {}, won: {}, last: { encounter: 'last-lift', managed: { won: false, used: [], beaten: [], found: [] } }, crew: NEW_CREW })
   })
   it('takes a turn back, a few times a fight, and starts over with all of them', () => {
     const save = send(begin(), FIRST), lost = send(save, ...turns(idle(reopen(mine(save).fight!)))), back = send(lost, { type: 'rpg/back', to: 1 }), { fight } = mine(back)

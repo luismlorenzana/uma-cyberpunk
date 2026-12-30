@@ -1,15 +1,17 @@
 // The Hangar (docs/rpg/definition.md §8): five rigs, five slots each, and what it all weighs. Every choice says what it does before you make
 // it. Between missions (docs/operations.md), with what's come home from the fights before on the shelves.
-import { CARRY, MISSIONS, rigged, setupOf, weigh, type Kit } from '@cyber/rules/battle'
+import { CARRY, MISSIONS, rigged, setupOf, weigh, type Kit, type SkillId } from '@cyber/rules/battle'
 import { useMemo, useState } from 'react'
 import { figureCanvas } from '../board/pixels'
 import { useCast } from '../cast'
 import { choices, fit, kitOf, rigsOf, SLOTS, stockOf, type Rigs, type Slot } from '../hangar'
-import { CLASS, PART, SLOT } from '../words'
+import { CLASS, PART, SKILL, SLOT } from '../words'
 import { Face } from './parts'
 import './hangar.css'
 
-export function Hangar({ encounter, kept, last, onTry, onReady }: { encounter: string; kept: readonly string[]; /** What they wore last time. */ last: Kit | undefined; onTry: () => void; onReady: (kit: Kit) => void }) {
+/** What a seat's Heroine can carry in her Chip, once it's open (RG40): the skills she's learned in jobs that aren't hers, and which is in. */
+export interface ChipChoice { options: readonly SkillId[]; on: SkillId | null; onPick: (skill: SkillId | null) => void }
+export function Hangar({ encounter, kept, last, chips = {}, onTry, onReady }: { encounter: string; kept: readonly string[]; /** What they wore last time. */ last: Kit | undefined; chips?: Readonly<Record<string, ChipChoice>>; onTry: () => void; onReady: (kit: Kit) => void }) {
   const seatOf = useCast(), m = MISSIONS[encounter]!, stock = useMemo(() => stockOf(m, kept), [m, kept]), came = useMemo(() => rigsOf(m), [m])
   const [rigs, setRigs] = useState<Rigs>(() => Object.fromEntries(Object.entries(came).map(([id, r]) => [id, { ...r, ...last?.[id] }])))
   const [who, setWho] = useState(() => Object.keys(came)[0]!), [slot, setSlot] = useState<Slot>('right')
@@ -33,6 +35,8 @@ export function Hangar({ encounter, kept, last, onTry, onReady }: { encounter: s
         <span>{c.part ? PART[c.part]!.does : 'Lighter, and nothing to lose there'}</span>
         <small>{c.on ? 'On her' : c.no ?? (c.from ? `Swap with ${seatOf(c.from).name}` : c.part ? `${c.free} spare` : '')}</small>
       </button>)}</div>
+      {chips[who] && <div className="rg-chip" role="group" aria-label="Chip"><small>Chip</small>{[null, ...chips[who].options].map((k) => <button key={k ?? 'none'} type="button" aria-pressed={chips[who]!.on === k} onClick={() => { onTry(); chips[who]!.onPick(k) }}>
+        <b>{k ? SKILL[k].name : 'Nothing'}</b><span>{k ? SKILL[k].does : 'Leave it empty'}</span></button>)}</div>}
       <footer>{changed && <button type="button" className="rg-act" data-quiet onClick={() => { onTry(); setRigs(came) }}>As they came</button>}<button type="button" className="rg-act" data-main onClick={() => onReady(kitOf(m, rigs))}>Go</button></footer>
     </section>
   </div>
