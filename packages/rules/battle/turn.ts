@@ -15,7 +15,7 @@ export interface Took { state: State; cues: Cue[] }
 export function begin(mission: Mission, seed: number): Took {
   const s: State = {
     mission, seed, time: 0, turns: 0, acting: null, over: null, happened: [], found: [], changed: [], used: [], live: 0, dark: mission.dark ?? 0, ground: {}, dropped: [], orders: mission.orders ?? 0, quiet: null, duel: null, sealed: [], worked: 0,
-    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen', fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
+    units: mission.units.map((u) => ({ id: u.id, x: u.at[0], z: u.at[1], face: u.face, hp: { ...u.hp }, charge: u.charge, next: u.first, kneels: false, here: !u.arrives, left: false, held: !!u.collar, pinned: false, covered: false, shells: u.back === 'launcher' ? SHELL.shots : 0, marked: 0, bared: 0, begun: false, still: true, knelt: null, resonant: false, hidden: u.way === 'unseen' || !!u.aloft, fast: false, beat: false, broken: [], plunge: 0, locked: null, taken: null, watching: null, once: [] })),
     counts: mission.counts.map((c) => ({ id: c.id, at: c.at })),
     cover: mission.cover.map((c) => ({ id: c.id, hp: c.hp, at: c.at, ...(c.holds && { holds: c.holds }) })),
   }

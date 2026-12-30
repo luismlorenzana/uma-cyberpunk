@@ -24,4 +24,5 @@ export { isCrewTurn, MISSIONS, playTurn, prepare, replay, result, salvage, step,
 export { ARM_WEIGHT, atMark, BACKS, CARRY, CLASSES, CORES, eased, LEGS, rigged, unfit, weigh, type Grown, type WeightClass } from './rig'
 export { BEHIND, costOf, embark, knacks, launch, lookAhead, order, ordersOf, refused, resume, sail, SHIP_PARTS, spent, STATION_OF, STATIONS, threats, type Command, type Crewed, type Flank, type Knack, type Landing, type Picket, type Ship, type ShipCue, type ShipPart, type Sortie, type Station, type Threat } from './bridge'
 export { PICKET, PICKETS } from './missions/picket'
+export { CAPITALS, capital, queen, QUEENS, SYSTEMS, type System } from './missions/last'
 export { approachOf, below, type Approach, type Site } from './approach'

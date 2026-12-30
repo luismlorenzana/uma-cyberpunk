@@ -139,6 +139,10 @@ export interface UnitSetup {
   escort?: true
   /** Somebody you're bringing through (docs/operations.md): yours to walk, and she does nothing else. */
   ward?: true
+  /** A Queen's Core, up on her rig (docs/foes.md): nobody can aim at it, hack it or drop on it from further than the next tile. */
+  aloft?: true
+  /** One of a Queen's limbs, part of the board: when it breaks it comes apart into light, and its tile is ground to climb. */
+  limb?: 'left' | 'right' | 'legs'
   /** At half her Core she breaks off and leaves (RG11). */
   retreats?: true
   /** She's been taught her weapon's charged move (RG27). */

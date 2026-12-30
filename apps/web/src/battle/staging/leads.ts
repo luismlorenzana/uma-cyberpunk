@@ -13,11 +13,13 @@ const NIGHT: Dress['light'] = { sky: ['#0a0712', '#1d1530', '#43305a', '#8a5a63'
 const COLD: Dress['light'] = { sky: ['#050b14', '#0d2233', '#1f425a', '#6a7a86'], fog: { colour: '#10222f', density: 0.012 }, rim: { strength: 0.9, dir: [-0.6, 0.8], colour: '#b5f0ff' } }
 const STAGE: Dress['light'] = { sky: ['#12060a', '#33101c', '#6a2434', '#c07a4a'], fog: { colour: '#2a1420', density: 0.012 }, rim: { strength: 1, dir: [-0.6, 0.8], colour: '#ffd9a8' } }
 
-interface Told { title: string; intro: string; dress: Dress; want: string; /** What the count's called, on the strip and in the goal. */ shot: string; lines: Staging['lines']; now?: (s: State) => string | null; says: (s: State, cues: readonly { kind: string }[]) => Say[]; won: Staging['won']; button: string; lost: string }
-function leadFight(t: Told): Staging {
+export interface Told { title: string; intro: string; dress: Dress; /** Who the fight's about, when it isn't plain from `want`. */ lead?: string; names?: Staging['names']; want: string; /** What the count's called, on the strip and in the goal. */ shot: string; lines: Staging['lines']; now?: (s: State) => string | null; says: (s: State, cues: readonly { kind: string }[]) => Say[]; won: Staging['won']; button: string; lost: string }
+export function leadFight(t: Told): Staging {
+  const leader = t.lead ?? (t.want.includes('Herald') ? 'herald' : 'lieutenant')
   return {
     title: t.title, intro: t.intro, build: (m) => buildYard(m, t.dress), lines: t.lines, pieces: { late: 'late' },
-    reveal: { unit: t.want.includes('Herald') ? 'herald' : 'lieutenant', elevation: 17, azimuth: 10, distance: 9.4, from: [0, 0.9, 0.6], drift: -0.8 },
+    ...(t.names && { names: t.names }),
+    reveal: { unit: leader, elevation: 17, azimuth: 10, distance: 9.4, from: [0, 0.9, 0.6], drift: -0.8 },
     onLook: (_, turn, cast) => (turn.strike && cast?.parts.some((p) => p.dull) && t.lines['dull'] ? ['dull'] : []),
     onPlayed(played) {
       const after = played.at(-1)!.state, cues = played.flatMap((p) => p.cues), out = t.says(after, cues)
@@ -30,7 +32,7 @@ function leadFight(t: Told): Staging {
       return { want: t.want, now: s.over ? (s.over.won ? 'She’s done' : 'She’s gone, and she’s won') : t.now?.(s) ?? (shot && !off ? `${t.shot} ${soon(rounds(s, shot.at))}` : `Core ${unitOf(s, unit).hp.core} · ${soon(rounds(s, by)).replace('in ', '')} left`) }
     },
     tension(s) { const { unit } = lead(s), shot = s.counts[0]; return s.over ? 0 : shot ? Math.min(1, 0.25 + 0.75 * (s.time / shot.at) ** 2) : 0.3 + 0.4 * (1 - unitOf(s, unit).hp.core / setupOf(s.mission, unit).hp.core) },
-    cards: { blow: 'Fires', 'blow-2': 'Fires', end: 'Gone', [t.want.includes('Herald') ? 'herald' : 'lieutenant']: 'Gone' },
+    cards: { blow: 'Fires', 'blow-2': 'Fires', song: 'Sings', 'song-2': 'Sings', 'song-3': 'Sings', end: 'Gone', [leader]: 'Gone' },
     won: t.won, last: { line: 'won', button: t.button },
     lost: (e) => (e.why === 'count' ? { title: t.lost, text: 'Nobody’s hurt. But she’ll be back, and she’ll bring more.' } : { title: 'All five of you are down.', text: 'Nobody’s hurt. The ship has everybody.' }),
   }

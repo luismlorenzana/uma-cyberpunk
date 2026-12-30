@@ -1,6 +1,6 @@
 # Who you fight
 
-> **Status: 26 December 2026.** Built from the canon's `games/cyberpunk/foes.md` and `pages/antagonists.md`, which win where this
+> **Status: 30 December 2026.** Built from the canon's `games/cyberpunk/foes.md` and `pages/antagonists.md`, which win where this
 > differs. The rules are `foes.ts` in [`packages/rules/battle`](../packages/rules/battle/README.md), tested in CI. Names, lines and
 > pictures come from the pack, by slot, and aren't here.
 
@@ -22,7 +22,7 @@
 | **Lieutenant** | One big attack on a countdown, held in one arm. At half her Core she leaves | Break the arm in time, or drive her off | Yes |
 | **A Lieutenant, back again** | The part you broke first is half as strong again. What's across from it paid: it's down to 70%. She stays to the end | Go for the part that paid | Yes |
 | **Herald** | Every other turn, one of her soldiers goes again. At half her Core she drops her shield, moves a tile further, and her turns come in 60% of the time | Cut her off from her soldiers. Then change your plan | Yes |
-| **Queen** | Her rig is part of the board, and you climb it | – | Not yet ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)) |
+| **Queen** | Her rig is part of the board: her Core on a summit, her arms and Legs round it, each a piece of her that fights | Break a piece, climb onto it, and strike her Core from beside it ([the ten Queens](#the-ten-queens)) | Yes |
 
 **The Collared** are people made to fight, and never foes. The Collar is what's opened. That's the definition's
 [section 7](rpg/definition.md#7-who-you-fight).
@@ -42,7 +42,7 @@ The highest of them still standing does whatever's done once: she challenges, sh
 | `far-meridian.outer` | **Can't be seen until she strikes** | Nobody can aim at her, hack her or join in on her from further than the next tile. A turn without a strike, and she's hidden again | Stand beside her, or make her come to you |
 | `far-meridian.inner` | **Charges in a line, and freezes it** | A straight run of two tiles or more leaves ice for two rounds. Anybody else who steps on it stops there | Don't stand in her lanes. Fire melts it |
 | `virelai.outer` | **Comes in threes** | Three of them within two tiles of the same one of yours strike as one, for no Charge | Break up any two of them |
-| `virelai.inner` | – | The canon leaves it to the book ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). Until then they fight with no way of their own | – |
+| `virelai.inner` | **Comes in on the flank you aren't watching** | The canon left it to the book, which set it ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). Each turn one of your flanks is lit, and her blow from the front lands on the other one, as a blow from that side does: harder, and past a shield on the lit side. It turns over with every turn taken, so the forecast shows it | Keep your shield on the side that isn't lit, or get round her first |
 
 **None of it is a surprise.** The forecast plays the turn, so a decoy, a shrug and a halved blow all show before you commit. No foe
 knows anything you can't see.
@@ -80,5 +80,59 @@ at most five in a hundred.
 That's the game's own player, right 17 turns in 20, over 100 fights each. All three play in [the app](../apps/web/src/battle/README.md), and no person has
 timed one yet.
 
-**Still to come** ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)): the Heralds who hold the capitals, and the Queens. The third act's fights are for ten, on two linked boards. The conductor is
-the expedition's second board, after the approach ([Operations](operations.md#two-linked-boards)).
+The third act's fights are for ten, on two linked boards. The conductor is the expedition's second board, after the approach
+([Operations](operations.md#two-linked-boards)).
+
+## The last foes
+
+Every lead foe on the way to the end has a fight of her own ([#251](https://github.com/luismlorenzana/uma-cyberpunk/issues/251)),
+from the canon's `games/cyberpunk/foes.md` ("The ranks" and "The ten Queens") and `games/cyberpunk/battle.md` ("The acts in
+Operations"). The boards are `missions/last.ts`.
+
+### The five capitals' Heralds
+
+Act II: each system's inner people holds its capital with a Herald (`<system>.inner.herald-1`), against the five Leaders the canon
+sends. One board, `capital-<system>`, 11 × 8 at the second Mark: the Herald on the rise at the back with her lead voice and her
+Chorus, two more of them by round three, and her big attack on the middle of the yard. Her people's way shapes the rest:
+
+| Capital | Her way | What's different about her board |
+|---|---|---|
+| `capital-arclight` | Shuts every way out but one | Three ways out across the middle; her big attack falls on the last one left. One more of her Chorus from the start |
+| `capital-nacre` | Leaves a decoy | She keeps to the gantry and her Chorus keep by her, her arms and Legs are heavy, and her big attack falls round her: from the front you're wearing her down, and crowding her is what she punishes |
+| `capital-cindervale` | Shrugs off the first break | Her Core is lighter, and there's longer to do it in |
+| `capital-far-meridian` | Charges in a line, and freezes it | As it is |
+| `capital-virelai` | Comes in on the flank you aren't watching | One more of her Chorus from the start |
+
+### The ten Queens
+
+Act IV: `queen-<people>`, 11 × 9 at the fourth Mark. **A Queen is part of the board.** Her rig is three tiles wide: her Core on a
+summit three levels up, and round it her left arm, her right arm and her Legs, each a piece of her that fights. Nothing reaches the
+summit while they stand. Break one and it comes apart into light, and its tile is ground to climb on; from there, beside her, her
+Core can be struck, and only from there. Her Core can't be aimed at, hacked or dropped on from further off (it's out of sight,
+as somebody unseen is). Her right arm sings: twice, across the two rows you have to cross, and breaking it stops the song. Her
+Chorus are on the gantry behind her, and two more come by round three.
+
+Each is her people's way at its fullest: everybody of hers fights it, the pieces of her too. A decoy never moves a piece of her rig.
+Some ways make a Queen far harder than others, so her Core and her Chorus are set per way to the same three wins in four.
+
+### How often a careful player wins
+
+The game's own player, right 17 turns in 20, over sixteen seeds for a capital and twelve for a Queen, with job ranks as the acts
+have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits, or only runs at her, never wins any of them.
+
+| | Wins | | Wins |
+|---|---|---|---|
+| `capital-arclight` | 10 of 16 | `queen-arclight-outer` | 9 of 12 |
+| `capital-nacre` | 11 of 16 | `queen-arclight-inner` | 9 of 12 |
+| `capital-cindervale` | 9 of 16 | `queen-nacre-outer` | 8 of 12 |
+| `capital-far-meridian` | 12 of 16 | `queen-nacre-inner` | 9 of 12 |
+| `capital-virelai` | 9 of 16 | `queen-cindervale-outer` | 9 of 16 |
+| | | `queen-cindervale-inner` | 9 of 12 |
+| | | `queen-far-meridian-outer` | 11 of 12 |
+| | | `queen-far-meridian-inner` | 8 of 12 |
+| | | `queen-virelai-outer` | 11 of 12 |
+| | | `queen-virelai-inner` | 10 of 12 |
+
+**Where they're fought:** a home's `capital` chapter is its capital's Herald, and its `node` chapter is its outer Queen. The game's
+`finale-1` (the five inner Queens together) and `finale-2` (where the outer Queens sleep) are each a board of these, and which of
+them, in what order, is the story's packet's ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227)).

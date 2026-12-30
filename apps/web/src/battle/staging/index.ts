@@ -9,6 +9,7 @@ import { LAST_LIFT } from './last-lift'
 import { CHALLENGE, CONDUCTOR, LAST_WAY } from './leads'
 import { SHIFT_CHANGE } from './shift-change'
 import { APPROACH, CAGE_CAR, FAR_SIDE, GATE, RELAY, RELAY_3, ROOFS, SWEEP, SWEEP_3 } from './operations'
+import { CAPITALS, QUEENS } from './last'
 
 /** Something said on the channel, and the seat it comes from. */
 export interface Line { who: string; says: string }
@@ -50,5 +51,7 @@ export const STAGINGS: Readonly<Record<string, Staging>> = {
   'last-lift': LAST_LIFT, 'shift-change': SHIFT_CHANGE, 'dry-lock': DRY_LOCK, 'the-challenge': CHALLENGE, 'the-last-way': LAST_WAY, 'the-conductor': CONDUCTOR,
   // Operations (docs/operations.md)
   'the-sweep': SWEEP, 'the-roofs': ROOFS, 'the-cage-car': CAGE_CAR, 'the-relay': RELAY, 'the-sweep-3': SWEEP_3, 'the-relay-3': RELAY_3, 'the-gate': GATE, 'the-far-side': FAR_SIDE, 'the-approach': APPROACH,
+  // The last foes (docs/foes.md)
+  ...CAPITALS, ...QUEENS,
 }
 export function stagingOf(id: string): Staging { const s = STAGINGS[id]; if (!s) throw new Error(`${id} has no staging`); return s }

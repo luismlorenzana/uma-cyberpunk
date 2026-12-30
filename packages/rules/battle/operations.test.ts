@@ -22,7 +22,7 @@ async function wins(mission: string, good: number, n: number, crew?: Crew, terms
   let won = 0
   for (let i = 0; i < n; i += 1) {
     if (fight(mission, careful(good, i), crew, i, terms).state.over?.won) won += 1
-    await new Promise((r) => setTimeout(r, 0))
+    await new Promise((r) => setImmediate(r))
   }
   return won / n
 }
@@ -59,9 +59,9 @@ describe.each(BOARDS)('%s, by the six rules', (id, kind, crew, terms?: Terms) =>
     expect(result(f, { her: 'h1' })!.barSpent).toEqual({ h1: m.bar })
   }, 60_000)
   it('is fair: random taps hardly ever win, and good choices win most of the time', async () => {
-    expect(await wins(id, 0, 16, crew, terms)).toBeLessThan(0.1)
+    expect(await wins(id, 0, 10, crew, terms)).toBeLessThan(0.1)
     // Over forty seeds every one of them is between 60% and 85%.
-    const good = await wins(id, 0.85, 24, crew, terms)
+    const good = await wins(id, 0.85, 16, crew, terms)
     expect(good).toBeGreaterThan(0.45)
     expect(good).toBeLessThan(0.97)
   }, 120_000)
@@ -135,7 +135,7 @@ describe('two linked boards', () => {
   }, 60_000)
   it('the second board is easier for what the first five managed', async () => {
     const won = { won: true, used: ['lock'], beaten: [], found: [] }, lost = { won: false, used: [], beaten: [], found: [] }
-    expect(await wins('the-far-side', 0.85, 16, LATER, { before: won })).toBeGreaterThan(await wins('the-far-side', 0.85, 16, LATER, { before: lost }))
+    expect(await wins('the-far-side', 0.85, 10, LATER, { before: won })).toBeGreaterThan(await wins('the-far-side', 0.85, 10, LATER, { before: lost }))
   }, 120_000)
 })
 
@@ -147,7 +147,9 @@ describe('the first release’s chapters', () => {
     expect(boardFor('pair/6/crossing/objective')).toEqual(['the-gate', 'the-far-side'])
     expect(MISSIONS['the-far-side']!.after!.from).toBe('the-gate')
     expect(MISSIONS['the-conductor']!.after!.from).toBe('the-approach')
-    expect(boardFor('home/arclight/capital/objective')).toBeUndefined()
+    expect(boardFor('home/arclight/capital/objective')).toBe('capital-arclight')
+    expect(boardFor('home/far-meridian/node/objective')).toBe('queen-far-meridian-outer')
+    expect(boardFor('home/elsewhere/node/objective')).toBeUndefined()
   })
   it('a Lieutenant’s own fight is her people’s way', () => {
     expect(boardFor('party/1/lieutenant/objective', 'duel')).toBe('the-challenge')

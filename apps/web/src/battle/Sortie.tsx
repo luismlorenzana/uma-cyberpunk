@@ -35,7 +35,7 @@ export function stationsFor(up: readonly HeroineId[]): HeroineId[] {
 }
 
 export default function Sortie() {
-  const { state, send, library, person, go, hasSound, settings } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
+  const { state, send, library, person, go, hasSound, settings, sample } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), below = PICKETS[PICKET]!.below
   /** The first pair aboard: her party goes down, and its sister party flies. */
@@ -70,7 +70,7 @@ export default function Sortie() {
   if (!pair || !order || !cast) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   if (rpg.sortie) {
     const saved = rpg.sortie
-    return <CastContext.Provider value={cast}><Bridge saved={saved} crew={saved.crew} sounds={sounds} still={settings.still} debug={navigator.webdriver}
+    return <CastContext.Provider value={cast}><Bridge saved={saved} crew={saved.crew} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
         if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: saved.picket, who: saved.who, crew: saved.crew })
         else if (next.rewinds > saved.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })

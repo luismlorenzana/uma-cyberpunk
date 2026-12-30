@@ -17,8 +17,18 @@ export const CHAPTER_FIGHTS: Readonly<Record<string, { road: Board; objective: B
 const LEAD_FIGHTS: Readonly<Partial<Record<Way, string>>> = { duel: 'the-challenge', seal: 'the-last-way' }
 const SHUTS: readonly Way[] = ['seal', 'freeze']
 
+/** A home's chapters (docs/foes.md, "Where they're fought"): its capital's Herald in the second act, and its outer Queen at its node in
+ * the fourth. The roads to them are Act I's boards and the third act's. */
+const HOMES: Readonly<Record<string, (system: string) => { road: string; objective: string }>> = {
+  capital: (system) => ({ road: 'the-roofs', objective: `capital-${system}` }),
+  node: (system) => ({ road: 'the-sweep-3', objective: `queen-${system}-outer` }),
+}
+const SYSTEMS: readonly string[] = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai']
+
 /** The board for a chapter's fight, by its address (`party/3/freed/road`), and for a Lieutenant's own, her people's way. */
 export function boardFor(address: string, way?: Way): Board | undefined {
+  const [, system, kind, part] = /^home\/([a-z-]+)\/(capital|node)\/(road|objective)$/.exec(address) ?? []
+  if (system && kind) return SYSTEMS.includes(system) ? HOMES[kind]!(system)[part as 'road' | 'objective'] : undefined
   const [, chapter, fight] = /^(?:party|pair)\/\d+\/([a-z]+)\/(road|objective)$/.exec(address) ?? []
   const boards = chapter ? CHAPTER_FIGHTS[chapter] : undefined
   if (!boards) return undefined
