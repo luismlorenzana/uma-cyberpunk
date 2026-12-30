@@ -23,6 +23,8 @@ export function passengers(life: LifeState, boarded: ReadonlySet<number>, system
 export const ship: Module<Ship, Order> = {
   id: 'ship', version: 1,
   start: () => empty,
+  // The boat stands down at the day's end: it's readied for a landing, not for good (docs/ship.md).
+  hear: (state, event) => (event.type === 'life/day' && state.ready ? { ...state, ready: false } : state),
   apply(state, order, world) {
     if (order.type === 'ship/exchange') {
       const life = world.read<LifeState>('life')

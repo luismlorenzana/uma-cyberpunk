@@ -70,6 +70,22 @@ So Morale isn't the limit in the first act, and a careful week aboard keeps up w
 Captain's one night a day decides who goes into the next Operation lit: that's where bonds reach the fight here, and why the small
 top-ups are smaller than the other games'.
 
+## Watches and ports
+
+The watch bill decided who you could see, and nothing else: a watch, a swap, a port day or shore leave never changed what she gained
+([#330](https://github.com/luismlorenzana/uma-cyberpunk/issues/330)). Now each does, through what Life already counts (Life alone fills
+her bar, and only with time together):
+
+| | What it changes |
+|---|---|
+| **A watch** | She's at her post, and the one visit there is a hand: standing part of her watch with her, +15. A talk or a meal waits until she's off |
+| **A swap** | Whoever covers stands the watch, and can be lent a hand there; whoever's relieved is free in the mess for a meal (+10 each) |
+| **A port day** | Going somewhere with her is going ashore: an outing (+30, both visits of the part) is only ashore, twice a week, so a port day is where crew life gives most |
+| **Shore leave** | The market stocks the galley and buys kept parts, the café sits up to four for a meal, and the quay's the way back aboard |
+
+The rules are the roster's (`apps/web/src/roster.ts`): a visit to someone on watch that isn't a hand is refused, and so is an outing
+aboard, each saying why. The watch bill offers a hand to whoever's on watch.
+
 ## Calls and nights
 
 Her individual channel opens at the end of her second part, as in `pages/bonds.md`.

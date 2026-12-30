@@ -60,7 +60,8 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const here = shore.includes(room) === ashore ? room : ashore ? 'port' : 'bay'
   const place = decks.get(here)!
   const name = (id: string) => person(id)?.name ?? 'Crew member'
-  const local = people.filter(p => crew.includes(p.heroine) && canSee(life, p.heroine, ship.exchange))
+  // On watch, she's at her post, where a hand is the one visit (docs/life.md, "Watches and ports").
+  const local = people.filter(p => crew.includes(p.heroine))
     .map(p => ({ ...p, ...location(life, p.heroine, ship.exchange) }))
     .filter(p => p.area === (ashore ? PORT : SHIP))
   const hereNow = local.filter(p => roomOf(p, ship.rooms, sent) === here)
