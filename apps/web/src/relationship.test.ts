@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { World } from '@luismlorenzana/uma-engine'
-import { life, STRANGER, nextWith, datesWith, type LifeState } from '@luismlorenzana/uma-life'
+import { life, STRANGER, nextWith, datesWith, seasonalLook, dateGroup, type LifeState } from '@luismlorenzana/uma-life'
 const world = { game: 'cyberpunk', random: () => () => .32, read: () => undefined } as unknown as World
 
 it('restores a fresh invitation in cyberpunk and counts each explicit decision once', () => {
@@ -57,4 +57,44 @@ it('opens only the ending that earned its condition and keeps ordinary company a
     expect(visit.bonds).toEqual(home.bonds)
     expect(visit.plans).toEqual(home.plans)
   }
+})
+
+// docs/life.md. The same activity can be offered twice. Its number, never the menu
+// position or outfit, selects the story, the answer and the following morning.
+it('keeps two activities of one kind separate through the invitation and morning', () => {
+  const cards = [7, 2].map(n => ({ n, kind: 'walk' as const, anyDay: true as const }))
+  const save: LifeState = {
+    ...life.start(world), part: 'evening',
+    cast: { one: { dates: cards } },
+    bonds: { one: { ...STRANGER, tier: 'dating', aboard: true, steps: 6 } },
+  }
+  for (const n of [2, 7]) {
+    const state = JSON.parse(JSON.stringify(save)) as LifeState
+    const selected = life.apply(state, { type: 'life/evening', as: 'date', with: ['one'], date: n }, world).state
+    const play = (s: LifeState) => life.apply(s, { type: 'life/played' }, world).state
+    const invitation = JSON.parse(JSON.stringify(play(play(selected)))) as LifeState
+    expect(invitation.evening).toMatchObject({ date: n, stage: 'invite' })
+    const night = life.apply(invitation, { type: 'life/answer', answer: 'stay' }, world).state
+    expect(life.apply(night, { type: 'life/turn' }, world).state.morning).toEqual({ heroine: 'one', date: n })
+  }
+})
+
+it('resumes an unbound saved card by subject and selector without counting a missing invitation', () => {
+  const offer = { n: 7, kind: 'walk' as const, anyDay: true as const }
+  const state: LifeState = {
+    ...life.start(world), part: 'evening',
+    cast: { one: { dates: [offer] } },
+    bonds: { one: { ...STRANGER, tier: 'dating', aboard: true, steps: 6 } },
+  }
+  expect(dateGroup(offer)).toBeUndefined()
+  const picked = life.apply(state, { type: 'life/evening', as: 'date', with: ['one'], date: 7 }, world).state
+  const old = JSON.parse(JSON.stringify(picked)) as LifeState
+  expect(old.evening?.dateLook).toBeUndefined()
+  expect(seasonalLook(old, 'one')).toBe('outing')
+  const play = (s: LifeState) => life.apply(s, { type: 'life/played' }, world).state
+  const invite = play(play(old))
+  expect(invite.evening).toMatchObject({ with: ['one'], date: 7, stage: 'invite' })
+  const closed = life.apply(invite, { type: 'life/no-invite' }, world).state
+  expect(closed.bonds.one?.dates).toBe(0)
+  expect(life.apply(closed, { type: 'life/turn' }, world).state.morning).toBeUndefined()
 })

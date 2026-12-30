@@ -37,6 +37,7 @@ const standIns: Extension = {
 const decks = lifeWith({ place: () => import('./ship/Deck') })
 const campaign: Extension = {
   ...decks,
+  heroineTabs: [...decks.heroineTabs ?? [], { id: 'dates', title: 'Date', load: () => import('./Dates') }],
   module: () => import('./roster').then(m => m.roster),
   menu: [...decks.menu ?? [], { at: 'record', path: 'chapters', title: 'Chapters' }],
   screens: [

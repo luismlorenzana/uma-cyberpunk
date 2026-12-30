@@ -7,6 +7,7 @@ import { canSee, contact } from './ship/watch'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import type { Ship } from './ship/ship'
 import './ship/watches.css'
+import { VisitDate } from './Dates'
 import { logOf } from './homeLife'
 
 function useReading() {
@@ -63,6 +64,7 @@ export function withChapters(Day: ComponentType) {
     }
     return <>
       <Day />
+      {caller && life && <VisitDate key={caller} heroine={caller} life={life} />}
       {page && person(page)?.party && <div className="cp-open">
         <button className="ue-button" data-main data-chapter={opening ? 'solo' : 'party'}
           onClick={() => opening ? void play({ scene: opening, heroine: page }) : go(`chapters/${person(page)?.party}`)}>
