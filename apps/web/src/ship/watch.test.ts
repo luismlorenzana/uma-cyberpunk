@@ -3,7 +3,7 @@ import { datesWith, PORT, portOn, SHIP, type LifeState, calendarOf, keepCalendar
 import { describe, expect, it } from 'vitest'
 import { roster } from '../roster'
 import { empty, ship, type Ship } from './ship'
-import { canSee, contact, exchangeAllowed, localDay, location, onDuty, weekOf } from './watch'
+import { canSee, contact, exchangeAllowed, localDay, location, onDuty, openChannel, weekOf } from './watch'
 
 const id = (i: number) => 'crew-' + i
 function make() {
@@ -25,6 +25,16 @@ describe('docs/life.md · two daylight watches and a night', () => {
       expect(week.filter(d => d.port).map(d => d.port).sort()).toEqual(['A', 'B'])
       expect(week[2]?.when).toContain(book.seasons[1])
     } finally { keepCalendar('cyberpunk', book) }
+  })
+
+  it('opens every channel on Open Channel, Signal 16, to anyone you’ve met (docs/life.md, "The Captain’s own days")', () => {
+    const days = Array.from({ length: 120 }, (_, i) => i + 1).filter(openChannel)
+    expect(days).toHaveLength(1)
+    const { life } = make(), id = 'far-away'
+    const met = { ...life, cast: { ...life.cast, [id]: { party: 9 } }, bonds: { ...life.bonds, [id]: { ...STRANGER, tier: 'friend' as const } } }
+    expect(contact({ ...met, day: days[0]! }, id)).toBe(true)
+    expect(contact({ ...met, day: days[0]! + 1 }, id)).toBe(false)
+    expect(contact({ ...met, day: days[0]!, bonds: { ...met.bonds, [id]: STRANGER } }, id)).toBe(false)
   })
 
   it('lets a save keep the day it freed a system once', () => {
