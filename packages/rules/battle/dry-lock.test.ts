@@ -63,8 +63,9 @@ describe('the dry lock', () => {
     const { at: fires } = M.counts[0]!
     expect(M.goal.kind === 'hold' && fires + 100 * M.orders! < M.goal.until).toBe(true)
   })
-  it('is fair: random taps hardly ever win, good choices win about half, and an Order helps', () => {
-    const wins = (g: number, n: number, talk: boolean) => {
+  it('is fair: random taps hardly ever win, good choices win about half, and an Order helps', async () => {
+    // It lets the worker breathe between fights, so a long run doesn't hold up the runner's own messages (#294).
+    const wins = async (g: number, n: number, talk: boolean) => {
       let won = 0
       for (let i = 0; i < n; i += 1) {
         const p: Player = (s) => {
@@ -73,10 +74,11 @@ describe('the dry lock', () => {
           return pool[Math.floor(roll('any', s.turns, 'player', 'choice', i) * pool.length)]!
         }
         if (fight(talk ? speaks(p) : p, i).state.over?.won) won += 1
+        await new Promise((r) => setTimeout(r, 0))
       }
       return won / n
     }
-    expect(wins(0, 40, false)).toBeLessThan(0.05)
-    expect(wins(0.85, 40, true)).toBeGreaterThan(0.4)
+    expect(await wins(0, 40, false)).toBeLessThan(0.05)
+    expect(await wins(0.85, 40, true)).toBeGreaterThan(0.4)
   }, 60_000)
 })
