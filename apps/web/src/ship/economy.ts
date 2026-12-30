@@ -3,7 +3,7 @@
 // day's end on a standing order; a shortfall weakens a sortie a step at a time and never ends anything; nothing moves in real time.
 import { MISSIONS, sortieAt, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
-import { ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
+import { ledger, ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { working, type Posts } from './watch'
 
 /** Planetary gathering (docs/ship.md, "Gathering"): what a freed world's three hotspots give a day to their cap, and what each world
@@ -165,6 +165,16 @@ function postedWork(state: Economy, posts: Posts | undefined, day: number): Econ
   // The lookout watches the lanes: the cutter out longest comes back a day sooner.
   if (on('observation') && next.away.length) next = { ...next, away: next.away.map((a, i) => (i === 0 ? { ...a, days: a.days + POSTED.sooner } : a)) }
   return next
+}
+
+/** The ledger before a big fight (docs/ship.md, "The ledger"): before a capital's sortie and the crossing, what's kept up and what's
+ * missing. Parts for the sortie's mending and the board's, two days of the galley on full rations, and no wear. */
+export const LEDGER_NEEDS = { parts: WEAR + OPERATION_WEAR, galley: 4 } as const
+export interface LedgerRow { store: 'parts' | 'galley' | 'wear'; have: number; need: number; ok: boolean }
+export function ledgerOf(state: Economy | undefined): { rows: LedgerRow[]; ok: boolean } {
+  const kept = ledger(state ?? { have: {} } as Economy, LEDGER_NEEDS), worn = state?.worn ?? 0
+  const rows: LedgerRow[] = [...kept.rows.map((r) => ({ ...r, store: r.store as 'parts' | 'galley' })), { store: 'wear', have: worn, need: 0, ok: !worn }]
+  return { rows, ok: rows.every((r) => r.ok) }
 }
 
 /** What the ship brings to a sortie, for the bridge (`Fit`): the fits bought, a point of wear for each unmended, and half rations when the

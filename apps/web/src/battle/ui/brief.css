@@ -10,3 +10,6 @@
 .rg-sites { display: flex; gap: .6em } .rg-sites .rg-act { flex: 1; min-width: 0 } .rg-sites .rg-act[aria-pressed='true'] { border-color: var(--charge) !important; color: var(--charge) !important }
 .rg-brief footer { display: flex; justify-content: flex-end; gap: .6em }
 .rg-hint { color: var(--charge) }
+.rg-brief [data-ledger] { list-style: none; margin: 0; padding: 0; display: grid; gap: .2em }
+.rg-brief [data-ledger] li { border-left: 3px solid #ff7a59; padding-left: .5em; line-height: 1.2 } .rg-brief [data-ledger] li[data-ok] { border-color: var(--charge) }
+.rg-brief [data-ledger] small { display: block; opacity: .85 }
