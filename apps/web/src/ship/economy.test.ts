@@ -15,6 +15,8 @@ const day = (n: number) => ({ type: 'life/day', day: n })
 describe('the ship’s stores', () => {
   it('start with credits, parts and the galley’s stores, and pay a won fight by how big it was', () => {
     expect(start().have).toEqual({ credits: 60, parts: 8, galley: 14 })
+    // A patrol pays as a sortie (docs/bridge.md, "Patrols").
+    expect(payOf({ encounter: 'patrol-3', won: true })).toEqual(PAY.sortie)
     expect([payOf({ encounter: 'the-sweep', won: true }), payOf({ encounter: 'dry-lock', won: true }), payOf({ encounter: 'capital-nacre', won: true }), payOf({ encounter: 'capital-nacre', won: false })]).toEqual([PAY.short, PAY.standard, PAY.operation, {}])
     // An Operation's board also wears the ship 3 parts, mended at once (docs/ship.md, "Wear").
     expect(hear(start(), won('capital-nacre')).have).toMatchObject({ credits: 60 + PAY.operation.credits, parts: 8 + PAY.operation.parts - 3 })

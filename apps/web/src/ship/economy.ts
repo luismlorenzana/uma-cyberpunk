@@ -1,7 +1,7 @@
 // The ship's stores (docs/ship.md, "The ship's stores"): credits, parts and the galley's stores, on uma-life's shared stores engine
 // (uma-platform #463) and the upkeep research (`docs/ecosystem/place.md` there). Each has a bond use and a fight use; they settle at the
 // day's end on a standing order; a shortfall weakens a sortie a step at a time and never ends anything; nothing moves in real time.
-import { MISSIONS, PICKETS, type Fit } from '@cyber/rules/battle'
+import { MISSIONS, sortieAt, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
 import { ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { working, type Posts } from './watch'
@@ -78,7 +78,7 @@ const put = (have: Readonly<Record<string, number>>, amounts: Amounts) => Object
 /** What a won fight pays, by its board. */
 export function payOf(report: Pick<BattleReport, 'encounter' | 'won'>): Amounts {
   if (!report.won) return {}
-  if (PICKETS[report.encounter]) return PAY.sortie
+  if (sortieAt(report.encounter)) return PAY.sortie
   const bar = MISSIONS[report.encounter]?.bar ?? 0
   return bar >= 25 ? PAY.operation : bar >= 15 ? PAY.standard : bar > 0 ? PAY.short : {}
 }
@@ -132,7 +132,7 @@ export const economy: Module<Economy, EconomyCommand> = {
       const report = (event as { report: BattleReport }).report, pay = payOf(report)
       next = { ...next, have: put(next.have, pay) }
       // A sortie wears the ship, and so does an Operation's board: the parts mend it, and whatever they can't is wear until they can.
-      const operation = (MISSIONS[report.encounter]?.bar ?? 0) >= 25, wear = PICKETS[report.encounter] ? WEAR : operation ? OPERATION_WEAR : 0
+      const operation = (MISSIONS[report.encounter]?.bar ?? 0) >= 25, wear = sortieAt(report.encounter) ? WEAR : operation ? OPERATION_WEAR : 0
       // A haul counts only an Operation's board as its fight.
       if (!operation) next = { ...next, away: next.away.map((a) => (a.run === 'haul' ? { ...a, fights: Math.max(0, a.fights - 1) } : a)) }
       if (wear) {

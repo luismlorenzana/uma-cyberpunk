@@ -1,7 +1,7 @@
 // A sortie from the ship's bridge (docs/bridge.md): four of a pair at the stations, the bridge fight, and then the other party's five
 // down to the board below it, fought as the sortie left it. Everything's in the save, so closing the game anywhere loses nothing.
 // `Flight` is the sortie itself, wherever it's flown from: the deck's picket, or a capital's keel ship before its Herald.
-import { PICKETS, STATION_FIT, STATION_STAT, STATIONS, type Aboard, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
+import { PICKETS, sortieAt, STATION_FIT, STATION_STAT, STATIONS, type Aboard, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
 import type { PerkName } from '@luismlorenzana/uma-engine'
 import type { Way } from '@cyber/rules/battle'
 import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
@@ -27,6 +27,8 @@ import './ui/rpg.css'
 import './ui/brief.css'
 
 const PICKET = 'picket'
+/** The deck's own sorties: the picket, and the patrols flown after it (docs/bridge.md, "Patrols"). */
+const deckOwn = (id?: string) => id === PICKET || !!id?.startsWith('patrol-')
 /** A Heroine's job is the seat she'd take in her party's fights: the first is the Launcher, then the Thruster, the Bulwark, the Deck
  * and the Med (`missions/five.ts`). */
 const JOBS: readonly BackId[] = ['launcher', 'thruster', 'bulwark', 'deck', 'med']
@@ -70,9 +72,9 @@ export interface Pair { down: HeroineId[]; up: HeroineId[] }
 /** Which of these pairs is already on: the one the save says went down, or whose five are fighting below, or whose four are flying
  * (a save from before the pair was kept). -1 when none is. */
 export function pairOn(pairs: readonly Pair[], rpg: RpgState, below: string): number {
-  const lead = rpg.sortie?.picket === PICKET ? rpg.sortie.down : rpg.approach?.below === below ? rpg.approach.down : undefined
+  const lead = deckOwn(rpg.sortie?.picket) ? rpg.sortie!.down : rpg.approach?.below === below ? rpg.approach.down : undefined
   if (lead) return pairs.findIndex((p) => p.down.includes(lead))
-  const fighting = rpg.fight?.encounter === below ? Object.values(rpg.fight.who) : [], flying = rpg.sortie?.picket === PICKET ? Object.values(rpg.sortie.who) : []
+  const fighting = rpg.fight?.encounter === below ? Object.values(rpg.fight.who) : [], flying = deckOwn(rpg.sortie?.picket) ? Object.values(rpg.sortie!.who) : []
   return pairs.findIndex((p) => p.down.some((id) => fighting.includes(id)) || p.up.some((id) => flying.includes(id)))
 }
 
@@ -104,21 +106,25 @@ export default function Sortie() {
   const on = pairOn(pairs, rpg, below), at = on >= 0 ? on : pairs.length === 1 ? 0 : chosen
   const name = (id: HeroineId | undefined) => (id && (person(id)?.short ?? person(id)?.name)) || ''
   if (at === null) return <div className="rg rg-title"><div className="rg-brief">
-    <header><small>The bridge</small><h2>The picket</h2><p>Which pair takes her? Four of one party fly, and the other’s five go down.</p></header>
+    <header><small>The bridge</small><h2>{rpg.patrols ? 'A patrol' : 'The picket'}</h2><p>{rpg.patrols ? 'Which pair’s party flies her? Four of them, and nobody goes down.' : 'Which pair takes her? Four of one party fly, and the other’s five go down.'}</p></header>
     <div className="rg-sites" aria-label="Which pair">{pairs.map((p, i) => <button key={p.down[0]} type="button" className="rg-act" data-order onClick={() => choose(i)}>{name(p.down[0])}’s five go down<small>{name(p.up[0])}’s party flies</small></button>)}</div>
     <footer><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></footer>
   </div></div>
   const pair = pairs[at]!
   // Down below: the board the sortie flew over, as it left it.
   if (rpg.approach?.below === below || rpg.fight?.encounter === below) return <StoryBattle encounter={below} heroine={pair.down[0]} onDone={() => go('home')} />
-  return <Flight id={PICKET} up={pair.up} down={pair.down[0]!} onBack={() => (on < 0 && pairs.length > 1 ? choose(null) : go('home'))} />
+  // Once the picket's been flown, the deck's sortie is a patrol, the next in turn, once a day (docs/bridge.md, "Patrols").
+  const flying = deckOwn(rpg.sortie?.picket) ? rpg.sortie!.picket : undefined, patrols = rpg.patrols
+  if (!flying && patrols && patrols.day !== undefined && patrols.day === life?.day) return <div className="rg rg-title"><div><h1>The bridge</h1><p>She’s flown her patrol today. The next goes out tomorrow.</p><div><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></div></div></div>
+  const id = flying ?? (patrols ? `patrol-${patrols.flown + 1}` : PICKET)
+  return <Flight id={id} up={pair.up} down={pair.down[0]!} onBack={() => (on < 0 && pairs.length > 1 ? choose(null) : go('home'))} />
 }
 
 /** One sortie: who's at which station, then the bridge fight, then down. Once it's landed, the save has how, for the board below. */
 export function Flight({ id, up, down, onBack }: { id: string; up: readonly HeroineId[]; /** Who leads the five who go down. */ down: HeroineId; onBack: () => void }) {
   const { state, send, library, person, hasSound, settings, sample, bond, config } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
-  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = PICKETS[id]!, keeled = !!ship.picket.keel, ward = ship.picket.ward
+  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = sortieAt(id)!, keeled = !!ship.picket.keel, ward = ship.picket.ward, patrolling = id.startsWith('patrol-')
   // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
   const [rooms, setRooms] = useState<Room[]>([])
   // What the ship brings besides (docs/ship.md, "The ship's stores"): the fits bought for the bridge, wear not yet mended, half rations.
@@ -135,7 +141,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   useEffect(() => {
     let live = true
     const seats = Object.fromEntries(STATIONS.map((at) => [CREWED[at], who[at]!]))
-    void castFor(library, { encounter: ship.below, who: seats }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
+    void castFor(library, { encounter: ship.below ?? PICKETS[PICKET]!.below, who: seats }, person, () => undefined).then((c) => { if (live) setCast(() => c) })
     // Their own lines, from the pack: up here, what they say in a fight they say about the ship.
     void voiceOf(library, seats, (line, her) => fill(line, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })).then((v) => { if (live) setVoice(() => v) }, () => {})
     return () => { live = false }
@@ -160,12 +166,13 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   return <CastContext.Provider value={cast}><div className="rg rg-title"><div className="rg-brief">
     <header><small>The bridge</small>{keeled
       ? <><h2>{WARSHIP_STAGE.title}</h2><p>{WARSHIP_STAGE.intro}</p></>
+      : patrolling ? <><h2>A patrol</h2><p>The picket again, out on the lanes, and flown her own way this time. Nobody goes down after it.</p></>
       : ward ? <><h2>The crossing</h2><p>A picket over the gate, and the first of you going through it. She’s looking for them.</p></>
         : <><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p></>}
       {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
       {ship.picket.way && <p className="rg-want">{SHIP_WAY[ship.picket.way]}</p>}
       {brings.some((b) => !rooms.includes(b as Room)) && <p data-ship>{readiness(brings)}</p>}
-      <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · four at the stations, then {lead}’s five go down</p></header>
+      <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · {patrolling ? 'four at the stations, and nobody goes down' : `four at the stations, then ${lead}’s five go down`}</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0
       const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null, lit = at ? (Object.entries(bond(h).perks) as [PerkName, boolean][]).filter(([, on]) => on).map(([p]) => PERK_SAYS[p](at)) : []

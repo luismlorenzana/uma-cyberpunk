@@ -26,7 +26,7 @@ export { boardFor, CHAPTER_FIGHTS, lieutenantBoard, operationOf, type Board } fr
 export { isCrewTurn, MISSIONS, playTurn, prepare, replay, result, salvage, step, type Crew, type Fight, type Move, type Played, type Report } from './battle'
 export { ARM_WEIGHT, atMark, BACKS, CARRY, CLASSES, CORES, eased, LEGS, rigged, unfit, weigh, type Grown, type WeightClass } from './rig'
 export { BEHIND, costOf, edgeOf, embark, knacks, launch, lookAhead, order, ordersOf, raisedOf, refused, reroutedOf, resume, sail, SHIP_PARTS, shotOf, spent, rewindsOf, STATION_OF, stationOf, STATION_STAT, STATIONS, threats, WARD_SIDE, type Command, type Crewed, type Edge, type Flank, type Knack, type Landing, type Picket, type Ship, type ShipAim, type ShipCue, type SortieCue, type StationPerks, type StationStats, type ShipPart, type Sortie, type Station, type Threat, type Ward } from './bridge'
-export { CROSSING, PICKET, PICKETS, warship, WARSHIPS } from './missions/picket'
+export { CROSSING, patrol, PATROL_WARDS, PATROL_WAYS, PICKET, PICKETS, sortieAt, warship, WARSHIPS } from './missions/picket'
 export { CAPITALS, capital, hush, HUSHES, queen, QUEENS, SYSTEMS, type System } from './missions/last'
 export { lieutenant, LIEUTENANTS } from './missions/lieutenants'
 export { CONTRACTS } from './missions/contracts'

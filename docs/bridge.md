@@ -275,20 +275,25 @@ before she gets it (or, over a capital, by breaking her keel).
 
 ## Patrols
 
-**Not built yet: [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354).** The deck's own sortie can be flown whenever a
-pair's aboard, and it's the same picket the same way every time. Flown again after its first, it's a patrol:
+**The deck's sortie, flown again** ([#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354)). It used to be the same picket
+the same way every time. Once the picket's been flown and its five have gone down to the dry lock, the deck's sortie is a patrol
+(`patrol`, `sortieAt` in `missions/picket.ts`; the save's `patrols`):
 
 | | |
 |---|---|
-| **Her way** | One of the peoples' ways the rules already have ("Their ways"), a different one each patrol, in turn |
-| **Something of yours** | Every second patrol, one of the six cues' wards, its rule and all: hold it through, or break her guns before she gets it |
+| **Her way** | One of the six ways the bridge plays ("Their ways"), in turn: seal, decoy, shrug, freeze, unlit, unseen |
+| **Something of yours** | Every second patrol, one of the three cues won by breaking her guns before she gets it, in turn: the lane, the survey, the crossing. A picket runs in rounds two and four, so holding something through her was no fight: random orders landed over half of those |
 | **Who flies** | Four of one party at the stations, as ever; nobody goes down, so there's no board below |
-| **How often** | Once a day; the calendar doesn't move for it |
+| **How often** | Once a day, the next in turn; six and it starts again. The calendar doesn't move for it |
 | **What it pays and wears** | As a sortie: landed, 4 credits and a part; flown, 2 parts to mend ([ship.md](ship.md#the-ships-stores)) |
 
-- **No one order lands under any patrol,** and a plan does, as for every sortie; the tests fly each way and each ward.
+- **No one order lands under any patrol** (`patrols.test.ts` flies every one under each of the five the picket is tested with), random
+  orders land under one at most 7.5 times in 100 (none under the three with a ward), and the rules' search finds a plan under each. The
+  shrug patrol, like the picket itself, lands under someone who closes in, raises the side she shows and fires every round: that's
+  three orders, and it's the picket's own.
 - **Flying together counts,** as any sortie does: missions together in the Crew Book, and what a sortie gives Morale ("What it takes, and
   what comes back").
+- **The dry lock is fought once from the deck,** after the first picket; the ground's contracts are the board to fight again.
 
 ## Her habit at her station
 

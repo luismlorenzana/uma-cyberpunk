@@ -4,7 +4,7 @@
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { approachOf, repaired, type Approach, type Site } from './approach'
 import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationPerks, type StationStats } from './bridge'
-import { PICKETS } from './missions/picket'
+import { PATROL, PICKET, sortieAt } from './missions/picket'
 import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
 import { RESONANCE_BAR, SALVAGE_KEEP, SORTIE_BAR } from './tuning'
@@ -60,6 +60,8 @@ export interface RpgState {
   difficulty?: Difficulty
   /** Inside an Operation, what its earlier boards left each of them, and its one stop (docs/rpg/definition.md §3). */
   carried?: Carried
+  /** The patrols flown, and the day of the last (docs/bridge.md, "Patrols"): open once the deck's picket has been flown. */
+  patrols?: { flown: number; day?: number }
 }
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
@@ -128,7 +130,7 @@ function pinned(encounter: string, terms?: Terms): Terms | undefined {
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
 /** The sortie as it stands. */
 export function reopenSortie({ picket, crew, rooms, stats, perks, rounds, rewinds }: SavedSortie): Sortie {
-  const at = PICKETS[picket]
+  const at = sortieAt(picket)
   if (!at) throw new RpgError(`There’s no sortie called ${picket}.`)
   return { ...resume(at.picket, rounds, crew, rooms, stats, perks), rewinds }
 }
@@ -216,7 +218,14 @@ export const rpg: Module<RpgState, RpgCommand> = {
       }
       case 'rpg/embark': {
         const { picket, who, crew } = command
-        if (!PICKETS[picket]) return refuse(`There’s no sortie called ${picket}.`)
+        if (!sortieAt(picket)) return refuse(`There’s no sortie called ${picket}.`)
+        // A patrol: the next one, once the picket's been flown, and once a day.
+        const patrolled = PATROL.exec(picket)?.[1]
+        if (patrolled) {
+          if (!state.patrols) return refuse('Fly the picket first.')
+          if (Number(patrolled) !== state.patrols.flown + 1) return refuse('That isn’t the next patrol.')
+          if (state.patrols.day !== undefined && state.patrols.day === world.read<{ day?: number }>('life')?.day) return refuse('One patrol a day: the next is tomorrow.')
+        }
         if (Object.values(who).length !== STATIONS.length || new Set(Object.values(who)).size !== STATIONS.length) return refuse('A station each, and four of them.')
         // Her bond comes from Life, whatever the command says, and so does whatever it lights at her station.
         const perks: StationPerks = Object.fromEntries(STATIONS.flatMap((at) => {
@@ -252,8 +261,11 @@ export const rpg: Module<RpgState, RpgCommand> = {
           moments: [...held.flatMap((at) => (sortie.who[at] ? [{ kind: 'covered', by: sortie.who[at]! }] : [])), ...(calledAt && sortie.who[calledAt] ? [{ kind: 'resonance', by: sortie.who[calledAt]! }] : [])],
           found: [],
         }
+        // A patrol has no board below, and counts towards the next; the deck's picket, flown once, opens them.
+        const below = sortieAt(sortie.picket)!.below, patrolled = PATROL.exec(sortie.picket)?.[1]
+        const patrols = patrolled ? { flown: Number(patrolled), day: world.read<{ day?: number }>('life')?.day } : sortie.picket === PICKET.id ? state.patrols ?? { flown: 0 } : state.patrols
         return {
-          state: { ...rest, crew: flown(state.crew, report.fought), approach: { below: PICKETS[sortie.picket]!.below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } },
+          state: { ...rest, crew: flown(state.crew, report.fought), ...(below && { approach: { below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } }), ...(patrols && { patrols }) },
           events: [{ type: 'battle/done', report }],
         }
       }
