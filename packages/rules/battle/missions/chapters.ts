@@ -42,3 +42,11 @@ export function boardFor(address: string, foes: readonly string[] = []): Board |
   const herald = chapter === 'expedition' && fight === 'objective' ? foes.map(heraldBoard).find(Boolean) : undefined
   return lead ?? (herald ? [(boards.objective as readonly [string, string])[0], herald] : boards[fight as 'road' | 'objective'])
 }
+
+/** The Operation a chapter's fight is part of, by its chapter's address, or nothing (docs/rpg/definition.md §3, "Three kinds of
+ * mission"): every chapter from the second act on, a capital's, a node's, the crossing's and the expedition's. Its road, the sortie
+ * over its objective and its objective's board or boards are one Operation, and what breaks inside it carries. The first act's
+ * chapters are Standard missions, and nothing carries out of them. */
+export function operationOf(address: string): string | undefined {
+  return /^(home\/[a-z-]+\/(?:capital|node)|pair\/\d+\/(?:crossing|expedition))\/(?:road|objective)$/.exec(address)?.[1]
+}

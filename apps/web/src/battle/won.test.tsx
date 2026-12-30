@@ -1,0 +1,30 @@
+// What comes home from a won fight (docs/rpg/definition.md §8, "Salvage"): two of the parts left whole, chosen when there are more,
+// and whatever was fetched besides.
+import { careful, prepare, salvage, step, type Fight } from '@cyber/rules/battle'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Won } from './Battle'
+import { STAGINGS } from './staging'
+import { FOUND } from './words'
+
+let root: Root | undefined
+beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); document.body.innerHTML = '<div id="root"></div>'; root = createRoot(document.getElementById('root')!) })
+afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals() })
+
+it('keeps two of what was left whole, the first two unless you pick, and what was fetched', async () => {
+  let f: Fight = prepare('dry-lock', 1)
+  while (!f.state.over) f = step(f, careful(1, 1)(f.state))
+  const offered = salvage(f.state), kept: (readonly string[])[] = []
+  expect(offered.length).toBeGreaterThan(2)
+  await act(async () => root!.render(<Won state={f.state} staging={STAGINGS['dry-lock']!} onKeep={(found) => kept.push(found)} />))
+  const choices = () => [...document.querySelectorAll('[role="group"] button')] as HTMLButtonElement[], keep = () => [...document.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Keep'))!
+  expect(choices().map((b) => b.textContent)).toEqual(offered.map((id) => FOUND[id]))
+  expect(choices().map((b) => b.getAttribute('aria-pressed'))).toEqual(offered.map((_, i) => String(i < 2)))
+  // Take one back, and it can't go until there are two again.
+  await act(async () => choices()[0]!.click())
+  expect(keep().disabled).toBe(true)
+  await act(async () => choices()[2]!.click())
+  await act(async () => keep().click())
+  expect(kept).toEqual([[offered[1], offered[2], ...f.state.found]])
+}, 60_000)

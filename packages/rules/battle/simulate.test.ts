@@ -6,8 +6,14 @@
 // this turn, or with AHEAD=1 the one that wins from there, which is slower. Every change to a rule or a number is measured here
 // before and after, on the same seeds. G can also be `wait` and `rush`: nobody should win like that. KIT and CREW are JSON, by seat: KIT='{"blade":{"right":"lance"}}' changes a rig, and
 // CREW='{"net":{"ranks":{"deck":5}}}' says how far she's got. TERMS='{"difficulty":"hard"}' is the briefing's.
+//
+// An Operation's objective after its road, with what the road left carried (docs/rpg/definition.md §3, "What carries"):
+//
+//   OP=the-roofs,capital-nacre N=100 G=0.85 pnpm --filter @cyber/rules test simulate
+//
+// Of the roads won, how often the objective's won fresh, with what carried, and after each of the stop's three choices.
 import { expect, it } from 'vitest'
-import { advice, MISSIONS, prepare, sideOf, step, turnsOf, wayOut, type Crew, type Fight, type Kit, type State, type Terms, type Turn } from './index'
+import { advice, groundStop, MISSIONS, prepare, seatsOf, sideOf, step, turnsOf, wayOut, wornBy, type Carried, type Crew, type Fight, type Kit, type State, type Terms, type Turn } from './index'
 import { rushes, waits } from './players'
 import { roll } from './rng'
 
@@ -42,3 +48,25 @@ it.runIf(env.SIM)(`${env.SIM}: how often it's won`, () => {
   for (const r of rows) console.log(`${env.SIM} · good ${r.good}: won ${r.won}, in ${r.turns} turns, ${r.kneeling} kneeling`)
   expect(rows.length).toBeGreaterThan(0)
 }, 600_000)
+
+it.runIf(env.OP)(`${env.OP}: an Operation's objective, after its road`, async () => {
+  const [road, objective] = env.OP!.split(','), n = Number(env.N ?? 100), good = Number(env.G ?? 0.85), crew = env.CREW ? JSON.parse(env.CREW) as Crew : undefined
+  const play = (f: Fight, i: number) => { while (!f.state.over && f.turns.length < 80) f = step(f, careful(good, i)(f.state)); return f }
+  const won = { road: 0, fresh: 0, carried: 0, mend: 0, stand: 0, full: 0 }
+  for (let i = 0; i < n; i += 1) {
+    // A road that's lost is fought again, so only what a won road leaves goes on.
+    const r = play(prepare(road!, 100 + i, {}, undefined, crew), i)
+    if (!r.state.over?.won) continue
+    won.road += 1
+    const seats = seatsOf(road!), on = seatsOf(objective!), c: Carried = { operation: env.OP!, worn: wornBy(r.state, Object.fromEntries(seats.map((s) => [s, s]))) }
+    const terms = (x: Carried): Terms => ({ carried: Object.fromEntries(on.flatMap((s, k) => { const w = x.worn[seats[k]!]; return w ? [[s, w]] : [] })), ...(x.full && { full: true as const }) })
+    const fight = (t?: Terms) => (play(prepare(objective!, 500 + i, {}, undefined, crew, t), i).state.over?.won ? 1 : 0)
+    const parts = Object.entries(c.worn).flatMap(([her, w]) => w.broken.filter((p) => p !== 'core').map((part) => ({ her, part }))), down = Object.entries(c.worn).find(([, w]) => w.broken.includes('core'))?.[0]
+    won.fresh += fight(); won.carried += fight(terms(c)); won.full += fight(terms(groundStop(c, { charge: true })))
+    won.mend += fight(parts.length ? terms(groundStop(c, { mend: parts.slice(0, 2) })) : terms(c))
+    won.stand += fight(down ? terms(groundStop(c, { stand: down })) : terms(c))
+    await new Promise((r) => setImmediate(r))
+  }
+  console.log(`${env.OP} · good ${good}: of ${won.road} roads won, the objective's won ${won.fresh} fresh, ${won.carried} with what carried, and after the stop ${won.mend} mending two, ${won.stand} standing one up, ${won.full} with full Charge`)
+  expect(won.road).toBeGreaterThan(0)
+}, 3_600_000)

@@ -21,6 +21,7 @@ SIM=dry-lock N=200 G=0.75,1 pnpm --filter @cyber/rules test simulate
 
 | Spec | Built | Not yet, and who builds it |
 |---|---|---|
+| **3. What carries** | Inside an Operation (`operationOf`), what broke on a board comes in cracked on the next, with the Charge left (`wornBy`, `CARRIED_SHARE`), kept in the save (`carried`); the one stop, the ship's or the ground's (`groundStop`); and two parts kept of what was left whole (`rpg/finish`'s `keep`) | – |
 | **4. A battle** | Turns by Speed, sides and parts, breaks, height, cover, pushing, zones, Charge, counters, Cover, Crossfire, big attacks, every hack, every terminal | – |
 | **4. Ground that changes** | All of it: oil, fire, water, live ground, smoke and airlocks, with the barrels, pipes, blasts and cables that set them off. `painted` gives a forecast the whole chain | – |
 | **5 and 6. Missions** ([Operations](../../../docs/operations.md)) | The last lift, Shift change, The dry lock. The canon's seven objectives: defeat all, defeat the leader, free the leader, reach, hold, escort and hack. A board for every fight in the first release's chapters (`missions/operations.ts`, `missions/chapters.ts`), two linked boards for a pair's ten (`linked`, `managed`), and a landing to choose at the briefing. Three contracts, repeatable with a new twist each time (`missions/contracts.ts`, `twisted`), with Mutes on a beat, a lift and an airlock's vacuum on them. On screen in [the app](../../../apps/web/src/battle/README.md), briefed, with the Hangar between missions | – |

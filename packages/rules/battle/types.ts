@@ -126,6 +126,9 @@ export interface UnitSetup {
   moved?: readonly string[]
   /** What the two of you have, as far as it's lit today (§11). It's read, never worked out. */
   perks?: Readonly<Partial<Record<Perk, boolean>>>
+  /** What broke on an earlier board of the same Operation (docs/rpg/definition.md §3, "What carries"): those parts start cracked, at
+   * `CARRIED_SHARE` of their full. */
+  worn?: readonly Part[]
   /** Nobody shoves her. */
   steady?: true
   /** How much further her long guns reach. */

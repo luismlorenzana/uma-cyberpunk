@@ -3,6 +3,14 @@
 import type { Arm, ArmId, From, Mark } from './types'
 
 export const CHARGE_MAX = 3
+/** After a won fight, how many of the parts left whole you keep (docs/rpg/definition.md §8, "Salvage"). */
+export const SALVAGE_KEEP = 2
+/** How many broken parts the Operation's ground stop mends, when that's what's chosen (§3). */
+export const STOP_MENDS = 2
+/** What a part broken on an Operation's earlier board comes back at, of its full: cracked, so it works, and goes sooner (§3). A Core that
+ * broke is a Heroine on her feet at half. A quarter took too much: the simulator's careful players lost a third or more of the boards
+ * they'd have won fresh, where a half keeps each at least half as winnable, and the stop gets back the rest. */
+export const CARRIED_SHARE = 0.5
 /** A turn without a strike earns this much more. */
 export const HOLD_CHARGE = 1
 /** Holding on the spot brings her next turn this much sooner. */
