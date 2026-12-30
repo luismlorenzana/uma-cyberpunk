@@ -1,7 +1,7 @@
 // The ways under a ship (docs/bridge.md, "Every order matters"): a search through the rounds, every order there's Power for each
 // round, keeping the most promising few hundred, for whichever ones land. Two ways are different when they land differently or leave
 // different parts of hers broken. The tests use it to say every sortie can be won three ways, and the page quotes what it finds.
-import { launch, ordersOf, sail, SHIP_PARTS, type Command, type Crewed, type Picket, type Ship, type ShipPart, type StationPerks, type StationStats } from './bridge'
+import { launch, ordersOf, sail, SHIP_PARTS, type Command, type Crewed, type Picket, type Ship, type ShipPart, type StationHabits, type StationPerks, type StationStats } from './bridge'
 import type { Room } from './difficulty'
 
 export interface ShipWay { line: (readonly Command[])[]; ship: Ship; kind: string }
@@ -16,10 +16,10 @@ const worth = (s: Ship) => s.hull * 2 + s.ward * 2 + SHIP_PARTS.filter((p) => s.
 
 /** Every way it finds, up to `most`. With `want`, only those that leave exactly those parts of hers broken, and with `clean`, only a landing
  * that wasn't a jump, with more than half your hull. */
-export function waysUnder(picket: Picket, { crew, rooms, stats, perks, keep = 160, most = 12, want, clean }: { crew?: Crewed; rooms?: readonly Room[]; stats?: StationStats; perks?: StationPerks; keep?: number; most?: number; want?: readonly ShipPart[]; clean?: true } = {}): ShipWay[] {
+export function waysUnder(picket: Picket, { crew, rooms, stats, perks, habits, keep = 160, most = 12, want, clean }: { crew?: Crewed; rooms?: readonly Room[]; stats?: StationStats; perks?: StationPerks; habits?: StationHabits; keep?: number; most?: number; want?: readonly ShipPart[]; clean?: true } = {}): ShipWay[] {
   const wanted = want && new Set(want), fits = (s: Ship) => (!wanted || SHIP_PARTS.every((p) => (s.hp[p] <= 0) === wanted.has(p))) && (!clean || (!s.over?.landed || !s.over.hard) && s.hull > 18)
   const score = (s: Ship) => worth(s) + (wanted ? SHIP_PARTS.reduce((n, p) => n + (wanted.has(p) ? (s.picket.hp[p] - s.hp[p]) : s.hp[p] <= 0 ? -40 : 0), 0) : 0)
-  let front: { ship: Ship; line: (readonly Command[])[] }[] = [{ ship: launch(picket, crew, rooms, stats, perks), line: [] }]
+  let front: { ship: Ship; line: (readonly Command[])[] }[] = [{ ship: launch(picket, crew, rooms, stats, perks, habits), line: [] }]
   const found = new Map<string, ShipWay>()
   while (front.length && found.size < most) {
     const next = new Map<string, { ship: Ship; line: (readonly Command[])[] }>()

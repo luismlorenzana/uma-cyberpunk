@@ -297,20 +297,28 @@ the same way every time. Once the picket's been flown and its five have gone dow
 
 ## Her habit at her station
 
-**Not built yet: [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358).** Who's at a station shapes it by her job and one
-of her stats ("Who she is, by her stats"), and her bond lights a perk there; her habit, the passive that says how she likes to fight
-([definition §9](rpg/definition.md#9-two-hundred-heroines-none-of-them-the-same)), counts for nothing up here. Each of the twenty gets
-a reading at her own station:
+**Her habit counts up here too** ([#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358)). Who's at a station shapes it by
+her job and one of her stats ("Who she is, by her stats"), and her bond lights a perk there; now her habit, the passive that says how she
+likes to fight ([definition §9](rpg/definition.md#9-two-hundred-heroines-none-of-them-the-same)), reads at the station it's about, once
+a sortie (`readingsOf`, `HABIT_EDGE` in `bridge.ts`; the briefing says it at her seat):
 
-- **Once a sortie, and small:** worth no more than a Power, a shield's raise or one shot's difference, and said aloud when it counts.
-- **Where she likes to fight:** a habit about moving reads at the helm, about hitting at the guns, about holding at the shields, about
-  fixing and finding at engineering. At another station, it doesn't read.
-- **Measured:** with every habit in, no one order lands under any sortie and every sortie is still landed under three ways; the
-  packet writes the table of all twenty here, with its numbers.
+| Her habit's kind | Its four | Reads at | Once a sortie |
+|---|---|---|---|
+| **Moving** | first-off, from-a-friend, climber, cornered | The helm | A turn for nothing |
+| **Hitting** | looks-down, catches-still, in-company, first-mark | The guns | A shot at one of her parts 2 harder |
+| **Holding** | one-for-free, eyes-behind, comes-ready, holds-on | The shields | A raise 2 higher, and its top |
+| **Ground** | fireproof, sees-through, live-wire, knows-the-door | Engineering | A round's mending for nothing |
+| **Timing** | patient, on-a-roll, first-in, for-her-partner | Wherever she is | A round more to take back |
+
+- **At another station, it doesn't read.** A timing habit reads anywhere, and two of them still give one round more.
+- **Never her keel:** a keel's tuned to the shot, and a hitting habit's 2 on it let closing in and firing at her keel sink two keel ships.
+- **Never a Power:** a timing habit was to give a Power more in the first round, and that let closing in and firing at her keel sink the
+  same two. A habit never changes what one order given every round does.
+- **Measured** (`habits-aboard.test.ts`): with every station's habit reading, and again with a timing one at engineering, no one order lands
+  under the picket, any keel ship, the crossing or any of the six patrols, and the rules' search still lands each three ways.
 
 ## What isn't here yet
 
 | What | Where |
 |---|---|
-| A Heroine's habit counting at her station | [#358](https://github.com/luismlorenzana/uma-cyberpunk/issues/358), "Her habit at her station" |
 | The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | The book's bridge register has them; they're flown on these six's rules when their chapters are written |

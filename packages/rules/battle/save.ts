@@ -3,7 +3,7 @@
 // middle loses nothing and a save stays small.
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { approachOf, repaired, type Approach, type Site } from './approach'
-import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationPerks, type StationStats } from './bridge'
+import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationHabits, type StationPerks, type StationStats } from './bridge'
 import { PATROL, PICKET, sortieAt } from './missions/picket'
 import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
@@ -76,6 +76,8 @@ export interface SavedSortie {
   down?: HeroineId
   /** What was lit between you and whoever's at each station when she went up, from Life (docs/bridge.md, "Her perks at her station"). */
   perks?: StationPerks
+  /** Each one's habit, by the station she's at, as she flew (docs/bridge.md, "Her habit at her station"). */
+  habits?: StationHabits
   rounds: readonly (readonly Command[])[]
   rewinds: number
 }
@@ -108,7 +110,7 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
-  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; /** Who leads the five going down after. */ down?: HeroineId }
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; habits?: StationHabits; /** Who leads the five going down after. */ down?: HeroineId }
   /** One round's orders. */
   | { type: 'rpg/sail'; orders: readonly Command[] }
   /** Back to the start of the nth round. */
@@ -129,10 +131,10 @@ function pinned(encounter: string, terms?: Terms): Terms | undefined {
 /** The fight as it stands. */
 export const reopen = ({ encounter, seed, kit, crew, terms, approach, turns, rewinds }: SavedFight): Fight => ({ ...replay(encounter, seed, turns, kit, approach, crew, pinned(encounter, terms)), rewinds })
 /** The sortie as it stands. */
-export function reopenSortie({ picket, crew, rooms, stats, perks, rounds, rewinds }: SavedSortie): Sortie {
+export function reopenSortie({ picket, crew, rooms, stats, perks, habits, rounds, rewinds }: SavedSortie): Sortie {
   const at = sortieAt(picket)
   if (!at) throw new RpgError(`There’s no sortie called ${picket}.`)
-  return { ...resume(at.picket, rounds, crew, rooms, stats, perks), rewinds }
+  return { ...resume(at.picket, rounds, crew, rooms, stats, perks, habits), rewinds }
 }
 /** Going down anyway, after a sortie that never got there: they've had time to mend everything, and it's one Order and no Charge. */
 export const ANYWAY: Approach = { broken: [], low: true, quick: false, hard: true }
@@ -233,7 +235,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
           return Object.keys(lit).length ? [[at, lit]] : []
         }))
         const { sortie: _, ...rest } = state
-        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.down && { down: command.down }), ...(Object.keys(perks).length && { perks }), rounds: [], rewinds: 0 } } }
+        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.habits && Object.keys(command.habits).length && { habits: command.habits }), ...(command.down && { down: command.down }), ...(Object.keys(perks).length && { perks }), rounds: [], rewinds: 0 } } }
       }
       // Read back whole each time, like a fight's turns.
       case 'rpg/sail':
