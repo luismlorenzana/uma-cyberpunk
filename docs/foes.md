@@ -162,16 +162,17 @@ Operations"). The boards are `missions/last.ts`.
 ### The five capitals' Heralds
 
 Act II: each system's inner people holds its capital with a Herald (whichever of their three the home's chapter sends), against the five Leaders the canon
-sends. One board, `capital-<system>`, 11 × 8 at the second Mark: the Herald on the rise at the back with her lead voice and her
-Chorus, two more of them by round three, and her big attack on the middle of the yard. Her people's way shapes the rest:
+sends. Each capital is its own board, `capital-<system>`, 11 × 8 at the second Mark: the Herald at the back with her lead voice and
+her Chorus, two more of them by round three, and her big attack on the middle of the yard. The yard is the capital's own, and her
+people's way shapes the rest:
 
-| Capital | Her way | What's different about her board |
-|---|---|---|
-| `capital-arclight` | Shuts every way out but one | Three ways out across the middle; her big attack falls on the last one left. One more of her Chorus from the start |
-| `capital-nacre` | Leaves a decoy | She keeps to the gantry and her Chorus keep by her, her arms and Legs are heavy, and her big attack falls round her: from the front you're wearing her down, and crowding her is what she punishes |
-| `capital-cindervale` | Shrugs off the first break | Her Core is lighter, and there's longer to do it in |
-| `capital-far-meridian` | Charges in a line, and freezes it | As it is |
-| `capital-virelai` | Comes in on the flank you aren't watching | One more of her Chorus from the start |
+| Capital | Her way | Its yard | What's different about her |
+|---|---|---|---|
+| `capital-arclight` | Shuts every way out but one | A plaza under the relay spire, open, with a rise in the middle | Three ways out across the middle; her big attack falls on the last one left. One more of her Chorus from the start |
+| `capital-nacre` | Leaves a decoy | A deep hall: her gallery right across the back, open to the sides below | She keeps to the gallery and her Chorus keep by her, her arms and Legs are heavy, and her big attack falls round her: from the front you're wearing her down, and crowding her is what she punishes |
+| `capital-cindervale` | Shrugs off the first break | The forge steps, terraces down from her side | There's longer to do it in |
+| `capital-far-meridian` | Charges in a line, and freezes it | Two long lanes walled in either side of the middle | Less time, and a heavier Core |
+| `capital-virelai` | Comes in on the flank you aren't watching | Garden terraces, with planters standing in the yard | Her Core is lighter |
 
 ### The ten Queens
 
@@ -185,6 +186,11 @@ Chorus are on the gantry behind her, and two more come by round three.
 Each is her people's way at its fullest: everybody of hers fights it, the pieces of her too. A decoy never moves a piece of her rig.
 Some ways make a Queen far harder than others, so her Core and her Chorus are set per way to the same three wins in four.
 
+**Where she is.** Her rig is the same three tiles wherever she is; what's round it is the place's. An outer Queen is fought at her
+system's node: the relay mast's foot (`arclight`), a sunk anchorage with quays (`nacre`), the slag terraces (`cindervale`), a ring of
+berths with a pillar each side (`far-meridian`), and the root garden's raised beds (`virelai`). The five inner Queens are in the
+Concord, a hall of state with its pillars.
+
 ### How often a careful player wins
 
 The game's own player, right 17 turns in 20, over sixteen seeds for a capital and twelve for a Queen, with job ranks as the acts
@@ -193,16 +199,38 @@ have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits
 | | Wins | | Wins |
 |---|---|---|---|
 | `capital-arclight` | 10 of 16 | `queen-arclight-outer` | 9 of 12 |
-| `capital-nacre` | 11 of 16 | `queen-arclight-inner` | 9 of 12 |
-| `capital-cindervale` | 9 of 16 | `queen-nacre-outer` | 8 of 12 |
-| `capital-far-meridian` | 12 of 16 | `queen-nacre-inner` | 9 of 12 |
-| `capital-virelai` | 9 of 16 | `queen-cindervale-outer` | 9 of 16 |
+| `capital-nacre` | 12 of 16 | `queen-arclight-inner` | 7 of 12 |
+| `capital-cindervale` | 10 of 16 | `queen-nacre-outer` | 9 of 12 |
+| `capital-far-meridian` | 14 of 16 | `queen-nacre-inner` | 8 of 12 |
+| `capital-virelai` | 12 of 16 | `queen-cindervale-outer` | 7 of 12 |
 | | | `queen-cindervale-inner` | 9 of 12 |
 | | | `queen-far-meridian-outer` | 11 of 12 |
-| | | `queen-far-meridian-inner` | 8 of 12 |
+| | | `queen-far-meridian-inner` | 7 of 12 |
 | | | `queen-virelai-outer` | 11 of 12 |
-| | | `queen-virelai-inner` | 10 of 12 |
+| | | `queen-virelai-inner` | 9 of 12 |
 
 **Where they're fought:** a home's `capital` chapter is its capital's Herald, and its `node` chapter is its outer Queen. The game's
 `finale-1` (the five inner Queens together) and `finale-2` (where the outer Queens sleep) are each a board of these, and which of
 them, in what order, is the story's packet's ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227)).
+
+## Every place as itself
+
+There are 57 boards on 32 maps ([#304](https://github.com/luismlorenzana/uma-cyberpunk/issues/304)): the first fights', the first
+release's Operations, a Lieutenant's for each way, four Herald stages, each capital's yard, each system's node, and the Concord. A
+board's map is the same wherever it's fought; **what stands round it is the place's**, and every board is somewhere. There's no plain
+yard left (`apps/web/src/battle/board/places.ts`).
+
+- **Twenty-one places,** by id: each system's `home`, `capital`, `reach` and `node` (`arclight/home` and the rest), and
+  `halcyon/concord`. Their names are the pack's; the code says none.
+- **Which place:** a board is fought where its act is. Act I's boards at home, Act II's at the capital, Act III's in the Reach (their
+  Mark is 3), an outer Queen at her node and an inner Queen in the Concord. A capital's and a Queen's place is their own; every other
+  board is in the system the story's fighting it in: a home's chapter says so, a named foe's slot does, and otherwise it's the
+  Heroine's own home. Outside the story it's the first release's system.
+- **How a system looks:** its court's colour in the lamps and the light, its own walls, and what its occupation takes (the canon's
+  `games/cyberpunk/homes.md`) standing behind the board: a tram stopped on its rails (`arclight`), a channel with boats moored in it
+  (`nacre`), furnace stacks (`cindervale`), the corridor's arches over cargo berths (`far-meridian`), and raised beds with a lift tower
+  (`virelai`). The Concord has its columns and its dais.
+- **How a kind of place looks:** home is night in the city, a capital is dusk with the occupation's banners, a Reach has its own sky
+  and shards of the court's colour, and a node is dark round its anchor.
+
+Every board is built as every place it can be fought in by `places.test.ts`, and a few of them are seen in Chrome by the feel check.

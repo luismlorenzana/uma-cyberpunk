@@ -20,12 +20,25 @@ export const rows = (from: number, to: number, w: number): Tile[] => Array.from(
 /** How each capital's measured out (`last.test.ts`): her Core, how long you have, and whether one more of her Chorus is there from the
  * start. Each people's way makes its own Herald harder or easier, so each is set to the same three wins in four. */
 const CAPITAL_TUNE: Readonly<Record<System, { core: number; by: number; more: boolean }>> = {
-  arclight: { core: 50, by: 1000, more: true }, nacre: { core: 56, by: 1100, more: false }, cindervale: { core: 44, by: 1000, more: false },
-  'far-meridian': { core: 58, by: 900, more: false }, virelai: { core: 58, by: 800, more: true },
+  arclight: { core: 50, by: 1000, more: true }, nacre: { core: 56, by: 1100, more: false }, cindervale: { core: 52, by: 1000, more: false },
+  'far-meridian': { core: 66, by: 850, more: false }, virelai: { core: 54, by: 900, more: false },
+}
+/** Each capital is its own place (docs/foes.md, "The five capitals' Heralds"): the yard before her, and what stands in it. */
+const CAPITAL_MAPS: Readonly<Record<System, { heights: readonly string[]; blocked: readonly Tile[] }>> = {
+  // A plaza under the relay spire, wide open, with a rise in the middle.
+  arclight: { heights: ['22222222222', '21111111112', '11000000011', '00000000000', '00001110000', '00000000000', '00000000000', '00000000000'], blocked: [[2, 4], [8, 4]] },
+  // A deep hall: her gallery right across the back, and the floor below it open to the sides.
+  nacre: { heights: ['22222222222', '11122222111', '11000000011', '10000000001', '00011011000', '00000000000', '00000000000', '00000000000'], blocked: [[2, 4], [8, 4]] },
+  // The forge steps: terraces down from her side to the far one.
+  cindervale: { heights: ['22222111111', '22211110000', '21100000000', '11000000011', '00000000111', '00000000000', '00000000000', '00000000000'], blocked: [[2, 4], [8, 4]] },
+  // A crown of corridors: two long lanes walled in either side of the middle.
+  'far-meridian': { heights: ['11122222111', '11111111111', '10000000001', '10000000001', '00000000000', '00000000000', '11000000011', '00000000000'], blocked: [[3, 3], [3, 4], [7, 3], [7, 4]] },
+  // Garden terraces, with planters standing in the yard.
+  virelai: { heights: ['22211111222', '21100000112', '11000000011', '00010001000', '00011011000', '00000000000', '00000000000', '00000000000'], blocked: [[2, 4], [8, 4]] },
 }
 /** `capital-arclight`: the system's inner Herald, holding its capital against the five Leaders the canon sends (Act II). */
 export function capital(system: System): Mission {
-  const tune = CAPITAL_TUNE[system]
+  const tune = CAPITAL_TUNE[system], map = CAPITAL_MAPS[system]
   const people = `${system}.inner`, way = WAYS[people]!, mark: Mark = 2
   // Whoever leaves a decoy keeps her own close: they stay by her, so running at her is running into them.
   const theirs = (u: UnitSetup) => atMark({ ...u, way, ...(way === 'decoy' && u.sings && { guards: 'herald' }) }, mark)
@@ -36,17 +49,8 @@ export function capital(system: System): Mission {
   const blow = (id: string, at: number): CountSetup => (seals ? { id, unit: 'herald', part: 'right', at, tiles: [], on: 'exit', power: 26 } : { id, unit: 'herald', part: 'right', at, tiles: near, power: 24 })
   return {
     id: `capital-${system}`,
-    heights: [
-      '22222222222',
-      '21111111112',
-      '11000000011',
-      '00000000000',
-      '00001110000',
-      '00000000000',
-      '00000000000',
-      '00000000000',
-    ],
-    blocked: [[2, 4], [8, 4]],
+    heights: map.heights,
+    blocked: map.blocked,
     ...(seals && { exits: [1, 5, 9].map((x) => ({ id: `way-${x}`, tiles: [[x, 3]] as Tile[] })) }),
     cover: [{ id: 'crate', at: [3, 6], hp: 14 }, { id: 'bales', at: [7, 6], hp: 14 }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' } : { id: 'barrel', at: [5, 3], hp: 10, holds: 'oil' }],
     units: [
@@ -78,9 +82,27 @@ export function capital(system: System): Mission {
 /** How each Queen's measured out (`last.test.ts`): her Core, and whether a second of her Chorus stands on the far gantry from the start.
  * Some ways make a Queen far harder than others, so each is set to the same three wins in four. */
 const QUEEN_TUNE: Readonly<Record<Way, { core: number; more: boolean }>> = {
-  duel: { core: 84, more: true }, seal: { core: 84, more: true }, flood: { core: 84, more: true }, decoy: { core: 64, more: false }, burn: { core: 76, more: true },
+  duel: { core: 84, more: true }, seal: { core: 76, more: true }, flood: { core: 84, more: true }, decoy: { core: 72, more: false }, burn: { core: 76, more: true },
   shrug: { core: 68, more: false }, unseen: { core: 68, more: false }, freeze: { core: 84, more: true }, pack: { core: 88, more: false }, unlit: { core: 92, more: true },
 }
+/** Where a Queen is fought (docs/foes.md, "The ten Queens"): an outer Queen at her system's node, and the inner five in the Concord.
+ * Her rig is the same three tiles in every one of them; what's round it is the place's. */
+const RIG_ROWS = ['00012321000', '00001210000', '00000100000'] as const
+const place = (back: readonly [string, string], front: readonly [string, string, string, string], blocked: readonly Tile[]) => ({ heights: [...back, ...RIG_ROWS, ...front], blocked: [[5, 1] as Tile, ...blocked] })
+const NODES: Readonly<Record<System, { heights: readonly string[]; blocked: readonly Tile[] }>> = {
+  // The relay mast's foot: a gantry right across, and the yard open below.
+  arclight: place(['22222222222', '22221212222'], ['00000000000', '00000000000', '00000000000', '00000000000'], []),
+  // A sunk anchorage: a low back wall, and quays either side of the way in.
+  nacre: place(['11111111111', '22221212222'], ['00000000000', '21000000012', '11000000011', '00000000000'], []),
+  // The slag terraces, stepping down on one side.
+  cindervale: place(['22222222222', '22221212222'], ['21000000000', '22100000000', '00000000000', '00000000000'], [[9, 6]]),
+  // A ring of berths: a pillar each side, and raised walkways along the edges.
+  'far-meridian': place(['22222222222', '22221212222'], ['10000000001', '10000000001', '00000000000', '00000000000'], [[2, 5], [8, 5]]),
+  // The root garden, with beds raised either side.
+  virelai: place(['22222222222', '22221212222'], ['00100000100', '01100000110', '00000000000', '00000000000'], []),
+}
+// The Concord: a hall of state, its pillars, and the dais the inner Queens hold court from.
+const CONCORD = place(['22222222222', '22221212222'], ['00000000000', '11000000011', '11000000011', '00000000000'], [[3, 6], [7, 6]])
 /** Her Core, up on her rig, and the three limbs round it that are the way up. */
 const SUMMIT: Tile = [5, 2], LIMBS = { left: [4, 2], right: [6, 2], legs: [5, 3] } as const satisfies Record<string, Tile>
 /** `queen-arclight-outer`: a Queen (Act IV), her people's way at its fullest. Her rig is part of the board: three tiles wide, its arms and
@@ -88,22 +110,13 @@ const SUMMIT: Tile = [5, 2], LIMBS = { left: [4, 2], right: [6, 2], legs: [5, 3]
  * her can reach it. */
 export function queen(people: string): Mission {
   const way = WAYS[people]!, mark: Mark = 4, theirs = (u: UnitSetup) => atMark({ ...u, way }, mark), tune = QUEEN_TUNE[way]
+  const map = people.endsWith('.inner') ? CONCORD : NODES[people.split('.')[0] as System]
   const limb = (id: 'left' | 'right' | 'legs', arms: UnitSetup['arms'], first: number): UnitSetup => theirs({ id, side: 'foe', tier: 'queen', limb: id, at: LIMBS[id], face: 'S', hp: { core: id === 'legs' ? 44 : 40, left: 0, right: 0, legs: 0 }, arms, charge: 0, move: 0, climb: 0, every: 100, first, reactions: [], steady: true })
   const song = (id: string, at: number): CountSetup => ({ id, unit: 'right', part: 'core', at, tiles: rows(5, 6, 11), power: 24 })
   return {
     id: `queen-${people.replace('.', '-')}`,
-    heights: [
-      '22222222222',
-      '22221212222',
-      '00012321000',
-      '00001210000',
-      '00000100000',
-      '00000000000',
-      '00000000000',
-      '00000000000',
-      '00000000000',
-    ],
-    blocked: [[5, 1]],
+    heights: map.heights,
+    blocked: map.blocked,
     ...(way === 'seal' && { exits: [1, 5, 9].map((x) => ({ id: `way-${x}`, tiles: [[x, 5]] as Tile[] })) }),
     cover: [{ id: 'crate', at: [2, 6], hp: 16 }, { id: 'bales', at: [8, 6], hp: 16 }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 6], hp: 12, holds: 'water' } : { id: 'barrel', at: [5, 6], hp: 12, holds: 'oil' }],
     units: [

@@ -38,6 +38,9 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
   const boards = boardsOf(address, foes), briefed = boards[0] !== address
+  // Which system it's fought in, so the board's dressed as that place: a home's chapter says so, a named foe's slot does, and otherwise
+  // it's her own home (docs/foes.md, "Every place as itself").
+  const system = /^home\/([a-z-]+)\//.exec(address)?.[1] ?? foes?.map((slot) => slot.split('.')[0]).find(Boolean) ?? (heroine ? person(heroine)?.home : undefined)
   const on = rpg.fight && boards.includes(rpg.fight.encounter) ? rpg.fight : undefined
   /** Which of its boards this is: the second once the first five are done. */
   const k = on ? boards.indexOf(on.encounter) : boards.length > 1 && rpg.last?.encounter === boards[0] ? 1 : 0
@@ -114,7 +117,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     </div></CastContext.Provider>
   }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
+  return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} system={system} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
     portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her, mood: 'determined' }} />} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return

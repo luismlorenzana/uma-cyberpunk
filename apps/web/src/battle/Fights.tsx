@@ -37,7 +37,7 @@ export default function Fights() {
     const { fight } = latest.current
     if (learned && fight) { latest.current = { ...latest.current, fight: { ...fight, crew: LEARNED } }; setNow(latest.current) }
   }
-  if (open && cast && now.fight?.encounter === open) return <Battle key={now.fight.seed} fight={now.fight} cast={cast} invented keep={keep} pace={paceOf(now)} still={settings.still} debug portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her }} />}
+  if (open && cast && now.fight?.encounter === open) return <Battle key={now.fight.seed} fight={now.fight} cast={cast} invented system={new URLSearchParams(location.search).get('system') ?? undefined} keep={keep} pace={paceOf(now)} still={settings.still} debug portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her }} />}
     onLeave={() => { tell({ type: 'rpg/leave' }); setOpen(null) }} onDone={(report) => { tell({ type: 'rpg/finish' }); setSaid(`${STAGINGS[open]!.title} ${report.won ? 'won' : 'lost'}`); setOpen(null) }} />
   // A board with somewhere else to come down is briefed first, as a chapter's is (docs/operations.md).
   // The picket, with the five who hold the seats at the stations they're made for (docs/bridge.md). Nothing's kept.

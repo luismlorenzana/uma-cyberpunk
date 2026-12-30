@@ -455,7 +455,9 @@ This table was written first, and the six rules under it still hold every board.
 6. There's a second thing worth wanting: a crate, a cable to save, a guard to leave whole. Missing it costs nothing but itself.
 
 **Boards:** about 30 made by hand, each used four to six ways (other side, other hour, other job, another trick), instead of
-172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall.
+172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall. Today it's 57
+boards on 32 maps, and each is dressed as the place it's fought in: a system's home, capital, Reach or node, or the Concord
+([Every place as itself](../foes.md#every-place-as-itself)).
 
 ## 7. Who you fight
 
