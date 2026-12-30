@@ -55,9 +55,10 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
-  // A keel ship over this board: her sortie comes first, until it's landed or gone down anyway (docs/bridge.md). Who flies her is the
+  // A keel ship over this board, or a sortie with something to protect: it comes first, until it's landed or gone down anyway
+  // (docs/bridge.md). Who flies her is the
   // sister party, or, where there isn't one, the ship's own: the rest of the five's party.
-  const flight = briefed && !mine && k === 0 ? Object.entries(PICKETS).find(([, p]) => p.below === encounter && p.picket.keel)?.[0] : undefined
+  const flight = briefed && !mine && k === 0 ? Object.entries(PICKETS).find(([, p]) => p.below === encounter && (p.picket.keel || p.picket.ward))?.[0] : undefined
   const flown = !flight || rpg.approach?.below === encounter
   const [up, setUp] = useState<string[]>()
   useEffect(() => {

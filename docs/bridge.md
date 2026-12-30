@@ -130,9 +130,35 @@ An Operation gets one repair stop (definition RG20), between the bridge and the 
 landed. The hull's mended, so there's no Order lost for it, but the time it took is spent, so there's nothing early about the landing
 either. Going down anyway after a sortie that never got there, it's your Order back. Once taken, it's gone for the Operation.
 
+## Six cues
+
+The canon gives sorties six cues (`games/cyberpunk/battle.md`, "Ship combat"), and the book's bridge register places them
+([#306](https://github.com/luismlorenzana/uma-cyberpunk/issues/306)). Each is a sortie with **something of yours out there too**,
+alongside your starboard side: whatever gets through that shield, and every fighter's strafe, goes for it and not your hull. Lose it,
+and the sortie's lost. Each is won its own way: by **holding** it through to the last round, or by **breaking her bow and stern guns**
+before she gets it (or, over a capital, by breaking her keel).
+
+| Cue | The sortie | Won by | The board below |
+|---|---|---|---|
+| A relief convoy | `warship-arclight` | Holding the convoy through | `capital-arclight` |
+| A lane held | `warship-nacre` | Breaking her guns before she shuts it | `capital-nacre` |
+| A shelter evacuation | `warship-cindervale` | Holding the ferry through | `capital-cindervale` |
+| A survey approach | `warship-far-meridian` | Breaking her guns before she finds the shuttle | `capital-far-meridian` |
+| An escort | `warship-virelai` | Holding the cutter through | `capital-virelai` |
+| The first crossing covered | `crossing`, a picket | Breaking her guns before she finds the crossing | `the-gate`, the crossing's first board |
+
+- **Flown first.** A chapter whose board has one of these over it flies it before the briefing: each capital's, and each pair's crossing
+  before the gate. The sister party flies; the five go down after. The picket over the dry lock stays the deck's own.
+- **What it changes below** is what you broke, as the picket's does: shells on your landing, two turrets, the second wave, and shells on
+  the way in (on the lock, at the gate). Won by holding, she's still up there with whatever you didn't break.
+- **No one order wins any of them:** the tests fly every order on its own, the keel's too, and random orders don't land. A way under
+  each is in `warships.test.ts`.
+- **Who's protecting what** is the board's own words: the convoy, the ferry, the shuttle, the lane's tenders, the cutter, the crossing.
+  What's said about them aloud is the story's ([#297](https://github.com/luismlorenzana/uma-cyberpunk/issues/297)).
+
 ## What isn't here yet
 
 | What | Where |
 |---|---|
 | A Heroine's habit counting at her station | Not yet given to anybody |
-| The canon's other sortie cues: a relief convoy, a shelter evacuation, an escort, a lane held, the first crossing covered | [#306](https://github.com/luismlorenzana/uma-cyberpunk/issues/306) |
+| The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | The book's bridge register has them; they're flown on these six's rules when their chapters are written |

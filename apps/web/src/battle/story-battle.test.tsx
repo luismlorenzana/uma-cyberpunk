@@ -112,11 +112,11 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await open('home/nacre/capital/objective', 'a1')
     // Her sister party at the stations, before anybody's briefed for the capital.
     expect(document.body.textContent).toContain('The keel ship')
-    expect(document.body.textContent).toContain('Break her keel')
+    expect(document.body.textContent).toContain('Break her guns before she shuts the lane')
     expect(document.querySelectorAll('.rg-seat')).toHaveLength(5)
-    // Flown and landed (the bridge itself is `bridge.test.tsx`'s): she went down with everything she had.
+    // Flown and landed (the bridge itself is `bridge.test.tsx`'s): the lane's held, because both her guns are gone.
     const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const, who = { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }
-    const line = [[{ do: 'reroute' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'keel' }], [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'raise', side: 'starboard' }, { do: 'flak' }, { do: 'fire', at: 'keel' }], [{ do: 'turn', to: 'port' }, { do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }], [{ do: 'mend', station: 'guns' }, { do: 'fire', at: 'keel' }, { do: 'fire', at: 'keel' }]] as const
+    const line = [[{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }], [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }], [{ do: 'mend', station: 'helm' }, { do: 'fire', at: 'guns' }, { do: 'fire', at: 'guns' }]] as const
     let s = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'warship-nacre', who, crew }, world).state
     for (const orders of line) s = rpg.apply(s, { type: 'rpg/sail', orders: [...orders] }, world).state
     here.state = rpg.apply(s, { type: 'rpg/land' }, world).state
@@ -128,7 +128,9 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(document.body.textContent).toContain('You stopped to repair')
     await press('Go')
     expect(mine().fight).toMatchObject({ encounter: 'capital-nacre', approach: { repaired: true } })
-    expect(reopen(mine().fight!).state.mission.units.some((u) => u.id.startsWith('turret'))).toBe(false)
+    // Her guns are gone, so nothing's shelling them; her relay's turrets are still awake.
+    const under = reopen(mine().fight!).state.mission
+    expect([under.changes?.some((c) => c.id === 'landing') ?? false, under.units.some((u) => u.id.startsWith('turret'))]).toEqual([false, true])
   }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')
@@ -148,6 +150,11 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(Object.keys(mine().fight!.kit)).toHaveLength(1)
   })
   it('plays a pair’s fight on two linked boards: the first five, then the second on the board they left', async () => {
+    // The crossing's covered first (`warships.test.ts` flies it): her guns broken, so it got through.
+    const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const
+    let up = rpg.apply(here.state as RpgState, { type: 'rpg/embark', picket: 'crossing', who: { helm: 'b1', guns: 'b2', shields: 'b3', engineering: 'b4' }, crew }, world).state
+    for (const orders of [[{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'guns' }], [{ do: 'raise', side: 'bow' }, { do: 'fire', at: 'tail' }, { do: 'fire', at: 'tail' }], [{ do: 'turn', to: 'port' }, { do: 'fire', at: 'guns' }, { do: 'fire', at: 'guns' }]] as const) up = rpg.apply(up, { type: 'rpg/sail', orders: [...orders] }, world).state
+    here.state = rpg.apply(up, { type: 'rpg/land' }, world).state
     await open('pair/1/crossing/objective', 'a1')
     expect(document.body.textContent).toContain('The first five')
     await press('Go')

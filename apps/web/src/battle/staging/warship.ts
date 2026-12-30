@@ -1,6 +1,6 @@
 // A capital's keel ship on screen (docs/bridge.md, "Keel ships"): she stays over the city and fights, and nobody boards her until her
 // keel breaks. What's said is about the ship and the keel, and what each part of hers is to the five once they're down in the capital.
-import { SHIP, type Approach, type Landing, type Ship, type ShipCue, type ShipPart } from '@cyber/rules/battle'
+import { SHIP, type Approach, type Landing, type Picket, type Ship, type ShipCue, type ShipPart, type SortieCue } from '@cyber/rules/battle'
 import type { Line, Say } from './index'
 import { PARTS as PICKET_PARTS, REACH } from './picket'
 
@@ -14,8 +14,30 @@ export const WARSHIP_PARTS: Readonly<Record<ShipPart, { name: string; below: str
 }
 /** Her keel, the one part that ends it. */
 export const KEEL = { name: 'Keel', below: 'Sink her, and none of it’s there', gone: 'She’s going down' } as const
-/** The right part words for a ship: a picket's are about the dry lock, a keel ship's about her capital. */
-export const partsOf = (keel: boolean) => (keel ? WARSHIP_PARTS : PICKET_PARTS)
+/** What the crossing's picket is to the lock below. */
+export const CROSSING_PARTS: Readonly<Record<ShipPart, { name: string; below: string; gone: string }>> = {
+  ...WARSHIP_PARTS, tail: { name: 'Stern guns', below: 'Shells on the lock', gone: 'No shells on the lock' }, engines: { name: 'Engines', below: 'She runs when she likes', gone: 'She can’t run' },
+}
+/** The right part words for a ship: the picket's are about the dry lock, a keel ship's about her capital, the crossing's about the gate. */
+export const partsOf = (p: Pick<Picket, 'id' | 'keel'>) => (p.keel ? WARSHIP_PARTS : p.id === 'crossing' ? CROSSING_PARTS : PICKET_PARTS)
+
+/** The canon's six cues (docs/bridge.md, "Six cues"): what you're there to protect, and what that asks. */
+export const CUES: Readonly<Record<SortieCue, { name: string; hold: string; guns: string }>> = {
+  convoy: { name: 'The relief convoy', hold: 'Get the convoy through', guns: 'Break her guns before the convoy' },
+  evacuation: { name: 'The evacuation ferry', hold: 'Get the ferry out', guns: 'Break her guns before the ferry' },
+  survey: { name: 'The survey shuttle', hold: 'Keep the shuttle up', guns: 'Break her guns before she finds the shuttle' },
+  lane: { name: 'The lane’s tenders', hold: 'Hold the lane', guns: 'Break her guns before she shuts the lane' },
+  escort: { name: 'The cutter you’re escorting', hold: 'Bring the cutter through', guns: 'Break her guns before the cutter' },
+  crossing: { name: 'The first crossing', hold: 'Cover the crossing', guns: 'Break her guns before she finds the crossing' },
+}
+/** What's wanted, and how it stands: what you're protecting first, wherever there is something. */
+export function goalOf(s: Ship, plain: { want: string; now: string }): { want: string; now: string } {
+  const w = s.picket.ward
+  if (!w) return plain
+  const cue = CUES[w.cue], want = cue[w.rule]
+  if (s.over) return { want, now: s.over.landed ? 'It got through' : s.over.why === 'ward' ? 'It’s lost' : 'Not today' }
+  return { want, now: `Round ${s.round} of ${s.picket.rounds} · ${cue.name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())} ${s.ward}${s.picket.keel ? ` · keel ${s.keel}` : ''}` }
+}
 
 export const WARSHIP_STAGE = {
   title: 'The keel ship',
@@ -48,6 +70,6 @@ export const WARSHIP_STAGE = {
     return a.quick ? { title: 'She’s going down, and fast.', text: 'You’re aboard before she knows it. Nothing of hers is over the city now, and you can choose where they land.' }
       : { title: 'She’s going down.', text: 'You’re aboard as she goes. Nothing of hers is over the city now.' }
   },
-  lost: (e: Extract<Landing, { landed: false }>) => (e.why === 'hull' ? { title: 'Your ship’s had enough.', text: 'She’ll fly, but not through any more of that.' } : { title: 'She held you off.', text: 'Her keel’s whole, and she’s still over the city.' }),
+  lost: (e: Extract<Landing, { landed: false }>) => (e.why === 'ward' ? { title: 'It didn’t get through.', text: 'What you were out there for is lost.' } : e.why === 'hull' ? { title: 'Your ship’s had enough.', text: 'She’ll fly, but not through any more of that.' } : { title: 'She held you off.', text: 'Her keel’s whole, and she’s still over the city.' }),
   anyway: 'She’ll be over the city with everything she has, and you’ll have one Order.',
 } as const

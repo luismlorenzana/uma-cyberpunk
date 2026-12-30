@@ -216,6 +216,14 @@ export const GATE = relay('the-gate', 3, 'lock', {
   switches: [{ id: 'lock', at: [4, 4], cost: 1, does: 'hack' }, { id: 'lights', at: [9, 2], cost: 1, does: 'dark' }],
   prizes: [{ id: 'core/plated', at: [0, 0] }],
   bar: 15,
+  // The picket over the first crossing (docs/bridge.md, "Six cues"): what's left of her is over the lock.
+  above: {
+    guns: [{ id: 'landing', at: 70, shells: { tiles: [[2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7]], power: 12 } }, { id: 'landing-2', at: 170, shells: { tiles: [[3, 5], [4, 5], [5, 5], [3, 6], [4, 6], [5, 6]], power: 12 } }],
+    tail: [{ id: 'lock-shells', at: 330, shells: { tiles: [[3, 3], [5, 3], [3, 5], [5, 5]], power: 7 } }],
+    relay: [0, 9].map((x, i): UnitSetup => atMark({ side: 'foe', id: `turret-${i + 1}`, at: [x, 1], face: 'S', hp: { core: 8, left: 0, right: 6, legs: 8 }, arms: { left: null, right: 'rifle' }, charge: 0, move: 0, climb: 0, every: 100, first: 55 + i * 35, reactions: [], steady: true, machine: true }, 3)),
+    hangar: ['west', 'east'],
+    ledge: { her: [0, 7], blade: [1, 6], gun: [0, 6], net: [1, 7], med: [2, 7] },
+  },
 }, LATE_WAVES)
 
 const FAR_EXIT: Tile[] = [[10, 3], [10, 4]]

@@ -14,7 +14,7 @@ import type { Cast } from './cast'
 import { CastContext } from './cast'
 import { fightSounds } from './sound'
 import { CREWED, STATION } from './staging/picket'
-import { WARSHIP_STAGE } from './staging/warship'
+import { CUES, WARSHIP_STAGE } from './staging/warship'
 import StoryBattle from './StoryBattle'
 import { Face } from './ui/parts'
 import { PART } from './words'
@@ -71,7 +71,7 @@ export default function Sortie() {
 export function Flight({ id, up, down, onBack }: { id: string; up: readonly HeroineId[]; /** Who leads the five who go down. */ down: HeroineId; onBack: () => void }) {
   const { state, send, library, person, hasSound, settings, sample } = useGame(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
-  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = PICKETS[id]!, keeled = !!ship.picket.keel
+  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), ship = PICKETS[id]!, keeled = !!ship.picket.keel, ward = ship.picket.ward
   // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
   const [rooms, setRooms] = useState<Room[]>([])
   useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
@@ -107,8 +107,11 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   const lead = person(down)?.short ?? person(down)?.name
   return <CastContext.Provider value={cast}><div className="rg rg-title"><div className="rg-brief">
     <header><small>The bridge</small>{keeled
-      ? <><h2>{WARSHIP_STAGE.title}</h2><p>{WARSHIP_STAGE.intro}</p><p className="rg-want"><b>Break her keel</b> · four at the stations, then {lead}’s five go down</p></>
-      : <><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p><p className="rg-want"><b>Get under her</b> · four at the stations, then {lead}’s five go down</p></>}</header>
+      ? <><h2>{WARSHIP_STAGE.title}</h2><p>{WARSHIP_STAGE.intro}</p></>
+      : ward ? <><h2>The crossing</h2><p>A picket over the gate, and the first of you going through it. She’s looking for them.</p></>
+        : <><h2>The picket</h2><p>One patrol ship over the dry lock. Whatever you break up there won’t be waiting when the five go down.</p></>}
+      {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
+      <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · four at the stations, then {lead}’s five go down</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0
       const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null
