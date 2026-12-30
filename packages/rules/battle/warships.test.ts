@@ -44,10 +44,10 @@ describe.each([...WARSHIPS, CROSSING].map((w) => [w.id, w] as const))('%s', (id,
     ['only fires at her keel', (s: Ship) => fill(s, keel)], ['closes in and fires at her keel', (s: Ship) => fill(s, [{ do: 'close' }, ...keel])],
     ['closes in, raises the side she shows, and fires at her keel', (s: Ship) => fill(s, [{ do: 'close' }, keel[0]!, { do: 'raise', side: s.showing }, keel[1]!])],
   ] as const)('is never landed under by someone who %s', (_, p) => { expect(fly(w, p).over).toMatchObject({ landed: false }) })
-  it('is hardly ever landed under by random orders', () => {
+  it('is all but never landed under by random orders: under one flight in fifty (docs/bridge.md)', () => {
     let landed = 0
-    for (let i = 0; i < 40; i += 1) if (fly(w, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) landed += 1
-    expect(landed / 40).toBeLessThan(0.2)
+    for (let i = 0; i < 200; i += 1) if (fly(w, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) landed += 1
+    expect(landed / 200).toBeLessThan(0.02)
   }, 60_000)
 })
 

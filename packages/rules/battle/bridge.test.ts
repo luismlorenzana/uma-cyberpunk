@@ -2,8 +2,9 @@
 // wins by being given over and over.
 import { describe, expect, it } from 'vitest'
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
-import { ANYWAY, approachOf, below, costOf, embark, FLANKS, knacks, launch, lookAhead, MISSIONS, order, ordersOf, PICKET, prepare, refused, reopen, reopenSortie, replay, resume, rpg, sail, SHIP, SHIP_PARTS, step, threats, unitOf, type Approach, type Command, type Crewed, type RpgCommand, type RpgState, type Ship, type ShipPart } from './index'
+import { ANYWAY, approachOf, below, costOf, embark, FLANKS, knacks, launch, lookAhead, MISSIONS, order, ordersOf, PICKET, prepare, raisedOf, refused, reopen, reopenSortie, replay, reroutedOf, resume, rpg, sail, SHIP, SHIP_PARTS, shotOf, step, threats, unitOf, type Approach, type Command, type Crewed, type RpgCommand, type RpgState, type Ship, type ShipPart } from './index'
 import { roll } from './rng'
+import { PLAIN_STATS } from './sheet'
 
 /** `close+fire:guns / flak`: a round's orders, and the next's. */
 const read = (line: string): Command[][] => line.split(' / ').map((r) => r.split('+').filter(Boolean).map((c) => { const [k, v] = c.split(':'); return (k === 'fire' ? { do: k, at: v } : k === 'raise' ? { do: k, side: v } : k === 'turn' ? { do: k, to: v } : k === 'mend' ? { do: k, station: v } : { do: k }) as Command }))
@@ -43,10 +44,12 @@ describe('the picket', () => {
     expect(ship).toMatchObject({ round: 2, over: { landed: true } })
     expect(approachOf(ship)).toMatchObject({ quick: true, hard: false, broken: ['engines'] })
   })
-  it('is hardly ever landed under by random orders', () => {
-    let clean = 0
-    for (let i = 0; i < 80; i += 1) if (fly((s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) clean += 1
-    expect(clean / 80).toBeLessThan(0.35)
+  it('is landed under by random orders about one time in twelve, nearly always the hard way (docs/bridge.md)', () => {
+    let landed = 0, hard = 0
+    for (let i = 0; i < 400; i += 1) { const { over } = fly((s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }); if (over!.landed) { landed += 1; if (over!.hard) hard += 1 } }
+    expect(landed / 400).toBeGreaterThan(0.04)
+    expect(landed / 400).toBeLessThan(0.14)
+    expect(hard / landed).toBeGreaterThan(0.9)
   }, 60_000)
 })
 
@@ -154,6 +157,24 @@ describe('the four stations', () => {
     expect(costOf({ do: 'mend', station: 'helm' }, s)).toBe(0)
     expect(sail(launch(PICKET, { ...FIT, engineering: 'deck' }), [{ do: 'reroute' }]).ship.power).toBe(SHIP.power + SHIP.rerouted + 1)
     expect(knacks({ helm: 'med', guns: 'bulwark' })).toEqual([])
+  })
+  // The screen draws each station's numbers from these (`Bridge.tsx`), so they have to be what the round does.
+  const STATS = [undefined, { guns: { ...PLAIN_STATS, power: 5 }, shields: { ...PLAIN_STATS, stamina: 5 }, engineering: { ...PLAIN_STATS, wit: 5 } }, { guns: { ...PLAIN_STATS, power: 1 }, shields: { ...PLAIN_STATS, stamina: 1 }, engineering: { ...PLAIN_STATS, wit: 1 } }] as const
+  it.each(CREWS)('say what the round does with %s: a shot, a raise and a reroute', (_, crew) => {
+    for (const stats of STATS) {
+      const s = launch(PICKET, crew, [], stats), on = (all: Command[]) => sail({ ...s, out: [] }, all)
+      for (const reach of [0, 1, 2]) expect(sail({ ...s, out: [], reach }, [{ do: 'fire', at: 'relay' }]).cues.find((c) => c.kind === 'shot')).toMatchObject({ amount: shotOf(s, reach) })
+      for (const shield of [0, 4, 10, 16]) expect(sail({ ...s, out: [], shield: { ...s.shield, port: shield } }, [{ do: 'raise', side: 'port' }]).ship.shield.port).toBe(raisedOf(s, shield))
+      expect(on([{ do: 'reroute' }]).ship.power - on([]).ship.power).toBe(reroutedOf(s))
+    }
+  })
+  it('add what the docs say: a Launcher 3 a shot, a Bulwark 4 to a raise and its top, a Deck a Power, and each stat a point a step', () => {
+    const plain = launch(PICKET), held = (crew: Crewed, stats?: Parameters<typeof launch>[3]) => launch(PICKET, crew, [], stats)
+    expect(shotOf(held({ guns: 'launcher' }), 0) - shotOf(plain, 0)).toBe(3)
+    expect(shotOf(held({}, { guns: { ...PLAIN_STATS, power: 5 } }), 1) - shotOf(plain, 1)).toBe(2)
+    expect([raisedOf(plain, 4), raisedOf(held({ shields: 'bulwark' }), 4), raisedOf(held({ shields: 'bulwark' }), 16)]).toEqual([12, 16, 20])
+    expect(raisedOf(held({}, { shields: { ...PLAIN_STATS, stamina: 5 } }), 4) - raisedOf(plain, 4)).toBe(2)
+    expect([reroutedOf(plain), reroutedOf(held({ engineering: 'deck' })), reroutedOf(held({ engineering: 'deck' }, { engineering: { ...PLAIN_STATS, wit: 5 } }))]).toEqual([2, 3, 4])
   })
   it('is out from the start with nobody at it, until it’s mended', () => {
     const s = launch(PICKET, { helm: 'thruster', guns: 'launcher', shields: 'bulwark' })

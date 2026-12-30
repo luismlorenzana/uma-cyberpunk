@@ -817,7 +817,7 @@ give orders, it all plays out in one five-second shot. Five rounds, about three 
 | All five | I never found a way |
 | Reaching her by round three | Possible with none, one or two broken |
 | Someone who only closes in, only fires, only raises shields, or does nothing | Sunk, or left behind |
-| Random orders | Land about one time in ten, nearly always the hard way |
+| Random orders | Land about one time in twelve, nearly always the hard way |
 
 Then the dry lock, 200 fights each, by a player who makes a good choice three turns in four:
 
@@ -966,7 +966,7 @@ app can't vibrate, so the freeze and the sound carry the weight.
 | **Ground** | `fire.catch` · `water.burst` · `live.arc` · `push` · `fall` · `airlock` | |
 | **Tech** | `jam` · `lock` · `takeover` · `door` · `collar.open` | |
 | **People** | `radio.open` · `order` · `signature` · `resonance` | A channel clicking open before every line |
-| **The bridge** | `ship.fire` · `ship.shield` · `ship.break` · `ship.alongside` | The same family, bigger and further away |
+| **The bridge** | `ship.fire` · `ship.shield` · `ship.break` · `ship.alongside` | The same family, bigger and further away. The bridge plays only these and the shared ones, never the ground's; [the bridge](../bridge.md#its-sounds) says when |
 | **After** | `salvage` · `part.fit` | |
 
 **If only ten can be first:** `music.fight`, `radio.open`, `charge.1`–`charge.3`, `shot.rifle`, `swing.blade`, `hit.arm`,
