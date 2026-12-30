@@ -44,27 +44,53 @@ export function stationsFor(up: readonly HeroineId[]): HeroineId[] {
   return [...out, ...left]
 }
 
-/** The deck's sortie: the first pair aboard, her party down and its sister party flying, over the dry lock. */
+/** A pair aboard: her party goes down, and its sister party flies. */
+export interface Pair { down: HeroineId[]; up: HeroineId[] }
+/** Which of these pairs is already on: the one the save says went down, or whose five are fighting below, or whose four are flying
+ * (a save from before the pair was kept). -1 when none is. */
+export function pairOn(pairs: readonly Pair[], rpg: RpgState, below: string): number {
+  const lead = rpg.sortie?.picket === PICKET ? rpg.sortie.down : rpg.approach?.below === below ? rpg.approach.down : undefined
+  if (lead) return pairs.findIndex((p) => p.down.includes(lead))
+  const fighting = rpg.fight?.encounter === below ? Object.values(rpg.fight.who) : [], flying = rpg.sortie?.picket === PICKET ? Object.values(rpg.sortie.who) : []
+  return pairs.findIndex((p) => p.down.some((id) => fighting.includes(id)) || p.up.some((id) => flying.includes(id)))
+}
+
+/** The deck's sortie, over the dry lock: a pair aboard, chosen when there's more than one. Whoever's aboard, her party goes down and its
+ * sister party flies, so two of a pair aboard is a choice of which way round (docs/bridge.md). */
 export default function Sortie() {
   const { state, library, person, go } = useGame()
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life'), below = PICKETS[PICKET]!.below
-  /** The first pair aboard: her party goes down, and its sister party flies. */
-  const [pair, setPair] = useState<{ down: HeroineId[]; up: HeroineId[] } | null>()
+  const [pairs, setPairs] = useState<Pair[] | null>(), [chosen, choose] = useState<number | null>(null)
   useEffect(() => {
     let live = true
-    const aboard = Object.keys(life?.bonds ?? {}).find((id) => life?.bonds[id]?.aboard && person(id)?.party)
+    const aboard = Object.keys(life?.bonds ?? {}).filter((id) => life?.bonds[id]?.aboard && person(id)?.party)
     void (async () => {
-      const mine = aboard ? (await library.find(partyPiece(person(aboard)!.party!), 'party').catch(() => undefined))?.data : undefined
-      const theirs = mine?.sister === undefined ? undefined : (await library.find(partyPiece(mine.sister), 'party').catch(() => undefined))?.data
-      if (live) setPair(mine && theirs && mine.members.length >= 5 && theirs.members.length >= 5 ? { down: mine.members.slice(0, 5), up: theirs.members.slice(0, 5) } : null)
+      const found: Pair[] = [], seen = new Set<number>()
+      for (const id of aboard) {
+        const n = person(id)!.party!
+        if (seen.has(n)) continue
+        seen.add(n)
+        const mine = (await library.find(partyPiece(n), 'party').catch(() => undefined))?.data
+        const theirs = mine?.sister === undefined ? undefined : (await library.find(partyPiece(mine.sister), 'party').catch(() => undefined))?.data
+        if (mine && theirs && mine.members.length >= 5 && theirs.members.length >= 5) found.push({ down: mine.members.slice(0, 5), up: theirs.members.slice(0, 5) })
+      }
+      if (live) setPairs(found.length ? found : null)
     })()
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
-  if (pair === null) return <div className="rg rg-title"><div><h1>The bridge</h1><p>A pair has to be aboard to fly her.</p><div><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></div></div></div>
-  if (!pair) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
+  if (pairs === null) return <div className="rg rg-title"><div><h1>The bridge</h1><p>A pair has to be aboard to fly her.</p><div><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></div></div></div>
+  if (!pairs) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
+  const on = pairOn(pairs, rpg, below), at = on >= 0 ? on : pairs.length === 1 ? 0 : chosen
+  const name = (id: HeroineId | undefined) => (id && (person(id)?.short ?? person(id)?.name)) || ''
+  if (at === null) return <div className="rg rg-title"><div className="rg-brief">
+    <header><small>The bridge</small><h2>The picket</h2><p>Which pair takes her? Four of one party fly, and the other’s five go down.</p></header>
+    <div className="rg-sites" aria-label="Which pair">{pairs.map((p, i) => <button key={p.down[0]} type="button" className="rg-act" data-order onClick={() => choose(i)}>{name(p.down[0])}’s five go down<small>{name(p.up[0])}’s party flies</small></button>)}</div>
+    <footer><button type="button" className="rg-act" onClick={() => go('home')}>Back</button></footer>
+  </div></div>
+  const pair = pairs[at]!
   // Down below: the board the sortie flew over, as it left it.
   if (rpg.approach?.below === below || rpg.fight?.encounter === below) return <StoryBattle encounter={below} heroine={pair.down[0]} onDone={() => go('home')} />
-  return <Flight id={PICKET} up={pair.up} down={pair.down[0]!} onBack={() => go('home')} />
+  return <Flight id={PICKET} up={pair.up} down={pair.down[0]!} onBack={() => (on < 0 && pairs.length > 1 ? choose(null) : go('home'))} />
 }
 
 /** One sortie: who's at which station, then the bridge fight, then down. Once it's landed, the save has how, for the board below. */
@@ -96,7 +122,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   if (mine) {
     return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
-        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }) })
+        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.down && { down: mine.down }) })
         else if (next.rewinds > mine.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
         else tell({ type: 'rpg/sail', orders: next.rounds.at(-1)! })
       }}
@@ -120,6 +146,6 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
         <span data-tired={needsTime(bar) || undefined}>{[knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`, stat].filter(Boolean).join(' · ')}</span>
       </button>
     })}</div>
-    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), ...(rooms.length && { rooms }), ...(Object.keys(stats).length && { stats }) }) }}>Fly</button></footer>
+    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(rooms.length && { rooms }), ...(Object.keys(stats).length && { stats }) }) }}>Fly</button></footer>
   </div></div></CastContext.Provider>
 }

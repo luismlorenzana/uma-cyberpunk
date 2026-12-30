@@ -9,15 +9,15 @@ import type { SavedSortie } from './Bridge'
 
 const world = { random: () => () => 0.4, bond: (her: string) => viewBond(her, { tier: null, bar: 0 }) } as unknown as World
 const party = (n: number, who: string, sister: number) => ({ number: n, members: [1, 2, 3, 4, 5].map((i) => `${who}${i}`), sister })
-const here = vi.hoisted(() => ({ state: undefined as unknown, sent: [] as string[], bridge: undefined as unknown, below: undefined as unknown, went: '' }))
+const here = vi.hoisted(() => ({ state: undefined as unknown, sent: [] as string[], bridge: undefined as unknown, below: undefined as unknown, went: '', aboard: ['a1'] as string[] }))
 vi.mock('./Bridge', () => ({ Bridge: (props: unknown) => { here.bridge = props; return null } }))
 vi.mock('./StoryBattle', () => ({ default: (props: unknown) => { here.below = props; return null } }))
 vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
   ...(await real<object>()),
   useGame: () => ({
-    state: (id: string) => (id === 'rpg' ? here.state : id === 'life' ? { bonds: { a1: { aboard: true, bar: 60 } } } : undefined),
-    library: { find: async (id: string) => ({ 'party/1': { data: party(1, 'a', 2) }, 'party/2': { data: party(2, 'b', 1) } } as Record<string, unknown>)[id] },
-    person: (id: string) => ({ name: `${id}, by name`, party: id.startsWith('b') ? 2 : 1 }), hasSound: false, settings: { still: false }, go: (to: string) => { here.went = to },
+    state: (id: string) => (id === 'rpg' ? here.state : id === 'life' ? { bonds: Object.fromEntries(here.aboard.map((her) => [her, { aboard: true, bar: 60 }])) } : undefined),
+    library: { find: async (id: string) => ({ 'party/1': { data: party(1, 'a', 2) }, 'party/2': { data: party(2, 'b', 1) }, 'party/3': { data: party(3, 'c', 4) }, 'party/4': { data: party(4, 'd', 3) } } as Record<string, unknown>)[id] },
+    person: (id: string) => ({ name: `${id}, by name`, party: 'abcd'.indexOf(id[0]!) + 1 }), hasSound: false, settings: { still: false }, go: (to: string) => { here.went = to },
     send: (command: RpgCommand) => { here.sent.push(command.type); try { here.state = rpg.apply(here.state as RpgState, command, world).state; return { ok: true } } catch (e) { return { ok: false, reason: (e as Error).message } } },
   }),
 }))
@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4 * 128 * 128) }), set: () => true }) as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('')
-  Object.assign(here, { state: rpg.start(world), sent: [], bridge: undefined, below: undefined, went: '' })
+  Object.assign(here, { state: rpg.start(world), sent: [], bridge: undefined, below: undefined, went: '', aboard: ['a1'] })
 })
 afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -58,4 +58,30 @@ it('flies four of the second party, then sends the first party’s five down to 
   expect((here.state as RpgState).approach).toMatchObject({ below: 'dry-lock', approach: { broken: ['engines'], site: 'gate' } })
   await open()
   expect(here.below).toMatchObject({ encounter: 'dry-lock', heroine: 'a1' })
+})
+
+it('asks which pair flies when there’s more than one aboard, and keeps who went down in the save (docs/bridge.md)', async () => {
+  here.aboard = ['a1', 'c1']
+  await open()
+  const press = (text: string) => act(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent?.startsWith(text))!.click() })
+  expect([...document.querySelectorAll('[aria-label="Which pair"] button')].map((b) => b.textContent)).toEqual(['a1, by name’s five go downb1, by name’s party flies', 'c1, by name’s five go downd1, by name’s party flies'])
+  await press('c1')
+  expect(document.querySelectorAll('.rg-seat')).toHaveLength(5)
+  expect(document.body.textContent).toContain('c1, by name’s five go down')
+  await press('Fly')
+  expect((here.state as RpgState).sortie).toMatchObject({ who: { helm: 'd2', guns: 'd1' }, down: 'c1' })
+  // Closed and opened again, it's the same pair, flying.
+  await open()
+  expect(here.bridge).toBeDefined()
+  const orders = [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'engines' }] as const
+  for (let i = 0; i < 2; i += 1) { await act(async () => bridge().onRound({ rounds: [...bridge().saved.rounds, orders], rewinds: 0 })); await open() }
+  await act(async () => bridge().onDone({ broken: ['engines'], low: false, quick: true, hard: false, site: 'gate' }))
+  expect((here.state as RpgState).approach).toMatchObject({ below: 'dry-lock', down: 'c1' })
+  await open()
+  expect(here.below).toMatchObject({ encounter: 'dry-lock', heroine: 'c1' })
+})
+it('offers both ways round when both of a pair are aboard', async () => {
+  here.aboard = ['a1', 'b1']
+  await open()
+  expect([...document.querySelectorAll('[aria-label="Which pair"] button')].map((b) => b.textContent?.split('’s')[0])).toEqual(['a1, by name', 'b1, by name'])
 })

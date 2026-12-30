@@ -124,6 +124,20 @@ export type ShipCue =
 export const costOf = (c: Command, s?: Pick<Ship, 'knacks'>) => (c.do === 'turn' && s?.knacks.includes('quick-helm') ? 0 : c.do === 'mend' && s?.knacks.includes('free-mend') ? 0 : COST[c.do])
 export const spent = (all: readonly Command[], s?: Pick<Ship, 'knacks'>) => all.reduce((n, c) => n + costOf(c, s), 0)
 
+// What each station's order does with whoever's at it (docs/bridge.md, "Four stations" and "Who she is, by her stats"). The round
+// uses these, and so does the screen, so what it shows is what happens.
+type Held = Pick<Ship, 'knacks' | 'edge'>
+/** One shot of yours from this far: a Launcher at the guns adds 3, and her Power a point either way for each from 3. Never under 1. */
+export const shotOf = (s: Held, reach: number) => Math.max(1, SHIP.ours[reach]! + (s.knacks.includes('steady-guns') ? SHIP.steadier : 0) + s.edge.guns)
+/** A side's shield once it's raised from `now`: a Bulwark at the shields adds 4 to the raise and to its top, and her Stamina a point
+ * either way for each from 3 (only the top's never lowered). */
+export function raisedOf(s: Held, now: number): number {
+  const thick = s.knacks.includes('thick-shields') ? SHIP.thicker : 0
+  return Math.min(SHIP.shieldMost + thick + Math.max(0, s.edge.shields), now + SHIP.raise + thick + s.edge.shields)
+}
+/** What a reroute finds for next round: a Deck at engineering finds one more, and so does a Wit of 5. */
+export const reroutedOf = (s: Held) => SHIP.rerouted + (s.knacks.includes('more-power') ? 1 : 0) + s.edge.reroute
+
 /** Each Heroine's stats, by the station she's at. */
 export type StationStats = Readonly<Partial<Record<Station, Stats>>>
 export function launch(picket: Picket, crew?: Crewed, rooms: readonly Room[] = [], stats?: StationStats): Ship {
@@ -176,14 +190,14 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
   for (const c of [...all].sort((a, b) => ORDER.indexOf(a.do) - ORDER.indexOf(b.do))) {
     cues.push({ kind: 'command', command: c })
     if (c.do === 'mend') s.out = s.out.filter((x) => x !== c.station)
-    if (c.do === 'reroute') more = SHIP.rerouted + (s.knacks.includes('more-power') ? 1 : 0) + s.edge.reroute
+    if (c.do === 'reroute') more = reroutedOf(s)
     if (c.do === 'turn') s.showing = c.to
     if (c.do === 'close') { s.reach += 1; cues.push({ kind: 'reach', now: s.reach }) }
-    if (c.do === 'raise') s.shield[c.side] = Math.min(SHIP.shieldMost + (s.knacks.includes('thick-shields') ? SHIP.thicker : 0) + Math.max(0, s.edge.shields), s.shield[c.side] + SHIP.raise + (s.knacks.includes('thick-shields') ? SHIP.thicker : 0) + s.edge.shields)
+    if (c.do === 'raise') s.shield[c.side] = raisedOf(s, s.shield[c.side])
     if (c.do === 'flak') { cues.push({ kind: 'flak', flights: s.fighters }); s.fighters = 0 }
     // The second shot at something the first one broke goes wide.
     if (c.do === 'fire' && (c.at === 'keel' ? s.keel : s.hp[c.at]) > 0) {
-      const amount = Math.max(1, SHIP.ours[s.reach]! + (s.knacks.includes('steady-guns') ? SHIP.steadier : 0) + s.edge.guns), was = c.at === 'keel' ? s.keel : s.hp[c.at], now = Math.max(0, was - amount)
+      const amount = shotOf(s, s.reach), was = c.at === 'keel' ? s.keel : s.hp[c.at], now = Math.max(0, was - amount)
       if (c.at === 'keel') s.keel = now
       else s.hp[c.at] = now
       cues.push({ kind: 'shot', at: c.at, amount, was, now })

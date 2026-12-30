@@ -18,6 +18,9 @@
   under that ship is fought without the parts you broke.
 - **It's on the ship.** Once a pair's aboard, the bridge has a sortie to fly: four of one party at the stations, and the
   other party's five go down. The calendar doesn't move for it.
+- **You choose the pair.** Whoever's aboard, her party goes down and its sister party flies. With more than one pair aboard,
+  the bridge asks which, and two of one pair aboard is a choice of which way round. With one, there's nothing to ask. The
+  save keeps who went down, from the moment they fly to the board below.
 
 ## The ship is a rig you stand inside
 
@@ -48,6 +51,11 @@ A station knocked out is a broken part: nothing at it works until engineering me
   way to win, and no one plan may be (definition section 1). Turning for nothing makes the side you show the Thruster's choice.
 - **The crew are chosen before a sortie:** four of the pair's second party, one a station, and two can swap. A station's
   knack is on the briefing before it's flown.
+- **What the screen shows is the round's own number,** with whoever's at the station: a raised shield's new height, each
+  shot's damage and what a reroute finds are worked out by the rules the round plays (`shotOf`, `raisedOf` and
+  `reroutedOf` in `bridge.ts`), never by the screen. Tapping a part of hers a second time adds a second shot only while the
+  first wouldn't break it, from where you'll be after this round's helm order; otherwise it takes the shot back, since a
+  second shot at a broken part goes wide.
 
 ## Every order matters
 
@@ -60,7 +68,7 @@ The old game's sorties were won by giving one order over and over (definition se
 | Only fires | Never gets there |
 | Only raises shields | Never gets there |
 | Closes in and fires, every round | Never gets there |
-| Gives random orders | Lands about one time in ten, nearly always the hard way |
+| Gives random orders | Lands about one time in twelve, nearly always the hard way (between 4% and 14%, and nine in ten of those landings hard, over 400 flights) |
 
 The tests fly every one of these with no crew at all, with the crew each station's made for, and with a crew at the wrong
 stations. Any three of her five parts can still be broken on the way to a clean landing, with no crew (definition section 13).
@@ -96,7 +104,7 @@ Each capital has a keel ship over it, and her sortie is flown before its Herald 
   held you off.
 - **No one order lands under her,** and the tests fly every one: doing nothing, only closing in, only firing, only raising shields,
   closing in and firing, only firing at the keel, closing in and firing at it, and closing in, raising the side she shows and firing at
-  it. Random orders don't land. A plan does: raise what she's about to hit, reroute, fire at the keel, and mend the guns when a shot gets
+  it. Random orders all but never land: under one flight in fifty, over 200 flights under each. A plan does: raise what she's about to hit, reroute, fire at the keel, and mend the guns when a shot gets
   through.
 - **Each is her own,** by her keel, her guns and when her fighters come:
 
@@ -104,9 +112,12 @@ Each capital has a keel ship over it, and her sortie is flown before its Herald 
 |---|---|---|---|
 | `warship-arclight` | 48 | 10 and 7 | 1, 3, 5 |
 | `warship-nacre` | 50 | 9 and 6 | 1, 2, 4, 5 |
-| `warship-cindervale` | 40 | 11 and 8 | 2, 4 |
+| `warship-cindervale` | 52 | 11 and 8 | 2, 4 |
 | `warship-far-meridian` | 54 | 9 and 6 | 1, 4 |
 | `warship-virelai` | 46 | 9 and 9 | 2, 3, 5 |
+
+Cindervale's keel is the second heaviest because her guns are the heaviest: on a keel of 40, firing at it and nothing else landed under
+her, so one order won. 52 keeps every order on its own short of her.
 
 **Go down without her sunk**, and the capital's under all of it: shells on your landing in rounds one and two, two turrets on the back
 ledges, the second wave, and shells on the way in near the end, with one Order and no Charge.
@@ -118,7 +129,7 @@ Each Heroine's stats count at her station, beside what her job adds (definition 
 | Station | Her stat | What it does |
 |---|---|---|
 | **Guns** | Power | Every shot a point harder for each over 3, softer for each under |
-| **Shields** | Stamina | A raise goes a point higher for each over 3, lower for each under |
+| **Shields** | Stamina | A raise goes a point higher for each over 3, lower for each under, and so does the top a raise can reach, which is never lowered |
 | **Engineering** | Wit | At 5, a reroute finds a Power more |
 | **Helm** | Guts | At 4 or more, she stays at the helm when a shot gets through the bow |
 
@@ -127,8 +138,23 @@ They're on the crew's briefing, station by station, and kept with the sortie so 
 ## The repair stop
 
 An Operation gets one repair stop (definition RG20), between the bridge and the board below: on the briefing, once the sortie's
-landed. The hull's mended, so there's no Order lost for it, but the time it took is spent, so there's nothing early about the landing
+landed, wherever it was flown from. The board under the deck's picket is briefed for it as a chapter's is: the five, the ship's
+state and the stop, then Go. The hull's mended, so there's no Order lost for it, but the time it took is spent, so there's nothing early about the landing
 either. Going down anyway after a sortie that never got there, it's your Order back. Once taken, it's gone for the Operation.
+
+## Its sounds
+
+The bridge has its own four (definition section 15), the ground fight's family, bigger and further away, and never the ground's:
+
+| Sound | When |
+|---|---|
+| `ship.fire` | A shot of yours goes, flak goes up, or a shot of theirs gets through a shield or comes in past them |
+| `ship.shield` | A side's raised, or a shield stops a shot whole |
+| `ship.break` | A part of hers breaks, or one of your stations is knocked out |
+| `ship.alongside` | You've landed: alongside, jumped, or aboard her as she goes down |
+
+The rest are the shared ones every screen uses: a tap, a confirm, a round taken back, a channel opening before a line. Sound
+stays off until the owner turns it on, and everything a sound says is on the screen as well.
 
 ## Six cues
 

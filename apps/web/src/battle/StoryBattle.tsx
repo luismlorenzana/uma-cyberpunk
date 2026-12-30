@@ -38,7 +38,9 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     void foesIn(library, address).then((f) => { if (live) setFoes(f) }, () => { if (live) setFoes([]) })
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
-  const boards = boardsOf(address, foes), briefed = boards[0] !== address
+  // A chapter's board is briefed, and so is the board under a sortie that's landed, wherever it was flown from: the briefing is where the
+  // Operation's repair stop is (docs/bridge.md, "The repair stop").
+  const boards = boardsOf(address, foes), briefed = boards[0] !== address || rpg.approach?.below === address
   // Which system it's fought in, so the board's dressed as that place: a home's chapter says so, a named foe's slot does, and otherwise
   // it's her own home (docs/foes.md, "Every place as itself").
   const system = /^home\/([a-z-]+)\//.exec(address)?.[1] ?? foes?.map((slot) => slot.split('.')[0]).find(Boolean) ?? (heroine ? person(heroine)?.home : undefined)

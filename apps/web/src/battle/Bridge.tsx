@@ -1,6 +1,6 @@
 // The bridge on screen: their ship ahead, yours along the bottom, and a round's orders given by touching what they're about.
 // A part of hers to fire at it, a side of yours to raise it, a dead station to mend it. The rules are in @cyber/rules/battle.
-import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, refused, resume, SHIP, SHIP_PARTS, spent, threats, type Approach, type Command, type Flank, type Picket, type Room, type Ship, type ShipAim, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type StationStats, type Crewed } from '@cyber/rules/battle'
+import { approachOf, costOf, embark, FLANKS, launch, lookAhead, order, PICKET, raisedOf, refused, reroutedOf, resume, SHIP, SHIP_PARTS, shotOf, spent, threats, type Approach, type Command, type Flank, type Picket, type Room, type Ship, type ShipAim, type ShipCue, type ShipPart, type Site, type Sortie, type Station, type StationStats, type Crewed } from '@cyber/rules/battle'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SkyView } from './board/sky'
@@ -19,6 +19,16 @@ type Stage = 'opening' | 'choose' | 'playing' | 'lost' | 'landed'
 const NONE: readonly Command[] = []
 const BACK: Readonly<Record<Flank, Station>> = { port: 'guns', bow: 'helm', starboard: 'shields' }
 const key = (c: Command) => JSON.stringify(c)
+const hpOf = (s: Ship, p: ShipAim) => (p === 'keel' ? s.keel : s.hp[p])
+/** Tapping a part of hers: one shot, two, and none again. A second shot is only offered while the first wouldn't break it, as hard as
+ * whoever's at the guns hits from where you'll be (a second shot at something already broken goes wide). The orders it leaves, or why
+ * not. */
+export function aimAt(shown: Ship, given: readonly Command[], p: ShipAim): readonly Command[] | string {
+  const c: Command = { do: 'fire', at: p }, n = given.filter((x) => key(x) === key(c)).length, rest = given.filter((x) => key(x) !== key(c))
+  const reach = Math.min(2, shown.reach + (given.some((x) => x.do === 'close') ? 1 : 0)), why = refused(shown, [...given, c])
+  if (n && (why || n * shotOf(shown, reach) >= hpOf(shown, p))) return rest
+  return why ?? [...given, c]
+}
 /** What's still allowed of these, first come first served. */
 const allowed = (s: Ship, all: readonly Command[]) => all.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])
 
@@ -26,7 +36,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<SkyView | null>(null), labels = useRef(new Map<ShipAim, HTMLElement>())
   // A keel ship's words are about her capital, and the keel's one more thing to aim at.
   const keeled = !!picket.keel, STAGE = keeled ? WARSHIP_STAGE : PICKET_STAGE, PARTS = partsOf(picket), AIMS: readonly ShipAim[] = keeled ? [...SHIP_PARTS, 'keel'] : SHIP_PARTS
-  const nameOf = (p: ShipAim) => (p === 'keel' ? KEEL.name : PARTS[p].name), hpOf = (s: Ship, p: ShipAim) => (p === 'keel' ? s.keel : s.hp[p]), fullOf = (p: ShipAim) => (p === 'keel' ? picket.keel! : picket.hp[p])
+  const nameOf = (p: ShipAim) => (p === 'keel' ? KEEL.name : PARTS[p].name), fullOf = (p: ShipAim) => (p === 'keel' ? picket.keel! : picket.hp[p])
   const [sortie, setSortie] = useState<Sortie>(() => ({ ...(saved ? resume(picket, saved.rounds, crew, rooms, stats) : embark(picket, crew, rooms, stats)), rewinds: saved?.rewinds ?? 0 })), latest = useRef(sortie)
   /** As far as it's been played out. */
   const [shown, setShown] = useState<Ship>(sortie.ship)
@@ -72,14 +82,11 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     if (why) { setToast(why); return }
     sounds.play('tile.pick'); setGiven([...given, c])
   }
-  /** One shot, two, and none again. */
   function aim(p: ShipAim) {
     if (!choosing || hpOf(shown, p) <= 0) return
-    const n = shots(p), c: Command = { do: 'fire', at: p }, rest = given.filter((x) => key(x) !== key(c)), reach = Math.min(2, shown.reach + (has({ do: 'close' }) ? 1 : 0))
-    const enough = n * SHIP.ours[reach]! >= hpOf(shown, p), why = refused(shown, [...given, c])
-    if (n && (enough || why)) { sounds.play('tile.pick'); setGiven(rest); return }
-    if (why) { setToast(why); return }
-    sounds.play('tile.pick'); setGiven([...given, c])
+    const next = aimAt(shown, given, p)
+    if (typeof next === 'string') { setToast(next); return }
+    sounds.play('tile.pick'); setGiven(next)
   }
   const turned = given.find((c) => c.do === 'turn')
   function turn() {
@@ -100,7 +107,7 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     const show = (more: Partial<Ship>) => { now = { ...now, ...more }; setShown(now) }
     for (const c of cues) { if (view.current !== v) return; await play(v, c, now, show) }
     if (view.current !== v) return
-    if (next.ship.over) { await (next.ship.over.landed ? v.lands() : v.sinks()) } else v.sync(next.ship)
+    if (next.ship.over) { if (next.ship.over.landed) sounds.play('ship.alongside'); await (next.ship.over.landed ? v.lands() : v.sinks()) } else v.sync(next.ship)
     if (view.current !== v) return
     settle(next); say(STAGE.onRound(next.ship, cues))
   }
@@ -110,24 +117,24 @@ export function Bridge({ saved, crew, picket = PICKET, rooms, stats, sounds = SI
     if (c.kind === 'command') {
       const k = c.command
       if (k.do === 'turn') { show({ showing: k.to }); await clock.wait(320) }
-      if (k.do === 'raise') { show({ shield: { ...now.shield, [k.side]: Math.min(SHIP.shieldMost, now.shield[k.side] + SHIP.raise) } }); await clock.wait(200) }
+      if (k.do === 'raise') { sounds.play('ship.shield'); show({ shield: { ...now.shield, [k.side]: raisedOf(now, now.shield[k.side]) } }); await clock.wait(200) }
       if (k.do === 'mend') { show({ out: now.out.filter((x) => x !== k.station) }); await clock.wait(260) }
       if (k.do === 'reroute') await clock.wait(160)
     } else if (c.kind === 'reach') { show({ reach: c.now }); if (c.ran) pop(v.point('engines'), 'She runs', 'call'); await v.reach(c.now, !!c.ran) }
     else if (c.kind === 'shot') {
-      sounds.play('shot.rifle'); await v.shot(c.at, !c.now); sounds.play(c.now ? 'hit.core' : 'break.arm')
+      sounds.play('ship.fire'); await v.shot(c.at, !c.now); if (!c.now) sounds.play('ship.break')
       pop(v.point(c.at), `${c.was - c.now}`, c.now ? 'hit' : 'break'); show(c.at === 'keel' ? { keel: c.now } : { hp: { ...now.hp, [c.at]: c.now } }); await clock.wait(240)
     } else if (c.kind === 'broke') { const at = v.point(c.part); pop({ x: at.x, y: at.y - em * 2.4 }, `${nameOf(c.part)} gone`, 'call'); await clock.wait(480) }
-    else if (c.kind === 'flak') { await v.flak(); show({ fighters: 0 }) }
+    else if (c.kind === 'flak') { sounds.play('ship.fire'); await v.flak(); show({ fighters: 0 }) }
     else if (c.kind === 'launch') { await v.launches(); show({ fighters: now.fighters + 1 }); await clock.wait(200) }
     else if (c.kind === 'taken') {
-      await v.hit(c.from, c.side, c.through > 0); sounds.play(c.through ? 'hit.core' : 'hit.dull')
+      await v.hit(c.from, c.side, c.through > 0); sounds.play(c.through ? 'ship.fire' : 'ship.shield')
       setStruck(c.side ?? 'hull'); window.setTimeout(() => setStruck(null), 420)
       const at = v.side(c.side)
       if (c.soaked) pop(at, `${c.soaked}`, 'dull')
       if (c.through) pop({ x: at.x + em * 2.4, y: at.y }, c.ward ? `−${c.through} ${CUES[picket.ward!.cue].name.toLowerCase().replace(/^the /, '')}` : `−${c.through}`, 'mine')
       show({ ...(c.ward ? { ward: Math.max(0, now.ward - c.through) } : { hull: Math.max(0, now.hull - c.through) }), ...(c.side && { shield: { ...now.shield, [c.side]: now.shield[c.side] - c.soaked } }) }); await clock.wait(320)
-    } else if (c.kind === 'out') { show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
+    } else if (c.kind === 'out') { sounds.play('ship.break'); show({ out: [...now.out, c.station] }); pop({ x: v.side(null).x, y: v.side(null).y - em * 3 }, `${STATION[c.station]} out`, 'call'); await clock.wait(420) }
   }
   function takeBack(n = latest.current.rounds.length - 1) {
     const next = order(latest.current, { rewind: n })
@@ -215,7 +222,7 @@ export function Mine({ shown, after, given, struck, plan, choosing, onRaise, onM
   const cell = (id: string, more: Record<string, unknown>, inside: ReactNode) => <button key={id} type="button" className="rg-side" data-at={id} disabled={!choosing} {...more}>{inside}</button>
   return <section className="rg-mine" aria-label="Your ship">
     {FLANKS.map((f) => {
-      const st = BACK[f], out = shown.out.includes(st), raised = given.some((c) => c.do === 'raise' && c.side === f), hit = hits.find((h) => h?.side === f), have = shown.shield[f], will = raised ? Math.min(SHIP.shieldMost, have + SHIP.raise) : have, dies = after?.out.includes(st) && (!out || mending(st))
+      const st = BACK[f], out = shown.out.includes(st), raised = given.some((c) => c.do === 'raise' && c.side === f), hit = hits.find((h) => h?.side === f), have = shown.shield[f], will = raised ? raisedOf(shown, have) : have, dies = after?.out.includes(st) && (!out || mending(st))
       return <div key={f} className="rg-flank" data-at={f} data-showing={(after ?? shown).showing === f || undefined} data-struck={struck === f || undefined}>
         {cell(f, { 'aria-pressed': raised, onClick: () => onRaise(f), 'aria-label': `${FLANK[f]}: shield ${have}${hit ? `, ${hit.soaked + hit.through} coming` : ''}. Raise it` }, <>
           <small>{FLANK[f]}{choosing && !raised && !out && <em>▲1</em>}</small><b>{will}{raised && <em>+{will - have}</em>}</b>{hit && <u data-through={hit.through > 0 || undefined}>−{hit.soaked + hit.through}</u>}
@@ -225,7 +232,7 @@ export function Mine({ shown, after, given, struck, plan, choosing, onRaise, onM
     })}
     <div className="rg-flank" data-at="middle" data-struck={struck === 'hull' || undefined}>
       <span className="rg-hull"><small>Hull</small><b>{shown.hull}{after && after.hull < shown.hull && <em> → {after.hull}</em>}</b></span>
-      <button type="button" className="rg-post" disabled={!choosing} aria-pressed={given.some((c) => c.do === 'reroute')} aria-label="Reroute: two more Power next round" onClick={onReroute}><Face id={CREWED.engineering} /><small>{given.some((c) => c.do === 'reroute') ? `+${SHIP.rerouted + (shown.knacks.includes('more-power') ? 1 : 0)} next` : `Reroute ${costOf({ do: 'reroute' }, shown)}`}</small></button>
+      <button type="button" className="rg-post" disabled={!choosing} aria-pressed={given.some((c) => c.do === 'reroute')} aria-label={`Reroute: ${reroutedOf(shown)} more Power next round`} onClick={onReroute}><Face id={CREWED.engineering} /><small>{given.some((c) => c.do === 'reroute') ? `+${reroutedOf(shown)} next` : `Reroute ${costOf({ do: 'reroute' }, shown)}`}</small></button>
     </div>
   </section>
 }
