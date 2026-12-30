@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { MISSIONS } from '@cyber/rules/battle'
 import { describe, expect, it } from 'vitest'
 import { MORALE } from '../morale'
+import { STORES } from '../ship/economy'
 import { designExport } from './design'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -36,6 +37,11 @@ describe('the design export', () => {
     expect(chart('fight.winrate').series[0]!.values.every((v) => v !== null && v >= 0 && v <= 100)).toBe(true)
     expect(chart('growth.crew').series.length).toBeGreaterThan(0)
     expect(exported.life.tuning.bar.talk).toBe(MORALE.bar.talk)
+    // The place you run: the ship's stores whole, and their charts, the pace a line a day for three months.
+    expect(exported.stores.stores.credits.cap).toBe(STORES.stores.credits.cap)
+    expect(existsSync(join(root, exported.stores.spec.path))).toBe(true)
+    expect(exported.charts.filter((c) => c.pillar === 'place').map((c) => c.id)).toEqual(['place.stores', 'place.pay', 'place.buy', 'place.hotspots', 'place.pace'])
+    expect(chart('place.pace').series.map((s) => s.values.length)).toEqual([90, 90])
   })
   it.runIf(process.env.DESIGN_EXPORT === '1')('writes the full export', () => {
     const file = join(root, '.cache', 'design', 'design.json')

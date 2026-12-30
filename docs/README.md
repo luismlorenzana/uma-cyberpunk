@@ -26,8 +26,10 @@ uma-platform's `node tools/design/sync.mjs push` reads it from there.
   Charge ([the battle](rpg/definition.md), §4); what the crew's level has given level by level, and the missions before each job
   rank and partner rank (§10); what a mission takes from her Morale (§11). Then Life's tuning with Morale's own numbers
   (`apps/web/src/morale.ts`), from which uma-platform draws what time together fills, her road's pace and Life's simulator
-  ([Morale aboard](life.md#morale-aboard)), and the stores once the ship has them
-  ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)).
+  ([Morale aboard](life.md#morale-aboard)). And the place you run ([the ship](ship.md)): what each of the ship's stores starts
+  with and holds, what a won fight pays, what the ship buys, what a freed world's hotspots give and hold, and the ship's credits a
+  day at a time over three months with and without the gathering, from the same steady player the pace tests use
+  (`apps/web/src/ship/pace.ts`); with the stores' numbers whole beside the charts.
 - **Numbers and the rules' words only:** no story text, no names and no mission ids.
 - **Where it's built:** `apps/web/src/design/design.ts`, beside the app because Morale's tuning is the app's, and its test holds
   every chart to its shape and its spec page to a file that exists. A packet that changes a number changes the chart with it;

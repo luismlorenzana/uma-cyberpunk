@@ -1,8 +1,9 @@
 // Planetary gathering (docs/ship.md, "Gathering"): survey a freed world, set its one extractor, let it build up in game days to its cap,
-// and send a cutter for the haul; and the pace with it, which neither starves nor floods.
+// and send a cutter for the haul; and the pace with it (ship/pace.ts), which neither starves nor floods.
 import type { BattleReport, World } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
-import { BUY, economy, EXTRACTOR, hotspotsOf, sourceOf, STORES, type Economy } from './economy'
+import { economy, EXTRACTOR, hotspotsOf, sourceOf, STORES, type Economy } from './economy'
+import { LIST, pace } from './pace'
 
 const world = () => ({ read: () => undefined, game: 'cyberpunk' }) as unknown as World
 const apply = (s: Economy, c: Parameters<typeof economy.apply>[1]) => economy.apply(s, c, world()).state as Economy
@@ -35,33 +36,18 @@ describe('gathering', () => {
 })
 
 describe('the pace with gathering (docs/ship.md, "The pace")', () => {
-  // Ninety days as the pace without it, and from day 30 two freed worlds surveyed, crops on the one rich in them and trade on the other,
-  // a haul sent whenever a cutter's free, and the galley bought at port only when the crops haven't covered it.
+  // Ninety days of a steady player with the gathering from day 30 (ship/pace.ts).
   it('neither starves nor floods', () => {
-    let s = economy.start(world()), bought = 0, short = 0, lowest = Infinity, last = 0, full = 0
-    const buyable = [BUY.room, BUY.room, BUY.room, BUY.plating, BUY.armour, BUY.condenser]
-    for (let d = 1; d <= 90; d += 1) {
-      s = hear(s, day(d))
-      if (s.short.galley) short += 1
-      if (d === 30) for (const [w, k] of [['nacre', 'crops'], ['far-meridian', 'trade']] as const) s = apply(apply(s, { type: 'economy/survey', world: w }), { type: 'economy/extract', world: w, kind: k })
-      if (d >= 30 && !s.away.some((a) => a.run === 'haul')) s = apply(s, { type: 'stores/send', run: 'haul', who: ['pilot'] })
-      try { s = apply(s, { type: 'stores/gather' }) } catch { /* nothing back yet */ }
-      if (d % 2 === 0) {
-        const operation = d % 6 === 0
-        s = hear(s, { type: 'battle/done', report: { encounter: operation ? 'the-roofs' : 'the-sweep', won: true } })
-        if (operation) { s = hear(s, { type: 'battle/done', report: { encounter: 'picket', won: true } }); s = hear(s, { type: 'battle/done', report: { encounter: 'capital-nacre', won: true } }) } else s = hear(s, { type: 'battle/done', report: { encounter: 'dry-lock', won: true } })
-        if (d % 4 === 0) s = hear(s, { type: 'rpg/parted', id: 'arm/shield', how: 'sell' })
-      }
-      if ((d % 7 === 3 || d % 7 === 6) && (s.have.galley ?? 0) < 10) try { s = apply(s, { type: 'economy/stock', amount: 99 }) } catch { /* full */ }
-      if ((d % 7 === 3 || d % 7 === 6) && (s.have.parts ?? 0) < 10) try { s = apply(s, { type: 'economy/parts', amount: 10 }) } catch { /* full */ }
-      while (bought < buyable.length && Object.entries(buyable[bought]!).every(([id, n]) => (s.have[id] ?? 0) >= n)) { s = hear(s, { type: 'ship/bought', amounts: buyable[bought] }); bought += 1; last = d }
-      lowest = Math.min(lowest, s.have.credits ?? 0)
-      if (!full && s.have.credits === STORES.stores.credits.cap) full = d
-    }
-    // Never short, everything bought, and the strongbox fills only once there's nothing left on the list: the cap is what keeps it from a
-    // hoard, and it never stands between the ship and something to buy.
-    expect([short, bought, lowest >= 0]).toEqual([0, buyable.length, true])
-    expect(full).toBeGreaterThan(last)
-    expect(Math.max(...buyable.map((b) => b.credits)) * 3).toBeLessThanOrEqual(STORES.stores.credits.cap)
+    const { days, bought, short, lowest } = pace(90, { gathering: true })
+    const full = days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1
+    // Never short, never in debt, everything bought, and the strongbox fills only once there's nothing left on the list: the cap is what
+    // keeps it from a hoard, and it never stands between the ship and something to buy.
+    expect([short, lowest >= 0, bought.length]).toEqual([0, true, LIST.length])
+    expect(full).toBeGreaterThan(bought.at(-1)!)
+    expect(Math.max(...LIST.map((b) => b.credits)) * 3).toBeLessThanOrEqual(STORES.stores.credits.cap)
+  })
+  it('gives the numbers the docs give', () => {
+    const { days, bought } = pace(90, { gathering: true })
+    expect([bought, days[59]!.credits, days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1]).toEqual([[1, 6, 14, 26, 36, 42], 234, 66])
   })
 })

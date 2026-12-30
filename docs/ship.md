@@ -148,7 +148,7 @@ with no party) is listed in the Crew Book and the register.
 
 ## The pace
 
-**Without the gathering,** sixty days aboard, held by `economy.test.ts`: a chapter every other day with its road and its objective won,
+**Without the gathering,** sixty days aboard, played by `apps/web/src/ship/pace.ts` and held by `economy.test.ts`: a chapter every other day with its road and its objective won,
 one in three an Operation with a sortie over it; the galley stocked and the parts topped up at every port, twice a week; everything
 bought as soon as the stores allow it; and half the kept parts sold.
 

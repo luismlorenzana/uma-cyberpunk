@@ -13,10 +13,12 @@ export const WORLDS = ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virel
 const RICH: Readonly<Record<(typeof WORLDS)[number], Hotspot>> = { arclight: 'salvage', nacre: 'crops', cindervale: 'salvage', 'far-meridian': 'trade', virelai: 'crops' }
 /** An extractor's cost, in parts: once, and it stays where it's set. */
 export const EXTRACTOR = { parts: 6 } as const
+/** A world rich in a hotspot gives and holds this many times as much. */
+export const RICHER = 2
 const times = (a: Amounts, k: number): Amounts => Object.fromEntries(Object.entries(a).map(([id, n]) => [id, Math.round(n * k)]))
 /** Each hotspot on each freed world, as a source the stores engine builds up: `nacre:crops`. */
 export const sourceOf = (world: string, kind: Hotspot) => `${world}:${kind}`
-const SOURCES = Object.fromEntries(WORLDS.flatMap((w) => (Object.keys(HOTSPOTS) as Hotspot[]).map((k) => [sourceOf(w, k), { daily: times(HOTSPOTS[k].daily, RICH[w] === k ? 2 : 1), cap: times(HOTSPOTS[k].cap, RICH[w] === k ? 2 : 1) }])))
+const SOURCES = Object.fromEntries(WORLDS.flatMap((w) => (Object.keys(HOTSPOTS) as Hotspot[]).map((k) => [sourceOf(w, k), { daily: times(HOTSPOTS[k].daily, RICH[w] === k ? RICHER : 1), cap: times(HOTSPOTS[k].cap, RICH[w] === k ? RICHER : 1) }])))
 /** What each world's hotspots are, richest first, once it's surveyed. */
 export const hotspotsOf = (world: string): { kind: Hotspot; daily: Amounts; cap: Amounts }[] => (Object.keys(HOTSPOTS) as Hotspot[]).map((kind) => ({ kind, ...SOURCES[sourceOf(world, kind)]! })).sort((a, b) => Number(RICH[world as keyof typeof RICH] === b.kind) - Number(RICH[world as keyof typeof RICH] === a.kind))
 
