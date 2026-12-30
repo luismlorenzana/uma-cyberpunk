@@ -755,7 +755,9 @@ above 75, the same in all three games. This is what each does in a battle, once 
 **Friend has both halves of the canon's** (`games/cyberpunk/power.md`: she follows up on a friend's hit, or covers someone
 about to fall). Only the cover played until 30 December. The follow-up is a join, so it's on the forecast before you commit,
 it keeps the join's rules (nobody joins a strike that's already broken something, or one on somebody being made to do it), and
-it doesn't spend the cover: each is once a mission, and the simulator's bands held with both.
+it doesn't spend the cover: each is once a mission. Measured with all five Friend, 100 fights each, a player who chooses well
+85 times in 100, before and after: the sweep 74 to 80 won, the dry lock 70 to 67, the cage car 81 to 85. A small lift, inside
+the three in four a careful player should win (section 14), and Friend is the first tier, so nearly every crew has it lit.
 
 **Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
 the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
