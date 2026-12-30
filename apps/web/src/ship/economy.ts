@@ -15,7 +15,12 @@ export const STORES = {
   // The crew eat aboard every day: two of the galley's stores a day, or one on half rations, when the first round of a sortie has a Power
   // less (`lean`).
   orders: { standard: { galley: -2 }, lean: { galley: -1 } },
+  // A cutter run (docs/ship.md, "The cutters"): one of the crew takes a cutter out to salvage what the fights left, back after three days
+  // or one fight, whichever comes first, never failing. The gathering's runs to a freed world's extractors are #332's.
+  runs: { cutter: { days: 3, fights: 1, brings: { parts: 4, credits: 6 } } },
 } as const satisfies StoresConfig
+/** The ship's cutters: as many runs as can be out at once. */
+export const CUTTERS = 2
 
 /** What a won fight pays, by how big it was (its Morale cost: a short one's 10, a standard 15, an Operation's 25), and a sortie landed. */
 export const PAY = { short: { credits: 6, parts: 1 }, standard: { credits: 12, parts: 2 }, operation: { credits: 24, parts: 3 }, sortie: { credits: 6, parts: 1 } } as const
@@ -36,6 +41,8 @@ export interface Economy extends StoresState {
   worn?: number
 }
 export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number }
+/** Who's out on a cutter. */
+export const awayOf = (state: Economy | undefined): string[] => state?.away?.flatMap((a) => a.who) ?? []
 
 const base = stores(STORES)
 const put = (have: Readonly<Record<string, number>>, amounts: Amounts) => Object.fromEntries(Object.entries({ ...have }).map(([id, n]) => {
@@ -60,6 +67,11 @@ export const economy: Module<Economy, EconomyCommand> = {
       if (room <= 0) return refuse('The galley’s full.')
       if (n <= 0) return refuse('There aren’t the credits.')
       return { state: { ...state, have: put(state.have, { credits: -n * PRICE.galley, galley: n }) } }
+    }
+    // A cutter each, one of the crew in it, and only as many out as the ship has.
+    if (command.type === 'stores/send') {
+      if (command.who.length !== 1) return refuse('One of the crew takes each cutter.')
+      if (state.away.length >= CUTTERS) return refuse('Both cutters are out.')
     }
     return base.apply(state, command, world)
   },

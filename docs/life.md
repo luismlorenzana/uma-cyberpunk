@@ -86,6 +86,17 @@ her bar, and only with time together):
 The rules are the roster's (`apps/web/src/roster.ts`): a visit to someone on watch that isn't a hand is refused, and so is an outing
 aboard, each saying why. The watch bill offers a hand to whoever's on watch.
 
+## The Crew Book
+
+The canon's record of who's aboard, and everything between them (`games/cyberpunk/hub.md`, "The ship"). It used only to count
+missions; now it's a screen of its own, opened from the bridge ([#331](https://github.com/luismlorenzana/uma-cyberpunk/issues/331),
+`apps/web/src/ship/CrewBook.tsx`):
+
+- **Everyone aboard,** by party, with who's out on a cutter, and besides the parties the Steward and the residents.
+- **The ties between them:** for each two of the crew, the missions they've fought together and the partner rank those make (2, 6 and
+  12 missions: definition section 10), with what it does in every fight: joining each other's strikes in full, covering each other once
+  a mission for nothing, and a move of their own. Sorties count as missions together (the bridge's page).
+
 ## Calls and nights
 
 Her individual channel opens at the end of her second part, as in `pages/bonds.md`.

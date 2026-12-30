@@ -97,6 +97,29 @@ hull at the start of the next sortie (never below 20), until the day's end finds
 - **The launch bay keeps the parts kept from fights,** the Hangar's shelves, where each can be broken down; the market ashore buys them.
   Rigs are still built at a fight's briefing.
 
+## The cutters
+
+**The ship has two cutters** ([#331](https://github.com/luismlorenzana/uma-cyberpunk/issues/331)), the small craft the canon has take a
+party down (`games/cyberpunk/hub.md`, "The ship"), and now ship assets you send out, on the stores engine's runs:
+
+| | |
+|---|---|
+| **A run** | One of the crew takes a cutter out to salvage what the fights left: back after three days or the next fight, whichever comes first, and it never fails |
+| **What it brings** | 4 parts and 6 credits, gathered with one tap in the launch bay ("Bring them home") |
+| **How many** | Two out at once, one of the crew in each |
+| **While she's out** | She isn't aboard: no visit, and the Crew Book says she's on a cutter |
+
+Where a cutter's sent is the choice: the gathering ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)) adds the freed
+worlds' hotspots and extractors as places a run can go.
+
+## The people aboard
+
+The canon's ship has residents as well as crew, and a **Steward** who keeps it running (`games/cyberpunk/hub.md`). The game reads them
+from the pack: the Steward as `person/steward`, each resident as `person/resident-<n>` with where she works aboard, and the Steward's
+welcome on a pair's first day ([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347), the story lane's). Until those are
+accepted, the Steward is named by her place, at the mess where rooms are fitted, and any resident the cast already has (someone aboard
+with no party) is listed in the Crew Book and the register.
+
 ## The pace
 
 Sixty days aboard, held by `economy.test.ts`: a chapter every other day with its road and its objective won, one in three an Operation

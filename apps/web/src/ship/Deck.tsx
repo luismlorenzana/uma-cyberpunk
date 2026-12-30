@@ -8,7 +8,8 @@ import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
 import { arrivals, bridgeFits, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
-import { affords, BUY, PRICE, STORES, type Economy, type EconomyCommand } from './economy'
+import { affords, awayOf, BUY, CUTTERS, PRICE, STORES, type Economy, type EconomyCommand } from './economy'
+import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
 import { FOUND } from '../battle/words'
 import './ship.css'
@@ -102,6 +103,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
           })}</ol>
           {sent.length > 0 && <p data-rooms>From the freed places: {sent.map(r => titles[r]).join(' · ')}, on the lower deck</p>}
           <button onClick={() => go('life/book')}>Crew pages</button>
+          <button data-crewbook onClick={() => go('crewbook')}>Crew Book</button>
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
           {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
           <h2>Fits for the bridge</h2>
@@ -118,6 +120,9 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
         </>}
         {here === 'bay' && <>
           {kept.length > 0 && <><h2>Kept parts</h2>{kept.map(([id, n]) => <button key={id} onClick={() => letGo(id, 'scrap')}>{FOUND[id] ?? id} · {n}<small>Break down for {PRICE.scrap} parts</small></button>)}</>}
+          <h2>Cutters · {stock?.away.length ?? 0} of {CUTTERS} out</h2>
+          {stock && ready(stock, STORES).back.length > 0 && <button data-gather onClick={() => store({ type: 'stores/gather' })}>Bring them home<small>{ready(stock, STORES).back.length} back with what they found</small></button>}
+          {(stock?.away.length ?? 0) < CUTTERS && crew.filter(id => !awayOf(stock).includes(id)).slice(0, 6).map(id => <button key={id} onClick={() => store({ type: 'stores/send', run: 'cutter', who: [id] })}>Send {name(id)}<small>Three days, or the next fight</small></button>)}
           <h2>{ship.ready ? 'Boat ready' : 'Boat on standby'}</h2>
           {!ship.ready && <button onClick={() => order({ type: 'ship/ready' })}>Ready boat</button>}
           {landing ? <button onClick={() => move('port')}>Go ashore · {destination?.name}</button>
