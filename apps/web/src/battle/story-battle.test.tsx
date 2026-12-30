@@ -14,7 +14,7 @@ vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
   ...(await real<object>()), usePlayer: () => ({ name: 'Rook' }), Picture: () => null,
   useGame: () => ({
     state: (id: string) => (id === 'rpg' ? here.state : id === 'life' ? { bonds: Object.fromEntries(Object.entries(here.bars).map(([her, bar]) => [her, { bar }])) } : undefined),
-    library: { find: async (id: string) => (here.parties[id] ? { data: here.parties[id] } : undefined) }, person: (id: string) => ({ name: `${id}, by name`, party: id.startsWith('b') ? 2 : 1 }), sample: false, settings: { still: false }, hasSound: false, dev: false, go: () => {}, config: { words: { office: 'Captain' } },
+    library: { find: async (id: string) => (here.parties[id] ? { data: here.parties[id] } : undefined) }, person: (id: string) => ({ name: `${id}, by name`, party: id.startsWith('b') ? 2 : 1, home: 'nacre' }), sample: false, settings: { still: false }, hasSound: false, dev: false, go: () => {}, config: { words: { office: 'Captain' } },
     send: (command: RpgCommand) => { here.sent.push(command.type); try { const { state, events } = rpg.apply(here.state as RpgState, command, world); here.state = state; here.told.push(...(events ?? [])); return { ok: true } } catch (e) { return { ok: false, reason: (e as Error).message } } },
   }),
 }))
@@ -176,6 +176,13 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(document.body.textContent).not.toContain('Hold them off')
     await press('Go')
     expect(mine().fight).toMatchObject({ encounter: 'hush-arclight', operation: 'story/finale-2' })
+  }, 60_000)
+  it('meets a board many parties fight its own way: by the system, and by which of its sister pair it is (docs/rpg/definition.md §6)', async () => {
+    const twist = async (address: string, her: string) => { here.state = rpg.start(world); await open(address, her); await press('Go'); return mine().fight!.terms?.twist }
+    expect(await twist('party/1/strike/road', 'a1')).toEqual({ system: 'nacre' })
+    expect(await twist('party/2/strike/road', 'b1')).toEqual({ system: 'nacre', second: true })
+    expect(await twist('pair/1/crossing/road', 'a1')).toEqual({ system: 'nacre' })
+    expect(await twist('home/nacre/capital/road', 'a1')).toBeUndefined()
   }, 60_000)
   it('picks how hard it is at the briefing, and the fight is on it (RG21)', async () => {
     await open('party/1/strike/road', 'a1')

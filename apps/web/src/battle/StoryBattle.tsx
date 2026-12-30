@@ -1,8 +1,8 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, type Act, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
-import { fill, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, twistable, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -59,6 +59,16 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   // A chapter from the second act on is an Operation: what breaks on its road carries to its objective (docs/rpg/definition.md §3).
   const operation = operationOf(address), carried = operation && rpg.carried?.operation === operation ? rpg.carried : undefined
+  // A board many parties fight is met each party's own way: by the system, and for a party's own chapter by which of its sister pair it
+  // is (docs/rpg/definition.md §6, "Twists"). Which of the pair comes from her party in the pack.
+  const [second, setSecond] = useState<boolean>()
+  useEffect(() => {
+    const number = heroine ? person(heroine)?.party : undefined
+    if (!twistable(address) || !address.startsWith('party/') || number === undefined) return
+    let live = true
+    void library.find(partyPiece(number), 'party').then((p) => { const sister = p?.data.sister; if (live) setSecond(sister !== undefined && number > sister) }, () => {})
+    return () => { live = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
   const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
   // A keel ship over this board, or a sortie with something to protect: it comes first, until it's landed or gone down anyway
   // (docs/bridge.md). Who flies her is the
@@ -91,7 +101,8 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
   const start = (worn?: Kit) => {
     began.current = true
-    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
+    const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }) } : undefined
+    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }
   useEffect(() => {
