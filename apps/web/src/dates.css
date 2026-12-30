@@ -1,0 +1,8 @@
+/* The tab lives in Life’s scrolling sheet. Let the controls, including a second
+   activity in a group, share one scroll area with the uncropped preview. */
+.cp-date .ul-card-art { display: block; width: 100%; height: 8em; }
+.cp-date .date-splash { height: auto; aspect-ratio: 16/9; background: var(--ue-panel); }
+.cp-date .date-splash img { object-fit: contain !important; object-position: center !important; }
+.cp-date > div { display: grid; gap: .45em; margin-top: .45em; }
+.cp-date button { min-height: 44px; }
+.cp-date .ul-looks { grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr)); }

@@ -21,7 +21,7 @@ const kit = () => drawnKit('ship')
 export default function Deck({ area, people, busy, onArea, onVisit }: DayPlaceProps) {
   const { state, library, art, files, person, go, send, settings } = useGame()
   const life = state<LifeState>('life')!
-  const figure = useMemo(() => deckFigures(art, files, life.cast), [art, files, life.cast])
+  const figure = useMemo(() => deckFigures(art, files, life.cast, life.day), [art, files, life.cast, life.day])
   const ship = state<Ship>('ship') ?? empty
   const story = state<StoryState>('story')
   const systems = use(systemsOf(library))

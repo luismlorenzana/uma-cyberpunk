@@ -32,6 +32,7 @@ her room opens. Calls to people still away use the day's channel.
 
 ## Walking figures
 
-The crew use the engine’s sprite slot and the sheet layout returned with it. Signed sheets
+Life selects the seasonal walking sprite even during a date. Use the exact sheet and
+layout from the shared reader. Signed sheets
 open through the game file cache. A missing sheet or a failed load leaves the neutral card
 in place. The player has no crew slot.

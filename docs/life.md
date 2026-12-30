@@ -52,7 +52,9 @@ follow a system's liberation in the later campaign.
 
 ## Date art
 
-The shared relationship pane owns the selection, preview and scene wardrobe. Keep the
+In the relationship pane the Date tab spends a full second watch only after confirmation.
+Opening the tab is free. Both the tab and the evening use Life’s
+DatePicker. Life owns the selection, preview and scene wardrobe. Keep the
 activity number for the story, replies and morning. Only the pack can assign a reviewed
 `dateLook` to it. A look grants no leave and changes no shift, invitation or plan.
 Use the shared availability rules before showing an offer and again when starting it.

@@ -14,7 +14,7 @@ function setup(change: Partial<Art> = {}) {
     url: 'synthetic', source: 'authored', signed: true, key: artKey(slot),
     width: 512, height: 512, focus: [.5, .5], sheet, ...change,
   }))
-  const figure = deckFigures({ resolve, wanted: () => [] }, { picture, read: vi.fn() }, { actor: {} })
+  const figure = deckFigures({ resolve, wanted: () => [] }, { picture, read: vi.fn() }, { actor: {} }, 1)
   return { figure, picture, resolve }
 }
 
@@ -23,7 +23,7 @@ it('opens the signed sprite through the game and gives Stage the same sheet', as
   const decode = vi.fn(async () => {})
   vi.stubGlobal('Image', class { decode = decode })
   await figure('actor')
-  expect(resolve).toHaveBeenCalledWith({ kind: 'sprite', subject: 'actor' })
+  expect(resolve).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sprite', subject: 'actor' }))
   expect(picture).toHaveBeenCalledWith('synthetic')
   expect(decode).toHaveBeenCalledOnce()
   expect(sheetFigure).toHaveBeenCalledWith(expect.objectContaining({ src: 'blob:test' }), sheet)
