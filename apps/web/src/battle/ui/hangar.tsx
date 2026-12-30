@@ -1,14 +1,16 @@
-// The Hangar (§8): five rigs, five slots each, and what it all weighs. Every choice says what it does before you make it.
+// The Hangar (docs/rpg/definition.md §8): five rigs, five slots each, and what it all weighs. Every choice says what it does before you make
+// it. Between missions (docs/operations.md), with what's come home from the fights before on the shelves.
 import { CARRY, MISSIONS, rigged, setupOf, weigh, type Kit } from '@cyber/rules/battle'
 import { useMemo, useState } from 'react'
 import { figureCanvas } from '../board/pixels'
-import { seatOf } from '../cast'
+import { useCast } from '../cast'
 import { choices, fit, kitOf, rigsOf, SLOTS, stockOf, type Rigs, type Slot } from '../hangar'
 import { CLASS, PART, SLOT } from '../words'
 import { Face } from './parts'
+import './hangar.css'
 
 export function Hangar({ encounter, kept, last, onTry, onReady }: { encounter: string; kept: readonly string[]; /** What they wore last time. */ last: Kit | undefined; onTry: () => void; onReady: (kit: Kit) => void }) {
-  const m = MISSIONS[encounter]!, stock = useMemo(() => stockOf(m, kept), [m, kept]), came = useMemo(() => rigsOf(m), [m])
+  const seatOf = useCast(), m = MISSIONS[encounter]!, stock = useMemo(() => stockOf(m, kept), [m, kept]), came = useMemo(() => rigsOf(m), [m])
   const [rigs, setRigs] = useState<Rigs>(() => Object.fromEntries(Object.entries(came).map(([id, r]) => [id, { ...r, ...last?.[id] }])))
   const [who, setWho] = useState(() => Object.keys(came)[0]!), [slot, setSlot] = useState<Slot>('right')
   const rig = rigs[who]!, load = weigh(rig), base = setupOf(m, who), now = rigged(base, rig), was = rigged(base, came[who]!)

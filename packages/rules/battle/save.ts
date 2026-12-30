@@ -5,8 +5,8 @@ import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } f
 import type { Approach } from './approach'
 import { replay, step, type Crew, type Fight } from './battle'
 import { battleOf, seatsOf, type Going } from './contract'
-import type { Terms } from './difficulty'
-import { RpgError, type Kit, type Turn } from './types'
+import { managed, type Terms } from './difficulty'
+import { RpgError, type Kit, type Managed, type Turn } from './types'
 
 export interface SavedFight {
   encounter: string
@@ -30,6 +30,8 @@ export interface RpgState {
   won: Readonly<Record<string, number>>
   /** How much of a fight there is to watch, once the player's said. */
   pace?: Pace
+  /** What the five in the last fight managed, for a board linked to it (docs/operations.md). */
+  last?: { encounter: string; managed: Managed }
 }
 export type Pace = 'full' | 'quick' | 'off'
 /** All of it the first time, and quicker once they've seen one through. */
@@ -94,7 +96,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const report = read(() => reportOf(reopen(fight), fight.who))
         if (!report) return refuse('It isn’t over yet.')
         return {
-          state: { ...without(state), bag: more(state.bag, report.found), ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }) },
+          state: { ...without(state), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }) },
           events: [{ type: 'battle/done', report }],
         }
       }

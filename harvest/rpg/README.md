@@ -1,4 +1,4 @@
-# The Hangar and the bridge
+# The bridge
 
 The last of the old screens. The fight on the ground is in the app now: [the board, the taps and the
 missions](../../apps/web/src/battle/README.md). These two were played from start to finish on 26 December 2026, at 844×390 and
@@ -6,10 +6,12 @@ missions](../../apps/web/src/battle/README.md). These two were played from start
 
 | Piece | Spec | Taken by |
 |---|---|---|
-| `hangar.ts`, `ui/hangar.tsx`: building a rig | [Section 8](../../docs/rpg/definition.md) | [#225](https://github.com/luismlorenzana/uma-cyberpunk/issues/225) |
-| `Bridge.tsx`, `board/sky.ts`, `staging/picket.ts`: the bridge fight, and what it leaves for the ground | Section 13 | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
-| `ui/hangar-and-bridge.css`: how both look, over the app's `ui/rpg.css` | 15 | Both |
-| `hangar-and-bridge.test.tsx`: what both are held to | | Both |
+| `Bridge.tsx`, `board/sky.ts`, `staging/picket.ts`: the bridge fight, and what it leaves for the ground | [Section 13](../../docs/rpg/definition.md) | [#226](https://github.com/luismlorenzana/uma-cyberpunk/issues/226) |
+| `ui/bridge.css`: how it looks, over the app's `ui/rpg.css` | 15 | #226 |
+| `bridge.test.tsx`: what it's held to | | #226 |
+
+The Hangar was here too, until [#291](https://github.com/luismlorenzana/uma-cyberpunk/issues/291) took it into the app, between
+missions.
 
 **To take one,** move its files to the same place under `apps/web/src/battle/`. The imports already point there.
 
@@ -20,7 +22,7 @@ missions](../../apps/web/src/battle/README.md). These two were played from start
 - **The fight's in the save.** The bridge kept its rounds in a database of its own. `rpg` in the rules has a place for how it went
   (`approach`), and none yet for one that's on.
 - **It has to pass the feel check:** 44 points for anything pressed, 10 pixels for the smallest word, and still when asked. The
-  Hangar's parts and the bridge's stations are smaller than that.
+  bridge's stations are smaller than that. The Hangar's were too, and were mended as it was taken.
 - **Two Orders, never three,** and five on the board.
 
 ## What playing it showed

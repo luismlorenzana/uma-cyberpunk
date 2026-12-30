@@ -1,56 +1,103 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
-// save, so closing the game in the middle of one comes back to the same turn.
-import { MISSIONS, paceOf, reopen, reportOf, type Kit, type RpgCommand, type RpgState, type SavedFight } from '@cyber/rules/battle'
-import { encounterOf } from '../chapters'
-import { fill } from '@luismlorenzana/uma-engine'
+// save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
+// linked boards, one five after the other (docs/operations.md).
+import { MISSIONS, paceOf, reopen, reportOf, seatsOf, type Kit, type RpgCommand, type RpgState, type SavedFight, type Terms, type Way } from '@cyber/rules/battle'
+import { fill, type Scene } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
+import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Battle, type Keep } from './Battle'
+import { boardsOf, wayIn } from './boards'
+import { pieceOf } from './brief'
 import { castOf, CastContext, type Cast } from './cast'
-import { castFor, partyFor, voicesFor } from './going'
+import { castFor, partyFor, sisterFor, voicesFor } from './going'
 import type { Voice } from './radio'
 import { fightSounds } from './sound'
 import { STAGINGS } from './staging'
 import { Bench } from './ui/bench'
+import { Brief } from './ui/brief'
+import { Hangar } from './ui/hangar'
+
+/** The first thing a one-line scene says. */
+const firstLine = (scene: Scene | undefined): string | undefined => {
+  for (const step of scene?.steps ?? []) { if ('narrate' in step) return step.narrate; if ('line' in step) return step.line }
+}
 
 export default function StoryBattle({ encounter: address, heroine, onDone }: StoryBattleProps) {
-  const encounter = encounterOf(address)
   const { state, send, library, person, sample, settings, hasSound, dev, go, config } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
-  const rpg = state<RpgState>('rpg')!, mission = STAGINGS[encounter] && MISSIONS[encounter]
-  /** This fight, if it's the one that's on. */
-  const mine = rpg.fight?.encounter === encounter && (!heroine || Object.values(rpg.fight.who).includes(heroine)) ? rpg.fight : undefined
-  const [party, setParty] = useState<string[] | null>(), [ready, setReady] = useState<{ fight: SavedFight; cast: Cast; voice: Voice }>()
-  const [trouble, setTrouble] = useState<string>(), ended = useRef(false), began = useRef(!!mine)
-  const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
-
-  // Who's going. A fight that's already on has its own.
+  const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life')
+  // A Lieutenant's own board is her people's way, so that's read from the chapter first.
+  const [way, setWay] = useState<Way | null | undefined>(() => (/\/lieutenant\/objective$/.test(address) ? undefined : null))
   useEffect(() => {
-    if (mine || !mission) return
+    if (way !== undefined) return
     let live = true
-    void partyFor(library, encounter, heroine, person).then((all) => { if (live) setParty(all) }, () => { if (live) setParty(null) })
+    void wayIn(library, address).then((w) => { if (live) setWay(w ?? null) }, () => { if (live) setWay(null) })
     return () => { live = false }
-  }, [library, encounter, heroine]) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
-  const start = (kit?: Kit) => { began.current = true; tell({ type: 'rpg/begin', encounter, party: party!, ...(encounter === 'last-lift' && { terms: { opening: 'short' } }), ...(kit && { kit }) }) }
-  useEffect(() => { if (party && !began.current && !mission?.bench) start() }, [party]) // eslint-disable-line react-hooks/exhaustive-deps -- once they're known
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a fight
+  const boards = boardsOf(address, way ?? undefined), briefed = boards[0] !== address
+  const on = rpg.fight && boards.includes(rpg.fight.encounter) ? rpg.fight : undefined
+  /** Which of its boards this is: the second once the first five are done. */
+  const k = on ? boards.indexOf(on.encounter) : boards.length > 1 && rpg.last?.encounter === boards[0] ? 1 : 0
+  const encounter = boards[k]!, mission = STAGINGS[encounter] && MISSIONS[encounter]
+  /** This fight, if it's the one that's on. */
+  const mine = on && (!heroine || k > 0 || Object.values(on.who).includes(heroine)) ? on : undefined
+  const [party, setParty] = useState<string[] | null>(), [ready, setReady] = useState<{ fight: SavedFight; cast: Cast; voice: Voice; after?: { won?: string | undefined; lost?: string | undefined } }>()
+  const [trouble, setTrouble] = useState<string>(), ended = useRef(false), began = useRef(!!mine)
+  const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
+  const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
+  const words = (said: string, her: string) => fill(said, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
+
+  // Who's going. A fight that's already on has its own. A pair's second board is her sister party's.
+  useEffect(() => {
+    if (mine || !mission || way === undefined || party !== undefined) return
+    let live = true
+    void (k ? sisterFor : partyFor)(library, encounter, heroine, person).then((all) => { if (live) setParty(all) }, () => { if (live) setParty(null) })
+    return () => { live = false }
+  }, [encounter, heroine, k, way === undefined, party === undefined]) // eslint-disable-line react-hooks/exhaustive-deps -- once a board
+  // The brief: the pack's line, and everybody's face in her seat.
+  useEffect(() => {
+    if (!briefed || !party || mine) return
+    let live = true
+    const who = Object.fromEntries(seatsOf(encounter).map((seat, i) => [seat, party[i]!]))
+    void castFor(library, { encounter, who }, person, () => undefined).then((c) => { if (live) setBriefCast(() => c) })
+    void library.find(pieceOf('brief', encounter), 'scene').then((s) => { const said = firstLine(s?.data); if (live) setLine(said && words(said, party[0]!)) }, () => {})
+    return () => { live = false }
+  }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
+  const start = (worn?: Kit) => {
+    began.current = true
+    const terms: Terms = { ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(k && rpg.last && { before: rpg.last.managed }) }
+    tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }) })
+  }
+  useEffect(() => { if (party && !began.current && !mission?.bench && !briefed) start() }, [party]) // eslint-disable-line react-hooks/exhaustive-deps -- once they're known
 
   // Everything to do with them, once it's begun. The fight itself is read once: from here on the screen is ahead of the save.
   useEffect(() => {
     if (!mine || ready) return
     let live = true
-    const words = (line: string, her: string) => fill(line, player, { title: config.words.office, her: person(her)?.short ?? person(her)?.name ?? '' })
-    void voicesFor(library, mine, words).then(async (voice) => { const cast = await castFor(library, mine, person, voice); if (live) setReady({ fight: mine, cast, voice }) })
+    // A chapter's board has the pack's word for how it looks after, and a hint after a loss.
+    const said = (kind: 'board' | 'hint') => (briefed ? library.find(pieceOf(kind, mine.encounter), 'scene').then((s) => { const l = firstLine(s?.data); return l && words(l, mine.who['her'] ?? '') }, () => undefined) : Promise.resolve(undefined))
+    void voicesFor(library, mine, words).then(async (voice) => { const [cast, won, lost] = await Promise.all([castFor(library, mine, person, voice), said('board'), said('hint')]); if (live) setReady({ fight: mine, cast, voice, after: { won, lost } }) })
     return () => { live = false }
   }, [!!mine, !!ready]) // eslint-disable-line react-hooks/exhaustive-deps -- as it stood when it was opened
 
   const keep = useMemo((): Keep => ({ turn: (turn) => tell({ type: 'rpg/turn', turn }), back: (to) => tell({ type: 'rpg/back', to }), again: () => tell({ type: 'rpg/again' }), pace: (pace) => tell({ type: 'rpg/pace', pace }) }), []) // eslint-disable-line react-hooks/exhaustive-deps -- `send` is always the same one
 
+  if (way === undefined) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   // A fight nobody's built yet, or nobody to send: the story goes on as if it was won.
   if (!mission || party === null) return <div className="ue-choices"><button type="button" autoFocus onClick={() => onDone({ encounter: address, won: true, fought: heroine ? [heroine] : [], barSpent: {}, moments: [] })}><span>Hold them off</span></button></div>
-  if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void partyFor(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>
+  if (trouble) return <div className="ue-choices"><p role="alert">{trouble}</p><button type="button" autoFocus onClick={() => { setTrouble(undefined); setReady(undefined); began.current = false; send({ type: 'rpg/leave' } as RpgCommand); void (k ? sisterFor : partyFor)(library, encounter, heroine, person).then(setParty) }}><span>Start it over</span></button></div>
   if (!mine && !ready && party && mission.bench) return <CastContext.Provider value={castOf(mission, STAGINGS[encounter]!.names)}><div className="rg rg-title"><Bench encounter={encounter} kept={!!rpg.bag[`arm/${mission.bench.arm}`]} onTry={() => sounds.play('part.fit')} onReady={start} /></div></CastContext.Provider>
+  if (briefed && !mine && !ready && party && briefCast) {
+    const kept = Object.entries(rpg.bag).flatMap(([id, n]) => Array.from({ length: n }, () => id))
+    return <CastContext.Provider value={briefCast}><div className="rg rg-title">
+      {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
+        : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
+          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} onGo={() => start(kit)} />}
+    </div></CastContext.Provider>
+  }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  return <Battle fight={ready.fight} cast={ready.cast} voice={ready.voice} invented={sample} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
+  return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
     portrait={(her) => <Picture slot={{ kind: 'portrait', subject: her, mood: 'determined' }} />} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return
@@ -58,6 +105,8 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
       // What it took and what came home are the save's to say. The scene only hears how it went.
       const now = rpg.fight && reportOf(reopen(rpg.fight), rpg.fight.who)
       tell({ type: 'rpg/finish' })
+      // The first five are done, won or lost: the second five are briefed next, on the board they left.
+      if (boards.length > 1 && k === 0) { ended.current = false; began.current = false; setReady(undefined); setParty(undefined); setBriefCast(undefined); setKit(undefined); setLanding(0); setLine(undefined); return }
       onDone({ ...(now ?? report), encounter: address })
     }} />
 }

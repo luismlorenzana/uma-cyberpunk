@@ -7,12 +7,6 @@ export const intro = (story: StoryState, id: string) =>
   !hasPlayed(story, solo(id, 1)) ? solo(id, 1) : !hasPlayed(story, solo(id, 2)) ? solo(id, 2) : undefined
 
 const missions = ['strike', 'freed', 'lieutenant'] as const
-export function encounterOf(id: string) {
-  const [, chapter, fight] = /^party\/\d+\/(strike|freed|lieutenant)\/(road|objective)$/.exec(id) ?? []
-  if (!chapter) return id
-  if (fight === 'road') return 'shift-change'
-  return chapter === 'strike' ? 'dry-lock' : chapter === 'freed' ? 'the-challenge' : 'the-conductor'
-}
 
 export interface Entry {
   scene: string

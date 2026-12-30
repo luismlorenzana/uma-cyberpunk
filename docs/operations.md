@@ -85,12 +85,13 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 
 | Step | What happens | Where |
 |---|---|---|
-| **The brief** | One screen: where, what's wrong, the objective, one warning, and what it costs in Morale | `brief/<n>` from the pack, or the stand-in's |
-| **The five** | Her party's five, or the pair's ten split into two fives. Story fights name who leads. Nobody is ever too tired to go | The briefing |
-| **The plan** | Where to land: each board has two landings, and the brief says what each is near | The briefing |
+| **The brief** | One screen: the pack's line for it, the objective, and what it costs in Morale | `brief/<n>` from the pack, six of them round the boards, or the board's own line where the pack has none |
+| **The five** | Her party's five, or for a pair her party first and her sister party second. Tap two to swap their seats, and with them their rigs. Nobody is ever too tired to go | The briefing |
+| **The plan** | Where to land: each board has a second landing, named by the side it's on | The briefing |
+| **The rigs** | The Hangar, a tap from the briefing: five rigs, five slots, and what's come home from the fights before on the shelves | The briefing |
 | **The fight** | Two Orders, free, on any of your turns | The board |
-| **After** | Two parts kept from what you left whole. Every limb mends free. The Hangar's open to build for the next one | The debrief |
-| **The bond bar** | Each Heroine's Morale is on her card at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
+| **After** | Two parts kept from what you left whole, and every limb mended free. The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
+| **The bond bar** | Each Heroine's Morale is on her seat at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
 
 - **Morale is paid after,** and the briefing says how much: 10 for a short mission, 15 for a standard one, 25 for an
   Operation (definition section 11).
