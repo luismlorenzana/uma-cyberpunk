@@ -71,15 +71,20 @@ nothing owed, and nothing moves while the game's closed (`apps/web/src/ship/econ
 
 | Store | Starts | Holds | Comes from | Goes on | Its bond use and its fight use |
 |---|---|---|---|---|---|
-| **Credits** | 60 | No limit | A won fight: a short one 6, a standard one 12, an Operation's 24, a sortie landed 6. A kept part sold at port, 10 | Fitting a room, 40. The bridge's fits. The galley's stores at port, 3 a day's half | The meals the galley's stores make; the fits a sortie flies with |
-| **Parts** | 8 | 40 | A won fight: 1, 2 or 3 by its size, and 1 for a sortie. A kept part broken down in the launch bay, 3 | Mending a sortie's wear, 2 each. The bridge's fits | The ship mended; a hull that starts whole |
-| **The galley's stores** | 14 | 28 | Bought at port, at the market | Two a day, as the crew eat aboard; one on half rations | A meal aboard; a crew that starts a sortie with its full Power |
+| **Credits** | 60 | 300, the strongbox | A won fight: a short one 4, a standard one 8, an Operation's 16, a sortie landed 4. A kept part sold at port, 10. A cutter's salvage, 6. A trade extractor's haul | Fitting a room, 40. The bridge's fits. At port, the galley's stores, 3 a day's half, and parts, 5 each | The meals the galley's stores make; the fits a sortie flies with |
+| **Parts** | 8 | 40 | A won fight: 1, 2 or 3 by its size, and 1 for a sortie. A kept part broken down in the launch bay, 3. A cutter's salvage, 4. A salvage extractor's haul. Bought at port | Mending a sortie's wear, 2, and an Operation's board's, 3. The bridge's fits. An extractor, 6 | The ship mended; a hull that starts whole |
+| **The galley's stores** | 14 | 28 | Bought at port, at the market. A crops extractor's haul | Two a day, as the crew eat aboard; one on half rations | A meal aboard; a crew that starts a sortie with its full Power |
 
 **Standing orders,** chosen at the mess: full rations, two of the galley's stores a day; or half rations, one, when every sortie's first
 round has a Power less. Run out, and it's half rations until the galley's stocked again: weaker, never anything worse.
 
-**Wear.** A sortie wears the ship: 2 parts mend it, landed or not. What the parts can't pay is wear, and each point takes 4 off the
-hull at the start of the next sortie (never below 20), until the day's end finds the parts to mend it.
+**Wear.** A sortie wears the ship: 2 parts mend it, landed or not. So does an Operation's board, where the ship carries the five down
+and back: 3 parts ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)). What the parts can't pay is wear, and each point
+takes 4 off the hull at the start of the next sortie (never below 20), until the day's end finds the parts to mend it.
+
+**The strongbox holds 300 credits** ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)): more than the dearest thing
+on the list three times over, so it never stands between the ship and something to buy, and the gathering can't make a hoard of them.
+Without the gathering it's never half full; with it, it fills only once everything's bought (see "The pace").
 
 **What the ship buys,** each once, and kept with the ship:
 
@@ -109,8 +114,29 @@ party down (`games/cyberpunk/hub.md`, "The ship"), and now ship assets you send 
 | **How many** | Two out at once, one of the crew in each |
 | **While she's out** | She isn't aboard: no visit, and the Crew Book says she's on a cutter |
 
-Where a cutter's sent is the choice: the gathering ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)) adds the freed
-worlds' hotspots and extractors as places a run can go.
+Where a cutter's sent is the choice: to salvage, or, once an extractor's set, for the haul (see "Gathering").
+
+## Gathering
+
+**What keeps the ship running comes from the freed worlds** ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)), on
+the stores engine's sources and runs and the gathering research (uma-platform's `docs/ecosystem/place.md`): survey a freed world for its
+hotspots, choose where to set its extractor, and send a cutter with one of the crew to bring the haul home. It's all on the star map and
+in the launch bay, outside the calendar's time, and nothing moves while the game's closed (`apps/web/src/ship/economy.ts`).
+
+| | |
+|---|---|
+| **Survey** | Any freed world, free, from the star map: it shows its three hotspots, the one it's rich in first |
+| **The hotspots** | Salvage, 1 part a day; crops, 1 of the galley's stores a day; trade, 1 credit a day (goods sold as they come in). Each builds up to five days' worth, and stops there |
+| **Rich** | Each world is rich in one of them, which gives twice as much and holds twice as much: two worlds in salvage, two in crops, one in trade |
+| **An extractor** | One a world, on the hotspot you choose: 6 parts, once, and it stays |
+| **The haul** | A cutter sent with one of the crew, back after two days or the next Operation's board, whichever comes first, and it never fails. "Bring them home" takes everything every extractor has built up, as well as any salvage that's back. Only a haul brings an extractor's build-up home |
+
+- **The choice is where and whom:** which hotspot on which world, and which of the crew is away on the cutter (she isn't aboard while
+  she's out). One tap gathers it all; there's no tapping game.
+- **A crops extractor on a world rich in crops feeds the crew on full rations,** and the galley's never bought at port again; one
+  elsewhere feeds them half. That's what the gathering's for: the ship stops paying for its upkeep and puts the credits into the list.
+- **Parts and the galley's stores stop at their holds,** and the credits at the strongbox, so an extractor left alone never makes a
+  hoard.
 
 ## The people aboard
 
@@ -122,12 +148,31 @@ with no party) is listed in the Crew Book and the register.
 
 ## The pace
 
-Sixty days aboard, held by `economy.test.ts`: a chapter every other day with its road and its objective won, one in three an Operation
-with a sortie over it; the galley stocked at every port, twice a week; everything bought as soon as the stores allow it; and half the
-kept parts sold. The galley's never short, everything's bought by day 36, the credits never go below nothing, and at day 60 there are
-214 left, the parts hold full. That's a few weeks' upkeep in hand and nothing like a hoard: the gathering
-([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)) and the ports ([#330](https://github.com/luismlorenzana/uma-cyberpunk/issues/330))
-add what's next to spend on.
+**Without the gathering,** sixty days aboard, held by `economy.test.ts`: a chapter every other day with its road and its objective won,
+one in three an Operation with a sortie over it; the galley stocked and the parts topped up at every port, twice a week; everything
+bought as soon as the stores allow it; and half the kept parts sold.
+
+| | Day |
+|---|---|
+| The three rooms | 1, 12, 24 |
+| Plating, armour | 36, 50 |
+| The condenser | 68, past the two months (the test holds the first five by day 60): there's always something to work towards |
+
+The galley's never short, the credits never go below nothing, and at day 60 there are 54 left (98 at day 90), the parts hold full.
+
+**With the gathering,** ninety days, held by `gathering.test.ts`: the same, and from day 30 two freed worlds surveyed, crops on the one
+rich in crops and trade on the one rich in trade, a haul sent whenever a cutter's free, and the galley bought at port only when it's low
+(which is why the rooms come sooner, before the gathering starts).
+
+| | Day |
+|---|---|
+| The three rooms | 1, 6, 14 |
+| Plating, armour, the condenser | 26, 36, 42 |
+| The strongbox full | 66, once there's nothing left on the list |
+
+The galley's never short and never bought at port after day 30; at day 60 there are 234 credits. Neither starves, and neither floods:
+the fights pay less than they did ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329) had 6, 12, 24 and 6), so the
+worlds matter, and the strongbox stops the credits once the list is bought.
 
 ## Walking figures
 

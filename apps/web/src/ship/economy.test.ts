@@ -15,7 +15,8 @@ describe('the ship’s stores', () => {
   it('start with credits, parts and the galley’s stores, and pay a won fight by how big it was', () => {
     expect(start().have).toEqual({ credits: 60, parts: 8, galley: 14 })
     expect([payOf({ encounter: 'the-sweep', won: true }), payOf({ encounter: 'dry-lock', won: true }), payOf({ encounter: 'capital-nacre', won: true }), payOf({ encounter: 'capital-nacre', won: false })]).toEqual([PAY.short, PAY.standard, PAY.operation, {}])
-    expect(hear(start(), won('capital-nacre')).have).toMatchObject({ credits: 60 + PAY.operation.credits, parts: 8 + PAY.operation.parts })
+    // An Operation's board also wears the ship 3 parts, mended at once (docs/ship.md, "Wear").
+    expect(hear(start(), won('capital-nacre')).have).toMatchObject({ credits: 60 + PAY.operation.credits, parts: 8 + PAY.operation.parts - 3 })
   })
   it('wear the ship 2 parts a sortie, and keep what the parts can’t pay as wear, mended at the day’s end when they can', () => {
     expect(hear(start(), won('picket')).have.parts).toBe(8 + PAY.sortie.parts - WEAR)
@@ -53,7 +54,7 @@ describe('the ship’s stores', () => {
 
 describe('the pace (docs/ship.md, "The pace")', () => {
   // Sixty days aboard: a chapter every other day, its road and its objective won (one in three an Operation, with a sortie over it), the
-  // galley stocked at every port (two a week), everything bought as soon as it can be, and half the kept parts sold.
+  // galley stocked and the parts topped up at every port (two a week), everything bought as soon as it can be, half the kept parts sold.
   it('neither starves nor floods', () => {
     let s = start(), bought = 0, lowest = Infinity, short = 0
     const buyable = [BUY.room, BUY.room, BUY.room, BUY.plating, BUY.armour, BUY.condenser]
@@ -67,12 +68,14 @@ describe('the pace (docs/ship.md, "The pace")', () => {
         if (d % 4 === 0) s = hear(s, { type: 'rpg/parted', id: 'arm/shield', how: 'sell' })
       }
       if (d % 7 === 3 || d % 7 === 6) try { s = economy.apply(s, { type: 'economy/stock', amount: 99 }, world()).state as Economy } catch { /* full already */ }
+      if ((d % 7 === 3 || d % 7 === 6) && (s.have.parts ?? 0) < 10) try { s = economy.apply(s, { type: 'economy/parts', amount: 10 }, world()).state as Economy } catch { /* full */ }
       while (bought < buyable.length && Object.entries(buyable[bought]!).every(([id, n]) => (s.have[id] ?? 0) >= n)) { s = hear(s, { type: 'ship/bought', amounts: buyable[bought] }); bought += 1 }
       lowest = Math.min(lowest, s.have.credits ?? 0)
     }
-    // Never short of food, everything bought within the two months, and what's left over is a few weeks' upkeep, not a hoard.
-    expect([short, bought]).toEqual([0, buyable.length])
+    // Never short of food; all but the last fit bought within the two months, so there's always something to work towards.
+    expect([short, bought]).toEqual([0, buyable.length - 1])
     expect(lowest).toBeGreaterThanOrEqual(0)
-    expect(s.have.credits).toBeLessThan(300)
+    // And without the gathering the strongbox is never near full.
+    expect(s.have.credits).toBeLessThan(STORES.stores.credits.cap / 2)
   })
 })
