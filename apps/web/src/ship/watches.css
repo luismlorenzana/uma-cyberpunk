@@ -15,7 +15,7 @@
   font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d;
 }
 .ue-root .cp-bill :is(button[aria-pressed=true],button:active) { background: #144d62; border-color: #82ffef; color: white; }
-.cp-bill .cp-rota { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); min-height: 0; gap: .65em; flex: 1; }
+.cp-bill .cp-rota { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); min-height: 0; gap: .65em; flex: 1; }
 .cp-rota div { display: flex; flex-direction: column; background: #071424a6; }
 .cp-rota ul { overflow: auto; min-height: 0; }
 .cp-rota li { border-top: 1px solid #40556a; padding-right: .3em; }
@@ -28,3 +28,4 @@
 .cp-posts li { flex-wrap: wrap; border-top: 1px solid #40556a; }
 .cp-posts label { display: flex; flex-direction: column; gap: .2em; flex: 1; }
 .ue-root .cp-posts select { min-height: 44px; font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d; }
+.cp-rota li span { flex: 1; overflow-wrap: anywhere; }

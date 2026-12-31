@@ -1,8 +1,8 @@
 import { life, PORT, portOn, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
 import type { RpgState } from '@cyber/rules/battle'
 import { tuneMorale } from './morale'
-import { arrivals, shoreLeave, type Ship } from './ship/ship'
-import { canSee, location } from './ship/watch'
+import { arrivals, capitalEnding, shoreLeave, type Ship } from './ship/ship'
+import { canSee, localDay, location } from './ship/watch'
 import { awayOf, type Economy } from './ship/economy'
 import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
 
@@ -51,8 +51,11 @@ export const roster: typeof life = {
     return { ...reply, state: rosterAt(reply.state, arrivals(world.read<StoryState>('story'))) }
   },
   hear(state, event, world) {
-    const next = life.hear!(state, event, world)
+    let next = life.hear!(state, event, world)
     if (event.type !== 'story/done') return next
+    // A freed capital's Free Day is kept the day its chapter ends, wherever the player is (docs/life.md, "The Captain's own days").
+    const capital = capitalEnding(event.scene), festival = capital && localDay(next, capital.id, capital.name)
+    if (festival) { try { next = life.apply(next, { type: 'life/keep-day', festival }, world).state } catch { /* Life keeps no day it can't */ } }
     const pair = /^pair\/(\d+)\/boarding\/scene$/.exec(event.scene)
     return pair ? rosterAt(next, new Set([Number(pair[1])])) : next
   },

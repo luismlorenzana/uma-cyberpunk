@@ -13,7 +13,7 @@ import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
 import { FOUND } from '../battle/words'
 import './ship.css'
-import { canSee, localDay, location, POST_SPOT, resting, working } from './watch'
+import { canSee, location, POST_SPOT, resting, working } from './watch'
 import { residentName, residentsOf, stewardName, welcomeFor, WELCOME_SAYS } from './people'
 
 const kit = () => drawnKit('ship')
@@ -37,16 +37,6 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const have = (id: string) => stock?.have[id] ?? 0, cost = (c: Readonly<Record<string, number>>) => Object.entries(c).map(([id, n]) => `${n} ${id}`).join(', ')
   const story = state<StoryState>('story')
   const systems = use(systemsOf(library))
-  useEffect(() => {
-    const last = story?.played.at(-1)?.scene
-    const system = last && systems.find(s => s.last === last)
-    if (!system) return
-    const festival = localDay(life, system.id, system.name)
-    if (festival) {
-      const order = { type: 'life/keep-day', festival } as const
-      send(order)
-    }
-  }, [life, story, systems, send])
   const boarded = arrivals(story)
   const crew = passengers(life, boarded, systems)
   const destination = destinationOf(systems, life, story)

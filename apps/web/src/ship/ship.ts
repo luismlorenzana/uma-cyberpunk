@@ -133,6 +133,9 @@ export function canLand(life: LifeState, ship: Ship, free: boolean) {
   return ship.ready && free && life.part === 'second' && !!portOn('cyberpunk', life.day)
 }
 
+/** The system whose capital's chapter this scene ends, from the systems read last (`systemsOf`): its last step, or the chapter itself. */
+export const capitalEnding = (scene: string, systems: readonly System[] = charted) => systems.find((s) => s.last === scene || `home/${s.id}/capital` === scene)
+
 export const freed = (system: System, story?: StoryState) =>
   hasPlayed(story, `home/${system.id}/capital`) || !!system.last && hasPlayed(story, system.last)
 

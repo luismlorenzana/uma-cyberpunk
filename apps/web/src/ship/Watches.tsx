@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { Room } from '@cyber/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from '../battle/rooms'
-import { handFor, handSays, location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
+import { handFor, handSays, location, onDuty, POST_ROOMS, postOf, resting, weekOf, working, type PostRoom } from './watch'
 import { postable, shoreLeave, systemsOf, type Order, type Ship, type System } from './ship'
 import { awayOf, POSTED, type Economy } from './economy'
 import { residentName, residentsOf } from './people'
@@ -42,6 +42,13 @@ export default function Watches() {
   const story = state<StoryState>('story'), away = awayOf(state<Economy>('stores')), shore = shoreLeave(life, story, systems)
   const friends = Object.keys(life.bonds).filter(id => life.bonds[id]?.tier && !life.bonds[id]?.aboard)
   const name = (id: string) => person(id)?.name ?? 'Crew member'
+  // The residents on the bill's day (docs/life.md, "Watches and ports"): at her post, resting from it, or at her own room's work.
+  const residents = residentsOf(person)
+  const residentOn = (r: { id: string; post: PostRoom }, on: number) => {
+    const held = postOf(ship, r.id)
+    if (held && on >= held[1].since) return working(held[1], on) ? POST_SAYS[held[0]].title : 'Resting'
+    return POST_SAYS[r.post].title
+  }
   function postTo(room: PostRoom, id: string | null) {
     const order: Order = { type: 'ship/post', room, id }
     send(order)
@@ -89,6 +96,7 @@ export default function Watches() {
       <div><h2>{parts.first} · {duty.length}</h2><ul>{duty.map(row)}</ul></div>
       <div><h2>{parts.second} · {free.length}</h2><ul>{free.map(row)}</ul></div>
       <div><h2>Channel · {friends.length}</h2><ul>{friends.map(row)}</ul></div>
+      <div><h2>Residents · {residents.length}</h2><ul>{residents.map(r => <li key={r.id}><span>{residentName(r)}</span><small>{residentOn(r, day)}</small></li>)}</ul></div>
     </section>
     <section className="cp-posts" aria-label="Posts">
       <h2>Posts</h2>

@@ -1,5 +1,5 @@
 // docs/life.md. Life publishes the rotation. Only today's pair of exceptions belongs to the ship.
-import { bondOf, calendarOf, dateOf, festivalOn, isOff, placeOf, PORT, portOn, SHIP, skyOf, waysFor, type LifeState } from '@luismlorenzana/uma-life'
+import { bondOf, calendarOf, calendarYearLabel, dateOf, festivalOn, isOff, placeOf, PORT, portOn, SHIP, skyOf, waysFor, type LifeState } from '@luismlorenzana/uma-life'
 import { hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 
 export interface Exchange { day: number; cover: string; relieved: string }
@@ -67,9 +67,15 @@ export function handFor(life: LifeState, id: string) {
 /** What a hand gave, in the ship's words. */
 export const handSays = (name: string, gained: number) => `You stood part of her watch with ${name}. Morale +${gained}.`
 
-/** Open Channel, Signal 16 (docs/life.md, "The Captain's own days"): every channel stays open that day. */
-export const OPEN_CHANNEL = { season: 1, day: 16 } as const
-export const openChannel = (day: number) => { const at = dateOf('cyberpunk', day); return at.season === OPEN_CHANNEL.season && at.day === OPEN_CHANNEL.day }
+/** Open Channel (docs/life.md, "The Captain's own days"): every channel stays open that day. Its day is the pack's: the calendar's
+ * `open-channel` festival, or the year's second festival when the pack names none so. */
+export const OPEN_CHANNEL = 'open-channel'
+export function openChannel(day: number) {
+  const { festivals } = calendarOf('cyberpunk'), it = festivals.find((f) => f.id === OPEN_CHANNEL) ?? festivals[1], at = dateOf('cyberpunk', day)
+  return !!it && at.season === it.season && at.day === it.day
+}
+/** A day as the ship's log writes it, on the pack's calendar: the season's name, the day, and the year as the pack labels it. */
+export const logDate = (day: number) => { const at = dateOf('cyberpunk', day); return `${calendarOf('cyberpunk').seasons[at.season]} ${at.day} · ${calendarYearLabel('cyberpunk', day)}` }
 
 /** A sample without parties has no two-part introduction. On Open Channel, anyone you've met can be called, her own channel open or not. */
 export function contact(life: LifeState, id: string, story?: StoryState) {
@@ -90,8 +96,12 @@ export function weekOf(life: LifeState) {
   })
 }
 
+/** A freed capital's Free Day (docs/life.md, "The Captain's own days"): kept the day its chapter ends, under the system's name, or, when
+ * that day's a festival already or another kept day holds it, the next day that isn't. Never lost. Nothing when it's kept already. */
 export function localDay(life: LifeState, id: string, name: string) {
-  if (!name || life.days?.some(d => d.id === id) || festivalOn('cyberpunk', life.day, life.days)) return
-  const { season, day } = dateOf('cyberpunk', life.day)
-  return { id, name, season, day, small: true as const }
+  if (!name || life.days?.some(d => d.id === id)) return
+  let day = life.day
+  while (festivalOn('cyberpunk', day, life.days)) day += 1
+  const { season, day: n } = dateOf('cyberpunk', day)
+  return { id, name, season, day: n, small: true as const }
 }

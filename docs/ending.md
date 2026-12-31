@@ -14,7 +14,8 @@ her road open. Nothing in the watch bill or her post changes her answer.
 The wedding is aboard. Keep the date against her own entry. A single shared cabin
 opens to the two of you. The log lists every marriage openly, with separate pages
 and separate choices. There is no maximum and choosing a visitor never displaces
-anybody. The log records the date using the calendar that belongs to the pack.
+anybody. The log records the date using the calendar that belongs to the pack: the season's name, the day, and the year as the pack labels it
+(`logDate`, Life's `calendarYearLabel`; [#412](https://github.com/luismlorenzana/uma-cyberpunk/issues/412)).
 
 ## Her page → Shared quarters
 
