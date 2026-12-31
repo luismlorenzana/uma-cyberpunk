@@ -11,7 +11,8 @@ it('has a staging, an objective in the canon’s words and two ways down for eve
     expect(STAGINGS[id], id).toBeDefined()
     expect(OBJECTIVE[MISSIONS[id]!.goal.kind], id).toBeTruthy()
     const ways = landingsOf(MISSIONS[id]!)
-    if (MISSIONS[id]!.landings) expect(new Set(ways).size, `${id}: ${ways.join(', ')}`).toBe(ways.length)
+    expect(ways, id).toHaveLength(2)
+    expect(new Set(ways).size, `${id}: ${ways.join(', ')}`).toBe(2)
   }
 })
 it('reads the pack’s six briefs, and its four of the others, round the boards', () => {

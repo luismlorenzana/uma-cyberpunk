@@ -49,7 +49,7 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
 | **Garden**, **gym**, **lookout** | Fitted, one as each pair arrives | `garden`, `gym`, `observation` | |
 | **Battery** | The first capital freed | `battery` | Strike from orbit: one of your Orders on the ground |
 | **Med bay** | The second | `medbay` | Pull her out: one of your Orders |
-| **Flight deck** | The third | `flight-deck` | Drop a wall: one of your Orders, and more landing tiles |
+| **Flight deck** | The third | `flight-deck` | Drop a wall: one of your Orders, and two more marked tiles on every landing |
 | **Workshop** | The fourth | `workshop`, from the launch bay | Every part of every rig a Mark better |
 | **Reactor** | The fifth | `engine-room`, from the launch bay | A Power more every round on the bridge |
 

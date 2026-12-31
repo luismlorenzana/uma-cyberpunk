@@ -11,8 +11,8 @@
 **Where the canon differs, it wins.** Two places do so far, both in `games/cyberpunk/power.md`. There are always five on the
 board, except in her opening, so a chapter's rescue is the cage car: Shift change's platform with all five
 ([Operations](../operations.md)). And the Captain gives two Orders a mission, so there's no
-third: what the ship's Uplink gives instead is for the ship's own page
-([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220)).
+third, and no Uplink: five capitals send the ship five rooms, and none of them is a relay's
+([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220), [#396](https://github.com/luismlorenzana/uma-cyberpunk/issues/396)).
 
 ## The short answer
 
@@ -70,7 +70,7 @@ What this game takes from Front Mission and Triangle Strategy, and from six more
 
 ```mermaid
 flowchart LR
-  brief[Briefing: 30 seconds] --> squad[Pick five]
+  brief[Briefing: 30 seconds] --> squad[Her party's five]
   squad --> hangar[Hangar, if you want]
   hangar --> bridge[Bridge approach: 3 minutes, some missions]
   bridge --> drop[Choose where to land]
@@ -83,13 +83,13 @@ flowchart LR
 | Step | What you do | What it decides |
 |---|---|---|
 | **Briefing** | Read one screen: what we want, what's in the way, one warning, what it costs in Morale | Who to bring: "two levels up", "a door that needs hacking" |
-| **Squad** | Pick five. Story missions name one or two who must go. Nobody is ever too tired to go | Roles, partners, whose perks are lit |
+| **Squad** | Her party's five, or for a pair her party and then her sister party's; tap two to swap their seats ([Operations](../operations.md)). Nobody is ever too tired to go | Roles, partners, whose perks are lit |
 | **Hangar** | Swap parts, or press **Ready** and go. Five saved rigs each | How each of them plays |
 | **Bridge approach** | Some missions start in space | What's missing from the board below |
-| **Landing** | Drop five on the marked tiles; you see the whole board first | Who reaches which side |
+| **Landing** | Drop five on the marked tiles; you see the whole board first. Every board has two landings, each a set of marked tiles: one a seat to start with, one more at each of the crew level's eight landing steps (section 10), and two more with the Flight deck (`landing.ts`) | Who reaches which side |
 | **Mission** | The battle | |
 | **Debrief** | Pick two parts from what you left whole. See what they'll talk about later | Next rigs, next scenes |
-| **Ship** | A freed place sends something: a workshop, a gun, a relay | What you can order from the bridge |
+| **Ship** | A freed place sends something: a workshop, a gun, a flight deck | What you can order from the bridge |
 
 **Three kinds of mission:**
 
@@ -161,15 +161,37 @@ a fifth of fresh.
 | **A yard** | Workshop | The next Mark of parts (section 8) |
 | **A clinic** | Med bay | The Order **Pull her out** |
 | **A gun platform** | Battery | The Order **Strike from orbit** |
-| **A relay** | Uplink | Still to choose: the canon keeps you at two Orders |
-| **A flight field** | Flight deck | More landing tiles, and one swap with someone on the ship mid-mission |
+| **A flight field** | Flight deck | The Order **Drop a wall**, and two more marked tiles on every landing |
 | **A power station** | Reactor | One more Power each round on the bridge |
 
 **Which place gives which** ([#302](https://github.com/luismlorenzana/uma-cyberpunk/issues/302)): the canon doesn't say, so it's
 the order they're freed in. Each capital freed sends the ship one room: the first the Battery, then the Med bay, the Flight deck, the
-Workshop and the Reactor (`ROOMS_FREED`). The Uplink waits, since the canon keeps the Captain at two Orders. They're worked out from
-the story each time, so the save keeps nothing extra, and the ship's bridge lists them. The Workshop makes every part of every rig a
-Mark better, up to the fourth; the Flight deck's extra landing tiles and swap wait for a board that has them.
+Workshop and the Reactor (`ROOMS_FREED`). There's no Uplink, and no swap mid-mission: the canon keeps the Captain at two Orders, and
+the Flight deck's part in a fight is Drop a wall (section 12) and its landing tiles ([#396](https://github.com/luismlorenzana/uma-cyberpunk/issues/396)).
+They're worked out from the story each time, so the save keeps nothing extra, and the ship's bridge lists them. The Workshop makes every
+part of every rig a Mark better, up to the fourth; the Flight deck adds two marked tiles to each landing, so a seat can go on either
+flank.
+
+### Where they come down
+
+**Every board has two landings** ([#396](https://github.com/luismlorenzana/uma-cyberpunk/issues/396), `landing.ts`). The first is where
+the board starts the five; the second is the board's own other landing where it was made with one, and otherwise the first turned over to
+the other flank, across the middle that doesn't run between them and their foes, each seat on the open tile nearest her mirrored one. The
+briefing names each by its side and shows the whole board with the chosen landing's marked tiles lit.
+
+| | Marked tiles on each landing |
+|---|---|
+| **At the first crew level** | Five: one a seat, where the landing starts her |
+| **At each landing step of the crew level** | One more, eight in all by level 20: the open tile nearest the landing |
+| **With the Flight deck** | Two more |
+
+- **An open tile** is on the board, with nothing blocking it, no cover, nobody on it at the start, no cable or anything lying on it, and
+  more than two tiles from any of them.
+- **Each of the five is dropped on a marked tile,** never two on one; tap one of them on the board, then a marked tile, and tap another of
+  yours to swap them. Whoever isn't moved comes down where the landing starts her. A drop off the marked tiles is refused by the rules.
+- **The landing is kept with the fight** (its terms), so a saved fight plays back from where they came down.
+- **The bands are measured with the five where the first landing starts them,** which is where every board started them before, so no
+  band moved.
 
 ### When the ten go together
 
@@ -828,7 +850,7 @@ can you say why in one sentence?*
 
 | Grows | Whose | How | What it gives |
 |---|---|---|---|
-| **Crew level**, 1–20 | Everyone's at once | Story missions won, one each: a chapter's fight, never a contract, which can be taken again and again, and never a sortie | Mostly room: a landing tile eight times, one more of every kind of spare on the Hangar's shelf five times (levels 3, 6, 11, 13 and 18), one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
+| **Crew level**, 1–20 | Everyone's at once | Story missions won, one each: a chapter's fight, never a contract, which can be taken again and again, and never a sortie | Mostly room: a marked landing tile eight times (section 3, "Where they come down"), one more of every kind of spare on the Hangar's shelf five times (levels 3, 6, 11, 13 and 18), one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
 | **Job rank**, 1–5 | Hers, in each job | Going on missions in it, won or lost: 3, 7, 12 and 18 of them. Her own job goes half as fast again, and those on the ship earn half: each of a sortie's four, half a mission in her own job | One skill a rank |
 | **Partner rank**, 0–3 | A pair's | Going on missions together: 2, 6 and 12 of them | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
 

@@ -4,6 +4,7 @@
 import { STORY_LATER } from './tuning'
 import { returned, slotOf } from './foes'
 import { twistOn, type BoardTwist } from './twist'
+import { dropped, type Drop } from './landing'
 import { RpgError, type Link, type Managed, type Mark, type Mission, type Order, type Part, type State, type UnitSetup } from './types'
 
 export type Difficulty = 'story' | 'standard' | 'hard'
@@ -34,8 +35,11 @@ export interface Terms {
   rooms?: readonly Room[]
   /** What the foes who come back remember, by slot (`scars`). */
   scars?: Readonly<Record<string, Part>>
-  /** Where they come down: the mission's own start, or one of its other landings. */
+  /** Where they come down: the board's first landing or its second (`landingsFor`). */
   landing?: number
+  /** Where each of the five was dropped, by seat, on the landing's marked tiles (`dropped`). Whoever isn't here comes down where the
+   * landing starts her. */
+  drop?: Drop
   /** On the second of two linked boards, what the first five managed. */
   before?: Managed
   /** Who she is: the named foes the story sends, by slot (`castOn`). */
@@ -95,13 +99,16 @@ export function linked(m: Mission, before: Managed): Mission {
   }
 }
 
-/** Where the five come down, by the plan. */
-function landed(m: Mission, landing = 0): Mission {
-  if (!landing) return m
-  const at = m.landings?.[landing - 1]
-  if (!at) throw new RpgError('There’s nowhere else to come down.')
+/** Where the five come down: the landing chosen, and each of them where she was dropped on its marked tiles (docs/rpg/definition.md
+ * §3, "Landing"). `extra` is how many marked tiles the landing has beyond its five. */
+function landed(m: Mission, landing = 0, drop?: Drop, extra = 0): Mission {
+  if (!landing && !drop) return m
+  const at = dropped(m, landing, drop, extra)
   return { ...m, units: m.units.map((u) => (at[u.id] ? { ...u, at: at[u.id]! } : u)) }
 }
+/** The board the five land on: its twist, and on the second of two linked boards what the first five left. The briefing marks its
+ * landings on this, as the fight does. */
+export const landingBoard = (first: Mission, { before, variation, twist }: Terms = {}): Mission => { const own = twistOn(twisted(first, variation), twist); return before ? linked(own, before) : own }
 
 /** Some terminals are theirs too (docs/rpg/definition.md §4): from the second act on, every terminal on their half of the board, past the
  * middle line between the five and them, is theirs to throw as well, unless the board keeps it the crew's (`ours`). A terminal a Deck
@@ -117,11 +124,13 @@ export function theirs(m: Mission): Mission {
   return { ...m, switches: m.switches.map((w) => (w.does !== 'hack' && !w.ours && (w.at[i] - middle) * theirSide > 0 ? { ...w, anyone: true as const } : w)) }
 }
 
-export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast, variation, twist }: Terms = {}): Mission {
-  const own = twistOn(twisted(first, variation), twist), came = castOn(landed(before ? linked(own, before) : own, landing), cast)
+export function onTerms(first: Mission, terms: Terms = {}, extra = 0): Mission {
+  const { difficulty = 'standard', rooms = [], scars = {}, landing, drop, cast } = terms
+  // Their terminals are by the board's own middle line, before anybody's dropped, so where the five come down never moves it.
+  const came = castOn(landed(theirs(landingBoard(first, terms)), landing, drop, extra), cast)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
   const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
-  const said: Mission = theirs({ ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) })
+  const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }
   if (difficulty === 'story') return { ...said, temper: 'gentle', rewinds: Infinity, units: said.units.filter((u) => !m.fewer?.includes(u.id)), counts: m.counts.map((c) => ({ ...c, at: c.at + STORY_LATER })) }
   if (difficulty === 'hard') return { ...said, temper: 'fierce', rewinds: 1, units: [...said.units, ...(m.more ?? [])].map((u) => (u.side === 'foe' && !u.collar && !u.fixed ? { ...u, charge: u.charge + 1 } : u)), counts: [...m.counts, ...(m.again ?? [])] }
   return said
