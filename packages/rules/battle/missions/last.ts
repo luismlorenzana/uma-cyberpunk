@@ -90,8 +90,8 @@ export function capital(system: System): Mission {
 /** How each Queen's measured out (`last.test.ts`): her Core, and whether a second of her Chorus stands on the far gantry from the start.
  * Some ways make a Queen far harder than others, so each is set to the same three wins in four. */
 const QUEEN_TUNE: Readonly<Record<Way, { core: number; more: boolean }>> = {
-  duel: { core: 84, more: true }, seal: { core: 76, more: true }, flood: { core: 84, more: true }, decoy: { core: 72, more: false }, burn: { core: 76, more: true },
-  shrug: { core: 68, more: false }, unseen: { core: 68, more: false }, freeze: { core: 84, more: true }, pack: { core: 88, more: false }, unlit: { core: 92, more: true },
+  duel: { core: 96, more: false }, seal: { core: 96, more: false }, flood: { core: 68, more: true }, decoy: { core: 36, more: false }, burn: { core: 114, more: false },
+  shrug: { core: 44, more: false }, unseen: { core: 68, more: false }, freeze: { core: 104, more: false }, pack: { core: 88, more: false }, unlit: { core: 92, more: false },
 }
 /** Where a Queen is fought (docs/foes.md, "The ten Queens"): an outer Queen at her system's node, and the inner five in the Concord.
  * Her rig is the same three tiles in every one of them; what's round it is the place's. */

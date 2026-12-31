@@ -97,8 +97,10 @@ export function decoyAt(s: State, t: Unit, from: Tile): Tile | null {
   for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) { const k: Tile = [t.x + dx, t.z + dz], n = Math.abs(dx) + Math.abs(dz); if (n >= 1 && n <= 2 && inside(s.mission, k) && !walls.has(keyOf(...k)) && !present(s).some((o) => same(at(o), k)) && groundAt(s, k) !== 'fire') out.push(k) }
   return out.sort((a, b) => distance(b, from) - distance(a, from) || a[1] - b[1] || a[0] - b[0])[0] ?? null
 }
-/** Whether she can be aimed at from there. Somebody unseen has to be found: stand beside her, or wait until she strikes. */
-export const inSight = (t: Unit, where: Tile): boolean => !t.hidden || distance(where, at(t)) <= 1
+/** Whether she can be reached from there, by any blow there is: a weapon, a join, a hack, a drop-in, a signature of any shape, a shell or
+ * a watch. Somebody unseen has to be found: stand beside her, or wait until she strikes; a Queen's Core, up on her rig, only from beside
+ * her (docs/foes.md). `there` is where she is, or is stepping to. */
+export const inSight = (t: Unit, where: Tile, there: Tile = at(t)): boolean => !t.hidden || distance(where, there) <= 1
 /** The Lift Exchange's way (the book's, #249): she lights one of your sides each turn, and comes in from the other. Her blow from the front
  * lands on the flank that isn't lit, which turns over with every turn taken, so it's on the forecast before anybody moves. */
 export const unlitSide = (s: State): 'left' | 'right' => (s.turns % 2 ? 'left' : 'right')

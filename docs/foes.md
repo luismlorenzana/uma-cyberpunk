@@ -39,7 +39,7 @@ The highest of them still standing does whatever's done once: she challenges, sh
 | `nacre.inner` | **Leaves a decoy** | The first blow at each of them lands on nothing, and she's up to two tiles away. The forecast says so, and where | Spend something small on it first |
 | `cindervale.outer` | **Sets the floor alight** | Under whoever she strikes. It doesn't touch her | Keep moving, or fight in the wet |
 | `cindervale.inner` | **Shrugs off the first break** | Whatever would have broken first stays at 1 | Break something you don't need with something light |
-| `far-meridian.outer` | **Can't be seen until she strikes** | Nobody can aim at her, hack her or join in on her from further than the next tile. A turn without a strike, and she's hidden again | Stand beside her, or make her come to you |
+| `far-meridian.outer` | **Can't be seen until she strikes** | Nobody can reach her from further than the next tile by any blow there is: a weapon, a join, a hack, a drop-in, a signature of any shape, a shell or a watch. A hit from somebody else doesn't give her away; only her own strike does, or her answer to one. A turn without a strike, and she's hidden again | Stand beside her, or make her come to you |
 | `far-meridian.inner` | **Charges in a line, and freezes it** | A straight run of two tiles or more leaves ice for two rounds. Anybody else who steps on it stops there | Don't stand in her lanes. Fire melts it |
 | `virelai.outer` | **Comes in threes** | Three of them within two tiles of the same one of yours strike as one, for no Charge | Break up any two of them |
 | `virelai.inner` | **Comes in on the flank you aren't watching** | The canon left it to the book, which set it ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). Each turn one of your flanks is lit, and her blow from the front lands on the other one, as a blow from that side does: harder, and past a shield on the lit side. It turns over with every turn taken, so the forecast shows it | Keep your shield on the side that isn't lit, or get round her first |
@@ -179,12 +179,17 @@ people's way shapes the rest:
 Act IV: `queen-<people>`, 11 × 9 at the fourth Mark. **A Queen is part of the board.** Her rig is three tiles wide: her Core on a
 summit three levels up, and round it her left arm, her right arm and her Legs, each a piece of her that fights. Nothing reaches the
 summit while they stand. Break one and it comes apart into light, and its tile is ground to climb on; from there, beside her, her
-Core can be struck, and only from there. Her Core can't be aimed at, hacked or dropped on from further off (it's out of sight,
-as somebody unseen is). Her right arm sings: twice, across the two rows you have to cross, and breaking it stops the song. Her
-Chorus are on the gantry behind her, and two more come by round three.
+Core can be struck, and only from there. Her Core can't be reached from further off by any blow there is, aimed, hacked, dropped on,
+signed at or shelled (it's out of sight, as somebody unseen is), and that holds all fight: a hit never gives her away. Her right arm
+sings: twice, across the two rows you have to cross (on Hard a third time, as every leader's big attack comes once more), and
+breaking it stops the song. Her Chorus are on the gantry behind her, and two more come by round three.
 
 Each is her people's way at its fullest: everybody of hers fights it, the pieces of her too. A decoy never moves a piece of her rig.
-Some ways make a Queen far harder than others, so her Core and her Chorus are set per way to the same three wins in four.
+Some ways make a Queen far harder than others, so her Core and her Chorus are set per way to the same three wins in four. Once her
+Core stayed out of sight all fight ([#389](https://github.com/luismlorenzana/uma-cyberpunk/issues/389)), nobody could shoot it from
+below after a first blow any more, and eight were set again: the duel, the shut ways, the fire, the ice and the unlit flank lost the
+second of their Chorus on the far gantry, four of them with a heavier Core for it, and the flood, the decoy and the shrug have lighter
+Cores.
 
 **Where she is.** Her rig is the same three tiles wherever she is; what's round it is the place's. An outer Queen is fought at her
 system's node: the relay mast's foot (`arclight`), a sunk anchorage with quays (`nacre`), the slag terraces (`cindervale`), a ring of
@@ -199,15 +204,15 @@ have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits
 | | Wins | | Wins |
 |---|---|---|---|
 | `capital-arclight` | 10 of 16 | `queen-arclight-outer` | 9 of 12 |
-| `capital-nacre` | 12 of 16 | `queen-arclight-inner` | 7 of 12 |
-| `capital-cindervale` | 10 of 16 | `queen-nacre-outer` | 9 of 12 |
-| `capital-far-meridian` | 14 of 16 | `queen-nacre-inner` | 8 of 12 |
-| `capital-virelai` | 12 of 16 | `queen-cindervale-outer` | 7 of 12 |
+| `capital-nacre` | 12 of 16 | `queen-arclight-inner` | 9 of 12 |
+| `capital-cindervale` | 10 of 16 | `queen-nacre-outer` | 7 of 12 |
+| `capital-far-meridian` | 14 of 16 | `queen-nacre-inner` | 7 of 12 |
+| `capital-virelai` | 12 of 16 | `queen-cindervale-outer` | 9 of 12 |
 | | | `queen-cindervale-inner` | 9 of 12 |
-| | | `queen-far-meridian-outer` | 11 of 12 |
-| | | `queen-far-meridian-inner` | 7 of 12 |
-| | | `queen-virelai-outer` | 11 of 12 |
-| | | `queen-virelai-inner` | 9 of 12 |
+| | | `queen-far-meridian-outer` | 10 of 12 |
+| | | `queen-far-meridian-inner` | 9 of 12 |
+| | | `queen-virelai-outer` | 10 of 12 |
+| | | `queen-virelai-inner` | 10 of 12 |
 
 **Where they're fought:** a home's `capital` chapter is its capital's Herald, and its `node` chapter is its outer Queen. The game's
 own two last chapters ([#323](https://github.com/luismlorenzana/uma-cyberpunk/issues/323)) are each a Queen's board, and nothing in

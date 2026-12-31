@@ -43,7 +43,7 @@ function pulledTo(s: State, id: string, where: Tile, t: Unit): Tile | null {
 export function canSign(s: State, id: string, where: Tile, aim: Aim): boolean {
   const sign = setupOf(s.mission, id).signature
   if (!sign || sign.shape !== aim.kind || unitOf(s, id).charge < SIGN_COST) return false
-  if (aim.kind === 'line' || aim.kind === 'cone' || aim.kind === 'ring') { const on = signTiles(s, where, aim); return foesOf(s, id).some((f) => on.some((t) => same(t, at(f))) && showing(f, sideOn(s, f, where)).length > 0) }
+  if (aim.kind === 'line' || aim.kind === 'cone' || aim.kind === 'ring') { const on = signTiles(s, where, aim); return foesOf(s, id).some((f) => on.some((t) => same(t, at(f))) && inSight(f, where) && showing(f, sideOn(s, f, where)).length > 0) }
   if (aim.kind === 'field') return inside(s.mission, aim.at) && distance(where, aim.at) <= SIGN_REACH.field
   if (aim.kind === 'swap') return aim.unit !== id && matesOf(s, id).some((u) => u.id === aim.unit && distance(where, at(u)) <= SIGN_REACH.swap)
   const t = foesOf(s, id).find((u) => u.id === aim.unit)
@@ -96,7 +96,7 @@ export function sign(s: State, u: Unit, aim: Aim, cues: Cue[]): void {
 
   if (aim.kind === 'line' || aim.kind === 'cone' || aim.kind === 'ring') {
     const on = signTiles(s, at(u), aim), power = SIGN_POWER[aim.kind]
-    for (const f of foesOf(s, u.id).filter((x) => on.some((t) => same(t, at(x))) && showing(x, sideOn(s, x, at(u))).length)) { touch(f); strike(f, power) }
+    for (const f of foesOf(s, u.id).filter((x) => on.some((t) => same(t, at(x))) && inSight(x, at(u)) && showing(x, sideOn(s, x, at(u))).length)) { touch(f); strike(f, power) }
   } else if (aim.kind === 'leap') { const t = unitOf(s, aim.unit); [u.x, u.z] = aim.at; u.face = toward(at(u), at(t)); cues.push({ kind: 'face', unit: u.id, face: u.face }); touch(t); strike(t, SIGN_POWER.leap, aim.part) }
   else if (aim.kind === 'throw') {
     const t = unitOf(s, aim.unit), from = at(t), drop = Math.max(0, heightAt(s.mission, from) - heightAt(s.mission, aim.at))
@@ -110,13 +110,14 @@ export function sign(s: State, u: Unit, aim: Aim, cues: Cue[]): void {
   } else if (aim.kind === 'push') { const t = unitOf(s, aim.unit); touch(t); strike(t, SIGN_POWER.push); if (!s.over && up(t)) push(s, u.id, t, at(u), SIGN_PUSH, cues) }
   else if (aim.kind === 'swap') { const t = unitOf(s, aim.unit), mine = at(u); [u.x, u.z] = at(t); [t.x, t.z] = mine; touch(u); touch(t) }
   else if (aim.kind === 'mark') { const t = unitOf(s, aim.unit); t.marked = s.time + MARK_FOR; cues.push({ kind: 'marked', unit: t.id }); touch(t) }
-  else for (const x of standing(s)) if (!setupOf(s.mission, x.id).fixed && fieldTiles(s, aim.at).some((t) => same(t, at(x)))) touch(x)
+  else for (const x of standing(s)) if (!setupOf(s.mission, x.id).fixed && fieldTiles(s, aim.at).some((t) => same(t, at(x))) && inSight(x, at(u))) touch(x)
   if (s.over) return
 
   // The twist, on whichever of them it's for. Nobody there: whoever's beside her, or beside whoever she did it with.
   const beside = (x: Unit) => [u, ...touched].some((o) => distance(at(x), at(o)) <= 1)
   const pick = (side: Unit[]) => { const hit = side.filter((x) => touched.includes(x)); return hit.length ? hit : side.filter(beside) }
-  const foes = () => pick(foesOf(s, u.id)), mates = () => pick(matesOf(s, u.id)), struck = aim.kind !== 'swap' && aim.kind !== 'mark' && aim.kind !== 'field'
+  // Nobody out of sight takes a twist, wherever it lands (docs/foes.md, `unseen`).
+  const foes = () => pick(foesOf(s, u.id).filter((f) => inSight(f, at(u)))), mates = () => pick(matesOf(s, u.id)), struck = aim.kind !== 'swap' && aim.kind !== 'mark' && aim.kind !== 'field'
   if (twist === 'later') for (const f of foes()) { f.next += SIGN_DELAY; cues.push({ kind: 'later', unit: f.id }) }
   if (twist === 'sooner') { u.next -= SIGN_DELAY; cues.push({ kind: 'sooner', unit: u.id }) }
   if (twist === 'spill') for (const f of foes()) if (f.charge > 0) { f.charge = 0; cues.push({ kind: 'charge', unit: f.id, now: 0, why: 'spilled' }) }
