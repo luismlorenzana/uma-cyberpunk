@@ -183,11 +183,20 @@ in the launch bay, outside the calendar's time, and nothing moves while the game
 
 ## The people aboard
 
-The canon's ship has residents as well as crew, and a **Steward** who keeps it running (`games/cyberpunk/hub.md`). The game reads them
-from the pack: the Steward as `person/steward`, each resident as `person/resident-<n>` with where she works aboard, and the Steward's
-welcome on a pair's first day ([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347), the story lane's). Until those are
-accepted, the Steward is named by her place, at the mess where rooms are fitted, and any resident the cast already has (someone aboard
-with no party) is listed in the Crew Book and the register.
+The canon's ship has residents as well as crew, and a **Steward** who keeps it running; the Captain runs the residents
+(`games/cyberpunk/hub.md`, "The ship"; `player.md`, "What you do"). The game reads them from the pack: the Steward as `person/steward`,
+each resident as `person/resident-<n>` with where she works aboard, and the Steward's welcome on a pair's first day
+([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347), the story lane's). Neither the book nor the golden stand-ins have
+them yet ([uma-platform #496](https://github.com/luismlorenzana/uma-platform/issues/496) asks for stand-ins), so today the Steward is
+named by her place, at the mess where rooms are fitted, and nobody's aboard but the crew.
+
+**Not built yet: [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371).** On the stand-ins:
+
+| | |
+|---|---|
+| **The residents** | Aboard from the start, at their own work (one of Life's ship spots each), in the Crew Book and the register, and found in their rooms |
+| **Posted like the crew** | To any working room ("Posting the crew"), on the same three days and a rest; and since they never fly or go down, a room a resident holds keeps working while the crew are on a sortie or a cutter |
+| **The Steward** | At the mess, where rooms are fitted and the ledger's kept; her welcome plays on a pair's first day aboard |
 
 ## The pace
 

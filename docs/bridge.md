@@ -317,8 +317,27 @@ a sortie (`readingsOf`, `HABIT_EDGE` in `bridge.ts`; the briefing says it at her
 - **Measured** (`habits-aboard.test.ts`): with every station's habit reading, and again with a timing one at engineering, no one order lands
   under the picket, any keel ship, the crossing or any of the six patrols, and the rules' search still lands each three ways.
 
+## The later acts' sorties
+
+**Not built yet: [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369).** The canon's six cues are built, each over its
+board, and the deck has its patrols. The book's bridge register has more, in the later acts: each Reach's arrival, the Palinode's, the
+Concord's and the Hush's (`games/cyberpunk/battle.md`, "The acts in Operations"). They're built now, on these rules, and flown before the
+board they're over, the way each capital's keel ship is:
+
+| Sortie | Flown before | Her ship |
+|---|---|---|
+| **A Reach's arrival**, one for each system | The pair's expedition to that Reach, on its first board | That system's keel ship again, with her outer people's way: the keel and the guns a step up from the capital's |
+| **The Palinode's** | The expedition to the Palinode, on its first board | A keel ship of her own, with something of yours out there (one of the six cues' wards) |
+| **The Concord's** | The first finale's road | A keel ship with the inner Queen's way |
+| **The Hush's** | The second finale's road | A picket with the Hush's way, and something of yours out there |
+
+- **Measured as the rest:** no one order lands under any of them, random orders all but never do, and the rules' search lands each three
+  ways; the packet writes their numbers here, as "Keel ships" has the capitals'.
+- **What it changes below** is what you broke, as every sortie does.
+- **Who's protecting what** is the board's own words, from the pack; until the book has them, the golden stand-in's.
+
 ## What isn't here yet
 
 | What | Where |
 |---|---|
-| The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | The book's bridge register has them; they're flown on these six's rules when their chapters are written |
+| The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), "The later acts' sorties" |
