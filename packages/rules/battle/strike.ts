@@ -72,6 +72,10 @@ export function joiners(s: State, striker: string, target: string, part?: Part):
   return out
 }
 
+/** Her own strike finds somebody unseen (docs/foes.md, `unseen`). A Queen's Core is out of sight up on her rig all fight. */
+function reveal(s: State, u: Unit, cues: Cue[]) {
+  if (u.hidden && !setupOf(s.mission, u.id).aloft) { u.hidden = false; cues.push({ kind: 'seen', unit: u.id }) }
+}
 /** Somebody's blacked them out, so none of them answers. */
 const hushed = (s: State, side: string) => !!s.quiet && s.quiet.side === side && s.quiet.until > s.time
 function spend(s: State, u: Unit, cues: Cue[], n = 1) {
@@ -140,7 +144,7 @@ export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, am
     cues.push({ kind: 'leave', unit: t.id })
     if (s.mission.goal.kind === 'beat' && s.mission.goal.unit === t.id) s.over = { won: true }
   }
-  if (t.hidden && t.here) { t.hidden = false; cues.push({ kind: 'seen', unit: t.id }) }
+  // Taking a hit never gives her away (docs/foes.md): only her own strike does.
   sheds(s, t, cues)
   return broke
 }
@@ -228,8 +232,10 @@ export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: str
   // The Lift Exchange lights one side and comes in from the other (docs/foes.md): from the front, her blow lands on a flank, the
   // one that isn't lit this turn.
   const side = facing ?? (wayOf(s, unit) === 'unlit' && sideOn(s, t, at(a)) === 'front' ? unlitSide(s) : undefined)
-  const blow = blowFrom(s, w, at(a), t, by, side, share), seen = side ? aimable(w, showing(t, side)) : targetable(s, t, at(a), w, called)
+  const blow = blowFrom(s, w, at(a), t, by, side, share), seen = !inSight(t, at(a)) ? [] : side ? aimable(w, showing(t, side)) : targetable(s, t, at(a), w, called)
   if (!seen.length) return false
+  // Answering a blow is striking one: somebody unseen is found by it. A Queen up on her rig never is.
+  if (by === 'counter') reveal(s, a, cues)
   cues.push({ kind: 'attack', by, unit, target, arm, from: blow.from, cover: blow.cover, ...(blow.smoke && { smoke: true as const }) })
   const first = pick && seen.includes(pick) ? pick : closest(t, seen)
   const parts = w.pattern === 'all' ? seen : w.pattern === 'two' ? [first, ...NEXT[first].filter((p) => seen.includes(p)).slice(0, 1)] : [first]
@@ -347,8 +353,8 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   const where = at(a), w = armFor(s, unit, where, strike)!, move = strike.charged ? w.charged! : null
   if (move) { spend(s, a, cues); cues.push({ kind: 'charged', unit, move }) }
   if (strike.called) spend(s, a, cues, CALL_COST)
-  // Nobody can step in front of a fire.
-  if (a.hidden) { a.hidden = false; cues.push({ kind: 'seen', unit }) }
+  // Nobody can step in front of a fire. Striking, somebody unseen is seen.
+  reveal(s, a, cues)
   // What was standing there wasn't her. Everybody's blow is spent on it.
   const real = w.pattern === 'cone' ? null : decoyAt(s, t, where)
   if (real) {

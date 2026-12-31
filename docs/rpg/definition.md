@@ -1033,7 +1033,7 @@ come:** her habit counting at a station.
 |---|---|---|---|
 | **Rewinds** | As many as you like | 3 a mission | 1 |
 | **Foes** | They don't gang up on the hurt | They do what they'd do | They hold Charge for you, and finish the hurt |
-| **Big attacks** | A round longer to answer | As written | As written, and Lieutenants have two |
+| **Big attacks** | A round longer to answer | As written | As written, and each leader's comes once more: a Lieutenant's big attack, a capital Herald's, and a Queen's song |
 | **On the board** | Fewer guards | As written | One more group, and every foe comes in with a Charge more |
 
 Never more health on the enemy. Change it at any briefing. Her opening has no briefing, so it's always Standard. The pick is kept

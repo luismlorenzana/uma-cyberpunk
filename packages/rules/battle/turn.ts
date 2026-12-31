@@ -217,7 +217,7 @@ function lookout(s: State, u: Unit, walked: Dir | null): Dir {
 /** Where she'd come down behind somebody, or null: a free tile, near enough, and nothing hiding who's there. */
 export function dropTo(s: State, id: string, whom: string): Tile | null {
   const u = unitOf(s, id), t = s.units.find((x) => x.id === whom)
-  if (!t || !t.here || t.kneels || t.held || sideOf(s, whom) === sideOf(s, id) || t.hidden || setupOf(s.mission, whom).fixed || !has(s, id, 'drop-in') || u.charge < DROP_COST || u.pinned || u.hp.legs <= 0) return null
+  if (!t || !t.here || t.kneels || t.held || sideOf(s, whom) === sideOf(s, id) || !inSight(t, at(u)) || setupOf(s.mission, whom).fixed || !has(s, id, 'drop-in') || u.charge < DROP_COST || u.pinned || u.hp.legs <= 0) return null
   const to = behind(t)
   return within(at(u), at(t), DROP_REACH) && inside(s.mission, to) && !wallsFor(s, id).has(keyOf(...to)) && !present(s).some((o) => o.id !== id && same(at(o), to)) && !smokeBetween(s, at(u), at(t)) ? to : null
 }
@@ -240,7 +240,7 @@ function walk(s: State, u: Unit, path: readonly Tile[], how: { lunge?: number; l
     from = to
   }
   for (let i = 1; i < path.length; i += 1) {
-    const eyes = standing(s).find((w) => w.watching && sideOf(s, w.id) !== sideOf(s, u.id) && watchTiles(s, w.id).some((t) => same(t, path[i]!)))
+    const eyes = standing(s).find((w) => w.watching && sideOf(s, w.id) !== sideOf(s, u.id) && inSight(u, at(w), path[i]!) && watchTiles(s, w.id).some((t) => same(t, path[i]!)))
     if (!eyes) continue
     go(i)
     eyes.watching = null
@@ -470,7 +470,8 @@ function work(s: State, u: Unit, job: Job, cues: Cue[]) {
   if (job.kind === 'shell') {
     u.shells -= 1
     const under = shellTiles(s, job.at), power = atPar(s, SHELL.power)
-    for (const o of standing(s).filter((x) => under.some((t) => same(t, at(x))))) for (const part of ['legs', 'core'] as const) if (!s.over && !o.kneels && o.here && o.hp[part] > 0 && !(part === 'core' && o.held)) dealt(s, 'shell', u.id, o, part, power, false, cues)
+    // A shell's dropped from afar: whoever's out of sight under it isn't hit (docs/foes.md, `unseen`, and a Queen up on her rig).
+    for (const o of standing(s).filter((x) => under.some((t) => same(t, at(x))) && inSight(x, at(u)))) for (const part of ['legs', 'core'] as const) if (!s.over && !o.kneels && o.here && o.hp[part] > 0 && !(part === 'core' && o.held)) dealt(s, 'shell', u.id, o, part, power, false, cues)
     if (!s.over) blast(s, u.id, under, power, cues)
     return
   }
