@@ -101,14 +101,29 @@ nothing owed, and nothing moves while the game's closed (`apps/web/src/ship/econ
 
 | Store | Starts | Holds | Comes from | Goes on | Its bond use and its fight use |
 |---|---|---|---|---|---|
-| **Credits** | 60 | 300, the strongbox | A won fight: a short one 4, a standard one 8, an Operation's 16, a sortie landed 4. A kept part sold at port, 10. A cutter's salvage, 6. A trade extractor's haul | Fitting a room, 40. The bridge's fits. At port, the galley's stores, 3 a day's half, and parts, 5 each | The meals the galley's stores make; the fits a sortie flies with |
-| **Parts** | 8 | 40 | A won fight: 1, 2 or 3 by its size, and 1 for a sortie. A kept part broken down in the launch bay, 3. A cutter's salvage, 4. A salvage extractor's haul. Bought at port | Mending a sortie's wear, 2, and an Operation's board's, 3. The bridge's fits. An extractor, 6 | The ship mended; a hull that starts whole |
-| **The galley's stores** | 14 | 28 | Bought at port, at the market. A crops extractor's haul | Two a day, as the crew eat aboard; one on half rations | A meal aboard; a crew that starts a sortie with its full Power |
+| **Credits** | 60 | 300, the strongbox | A won fight: a short one 4, a standard one 8, an Operation's 16, a sortie landed 4. A kept part sold at port, 10. A cutter's salvage, 6. A trade extractor's haul | Fitting a room, 40. The bridge's fits. At port, the galley's stores, 3 a day's half, and parts, 5 each | **Bond:** the galley's stores they buy, which set the table (below). **Fight:** the fits a sortie flies with |
+| **Parts** | 8 | 40 | A won fight: 1, 2 or 3 by its size, and 1 for a sortie. A kept part broken down in the launch bay, 3. A cutter's salvage, 4. A salvage extractor's haul. Bought at port | Mending a sortie's wear, 2, and an Operation's board's, 3. The bridge's fits. An extractor, 6 | **Bond:** the Workshop's hand. On a day the day's end mends wear with parts, a hand to whoever's posted to the Workshop, at her post, plays her line about the ship. **Fight:** the ship mended; a hull that starts whole |
+| **The galley's stores** | 14 | 28 | Bought at port, at the market. A crops extractor's haul | Two a day, as the crew eat aboard; one on half rations | **Bond:** the galley's table. A meal or supper aboard eats one of them, when the galley holds more than the next day's ration, and the next sortie has a Power more in its first round; what the women at the table shared goes in that sortie's report, so Life keeps it. **Fight:** a crew that starts a sortie with its full Power |
 
 **Standing orders,** chosen at the mess: full rations, two of the galley's stores a day; or half rations, one, when every sortie's first
 round has a Power less. Run out, and it's half rations until the day's end after the galley's stocked again: weaker, never anything
 worse. The call ([#405](https://github.com/luismlorenzana/uma-cyberpunk/issues/405)): the stores settle at the day's end, on a standing
 order, and nothing moves mid-day, so a sortie flown the day it's stocked still flies on half.
+
+**What the stores are between you** ([#385](https://github.com/luismlorenzana/uma-cyberpunk/issues/385), uma-platform's
+`docs/ecosystem/place.md`, rule 1: every store has a bond use as well as a fight use). Morale never depends on them: what a meal, a hand
+or a visit gives her is Life's, the same with the galley full or bare.
+
+| | When | What it gives |
+|---|---|---|
+| **The galley's table** | A meal or supper aboard, with more in the galley than the next day's ration | It eats 1 of the galley's stores. The next sortie has a Power more in its first round (half rations turned round, and the two cancel), and its report tells what the women at the table who flew shared, which Life keeps to talk about. With too little in the galley, the meal is Life's own: never refused, and never less Morale |
+| **The Workshop's hand** | A hand to whoever's posted to the Workshop, at her post, on a day the day's end mends wear with parts | Her line about the ship |
+| **The cutter's pilot** | A visit to her the day her cutter is brought home, its salvage or its haul | Her line about the run |
+
+- **The lines are the pack's,** `heroine/<id>/ship/hand` and `heroine/<id>/ship/run` (`apps/web/src/ship/lines.ts`), once it carries
+  them; until then the game says them in its own words ([#433](https://github.com/luismlorenzana/uma-cyberpunk/issues/433), the story lane).
+- **What holds it:** `table.test.ts` (the table spends 1 and lifts the next sortie once, a bare galley changes nothing, Morale's the same
+  either way, and the lines come on their days and not otherwise) and `sortie-bonds.test.ts` (the table's moments in the report).
 
 **Wear.** A sortie wears the ship: 2 parts mend it, landed or not. So does an Operation's board, where the ship carries the five down
 and back: 3 parts ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)). What the parts can't pay is wear, and each point
@@ -130,7 +145,7 @@ Without the gathering it's never half full; with it, it fills only once everythi
 - **Plating helps whoever raises, and never starts a shield higher:** a head start on every side let "close in and fire, every round"
   land the picket, which [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340) closes. A test flies every one order with all
   three fits under the picket and every keel ship, and none of them lands.
-- **The crew's briefing for a sortie says what the ship brings:** its fits, its wear, and half rations.
+- **The crew's briefing for a sortie says what the ship brings:** its fits, its wear, half rations, and a meal at the table.
 - **The launch bay keeps the parts kept from fights,** the Hangar's shelves, where each can be broken down; the market ashore buys them.
   Rigs are still built at a fight's briefing.
 

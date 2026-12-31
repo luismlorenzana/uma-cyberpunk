@@ -132,7 +132,9 @@ export const economy: Module<Economy, EconomyCommand> = {
       const fromRuns = back.reduce<Record<string, number>>((all, a) => { for (const [id, n] of Object.entries(STORES.runs[a.run as keyof typeof STORES.runs].brings as Amounts)) all[id] = (all[id] ?? 0) + n; return all }, {})
       const take = hauled ? amounts : fromRuns
       if (!back.length) return refuse(Object.values(amounts).some((n) => n > 0) ? 'Send a cutter for the haul.' : 'Nothing’s ready yet.')
-      return { state: { ...state, have: put(state.have, take), open: hauled ? Object.fromEntries(Object.keys(state.open).map((id) => [id, {}])) : state.open, away: state.away.filter((a) => !back.includes(a)) } }
+      // Whoever brought them home has the run to tell of, today (docs/ship.md, "The ship's stores").
+      const day = world.read<{ day?: number }>('life')?.day, home = day === undefined ? {} : { home: { day, who: back.flatMap((a) => [...a.who]) } }
+      return { state: { ...state, have: put(state.have, take), open: hauled ? Object.fromEntries(Object.keys(state.open).map((id) => [id, {}])) : state.open, away: state.away.filter((a) => !back.includes(a)), ...home } }
     }
     // A cutter each, one of the crew in it, and only as many out as the ship has.
     if (command.type === 'stores/send') {
@@ -149,14 +151,6 @@ export const economy: Module<Economy, EconomyCommand> = {
     if (event.type === 'ship/meal' && tableSet(next)) {
       const sat = (event as { with: readonly string[] }).with
       next = { ...next, have: put(next.have, { galley: -TABLE }), table: [...new Set([...(next.table ?? []), ...sat])] }
-    }
-    // Whoever brought a cutter home has the run to tell of, that day: back at the day's end or after a fight.
-    if (event.type === 'life/day' || event.type === 'battle/done') {
-      const out = new Set((next.away ?? []).flatMap((a) => a.who)), back = awayOf(state).filter((her) => !out.has(her))
-      const day = event.type === 'life/day' ? (event as { day: number }).day : world.read<{ day?: number }>('life')?.day
-      const earlier = next.home && next.home.day === day ? next.home.who : [], { home: _, ...rest } = next
-      if (back.length && day !== undefined) next = { ...rest, home: { day, who: [...new Set([...earlier, ...back])] } }
-      else if (next.home && next.home.day !== day) next = rest
     }
     if (event.type === 'battle/done') {
       const report = (event as { report: BattleReport }).report, pay = payOf(report)
