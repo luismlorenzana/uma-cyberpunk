@@ -154,8 +154,9 @@ in each job). Somebody who waits, or only runs at her, never does.
 
 Measured again once every way held exactly ([#390](https://github.com/luismlorenzana/uma-cyberpunk/issues/390)). The duel's people
 leave the one she's picked to her, so somebody who only ran at the conductor or the third duel Herald won: their Lieutenants' big
-attacks land harder (38 and 30, from 22), and the second has a heavier Core. The water no longer climbs, so the flood's three Heralds
-have heavier Cores.
+attacks land harder (38 and 30, from 22), and the conductor and the second have heavier Cores (70 and 76), measured with the five
+landing on their own tiles ([#438](https://github.com/luismlorenzana/uma-cyberpunk/pull/438)). The water no longer climbs, so the
+flood's three Heralds have heavier Cores.
 
 **Where they're fought:** a pair's `expedition` objective is the approach and then her board, from the Herald's slot its chapter
 sends. Until the pack sends one it's the conductor.
