@@ -6,6 +6,9 @@ import './chapters.css'
 import { canSee, contact, handFor, handSays } from './ship/watch'
 import { bondOf, type LifeState } from '@luismlorenzana/uma-life'
 import { systemsOf, type Ship } from './ship/ship'
+import type { Economy } from './ship/economy'
+import { lineFor, type ShipLine } from './ship/lines'
+import { ShipSays } from './ship/ShipSays'
 import './ship/watches.css'
 import { VisitDate } from './Dates'
 import { logOf } from './homeLife'
@@ -62,6 +65,7 @@ export function withChapters(Day: ComponentType) {
     return <>
       <Day />
       {caller && life && <VisitDate key={caller} heroine={caller} life={life} />}
+      {caller && life && <ShipSays key={`says-${caller}`} id={caller} kind={lineFor(caller, life, state<Ship>('ship'), state<Economy>('stores'))} />}
       {page && person(page)?.party && <div className="cp-open">
         <button className="ue-button" data-main data-chapter={opening ? 'solo' : 'party'}
           onClick={() => opening ? void play({ scene: opening, heroine: page }) : go(`chapters/${person(page)?.party}`)}>
@@ -79,18 +83,21 @@ export function withChapters(Day: ComponentType) {
  * "Watches and ports"). */
 function OnWatch({ id, unseen }: { id: string; unseen: boolean }) {
   const { person, go, send, state } = useGame()
-  const [done, setDone] = useState(''), [why, say] = useState('')
+  const [done, setDone] = useState(''), [why, say] = useState(''), [kind, setKind] = useState<ShipLine>()
   const name = person(id)?.name ?? 'Crew member'
   function hand() {
-    const before = bondOf(state<LifeState>('life')!, id).bar
-    const reply = send(handFor(state<LifeState>('life')!, id))
+    const life = state<LifeState>('life')!, before = bondOf(life, id).bar
+    // The Workshop's hand, on a day the parts mend the wear: her line about the ship (docs/ship.md, "The ship's stores").
+    const line = lineFor(id, life, state<Ship>('ship'), state<Economy>('stores'))
+    const reply = send(handFor(life, id))
     if (!reply.ok) { say(reply.reason); return }
     setDone(handSays(name, bondOf(state<LifeState>('life')!, id).bar - before))
+    setKind(line)
   }
   return <div className="cp-call-door">
     <h1>{name}</h1>
     {unseen ? <button className="ue-button" data-main onClick={() => go(`life/her/${id}`)}>Her page</button>
-      : done ? <p role="status" data-hand>{done}</p>
+      : done ? <><p role="status" data-hand>{done}</p><ShipSays id={id} kind={kind} /></>
       : <><p>On watch</p><button className="ue-button" data-main data-hand onClick={hand}>Lend a hand</button></>}
     <button className="ue-button" onClick={() => go('home')}>{done ? 'Go on' : 'Back'}</button>
     {why && <p role="alert">{why}</p>}

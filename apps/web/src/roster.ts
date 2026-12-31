@@ -1,4 +1,4 @@
-import { life, PORT, portOn, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import { life, PORT, portOn, SHIP, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
 import type { RpgState } from '@cyber/rules/battle'
 import { tuneMorale } from './morale'
 import { arrivals, capitalEnding, shoreLeave, type Ship } from './ship/ship'
@@ -44,7 +44,13 @@ export const roster: typeof life = {
       const venues = order.with.map(id => state.cast[id]?.dates?.find(d => d.n === order.date)?.availability?.venue)
       if (venues.includes('port') && !shoreLeave(state, world.read<StoryState>('story'))) return refuse(NO_LEAVE)
     }
-    if (order.type !== 'life/cast') return life.apply(state, order, world)
+    if (order.type !== 'life/cast') {
+      const reply = life.apply(state, order, world)
+      // A meal aboard, or supper: the ship's stores hear who sat down (docs/ship.md, "The ship's stores"). What it gives her is Life's.
+      const sat = order.type === 'life/visit' && order.as === 'eat' && order.with.every(id => location(state, id, world.read<Ship>('ship'), shoreLeave(state, world.read<StoryState>('story'))).area === SHIP) ? order.with
+        : order.type === 'life/evening' && order.as === 'supper' ? [...order.with, ...(order.guest ? [order.guest] : [])] : undefined
+      return sat?.length ? { ...reply, events: [...(reply.events ?? []), { type: 'ship/meal', with: sat }] } : reply
+    }
     const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>
       [id, entry.party ? { ...entry, waits: true as const } : entry]))
     const reply = life.apply(state, { ...order, cast }, world)
