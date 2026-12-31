@@ -2,6 +2,7 @@ import { hasPlayed, partyPiece, refuse, type Library, type Module, type StorySta
 import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-life'
 import { exchangeAllowed, POST_ROOMS, postOf, resting, type Exchange, type PostRoom, type Posts } from './watch'
 import { affords, awayOf, BUY, type BridgeFit, type Economy } from './economy'
+import { isResident } from './people'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
@@ -9,11 +10,12 @@ export interface Ship {
   rooms: Fitting[]; ready: boolean; exchange?: Exchange
   /** What's been fitted on the bridge, bought (docs/ship.md, "The ship's stores"). */ fits?: BridgeFit[]
   /** Who's posted to each working room, and since when (docs/ship.md, "Posting the crew"). */ posts?: Posts
+  /** The pairs the Steward has welcomed aboard (docs/ship.md, "The people aboard"). A save from before has none, and hears none late. */ welcomed?: number[]
 }
-export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit } | { type: 'ship/post'; room: PostRoom; id: string | null }
+export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit } | { type: 'ship/post'; room: PostRoom; id: string | null } | { type: 'ship/welcome'; pairs: number[] }
 export const bridgeFits: readonly BridgeFit[] = ['plating', 'armour', 'condenser']
 
-export const empty: Ship = { rooms: [], ready: false }
+export const empty: Ship = { rooms: [], ready: false, welcomed: [] }
 
 /** A pair can arrive in either order. Life's individual flags alone also fire on a private scene. */
 export function passengers(life: LifeState, boarded: ReadonlySet<number>, systems: readonly System[]) {
@@ -36,6 +38,7 @@ export const ship: Module<Ship, Order> = {
       return { state: { ...state, exchange: order.exchange } }
     }
     if (order.type === 'ship/ready') return { state: { ...state, ready: true } }
+    if (order.type === 'ship/welcome') return { state: { ...state, welcomed: [...new Set([...state.welcomed ?? [], ...order.pairs])].sort((a, b) => a - b) } }
     if (order.type === 'ship/post') return post(state, order, world.read<LifeState>('life'), world.read<StoryState>('story'), world.read<Economy>('stores'))
     // What the ship buys is paid from its stores: the economy hears what it cost (`ship/bought`).
     const stock = world.read<Economy>('stores')
@@ -65,8 +68,11 @@ function post(state: Ship, order: Extract<Order, { type: 'ship/post' }>, life: L
   if (!POST_ROOMS.includes(order.room) || !postable(state, story, order.room)) return refuse('That room isn’t aboard yet.')
   const posts: Posts = { ...state.posts }
   if (order.id === null) { delete posts[order.room]; return { state: { ...state, posts } } }
-  if (!life?.bonds[order.id]?.aboard) return refuse('Only the crew aboard can be posted.')
-  if (awayOf(stock).includes(order.id)) return refuse('She’s out on a cutter.')
+  // The residents are posted like the crew, and never fly or go down (docs/ship.md, "The people aboard").
+  const resident = isResident(order.id)
+  if (!resident && !life?.bonds[order.id]?.aboard) return refuse('Only the crew aboard and the residents can be posted.')
+  if (!resident && awayOf(stock).includes(order.id)) return refuse('She’s out on a cutter.')
+  if (!life) return refuse('Only the crew aboard and the residents can be posted.')
   const held = postOf(state, order.id)
   if (held?.[0] === order.room) return { state }
   // A tired one rests: she can't be moved to another post on her day off.

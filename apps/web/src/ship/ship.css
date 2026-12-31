@@ -19,3 +19,7 @@
 .cp-chart li::before { content: ''; width: .7em; height: .7em; border-radius: 50%; background: #ff549e; box-shadow: 0 0 .55em #fa5799; }
 .cp-chart b { flex: 1; padding-inline: .7em; }
 .cp-chart small { color: #a3e8f1; }
+.cp-welcome { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); max-width: min(32em, 90vw); padding: .8em 1em; display: grid; gap: .4em; background: #0b1a2bee; border: 1px solid #46718d; color: #effaff; z-index: 3; }
+.cp-welcome b { font: 600 1.05em var(--ue-display); }
+.ue-root .cp-welcome button { justify-self: end; min-height: 44px; padding: .3em .8em; font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d; }
+.cp-ship [data-resident] { margin: 0; padding: .3em .5em; opacity: .85; font-size: .92em; }

@@ -157,7 +157,8 @@ export const economy: Module<Economy, EconomyCommand> = {
 /** What a working room gives at the day's end, with somebody at her post there that day. */
 export const POSTED = { garden: { galley: 1 }, workshop: { parts: 1 }, mend: 1, sooner: 1 } as const
 function postedWork(state: Economy, posts: Posts | undefined, day: number): Economy {
-  const on = (room: keyof Posts) => { const p = posts?.[room]; return !!p && working(p, day) }
+  // Somebody out on a cutter isn't at her post; a resident never goes, so a room she holds keeps working.
+  const away = awayOf(state), on = (room: keyof Posts) => { const p = posts?.[room]; return !!p && working(p, day) && !away.includes(p.id) }
   let next = state
   if (on('garden')) next = { ...next, have: put(next.have, POSTED.garden) }
   if (on('workshop')) next = { ...next, have: put(next.have, POSTED.workshop) }
