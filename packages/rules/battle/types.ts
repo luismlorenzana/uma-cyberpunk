@@ -279,6 +279,8 @@ export interface Mission {
   hangar?: true
   /** Fought from the bridge first, this is what it's fought under. */
   above?: Above
+  /** A board a later act's sortie flies over, with no `above` of its own: it takes `aboveOf`'s (docs/bridge.md, "The later acts' sorties"). */
+  overhead?: true
   /** What falls, burns and blows up keeps pace with everybody's parts. */
   mark?: Mark
   /** A contract's twists (definition §3, "Short"): it's repeatable, and each time it's played it's the next of these. */

@@ -135,7 +135,7 @@ Ember night, the wedding entered in the ship's log or married life's shared quar
 
 | Order | Packet | Pillar | Spec | Status |
 |---|---|---|---|---|
-| 1 | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369): the later acts' sorties | The bigger mode | [bridge.md](bridge.md#the-later-acts-sorties) | Filed |
+| 1 | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369): the later acts' sorties | The bigger mode | [bridge.md](bridge.md#the-later-acts-sorties) | Built |
 | 2 | [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370): bonds at full depth, life on watch as one page | Bonds | [life.md](life.md) | Filed |
 | 3 | [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371): the Steward and the residents aboard, on the stand-ins | The place you run | [ship.md](ship.md#the-people-aboard) | Filed; needs [uma-platform #496](https://github.com/luismlorenzana/uma-platform/issues/496) |
 
