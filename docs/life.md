@@ -1,39 +1,61 @@
 # Life on watch
 
-Sources are `pages/duality.md`, `pages/bonds.md`, `games/cyberpunk/hub.md` and
-`games/cyberpunk/player.md`. Read this with [the day](https://github.com/luismlorenzana/uma-platform/blob/main/docs/life/definition.md),
-[chapters](story.md) and [the ship](ship.md).
+Crew life is Cyberpunk's bond half (the canon's `games/cyberpunk/index.md`, "Four pillars"): the Captain's Calendar, the watch bill, the
+Crew Book, meals, shore leave, dates, her nights and the wedding aboard. From `pages/duality.md`, `pages/bonds.md`, `games/cyberpunk/hub.md`,
+`games/cyberpunk/player.md` and `games/cyberpunk/power.md`. Read this with [the day](https://github.com/luismlorenzana/uma-platform/blob/main/docs/life/definition.md)
+(Life's shared road), [chapters](story.md), [the ship](ship.md) and [her ending](ending.md).
 
-## The shared calendar
+## The short answer
 
-Conditions belong to individual endings. A home visit and an ordinary evening stay available while the one named event is outstanding. Shared Life checks the actual invitation separately from the activity. See `apps/web/src/relationship.test.ts` and the shared contracts in Platform.
+- **Life's road, on the ship's own calendar.** Visits, evenings, dates, festivals, tiers, the wedding and married life are Life's shared
+  road; the calendar it runs on is the Captain's, from the pack.
+- **Her bar is her Morale,** on Cyberpunk's own numbers: a little and often aboard, most ashore, and her night fills it. Operations
+  draw it down, and what's lit between you does something in every fight and at her station on the bridge.
+- **The watch bill decides who you see, and how:** on watch she can be lent a hand at her post; off watch, anything; ashore, an outing.
+  Posts, swaps and port days change what time together gives.
+- **The Crew Book is the ship's record** of who's aboard and what's between them.
+- **Once she's dating you, a date's open every day,** aboard or ashore, and it ends in her night; her wedding is aboard, entered in the
+  ship's log, and married life is shared quarters.
+
+## The Captain's Calendar
+
+The canon's calendar is Cyberpunk's own (`games/cyberpunk/hub.md`, "The Captain's Calendar"), and the game reads it whole from the pack
+(`calendar/year`, through Life's `calendarOf` and `dateOf`): its names never come from the code.
+
+| | What it holds | In play |
+|---|---|---|
+| **The year** | Four seasons of thirty days, 120 days, counted in Charter Years | The calendar heading, the watch bill's days and every date use it |
+| **The day** | Three watches: two daylight watches, and the night | Life's day parts: a visit in each daylight watch, the evening and the night after |
+| **The week** | Seven days, with a port on two of them | The ship puts in on the third and sixth weekdays (Life's `portOn`); shore leave is in a freed capital |
+| **The festivals** | Four big ones from the pack, each with stalls and a dusk of its own | A whole day on Life's festival |
+| **The Free Days** | One for each freed capital | Kept the day its chapter ends, a festival day every year after ("The Captain's own days") |
+| **Open Channel** | One of the four | Every channel open ("The Captain's own days") |
+
+Operations keep their own time: a mission never moves the calendar, and nor does a sortie or a patrol.
 
 ## One week
 
-Life reads `calendar/year` when it opens the library. The calendar heading uses the count
-and starting offset in that piece (games/cyberpunk/hub.md). Use the same calendar for the day,
-the week, the watch bill, the festival notice and the port. The pilot who visits her
-mates has a standing break in each daylight watch. Two visits fit either break.
-Only one visit per woman in daylight, even across the change of watch.
+Life reads `calendar/year` when it opens the library. The calendar heading uses the count and starting offset in that piece. The same
+calendar runs the day, the week, the watch bill, the festival notice and the port. Whoever visits her mates has a standing break in each
+daylight watch, and two visits fit either break; only one visit per woman in daylight, even across the change of watch.
 
-Opening a visit from the watch bill can set the day's destination. Keep the result open
-over the deck until the player continues. Arrival spends the visit once. The phone week
-checks both the result and the calendar header against a fresh pack.
+Opening a visit from the watch bill can set the day's destination, and the result stays open over the deck until the player continues.
+Arrival spends the visit once. The phone week checks both the result and the calendar heading against a fresh pack.
 
 | Where | When | What opens |
 | --- | --- | --- |
-| Deck plan → Watch bill | Both daylight watches | The seven days of duties, residents and places |
-| Watch bill → Exchange | Before the first watch ends | One swap per day between two crew on opposite shifts |
+| Deck plan → Watch bill | Both daylight watches | The seven days of duties, posts, residents and places |
+| Watch bill → Exchange | Before the first watch ends | One swap a day between two crew on opposite shifts |
+| Watch bill → Posts | Any time | One of the crew to each working room ([the ship](ship.md#posting-the-crew)) |
 | Her room | Both off watch | A visit through Life, or her page when the visit is spent |
 | Launch bay | Second watch on a port day | A ready boat lands at a free destination |
 | Calendar | Every day | Promises, dates and the next port |
 | Festival | A whole day | A guest, her party or a solo visit, then stalls and the shared dusk choice |
 
-The watch bill is the saved crew's seeded rotation. Today’s exchange trades the two
-assignments through the first watch only. Tomorrow's crew can rely on the posted bill
-because a swap never rewrites the rest of the week. A private watch stays private.
-Visits check availability again when played, so a shortcut to a page cannot spend
-time with someone working. Going ashore, viewing the bill and moving about cost no time.
+The watch bill is the saved crew's seeded rotation, with the Captain's posts over it. Today's exchange trades the two assignments through
+the first watch only, so a swap never rewrites the rest of the week. A private watch stays private. Visits check who's free again when
+they're played, so a shortcut to a page can't spend time with someone working. Going ashore, viewing the bill, posting and moving about
+cost no time.
 
 ## Morale aboard
 
@@ -113,18 +135,40 @@ own stalls and dusk.
 
 ## Calls and nights
 
-Her individual channel opens at the end of her second part, as in `pages/bonds.md`.
-Waiting for party chat would strand the starting player with nobody to call.
-Keep each call separate until the party gathers. Nobody is on watch ashore before
-arrival. Before boarding, friendship can grow over the channel. Further steps wait
-until the pair arrives. The same page keeps her progress through the change.
+Her own channel opens at the end of her second part, as in `pages/bonds.md` (`contact` in `apps/web/src/ship/watch.ts`): waiting for her
+party would strand the first player with nobody to call. Each call stays separate until the party gathers. Before boarding, friendship
+grows over the channel, and further steps wait until the pair arrives; her page keeps her progress through the change. Nobody's on watch
+ashore before she's aboard. On Open Channel, everyone you've met can be called.
 
-Life owns the four evening lights and the calendar, including a date that carries
-into night and the following morning. A port date uses shore leave, and an evening
-back aboard uses the ship. Plans, invitations, both answers and the morning come
-from the pack. A date needs her agreement. A festival spends the whole day, even
-when going alone. Its dusk action comes from the day's fair piece. Local holidays
-follow a system's liberation in the later campaign.
+Life owns the four evening lights and the calendar, including a date that carries into the night and the next morning. Plans,
+invitations, both answers and the morning come from the pack, and a date needs her yes. A festival spends the whole day, even going
+alone, and its dusk comes from the day's fair piece. **Her night fills her bar** (Life's `night`): the one thing that does, at once.
+
+## Dates aboard
+
+The canon's dates (`games/cyberpunk/hub.md`, "Dates aboard"), on Life's shared road:
+
+| | |
+|---|---|
+| **When** | Once she's dating you, a date's open every day: the Date tab or the evening, each spending the second watch, after you confirm |
+| **Where** | Aboard, in the ship's small rooms and her cabin, or ashore on a port day; never on an operation |
+| **How it ends** | In her night, which she starts, in her cabin or yours; the door closes, and a no is hers, with nothing lost (`notTonight`, Life's) |
+| **What it gives** | Her night fills her Morale; a date that ends without one gives Life's shared points |
+
+Date art is below: what she wears is the pack's, and a look grants no leave.
+
+## The wedding and married life
+
+The canon's wedding is aboard (`games/cyberpunk/hub.md`, "Dates aboard"); [her ending](ending.md) has the whole of it:
+
+- **After five dates,** her next personal scene is the proposal and the ceremony, from her road. Her answer is her own, and the step is
+  earned only when the story grants the last tier; a refusal leaves her road open.
+- **The wedding is entered in the ship's log** with its day, on the pack's calendar (`logbook`, `apps/web/src/homeLife.ts`): every
+  marriage openly, each with its own page, and no limit.
+- **Married life is shared quarters:** a cabin for the two of you, her page there, her ending or another day, the next home scene in the
+  pack's order, and a replay of any you've played, which never grants anything twice.
+- **Each ending's conditions are her own:** a visit home and an ordinary evening stay open while her one named event is outstanding, and
+  nobody else's road waits on it (`relationship.test.ts`).
 
 ## Date art
 
@@ -150,3 +194,16 @@ Run `pnpm --filter web exec node scripts/check-date-art.mjs` for the synthetic f
 check. The fixture exercises seven separate selectors through all three entry points,
 including a blocked group, a missing picture and a refused start. It supplies no
 release assignments.
+
+## What holds it
+
+| On this page | Held by |
+|---|---|
+| The calendar from the pack, the week, a festival to dusk, a visit, a channel evening, a date and her night | The playthrough's week on the phone, on the golden pack (`apps/web/scripts/week.mjs`) |
+| Both weddings, the log and the replay links | The playthrough's week with `--endings`; `homeLife.test.ts` |
+| Morale's own numbers | `morale.test.ts`; Uma Design's `bonds.fill` chart |
+| A hand on watch, outings ashore, a swap, Open Channel, the Free Days | `watch.test.ts` |
+| A post's hand and its day off | `posts.test.ts` |
+| The Crew Book and its ties | `people.test.ts` |
+| An ending's own conditions | `relationship.test.ts` |
+| The perks in battle and at her station | `packages/rules/battle` (`bonds.test.ts`, `sortie-bonds.test.ts`) |

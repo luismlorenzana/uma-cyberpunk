@@ -42,8 +42,14 @@ describe.each([PICKET, ...WARSHIPS, CROSSING, ...[1, 2, 3, 4, 5, 6].map(patrol)]
     ['only raises shields', (s) => fill(s, FLANKS.map((side) => ({ do: 'raise', side }) as Command))], ['closes in and fires', (s) => fill(s, [{ do: 'close' }, ...fire(s)])],
     ...(w.keel ? [['only fires at her keel', (s: Ship) => fill(s, keel)], ['closes in and fires at her keel', (s: Ship) => fill(s, [{ do: 'close' }, ...keel])]] as const : []),
   ]
-  it.each(one)('is never landed under by someone who %s', (__, p) => {
+  // Each yields first, so a worker flying thirteen ships in a row still answers its runner (a minute without one fails CI).
+  it.each(one)('is never landed under by someone who %s', async (__, p) => {
+    await new Promise((r) => setImmediate(r))
     for (const habits of [ALL_FOUR, TIMED]) { let s = launch(w, undefined, [], undefined, {}, habits); while (!s.over) s = sail(s, p(s)).ship; expect(s.over).toMatchObject({ landed: false }) }
   })
-  it('is landed under three ways', () => { expect(waysUnder(w, { habits: ALL_FOUR, most: 3 }).length).toBeGreaterThanOrEqual(3) }, 120_000)
+  it('is landed under three ways', async () => {
+    await new Promise((r) => setImmediate(r))
+    expect(waysUnder(w, { habits: ALL_FOUR, most: 3 }).length).toBeGreaterThanOrEqual(3)
+    await new Promise((r) => setImmediate(r))
+  }, 120_000)
 })

@@ -23,13 +23,17 @@ describe('patrols', () => {
     it.each([
       ['does nothing', () => []], ['only closes in', (s: Ship) => fill(s, [{ do: 'close' }])], ['only fires', (s: Ship) => fill(s, fire(s))],
       ['only raises shields', (s: Ship) => fill(s, FLANKS.map((side) => ({ do: 'raise', side })))], ['closes in and fires', (s: Ship) => fill(s, [{ do: 'close' }, ...fire(s)])],
-    ] as const)('is never landed under by someone who %s', (__, p) => { expect(fly(w, p).over).toMatchObject({ landed: false }) })
-    it('is landed under by random orders no more than the picket is, about one time in twelve at most', () => {
+    ] as const)('is never landed under by someone who %s', async (__, p) => { await new Promise((r) => setImmediate(r)); expect(fly(w, p).over).toMatchObject({ landed: false }) })
+    // Each yields between flights, so a worker flying six patrols in a row still answers its runner (a minute without one fails CI).
+    it('is landed under by random orders no more than the picket is, about one time in twelve at most', async () => {
       let landed = 0
-      for (let i = 0; i < 200; i += 1) if (fly(w, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) landed += 1
+      for (let i = 0; i < 200; i += 1) {
+        if (fly(w, (s) => { const all = ordersOf(s); return all[Math.floor(roll('ship', s.round, 'p', 'c', i) * all.length)]! }).over!.landed) landed += 1
+        if (i % 20 === 0) await new Promise((r) => setImmediate(r))
+      }
       expect(landed / 200).toBeLessThan(0.1)
     })
-    it('is landed under by a plan', () => { expect(waysUnder(w, { most: 1 }).length).toBeGreaterThan(0) }, 60_000)
+    it('is landed under by a plan', async () => { await new Promise((r) => setImmediate(r)); expect(waysUnder(w, { most: 1 }).length).toBeGreaterThan(0) }, 60_000)
   })
 })
 
