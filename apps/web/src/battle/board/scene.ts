@@ -76,7 +76,7 @@ export class BoardView {
     this.stage.presetCamera = false
     this.arc = painted(64, 64, (_, g) => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(32, 40, 26, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.lineWidth = 3; g.globalAlpha = 0.5; g.beginPath(); g.arc(32, 44, 24, Math.PI * 1.1, Math.PI * 1.9); g.stroke() })
     for (const u of state.units) {
-      const p: Person = ((setupOf(mission, u.id).fixed || !setupOf(mission, u.id).move) && this.place.stands?.(u)) || new Rig(mission, u, cast(u.id).cloth)
+      const p: Person = ((setupOf(mission, u.id).fixed || !setupOf(mission, u.id).move) && this.place.stands?.(u)) || new Rig(mission, u, cast(u.id).cloth, false, cast(u.id).picture)
       p.still = still
       this.people.set(u.id, p)
       this.place.root.add(p.group)

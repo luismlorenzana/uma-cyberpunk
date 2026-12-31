@@ -11,7 +11,7 @@ import { Director, type Pop } from './director'
 import { before as statesOf, helpFor, turnThatMattered, wasPoor, type Help } from './lesson'
 import { groundTold, told } from './outcome'
 import { aimedOf, aimsFrom, allowed, extrasFor, facing, goesOnTo, handy, litFor, orderTiles, pickUp, placed, reachOf, stoodAt, tap as tapped, turnOf, walking, wouldLie, type Extra, type Picking, type Plan } from './plan'
-import { Channel, NO_VOICE, type Voice } from './radio'
+import { Channel, NO_VOICE, openingOf, type Voice } from './radio'
 import { SILENT, type Sounds } from './sound'
 import { stagingOf, type Line, type Say, type Staging } from './staging'
 import { readGesture } from './view'
@@ -95,7 +95,7 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
   /** Whether each of the player's turns so far could still be won from. */
   const known = useRef<(boolean | undefined)[]>([])
   const channel = useRef<Channel>(null as never)
-  channel.current ??= new Channel(staging, voice, { invented, plain })
+  channel.current ??= new Channel(staging, voice, { invented, plain, opening: openingOf(fight.state.mission, voice) })
   const heads = useRef(new Map<string, HTMLDivElement>()), quiet = useRef(0), count = useRef(0)
   // The camera's two gestures (RG22): a pinch for the two sizes, and a two-finger pull down for the flat plan, with the heights written on.
   const [flat, setFlat] = useState(false), levels = useRef(new Map<string, HTMLElement>())

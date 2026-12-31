@@ -1,10 +1,10 @@
 // Who goes into a fight, and everything about them that the pack knows: their names, what they wear, and what they say. It's all read
 // before the board opens, so nothing's fetched in the middle of a turn.
 import { castOn, checkCast, MISSIONS, seatsOf, type Act, type SavedFight, type Sheet, type SheetProblem } from '@cyber/rules/battle'
-import { partyPiece, type HeroineId, type Library, type Person } from '@luismlorenzana/uma-engine'
+import { partyPiece, type Art, type ArtSlot, type HeroineId, type Library, type Person } from '@luismlorenzana/uma-engine'
 import type { Cloth } from './board/pixels'
 import { castOf, type Cast, type Seat } from './cast'
-import { voiceOf, type Voice } from './radio'
+import { foeVoiceOf, NO_VOICE, voiceOf, type Voice } from './radio'
 import { stagingOf } from './staging'
 
 // A Heroine's battle sheet is a piece of this game's own (uma-platform's tools/packs, "Battle sheets").
@@ -78,7 +78,8 @@ export async function sisterFor(library: Pick<Library, 'find'>, encounter: strin
 
 /** Everybody on the board, by the names the pack has for them. Whoever takes the second rig in her first fight is named by the line she
  * says as she does (`first-with`), and a signature by whoever's it is. */
-export async function castFor(library: Pick<Library, 'find'>, { encounter, who, terms }: Pick<SavedFight, 'encounter' | 'who' | 'terms'>, person: (id: string) => Person | undefined, voice: Voice): Promise<Cast> {
+export async function castFor(library: Pick<Library, 'find'>, { encounter, who, terms }: Pick<SavedFight, 'encounter' | 'who' | 'terms'>, person: (id: string) => Person | undefined, voice: Voice,
+  /** The game's art: a named foe's own picture is master data's enemy art, by her slot, where it's published. */ art?: (slot: ArtSlot) => Art | undefined): Promise<Cast> {
   const beside = who['her'] === undefined ? undefined : await library.find(`heroine/${who['her']}/battle/first-with`, 'line').catch(() => undefined), her = beside && person(beside.data.say)
   const m = castOn(MISSIONS[encounter]!, terms?.cast), local = m.units.find((u) => u.local)?.id
   const hers = await Promise.all(Object.entries(who).map(async ([seat, id]): Promise<[string, Partial<Seat>]> => {
@@ -86,7 +87,14 @@ export async function castFor(library: Pick<Library, 'find'>, { encounter, who, 
     return [seat, p ? { name: p.short ?? p.name, heroine: id, cloth: await clothOf(id, p.colour), sign: voice(seat, 'sign') } : {}]
   }))
   // Whoever has a name of her own among them, by which of the ninety she is: the story's own, when it's sent them.
-  const theirs = await Promise.all(m.units.flatMap((u) => (u.slot ? [library.find(`foe/${u.slot}`, 'foe').catch(() => undefined).then((f): [string, Partial<Seat>] => [u.id, f ? { name: f.data.name } : {}])] : [])))
+  const pictureOf = (slot: string) => { const a = art?.({ kind: 'foe', subject: slot }); return a && a.signed === true && !a.hold ? a.url : undefined }
+  const theirs = await Promise.all(m.units.flatMap((u) => (u.slot ? [library.find(`foe/${u.slot}`, 'foe').catch(() => undefined).then((f): [string, Partial<Seat>] => { const picture = pictureOf(u.slot!); return [u.id, { ...(f && { name: f.data.name }), ...(picture && { picture }) }] })] : [])))
   return castOf(m, { ...stagingOf(encounter).names, ...(local && her && { [local]: { name: her.short ?? her.name } }), ...Object.fromEntries(theirs), ...Object.fromEntries(hers) })
 }
-export const voicesFor = (library: Pick<Library, 'find'>, { who }: Pick<SavedFight, 'who'>, words: (line: string, her: string) => string): Promise<Voice> => voiceOf(library, who, words)
+/** Everybody's lines: the Heroines', by seat, and each named foe's own, by her id on the board (docs/foes.md, by her slot). */
+export async function voicesFor(library: Pick<Library, 'find'>, { who, encounter, terms }: Pick<SavedFight, 'who' | 'encounter' | 'terms'>, words: (line: string, her: string) => string): Promise<Voice> {
+  const m = MISSIONS[encounter] && castOn(MISSIONS[encounter]!, terms?.cast)
+  const names = new Map(await Promise.all((m?.units ?? []).flatMap((u) => (u.slot ? [library.find(`foe/${u.slot}`, 'foe').catch(() => undefined).then((f): [string, string] => [u.id, f?.data.name ?? ''])] : []))))
+  const [hers, theirs] = await Promise.all([voiceOf(library, who, words), m ? foeVoiceOf(library, m, (id) => names.get(id) ?? '') : Promise.resolve(NO_VOICE)])
+  return (seat, line) => hers(seat, line) ?? theirs(seat, line)
+}

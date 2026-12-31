@@ -28,7 +28,7 @@ const firstLine = (scene: Scene | undefined): string | undefined => {
 }
 
 export default function StoryBattle({ encounter: address, heroine, onDone }: StoryBattleProps) {
-  const { state, send, library, person, sample, settings, hasSound, dev, go, config } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
+  const { state, send, library, person, sample, settings, hasSound, dev, go, config, art } = useGame(), player = usePlayer(), sounds = useMemo(() => fightSounds(hasSound), [hasSound])
   useEffect(() => () => sounds.close(), [sounds])
   const rpg = state<RpgState>('rpg')!, life = state<LifeState>('life')
   // Who the chapter sends, by slot, is read first: a Lieutenant's own board is her people's way, and every named foe on a board is
@@ -138,7 +138,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     let live = true
     // A chapter's board has the pack's word for how it looks after, and a hint after a loss.
     const said = (kind: 'board' | 'hint') => (briefed ? library.find(pieceOf(kind, mine.encounter), 'scene').then((s) => { const l = firstLine(s?.data); return l && words(l, mine.who['her'] ?? '') }, () => undefined) : Promise.resolve(undefined))
-    void voicesFor(library, mine, words).then(async (voice) => { const [cast, won, lost] = await Promise.all([castFor(library, mine, person, voice), said('board'), said('hint')]); if (live) setReady({ fight: mine, cast, voice, after: { won, lost } }) })
+    void voicesFor(library, mine, words).then(async (voice) => { const [cast, won, lost] = await Promise.all([castFor(library, mine, person, voice, (slot) => art?.resolve(slot)), said('board'), said('hint')]); if (live) setReady({ fight: mine, cast, voice, after: { won, lost } }) })
     return () => { live = false }
   }, [!!mine, !!ready]) // eslint-disable-line react-hooks/exhaustive-deps -- as it stood when it was opened
 
