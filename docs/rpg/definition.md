@@ -95,9 +95,9 @@ flowchart LR
 
 | Kind | Length | What it is |
 |---|---|---|
-| **Short** | 2 to 5 minutes | One board, one clear job. The first fight is the shortest. Contracts are these too: optional, repeatable, a new twist each time |
-| **Standard** | 8 to 12 minutes | One board that changes halfway. A party's own fights in Act I |
-| **Operation** | 18 to 25 minutes, with a stop between parts | A chapter from the second act on: its road, a bridge approach where a ship's over its objective, and its objective's one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens |
+| **Short** | 2 to 5 minutes | One board, one clear job. The first fight is the shortest. A chapter's road is one, and contracts are these too: optional, repeatable, a new twist each time |
+| **Standard** | 8 to 12 minutes | One board that changes halfway. A first-act chapter's objective, every people's lead fight among them |
+| **Operation** | 18 to 25 minutes, with a stop between parts | A chapter from the second act on: its road, a bridge approach where a ship's over its objective, and its objective's one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens, and both of a pair's linked boards |
 
 - **Every action saves.** Close the app mid-turn and come back to the same turn.
 - **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free. A broken Core
@@ -894,10 +894,12 @@ it doesn't spend the cover: each is once a mission. Measured with all five Frien
 85 times in 100, before and after: the sweep 74 to 80 won, the dry lock 70 to 67, the cage car 81 to 85. A small lift, inside
 the three in four a careful player should win (section 14), and Friend is the first tier, so nearly every crew has it lit.
 
-**Morale** is her bar. The briefing says what the mission will cost: 10 for a short one, 15 standard, 25 for an Operation,
-the same win or lose. It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
+**Morale** is her bar. The briefing says what the mission will cost by its kind (section 3): 10 for a short one (a chapter's road, a
+contract), 15 for a standard one (a first-act objective), and 25 for each board of an Operation's objective, the same win or lose
+([#394](https://github.com/luismlorenzana/uma-cyberpunk/issues/394), `kinds.test.ts`). It comes off afterwards, so what you see at the briefing is what you fight with, and no perk goes out
 mid-battle. Resonance costs 20 more, and the button says so. With no Morale she fights at her base, never below it. A chapter's
-road and objective together cost a first-act five 25 each and an Operation's 35. It refills at this game's own pace, passed to Life:
+road and objective together cost a first-act five 25 each and an Operation's 35, the finales' too; on a pair's two linked boards the
+first five pay 35 and the second five 25. It refills at this game's own pace, passed to Life:
 a talk 5, a meal 10, supper 15, a hand 15, ashore 30, and her night to full ([Morale aboard](../life.md#morale-aboard),
 [#325](https://github.com/luismlorenzana/uma-cyberpunk/issues/325)).
 
@@ -924,13 +926,13 @@ against which `foe`; never a line. Life turns them into scenes:
 
 ## 12. Your part: the Captain's Orders
 
-You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** given on
-any of your turns, free. Until the ship reaches her at the end of Act I, you have the two that need only a voice:
+You're a voice first and a bridge later, never on the field. You have **two Orders a mission,** every mission, contracts too
+(`kinds.test.ts`), given on any of your turns, free. Until the ship reaches her at the end of Act I, you have the two that need only a voice:
 
 | Order | From | Does |
 |---|---|---|
 | **Go now** | Your voice, from the start | Someone's next turn comes at once |
-| **Hold that thought** | Your voice, from the start | A big attack's countdown is one turn longer |
+| **Hold that thought** | Your voice, from the start | A big attack's countdown is a round longer |
 | **Strike from orbit** | Battery | Marks nine tiles; 14 to the Core a round later, on anyone |
 | **Drop a wall** | Flight deck | Cover on three clear tiles in a row. It's there before whoever's turn it is moves |
 | **Pull her out** | Med bay | Someone kneeling stands at a quarter, beside your landing |

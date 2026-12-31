@@ -44,7 +44,7 @@ describe.each(EACH)('%s, by the six rules', (_, id, variation) => {
     for (let i = 0; i < 6; i += 1) if ((await fight(id, careful(0, i), i, terms)).state.over?.won) random += 1
     for (let i = 0; i < 8; i += 1) if ((await fight(id, careful(0.85, i), i, terms)).state.over?.won) good += 1
     expect(random / 6).toBeLessThan(0.17)
-    // Over sixteen seeds they're between ten and thirteen (docs/operations.md). Here it's eight.
+    // Over sixteen seeds the page gives each twist's count (docs/operations.md, "Contracts"). Here it's eight.
     expect(good / 8).toBeGreaterThan(0.4)
     expect(good / 8).toBeLessThan(0.97)
   }, 180_000)

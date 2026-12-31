@@ -215,7 +215,7 @@ export const GATE = relay('the-gate', 3, 'lock', {
   goal: { kind: 'hack', terminal: 'lock', needs: 4, by: 700 },
   switches: [{ id: 'lock', at: [4, 4], cost: 1, does: 'hack' }, { id: 'lights', at: [9, 2], cost: 1, does: 'dark' }],
   prizes: [{ id: 'core/plated', at: [0, 0] }],
-  bar: 15,
+  bar: 25,
   // The picket over the first crossing (docs/bridge.md, "Six cues"): what's left of her is over the lock.
   above: {
     guns: [{ id: 'landing', at: 70, shells: { tiles: [[2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7]], power: 12 } }, { id: 'landing-2', at: 170, shells: { tiles: [[3, 5], [4, 5], [5, 5], [3, 6], [4, 6], [5, 6]], power: 12 } }],
@@ -269,7 +269,7 @@ export const FAR_SIDE: Mission = {
   more: [atMark({ ...SOLDIER, id: 'late-3', at: [10, 2], face: 'W', arms: GUNS, first: 240, arrives: true }, 3)],
   hangar: true,
   mark: 3,
-  bar: 15,
+  bar: 25,
   rewinds: 3,
 }
 
@@ -282,9 +282,9 @@ export const APPROACH = sweep('the-approach', 3, {
   switches: [{ id: 'cable', at: [0, 2], cost: 1, does: 'live' }],
   prizes: [{ id: 'legs/hovers', at: [9, 0] }],
   goal: { kind: 'clear', by: 800 },
-  bar: 15,
+  bar: 25,
 })
 
 /** The road fights of Act III's pair chapters: two of Act I's boards at the third act's Mark, the relay with the gate's late waves. */
 export const SWEEP_3 = sweep('the-sweep-3', 3)
-export const RELAY_3 = relay('the-relay-3', 3, 'relay', { goal: { kind: 'hack', terminal: 'relay', needs: 4, by: 700 }, bar: 15 }, LATE_WAVES)
+export const RELAY_3 = relay('the-relay-3', 3, 'relay', { goal: { kind: 'hack', terminal: 'relay', needs: 4, by: 700 }, bar: 10 }, LATE_WAVES)
