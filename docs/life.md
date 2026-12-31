@@ -28,7 +28,7 @@ The canon's calendar is Cyberpunk's own (`games/cyberpunk/hub.md`, "The Captain'
 | **The day** | Three watches: two daylight watches, and the night | Life's day parts: a visit in each daylight watch, the evening and the night after |
 | **The week** | Seven days, with a port on two of them | The ship puts in on the third and sixth weekdays (Life's `portOn`); shore leave is in a freed capital |
 | **The festivals** | Four big ones from the pack, each with stalls and a dusk of its own | A whole day on Life's festival |
-| **The Free Days** | One for each freed capital | Kept the day its chapter ends, a festival day every year after ("The Captain's own days") |
+| **The Free Days** | One for each freed capital | Kept the day its chapter ends, or the next day that isn't a festival, a festival day every year after ("The Captain's own days") |
 | **Open Channel** | One of the four | Every channel open ("The Captain's own days") |
 
 Operations keep their own time: a mission never moves the calendar, and nor does a sortie or a patrol.
@@ -44,16 +44,16 @@ Arrival spends the visit once. The phone week checks both the result and the cal
 
 | Where | When | What opens |
 | --- | --- | --- |
-| Deck plan → Watch bill | Both daylight watches | The seven days of duties, posts, residents and places |
+| Deck plan → Watch bill | Both daylight watches | The seven days of duties, posts, residents and places: each day shows the residents too, at her post, resting from it, or at her own room's work |
 | Watch bill → Exchange | Before the first watch ends | One swap a day between two crew on opposite shifts |
 | Watch bill → Posts | Any time | One of the crew to each working room ([the ship](ship.md#posting-the-crew)) |
 | Her room | Both off watch | A visit through Life, or her page when the visit is spent |
 | Launch bay | Second watch on a port day | A ready boat lands at a free destination |
-| Calendar | Every day | Promises, dates and the next port |
+| Calendar | Every day | Promises and dates. The next port shows on the watch bill and today's Day; Life's Calendar takes no rows from a game, so showing it there is uma-life's ([uma-platform #542](https://github.com/luismlorenzana/uma-platform/issues/542)) |
 | Festival | A whole day | A guest, her party or a solo visit, then stalls and the shared dusk choice |
 
 The watch bill is the saved crew's seeded rotation, with the Captain's posts over it. Today's exchange trades the two assignments through
-the first watch only, so a swap never rewrites the rest of the week. A private watch stays private. Visits check who's free again when
+the first watch only, so a swap never rewrites the rest of the week. Visits check who's free again when
 they're played, so a shortcut to a page can't spend time with someone working. Going ashore, viewing the bill, posting and moving about
 cost no time.
 
@@ -139,8 +139,8 @@ own stalls and dusk.
 
 | Day | When | What it does |
 |---|---|---|
-| **A Free Day** | Each system's: the day its capital's chapter ends is kept (`localDay`, Life's `life/keep-day`), and every year after it's a festival day of its own, on the watch bill and the calendar under the system's name from the pack | Built: a whole day's festival, as any other |
-| **Open Channel** | Signal 16, one of the four big festivals | Every channel stays open ([#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355)): that day, a call with anyone you've met, aboard or not yet, whether or not her own channel has opened (`openChannel`, `contact` in `apps/web/src/ship/watch.ts`). What a call gives is Life's, as any day: only Life fills her bar |
+| **A Free Day** | Each system's: the day its capital's chapter ends is kept by the rules as Life hears the chapter's end, wherever the player is (`localDay`, the roster's `story/done`, Life's `life/keep-day`); when that day's a festival already, or another kept day holds it, the next day that isn't (the call: never lose a Free Day, [#412](https://github.com/luismlorenzana/uma-cyberpunk/issues/412)). Every year after it's a festival day of its own, on the watch bill and the calendar under the system's name from the pack | Built: a whole day's festival, as any other (`own-days.test.ts`) |
+| **Open Channel** | The pack's `open-channel` festival (Signal 16 on the golden pack), one of the four; the year's second festival when the pack names none so | Every channel stays open ([#355](https://github.com/luismlorenzana/uma-cyberpunk/issues/355)): that day, a call with anyone you've met, aboard or not yet, whether or not her own channel has opened (`openChannel`, `contact` in `apps/web/src/ship/watch.ts`). What a call gives is Life's, as any day: only Life fills her bar |
 
 - **The dusk is the pack's,** as every festival's: on Open Channel the ship names someone on it, in the book's words.
 

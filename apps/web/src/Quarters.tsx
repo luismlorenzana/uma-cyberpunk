@@ -1,6 +1,7 @@
 import type { StoryState } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import { calendarOf, dateOf, type LifeState } from '@luismlorenzana/uma-life'
+import { dateOf, type LifeState } from '@luismlorenzana/uma-life'
+import { logDate } from './ship/watch'
 import { useEffect, useState } from 'react'
 import { choiceAtHome, homePieces, logOf, type Log } from './homeLife'
 import './quarters.css'
@@ -37,7 +38,7 @@ function LogPage({ id }: { id: string }) {
   const read = (n: number) => go(`journal/${n}`)
   return <article className="cp-entry">
     <header>
-      <small>Married{when && ` · ${calendarOf('cyberpunk').seasons[when.season]} ${when.day} · Year ${when.year}`}</small>
+      <small>Married{when && ` · ${logDate(day)}`}</small>
       <h2>{name}</h2>
     </header>
     <div className="cp-pair">
