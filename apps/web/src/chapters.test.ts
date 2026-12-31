@@ -3,7 +3,7 @@ import { createSession, type Store } from '@luismlorenzana/uma-engine/device'
 import { type LifeState } from '@luismlorenzana/uma-life'
 import { it, expect } from 'vitest'
 import { readFile } from 'node:fs/promises'
-import { FIRST, intro, resume, routeFor, solo, type Entry } from './chapters'
+import { CONTINUES, FIRST, intro, LATER, resume, routeFor, solo, type Entry } from './chapters'
 import { boardsOf, encounterOf } from './battle/boards'
 import { roster } from './roster'
 import { arrivals } from './ship/ship'
@@ -55,6 +55,30 @@ it('reopens at the first unplayed step, and needs the other party too', async ()
   const first = [...ran, one + '/end']
   expect((await routeFor(library, past(...first), party)).at(-1)?.next).toBeUndefined()
   expect((await routeFor(library, past(...first, two + '/end'), party)).at(-1)?.next?.scene).toBe('together')
+})
+
+it('lists every chapter after Act I the pack has for a party, by act, each on its own requirements (#227)', async () => {
+  const party = { number: 3, members: ['a'], pair: 2, home: 'nacre' } as Party
+  expect(LATER(party)).toEqual(['party/3/aboard', 'pair/2/crossing', 'pair/2/expedition', 'pair/2/homecoming', 'home/nacre/capital', 'home/nacre/node', 'story/reveal', 'story/finale-1', 'story/finale-2', 'story/ending'])
+  const chapters: Record<string, { title: string; act: number; after: string[]; steps: { scene: string }[]; cast: string[] }> = {
+    'party/3/chat': { title: 'Five', act: 0, after: ['heroine/a/gathering'], steps: [{ scene: 'talk' }], cast: ['a'] },
+    'party/3/aboard': { title: 'Aboard', act: 2, after: ['pair/2/boarding'], steps: [{ scene: 'party/3/aboard/scene' }], cast: ['a'] },
+    'home/nacre/capital': { title: 'The capital', act: 2, after: ['party/3/aboard'], steps: [{ scene: 'home/nacre/capital/road' }, { scene: 'home/nacre/capital/end' }], cast: ['b'] },
+    'story/reveal': { title: 'The reveal', act: 2, after: ['home/nacre/capital'], steps: [{ scene: 'story/reveal/scene' }], cast: ['a'] },
+    'story/ending': { title: 'The end', act: 5, after: ['story/reveal'], steps: [{ scene: 'story/ending/scene' }], cast: ['a'] },
+    'pair/2/boarding': { title: 'Boarding', act: 1, after: [], steps: [{ scene: 'pair/2/boarding/scene' }], cast: ['a'] },
+  }
+  const library = { find: async (id: string) => (chapters[id] ? { data: chapters[id] } : undefined) } as unknown as Library
+  const before = past(solo('a', 1), solo('a', 2), 'heroine/a/gathering', 'talk')
+  const later = (await routeFor(library, before, party)).slice(-4)
+  expect(later.map((r) => [r.title, r.act])).toEqual([['Aboard', 2], ['The capital', 2], ['The reveal', 2], ['The end', 5]])
+  expect(later.map((r) => r.next?.scene)).toEqual([undefined, undefined, undefined, undefined])
+  expect(later[1]!.needs).toBe('Finish Aboard')
+  const aboard = (await routeFor(library, past(...before.played.map((p) => p.scene), 'pair/2/boarding/scene'), party)).slice(-4)
+  expect(aboard[0]!.next?.scene).toBe('party/3/aboard/scene')
+  // A home's chapter goes on to its next step after a fight, led by whoever it names first.
+  expect(await resume(library, { played: [{ scene: 'home/nacre/capital/road', heroine: 'b' }] } as StoryState)).toEqual({ scene: 'home/nacre/capital/end', heroine: 'b' })
+  expect(['party/3/chat/scene', 'story/first-day/scene', 'story/true-ending/scene', 'pair/2/crossing/road', 'story/finale-1/objective'].map((s) => CONTINUES.test(s))).toEqual([false, false, false, true, true])
 })
 
 // Local only. The save and all words stay in memory. Report only counts and positions when something is missing.
@@ -128,3 +152,21 @@ it.skipIf(!process.env.CYBER_PACK)('plays a pair from the local pack through boa
     expect(fights).toBe(22)
   } finally { game.close() }
 }, 60_000)
+
+// Local only, and nothing of the pack is printed: the chain of requirements from Act I to the game's own ending, on the pack's own data (#227).
+it.skipIf(!process.env.CYBER_PACK)('opens the game’s own ending only after every chapter before it, on the local pack', async () => {
+  const read = async (id: string) => readFile(`${process.env.CYBER_PACK}/${id}`)
+  const ref = (await readPointer(read, 'stand-in'))!
+  const library = openLibrary(await openLayer(ref, read, 'cyberpunk'), undefined)
+  await library.meet()
+  const parties = (await Promise.all(Array.from({ length: 40 }, async (_, i) => (await library.find(`party/${i + 1}`, 'party'))?.data))).filter(Boolean) as Party[]
+  const ids = [...new Set(parties.flatMap((p) => [...['chat', 'strike', 'freed', 'lieutenant'].map((c) => `party/${p.number}/${c}`), ...(p.pair ? [`pair/${p.pair}/boarding`] : []), ...LATER(p)]))]
+  const chapters = new Map((await Promise.all(ids.map(async (id) => [id, (await library.find(id, 'chapter'))?.data] as const))).filter(([, c]) => !!c))
+  expect(chapters.get('story/ending')?.act).toBe(5)
+  const scenes = (keep: (id: string) => boolean) => [...chapters].filter(([id]) => keep(id)).flatMap(([, c]) => [...c!.after, ...c!.steps.map((s) => s.scene)])
+  const all = parties.flatMap((p) => p.members.flatMap((m) => [solo(m, 1), solo(m, 2)]))
+  const before = (keep: (id: string) => boolean): StoryState => ({ played: [...all, ...scenes(keep)].map((scene) => ({ scene, heroine: parties[0]!.members[0]! })) } as StoryState)
+  const ending = async (story: StoryState) => (await routeFor(library, story, parties[0]!)).find((r) => r.act === 5)
+  expect((await ending(before((id) => id !== 'story/ending' && id !== 'story/finale-2')))?.next).toBeUndefined()
+  expect((await ending(before((id) => id !== 'story/ending')))?.next?.scene).toMatch(/^story\/ending\//)
+}, 120_000)
