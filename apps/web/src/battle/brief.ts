@@ -1,6 +1,6 @@
 // What the briefing says before a chapter's fight (docs/operations.md, "Before and after"): the pack's line for it, the plan's two
 // landings, who needs time aboard, and on the second of two linked boards what the first five left it. Pure, so the screen only draws it.
-import type { Managed, Mission } from '@cyber/rules/battle'
+import { landingsFor, type Managed, type Mission } from '@cyber/rules/battle'
 import { FULL_BAR } from '@luismlorenzana/uma-engine'
 
 /** The boards in the order the pack's pieces go round them: six briefs, and four of each of the others. */
@@ -17,13 +17,11 @@ export const OBJECTIVE: Readonly<Record<Mission['goal']['kind'], string>> = {
   clear: 'Defeat them all', beat: 'Defeat the leader', rescue: 'Free her', reach: 'Reach the place', hold: 'Hold', escort: 'Bring her through', hack: 'Hack the terminal', cancel: 'Stop the shot',
 }
 
-/** The ways down: as the mission has it, and each other landing, by which side of the board it's on, and how far back when two are on
- * the same side. */
+/** The board's two landings (`landingsFor`), by which side of the board each is on, and how far back when both are on the same side. */
 export function landingsOf(m: Mission): string[] {
   const mid = (m.heights[0]!.length - 1) / 2, mean = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0) / ns.length
   const side = (x: number) => (x < mid - 1 ? 'From the left' : x > mid + 1 ? 'From the right' : 'Through the middle')
-  const seats = m.units.filter((u) => u.side === 'crew' && !u.fixed && !u.local && !u.ward)
-  const all = [seats.map((u) => u.at), ...(m.landings ?? []).map((l) => Object.values(l))].map((tiles) => ({ x: mean(tiles.map((t) => t[0])), z: mean(tiles.map((t) => t[1])) }))
+  const all = landingsFor(m).map((l) => Object.values(l)).map((tiles) => ({ x: mean(tiles.map((t) => t[0])), z: mean(tiles.map((t) => t[1])) }))
   const names = all.map((w) => side(w.x))
   return names.map((name, i) => (names.filter((n) => n === name).length === 1 ? name : `${name}, ${all[i]!.z <= Math.min(...all.filter((_, j) => names[j] === name).map((w) => w.z)) ? 'at the back' : 'at the front'}`))
 }

@@ -90,7 +90,7 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 |---|---|---|
 | **The brief** | One screen: the pack's line for it, the objective, and what it costs in Morale | `brief/<n>` from the pack, six of them round the boards, or the board's own line where the pack has none |
 | **The five** | Her party's five, or for a pair her party first and her sister party second. Tap two to swap their seats, and with them their rigs. Nobody is ever too tired to go | The briefing |
-| **The plan** | Where to land: each board has a second landing, named by the side it's on | The briefing |
+| **The plan** | Where to land: each board has two landings, named by the side each is on. On either, you drop each of the five on one of its marked tiles, seeing the whole board first: five to start with, one more at each of the crew level's eight landing steps, two more with the Flight deck (definition section 3, "Where they come down") | The briefing |
 | **The rigs** | The Hangar, a tap from the briefing: five rigs, five slots, and what's come home from the fights before on the shelves | The briefing |
 | **The stop** | Inside an Operation, from its second board on: what each of them brings cracked from before, and its one repair stop, the ship's or the ground's (definition section 3) | The briefing |
 | **The fight** | Two Orders, free, on any of your turns | The board |

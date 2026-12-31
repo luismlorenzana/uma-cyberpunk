@@ -1,6 +1,6 @@
 // The briefing before a chapter's fight (docs/operations.md, "Before and after"): the brief, who goes in which seat, and where they come
 // down. On the second of two linked boards it says what the first five left it.
-import { MISSIONS, seatsOf, setupOf, STOP_MENDS, type Difficulty, type HabitId, type Managed, type Part, type Worn } from '@cyber/rules/battle'
+import { MISSIONS, seatsOf, setupOf, STOP_MENDS, type Difficulty, type Drop, type HabitId, type Managed, type Mission, type Part, type Worn } from '@cyber/rules/battle'
 
 const DIFFICULTIES: readonly Difficulty[] = ['story', 'standard', 'hard']
 import { useState } from 'react'
@@ -9,6 +9,7 @@ import { useCast } from '../cast'
 import { stagingOf } from '../staging'
 import { DIFFICULTY, HABIT, PART, partName } from '../words'
 import { Face } from './parts'
+import { LandingMap } from './landing'
 import './brief.css'
 
 export interface BriefProps {
@@ -27,6 +28,12 @@ export interface BriefProps {
   onDifficulty?: ((d: Difficulty) => void) | undefined
   before?: Managed | undefined
   landing: number
+  /** Where they come down (docs/rpg/definition.md §3, "Landing"): the board they land on, its marked tiles beyond the five, and where
+   * each has been dropped. Without a board, only the landing's chosen. */
+  board?: Mission | undefined
+  extra?: number | undefined
+  drop?: Drop | undefined
+  onDrop?: ((drop: Drop) => void) | undefined
   onSwap: (a: number, b: number) => void
   onLanding: (n: number) => void
   onHangar?: (() => void) | undefined
@@ -41,7 +48,7 @@ export interface BriefProps {
 }
 /** The ground's stop, by seat. */
 export type SeatStop = { mend: readonly { i: number; part: Part }[] } | { stand: number } | { charge: true }
-export function Brief({ encounter, line, five, bars, level, habits, difficulty, onDifficulty, before, landing, onSwap, onLanding, onHangar, ship, onRepair, carried, onStop, onGo }: BriefProps) {
+export function Brief({ encounter, line, five, bars, level, habits, difficulty, onDifficulty, before, landing, board, extra = 0, drop = {}, onDrop, onSwap, onLanding, onHangar, ship, onRepair, carried, onStop, onGo }: BriefProps) {
   const cast = useCast(), m = MISSIONS[encounter]!, staging = stagingOf(encounter), seats = seatsOf(encounter), [picked, pick] = useState<number | null>(null)
   // What broke before, in this Operation: arms and Legs to mend, and a Core that broke is somebody to stand up whole.
   const cracked = seats.flatMap((_, i) => (carried?.worn[i]?.broken ?? []).filter((p) => p !== 'core').map((part) => ({ i, part }))), knelt = seats.flatMap((_, i) => (carried?.worn[i]?.broken.includes('core') ? [i] : []))
@@ -82,7 +89,8 @@ export function Brief({ encounter, line, five, bars, level, habits, difficulty, 
         {!!carried?.worn[i]?.broken.length && <span data-cracked>Cracked: {carried.worn[i]!.broken.map((p) => partName(m, seat, p)).join(', ')}</span>}
       </button>
     })}</div>
-    {landingsOf(m).length > 1 && <div className="rg-sites" role="radiogroup" aria-label="Where they come down">{landingsOf(m).map((name, i) => <button key={name + i} type="button" className="rg-act" role="radio" aria-checked={landing === i} aria-pressed={landing === i} onClick={() => onLanding(i)}>{name}</button>)}</div>}
+    <div className="rg-sites" role="radiogroup" aria-label="Where they come down">{landingsOf(board ?? m).map((name, i) => <button key={name + i} type="button" className="rg-act" role="radio" aria-checked={landing === i} aria-pressed={landing === i} onClick={() => onLanding(i)}>{name}</button>)}</div>
+    {board && onDrop && <LandingMap board={board} landing={landing} extra={extra} drop={drop} onDrop={onDrop} />}
     {onDifficulty && <div className="rg-sites" role="radiogroup" aria-label="How hard">{DIFFICULTIES.map((d) => <button key={d} type="button" className="rg-act" data-quiet role="radio" aria-checked={difficulty === d} aria-pressed={difficulty === d} onClick={() => onDifficulty(d)}>{DIFFICULTY[d].name}<small>{DIFFICULTY[d].does}</small></button>)}</div>}
     <footer>{onHangar && <button type="button" className="rg-act" data-quiet onClick={onHangar}>Hangar</button>}<button type="button" className="rg-act" data-main onClick={onGo}>Go</button></footer>
   </div>

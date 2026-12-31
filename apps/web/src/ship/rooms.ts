@@ -28,7 +28,7 @@ export const ROOMS: readonly ShipRoom[] = [
   // Life's battery and flight deck work spots (uma-life 5.8.0, uma-platform #479) fill these two.
   { id: 'battery', title: 'Battery', from: 'freed', spots: ['battery'], does: 'Strike from orbit: one of your Orders on the ground' },
   { id: 'med-bay', title: 'Med bay', from: 'freed', spots: ['medbay'], does: 'Pull her out: one of your Orders on the ground' },
-  { id: 'flight-deck', title: 'Flight deck', from: 'freed', spots: ['flight-deck'], does: 'Drop a wall: one of your Orders on the ground' },
+  { id: 'flight-deck', title: 'Flight deck', from: 'freed', spots: ['flight-deck'], does: 'Drop a wall: one of your Orders on the ground, and two more tiles to land on' },
   { id: 'workshop', title: 'Workshop', from: 'freed', spots: ['workshop'], does: 'Every part of every rig a Mark better' },
   { id: 'reactor', title: 'Reactor', from: 'freed', spots: ['engine-room'], does: 'A Power more every round on the bridge' },
 ]

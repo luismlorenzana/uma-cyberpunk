@@ -13,3 +13,12 @@
 .rg-brief [data-ledger] { list-style: none; margin: 0; padding: 0; display: grid; gap: .2em }
 .rg-brief [data-ledger] li { border-left: 3px solid #ff7a59; padding-left: .5em; line-height: 1.2 } .rg-brief [data-ledger] li[data-ok] { border-color: var(--charge) }
 .rg-brief [data-ledger] small { display: block; opacity: .85 }
+/* Where they come down (docs/rpg/definition.md §3, "Landing"): the whole board, the landing's marked tiles lit, and the five on them. */
+.rg-land { display: grid; gap: 2px; width: min(100%, 34em); justify-self: center }
+.rg-land button { aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--panel) 70%, #fff calc(var(--h, 0) * 6%)); color: var(--ink); font-size: .8em; display: grid; place-items: center }
+.rg-land button[data-h='1'] { --h: 1 } .rg-land button[data-h='2'] { --h: 2 } .rg-land button[data-h='3'] { --h: 3 } .rg-land button[data-h='4'] { --h: 4 }
+.rg-land button[data-blocked] { background: #2a2f3a }
+.rg-land button[data-marked] { outline: 2px solid var(--charge); outline-offset: -2px }
+.rg-land button[aria-pressed='true'] { background: var(--charge); color: #111 }
+.rg-land button i { width: .7em; height: .7em; border-radius: 50%; background: #ff7a59 }
+.rg-land button b { font-size: .9em }

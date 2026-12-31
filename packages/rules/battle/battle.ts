@@ -5,6 +5,7 @@ import { isGuest, setupOf, sideOf } from './board'
 import { fateOf, slotOf } from './foes'
 import { foeTurn } from './brain'
 import { onTerms, type Terms, type Worn } from './difficulty'
+import { extraTiles } from './landing'
 import { DRY_LOCK } from './missions/dry-lock'
 import { LAST_LIFT, ORIGINAL_LIFT } from './missions/last-lift'
 import { CHALLENGE, LAST_WAY } from './missions/leads'
@@ -88,7 +89,9 @@ export function prepare(mission: string, seed: number, kit: Kit = {}, approach?:
   if (!alone) throw new RpgError(`There’s no mission called ${mission}.`)
   const plain = approach ? below(alone, approach) : alone
   for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)
-  const met = onTerms(plain, terms), m: Mission = { ...met, units: met.units.map((u) => wear(outfit(u, kit[u.id], crew?.[u.id]), terms?.carried?.[u.id], !!terms?.full)) }
+  // The landing's marked tiles beyond the five: the crew's level, and the Flight deck (docs/rpg/definition.md §3, "Landing").
+  const level = Math.max(1, ...Object.values(crew ?? {}).map((c) => c.level ?? 1)), extra = extraTiles(level, !!terms?.rooms?.includes('flight-deck'))
+  const met = onTerms(plain, terms, extra), m: Mission = { ...met, units: met.units.map((u) => wear(outfit(u, kit[u.id], crew?.[u.id]), terms?.carried?.[u.id], !!terms?.full)) }
   const { state } = begin(m, seed)
   return { mission, seed, kit, ...(crew && { crew }), ...(terms && { terms }), ...(approach && { approach }), turns: [], rewinds: 0, state: foes(state).at(-1)?.state ?? state }
 }

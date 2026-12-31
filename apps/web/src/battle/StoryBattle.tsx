@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipsFor, crewHas, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipsFor, crewHas, crewLevel, extraTiles, landingBoard, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Drop } from '@cyber/rules/battle'
 import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -55,7 +55,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const [trouble, setTrouble] = useState<string>(), ended = useRef(false), began = useRef(!!mine)
   // Each of them as the pack has her, and the act it's fought in: what she's grown into comes from the save (docs/rpg/definition.md §10).
   const [grown, setGrown] = useState<{ sheets: Record<string, Sheet>; act: Act; rooms: Room[] }>()
-  const [landing, setLanding] = useState(0), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
+  const [landing, setLanding] = useState(0), [drop, setDrop] = useState<Drop>({}), [kit, setKit] = useState<Kit>(), [hangar, setHangar] = useState(false), [line, setLine] = useState<string>(), [briefCast, setBriefCast] = useState<Cast>()
   const tell = (command: RpgCommand) => { const said = send(command); if (!said.ok) setTrouble(said.reason) }
   // A chapter from the second act on is an Operation: what breaks on its road carries to its objective (docs/rpg/definition.md §3).
   const operation = operationOf(address), carried = operation && rpg.carried?.operation === operation ? rpg.carried : undefined
@@ -102,12 +102,16 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     void library.find(pieceOf('brief', encounter), 'scene').then((s) => { const said = firstLine(s?.data); if (live) setLine(said && words(said, party[0]!)) }, () => {})
     return () => { live = false }
   }, [briefed, party, encounter]) // eslint-disable-line react-hooks/exhaustive-deps -- when who's going changes
+  // And by its wave: a party's by its number, a pair's by its parties' (docs/rpg/definition.md §6, "Each wave").
+  const numbered = /^(party|pair)\/(\d+)\//.exec(address), wave = numbered ? waveOf(numbered[1] === 'pair' ? Number(numbered[2]) * 2 : Number(numbered[2])) : 1
+  const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }), ...(wave > 1 && { wave }) } : undefined
+  // Where they come down (docs/rpg/definition.md §3, "Landing"): the board as they'll land on it, and its marked tiles beyond the five,
+  // one for each of the crew level's landing steps and two with the Flight deck.
+  const landingOn = mission && landingBoard(mission, { ...(twist && { twist }), ...(k && rpg.last && { before: rpg.last.managed }) })
+  const extra = extraTiles(crewLevel(rpg.crew?.missions ?? 0), encounter !== 'last-lift' && !!grown?.rooms.includes('flight-deck'))
   const start = (worn?: Kit) => {
     began.current = true
-    // And by its wave: a party's by its number, a pair's by its parties' (docs/rpg/definition.md §6, "Each wave").
-    const numbered = /^(party|pair)\/(\d+)\//.exec(address), wave = numbered ? waveOf(numbered[1] === 'pair' ? Number(numbered[2]) * 2 : Number(numbered[2])) : 1
-    const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }), ...(wave > 1 && { wave }) } : undefined
-    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
+    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(Object.keys(drop).length && { drop }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }
   useEffect(() => {
@@ -154,9 +158,9 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     }))
     return <CastContext.Provider value={briefCast}><div className="rg rg-title">
       {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} shelf={crewHas(crewLevel(rpg.crew?.missions ?? 0)).shelf} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
-        : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
+        : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing} board={landingOn} extra={extra} drop={drop} onDrop={setDrop}
           level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)} difficulty={rpg.difficulty ?? 'standard'} onDifficulty={(difficulty) => tell({ type: 'rpg/difficulty', difficulty })}
-          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && stop ? () => tell({ type: 'rpg/repair' }) : undefined}
+          onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={(n) => { setLanding(n); setDrop({}) }} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && stop ? () => tell({ type: 'rpg/repair' }) : undefined}
           carried={brought} onStop={carried && stop ? (c) => tell({ type: 'rpg/repair', ground: 'mend' in c ? { mend: c.mend.map(({ i, part }) => ({ her: party[i]!, part })) } : 'stand' in c ? { stand: party[c.stand]! } : { charge: true } }) : undefined} onGo={() => start(kit)} />}
     </div></CastContext.Provider>
   }
@@ -172,7 +176,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
       const offered = rpg.fight ? salvage(reopen(rpg.fight).state) : [], keep = (report.found ?? []).map((f) => f.id).filter((id) => offered.includes(id))
       tell({ type: 'rpg/finish', ...(report.won && { keep }) })
       // The first five are done, won or lost: the second five are briefed next, on the board they left.
-      if (boards.length > 1 && k === 0) { ended.current = false; began.current = false; setReady(undefined); setParty(undefined); setGrown(undefined); setBriefCast(undefined); setKit(undefined); setLanding(0); setLine(undefined); return }
+      if (boards.length > 1 && k === 0) { ended.current = false; began.current = false; setReady(undefined); setParty(undefined); setGrown(undefined); setBriefCast(undefined); setKit(undefined); setLanding(0); setDrop({}); setLine(undefined); return }
       onDone({ ...(now ?? report), ...(report.won && { found: report.found }), encounter: address })
     }} />
 }
