@@ -16,12 +16,16 @@ const NAMES: readonly string[] = [...FIRST, ...ONCE, ...Object.entries(MANY).fla
 export type Voice = (seat: string, name: string) => string | undefined
 export const NO_VOICE: Voice = () => undefined
 
+/** A line on the radio is eight words at most (docs/rpg/definition.md §5): a longer one of hers is skipped, and the next plays. */
+export const RADIO_WORDS = 8
+const short = (line: string) => line.trim().split(/\s+/).length <= RADIO_WORDS
 /** Reads everybody's lines before the fight opens, so nothing's fetched in the middle of one. `words` fills in the names. */
 export async function voiceOf(library: Pick<Library, 'find'>, who: Readonly<Record<string, string>>, words: (line: string, her: string) => string): Promise<Voice> {
   const lines = new Map<string, string>()
   await Promise.all(Object.entries(who).flatMap(([seat, her]) => NAMES.map(async (name) => {
     const piece = await library.find(`heroine/${her}/battle/${name}`, 'line').catch(() => undefined)
-    if (piece) lines.set(`${seat}|${name}`, words(piece.data.line, her))
+    const said = piece && words(piece.data.line, her)
+    if (said && short(said)) lines.set(`${seat}|${name}`, said)
   })))
   return (seat, name) => lines.get(`${seat}|${name}`)
 }

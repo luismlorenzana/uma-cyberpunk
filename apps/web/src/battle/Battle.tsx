@@ -340,7 +340,7 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     onward.length > 0 && <button key="then" type="button" className="rg-act" data-arm aria-pressed={picking === 'then'} onClick={() => pickUpFor('then')}>{EXTRA.then.name}<small>{plan?.then ? 'there' : EXTRA.then.does}</small></button>,
     ...switches.map((k) => { const hit = harmed(shown, { unit: acting, to: plan?.to ?? at(unitOf(shown, acting)), use: k.id }), foes = hit.filter((x) => sideOf(shown, x.unit) === 'foe').length; return <button key={k.id} type="button" className="rg-act" data-use onClick={() => void go({ unit: acting, to: plan?.to ?? at(unitOf(shown, acting)), use: k.id })}>{SWITCH[k.does].go}<small>{hit.length ? `hits ${foes}${hit.length > foes ? `, and ${hit.length - foes} of yours` : ''}` : SWITCH[k.does].does}</small></button> }),
     picks.length > 0 && <button key="next" type="button" className="rg-act" data-arm aria-pressed={choosingNext || !!plan?.next} onClick={() => { sounds.play('tile.pick'); if (plan?.next) { const { next: _, ...rest } = plan; setPlan(rest); setChoosingNext(false) } else setChoosingNext(!choosingNext) }}>{EXTRA.next.name}<small>{plan?.next ? nameOf(plan.next) : EXTRA.next.does}</small></button>,
-    <button key="hold" type="button" className="rg-act" data-main={(plan && !doing) || undefined} onClick={hold}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}{!staging.first && <small>{guest ? (plan ? 'here' : 'where she is') : unitOf(shown, acting).charge >= CHARGE_MAX ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'}</small>}</button>,
+    <button key="hold" type="button" className="rg-act" data-main={(plan && !doing) || undefined} onClick={hold}>{guest ? (plan ? 'Walk' : 'Wait') : 'Hold'}{holdNote(!!staging.first, guest, !!plan, unitOf(shown, acting).charge >= CHARGE_MAX) && <small>{holdNote(!!staging.first, guest, !!plan, unitOf(shown, acting).charge >= CHARGE_MAX)}</small>}</button>,
     (help || fight.rewinds > 0) && canBack && <button key="back" type="button" className="rg-act" data-quiet data-lit={help?.late || undefined} onClick={() => takeBack(fight.turns.length - 1)}>Take back<small>{Number.isFinite(back) ? `${back} left` : 'any time'}</small></button>,
   ].filter(Boolean)
   // Going back is in the pause as well, so it's the first to give way.
@@ -400,6 +400,9 @@ const TOO_FAR: Readonly<Record<Placing, string>> = { 'strike-from-orbit': 'That�
 const SAYS: Partial<Readonly<Record<Job['kind'], string>>> = { watch: 'The first to walk into it is shot at', wall: 'Halves what crosses it', shell: 'Core and Legs, whoever’s there' }
 const extraName = (e: Extra, armed: (arm: 'left' | 'right') => string): string => (e.kind === 'charged' ? CHARGED[e.move].name : e.kind === 'arm' ? armed(e.arm) : EXTRA[e.kind].name)
 const PACES: Readonly<Record<Pace, string>> = { full: 'In full', quick: 'Quicker', off: 'From up here' }
+/** Hold's small print, which the first fight leaves out (definition §5): where she'll wait, and the Charge it earns. */
+export const holdNote = (first: boolean, guest: boolean, plan: boolean, full: boolean): string | null =>
+  first ? null : guest ? (plan ? 'here' : 'where she is') : full ? 'Charge is full' : plan ? 'here, one more Charge' : 'one more Charge'
 
 /** What came home: two of the parts left whole, chosen when there are more (docs/rpg/definition.md §8, "Salvage"), and whatever was
  * fetched besides. */

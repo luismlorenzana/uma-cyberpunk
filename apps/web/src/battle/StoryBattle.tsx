@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipsFor, crewHas, crewLevel, extraTiles, landingBoard, MISSIONS, SALVAGE_KEEP, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Drop } from '@cyber/rules/battle'
+import { chipsFor, crewHas, crewLevel, extraTiles, landingBoard, MISSIONS, SALVAGE_KEEP, openingOf, teaches, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms, type Drop } from '@cyber/rules/battle'
 import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -121,7 +121,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   const extra = extraTiles(crewLevel(rpg.crew?.missions ?? 0), encounter !== 'last-lift' && !!grown?.rooms.includes('flight-deck'))
   const start = (worn?: Kit) => {
     began.current = true
-    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(Object.keys(drop).length && { drop }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
+    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: openingOf(rpg) }), ...(landing && { landing }), ...(Object.keys(drop).length && { drop }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }
   useEffect(() => {
@@ -179,7 +179,7 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     </div></CastContext.Provider>
   }
   if (!ready) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
-  return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} system={system} plain={!!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
+  return <Battle key={ready.fight.encounter} fight={ready.fight} cast={ready.cast} voice={ready.voice} after={ready.after} invented={sample} system={system} plain={encounter === 'last-lift' ? !teaches(rpg) : !!rpg.won[encounter]} pace={rpg.pace ?? (encounter === 'last-lift' ? 'quick' : paceOf(rpg))} keep={keep} still={settings.still} sounds={sounds} debug={dev || navigator.webdriver}
     portrait={combatPortrait} onLeave={() => go('')}
     onDone={(report) => {
       if (ended.current) return

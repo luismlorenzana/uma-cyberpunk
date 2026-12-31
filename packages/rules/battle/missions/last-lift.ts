@@ -1,6 +1,6 @@
 // The first fight (docs/rpg/definition.md §5): the end of her Errand. Four turns, two against two, and each turn teaches the
 // one thing it needs. The board and its numbers are proved in `last-lift.test.ts`.
-import type { Mission } from '../types'
+import type { Mission, Tile } from '../types'
 
 export const LAST_LIFT: Mission = {
   id: 'last-lift',
@@ -42,3 +42,22 @@ export const ORIGINAL_LIFT: Mission = {
   }),
   counts: LAST_LIFT.counts.map(c => ({ ...c, at: 299 })),
 }
+
+/** Left for right: every tile across the board's middle, facing east for west, and each arm and part on the other side, so the same
+ * moves, turned over, play the same. */
+const OTHER = { left: 'right', right: 'left' } as const
+const turned = <T extends { left: unknown; right: unknown }>(p: T): T => ({ ...p, left: p.right, right: p.left })
+export function mirrored(m: Mission): Mission {
+  const w = m.heights[0]!.length, flip = ([x, z]: Tile): Tile => [w - 1 - x, z]
+  return {
+    ...m,
+    heights: m.heights.map((row) => [...row].reverse().join('')),
+    blocked: m.blocked.map(flip),
+    cover: m.cover.map((c) => ({ ...c, at: flip(c.at) })),
+    units: m.units.map((u) => ({ ...u, at: flip(u.at), face: u.face === 'E' ? 'W' : u.face === 'W' ? 'E' : u.face, arms: turned(u.arms), hp: turned(u.hp) })),
+    counts: m.counts.map((c) => ({ ...c, ...(c.tiles && { tiles: c.tiles.map(flip) }), ...((c.part === 'left' || c.part === 'right') && { part: OTHER[c.part] }) })),
+  }
+}
+/** A later Heroine's opening (docs/rpg/definition.md §5): the last lift turned over, the lift on the right and the soldier's shield
+ * on her other arm. A different set-up with the same answer, turned over. */
+export const MIRRORED_LIFT: Mission = mirrored(LAST_LIFT)

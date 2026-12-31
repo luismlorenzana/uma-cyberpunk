@@ -1,7 +1,8 @@
 // The last lift's port at night: the lift in its shaft, the warehouse behind it, and what the lift does when it's won or lost.
 import { AdditiveBlending, BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three'
-import type { Mission } from '@cyber/rules/battle'
+import { mirrored, widthOf, type Mission, type Tile } from '@cyber/rules/battle'
 import { builder, merge, spot, type Place } from './builder'
+import { lookOf } from './places'
 import { back as overshoot, linear, out } from './clock'
 import { painted } from './paint'
 import { Machine } from './people'
@@ -9,7 +10,11 @@ import { Machine } from './people'
 /** Where the lift ends up: gone up, or a floor down on its brakes. */
 const LIFTED = 3.4, DROPPED = -0.95
 
-export function buildPort(m: Mission): Place {
+/** The last lift's port, lit as her home system (docs/rpg/definition.md §5). A later Heroine's opening is the lift turned over: it's built
+ * as the first, and the whole port turned over with it. */
+export function buildPort(given: Mission, system?: string): Place {
+  const turned = given.blocked[0]![0] > (widthOf(given) - 1) / 2, m = turned ? mirrored(given) : given
+  const flip = ([x, z]: Tile): Tile => (turned ? [widthOf(m) - 1 - x, z] : [x, z])
   const b = builder(m), { root, box, plain, bright, lit, steel, rust, dark, yellow, deep: d } = b, shaft = m.blocked[0]!
   // Past the board's left edge the shaft drops away, and the lift runs in one of its own.
   b.ground({ pad: 5, behind: (x) => (x >= 1 && x <= 6 ? 1 : 0), gap: (x, z) => x < 0 && x >= -2 && z >= 1 && z <= 3, shafts: [shaft] })
@@ -55,8 +60,9 @@ export function buildPort(m: Mission): Place {
   sign.position.set(2.6, 3.6, -(d - 1) / 2 - 3.5); root.add(sign)
   const pink = new PointLight('#ff5f9e', 8, 7, 1.6); pink.position.set(2.6, 3, -(d - 1) / 2 - 2.6); root.add(pink)
 
+  if (turned) root.scale.x = -1
   return {
-    root, crates, wall: b.wall, stands: (u) => new Machine(u),
+    root, crates, wall: (id, at) => b.wall(id, flip(at)), stands: (u) => new Machine(u), ...(system && { light: lookOf(given, system).light }),
     live(t) {
       const flick = Math.sin(t * 31) > 0.93 && Math.sin(t * 2.1) > 0.4 ? 0.35 : 1
       cold.l.intensity = 9 * flick; cold.halo.opacity = 0.5 * flick
