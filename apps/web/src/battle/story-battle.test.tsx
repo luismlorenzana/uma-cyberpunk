@@ -1,5 +1,5 @@
 // A scene's fight and the save: it begins once, it's picked up where it was, and it's told to the rules and then to the scene.
-import { careful, MISSIONS, NEW_CREW, playTurn, reopen, reopenSortie, rpg, wayOut, type Command, type RpgCommand, type RpgState } from '@cyber/rules/battle'
+import { ANYWAY, careful, MISSIONS, NEW_CREW, playTurn, reopen, reopenSortie, rpg, wayOut, type Command, type RpgCommand, type RpgState } from '@cyber/rules/battle'
 import { HABIT } from './words'
 import { viewBond, type BattleReport, type World } from '@luismlorenzana/uma-engine'
 import { act } from 'react'
@@ -173,6 +173,10 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     expect(mine().fight).toMatchObject({ operation, terms: { carried: { [at('a2')]: { broken: ['core'] } } } })
   }, 60_000)
   it('plays the game’s last fight on a board of its own, an Operation, and not as a win nobody fought (#323)', async () => {
+    // The Hush's sortie is flown first (docs/bridge.md, "The later acts' sorties"); gone down anyway, the board is next.
+    await open('story/finale-2/objective', 'a1')
+    expect(document.querySelectorAll('.rg-seat').length).toBeGreaterThan(0)
+    here.state = { ...(here.state as RpgState), approach: { below: 'hush-arclight', approach: ANYWAY } }
     await open('story/finale-2/objective', 'a1')
     expect(document.body.textContent).toContain('The Queen')
     expect(document.body.textContent).not.toContain('Hold them off')

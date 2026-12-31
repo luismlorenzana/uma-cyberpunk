@@ -31,5 +31,5 @@ export { CAPITALS, capital, hush, HUSHES, queen, QUEENS, SYSTEMS, type System } 
 export { lieutenant, LIEUTENANTS } from './missions/lieutenants'
 export { CONTRACTS } from './missions/contracts'
 export { herald, heraldBoard, HERALDS } from './missions/heralds'
-export { approachOf, below, repaired, type Approach, type Site } from './approach'
+export { aboveOf, approachOf, below, repaired, type Approach, type Site } from './approach'
 export { kindOf, waysUnder, type ShipWay } from './ways'

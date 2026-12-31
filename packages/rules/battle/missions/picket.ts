@@ -50,11 +50,41 @@ export const CROSSING: Picket = {
   way: 'unseen',
 }
 
+/** The later acts' sorties (docs/bridge.md, "The later acts' sorties"), each flown before the board it's over. A Reach's arrival is its
+ * system's keel ship with her outer people's way in place of the inner (only the far meridian's does anything up here), something of
+ * yours out there as over the capital; the Concord's the same ship with the inner way and a heavier keel; the Hush's a picket with her
+ * outer people's way where it plays on the bridge, and something of yours; the Palinode's a keel ship of her own, with something of
+ * yours. A step up in keel and guns with nothing to protect made a Reach's and the Concord's ships unlandable: nothing broke her in time. */
+export const LATER_STEP = { concord: 2 } as const
+export function reach(system: System): Picket {
+  const { way: _, ...w } = warship(system), way = WAYS[`${system}.outer`]
+  return { ...w, id: `reach-${system}`, ...(way ? { way } : {}) }
+}
+export function concord(system: System): Picket {
+  const w = warship(system)
+  return { ...w, id: `concord-${system}`, keel: w.keel! + LATER_STEP.concord }
+}
+const BRIDGE_WAYS: readonly string[] = ['seal', 'decoy', 'shrug', 'freeze', 'unlit', 'unseen']
+export function hushOf(system: System, i: number): Picket {
+  const way = WAYS[`${system}.outer`], wards = [...WARSHIPS.map((w) => w.ward!), CROSSING.ward!].filter((w) => w.rule === 'guns')
+  return { ...CROSSING, id: `hush-${system}`, way: way && BRIDGE_WAYS.includes(way) ? way : 'unseen', ward: wards[i % wards.length]! }
+}
+export const PALINODE: Picket = { ...warship('arclight'), id: 'palinode', keel: 52, guns: { guns: 10, tail: 7 }, launches: [1, 3, 5], ward: { cue: 'escort', hp: 24, rule: 'hold' } }
+delete (PALINODE as { way?: unknown }).way
+
 /** Every sortie there is, by its id, and the board the five go down to after it (docs/bridge.md). */
 export const PICKETS: Readonly<Record<string, { picket: Picket; below: string }>> = {
   [PICKET.id]: { picket: PICKET, below: 'dry-lock' },
   [CROSSING.id]: { picket: CROSSING, below: 'the-gate' },
   ...Object.fromEntries(SYSTEMS.map((system, i) => [WARSHIPS[i]!.id, { picket: WARSHIPS[i]!, below: `capital-${system}` }])),
+  // The later acts': each Reach's arrival and the Palinode's over the expedition's approach, the Concord's over each inner Queen's board,
+  // the Hush's over each of its boards.
+  ...Object.fromEntries(SYSTEMS.flatMap((system, i) => [
+    [`reach-${system}`, { picket: reach(system), below: 'the-approach' }],
+    [`concord-${system}`, { picket: concord(system), below: `queen-${system}-inner` }],
+    [`hush-${system}`, { picket: hushOf(system, i), below: `hush-${system}` }],
+  ])),
+  palinode: { picket: PALINODE, below: 'the-approach' },
 }
 
 /** Patrols (docs/bridge.md, "Patrols"): the deck's own sortie, flown again after its first. Each comes with one of the six ways the bridge

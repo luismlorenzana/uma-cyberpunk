@@ -319,25 +319,32 @@ a sortie (`readingsOf`, `HABIT_EDGE` in `bridge.ts`; the briefing says it at her
 
 ## The later acts' sorties
 
-**Not built yet: [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369).** The canon's six cues are built, each over its
-board, and the deck has its patrols. The book's bridge register has more, in the later acts: each Reach's arrival, the Palinode's, the
-Concord's and the Hush's (`games/cyberpunk/battle.md`, "The acts in Operations"). They're built now, on these rules, and flown before the
-board they're over, the way each capital's keel ship is:
+**Built on the stand-ins** ([#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369)). The canon's six cues are each over their
+board, and the deck has its patrols; the book's bridge register has more, in the later acts: each Reach's arrival, the Palinode's, the
+Concord's and the Hush's (`games/cyberpunk/battle.md`, "The acts in Operations"). They're flown before the board they're over, the way each
+capital's keel ship is, on these rules (`reach`, `concord`, `hushOf`, `PALINODE` in `missions/picket.ts`):
 
-| Sortie | Flown before | Her ship |
-|---|---|---|
-| **A Reach's arrival**, one for each system | The pair's expedition to that Reach, on its first board | That system's keel ship again, with her outer people's way: the keel and the guns a step up from the capital's |
-| **The Palinode's** | The expedition to the Palinode, on its first board | A keel ship of her own, with something of yours out there (one of the six cues' wards) |
-| **The Concord's** | The first finale's road | A keel ship with the inner Queen's way |
-| **The Hush's** | The second finale's road | A picket with the Hush's way, and something of yours out there |
+| Sortie | Flown before | Her ship | Won by |
+|---|---|---|---|
+| **A Reach's arrival**, one for each system | The pair's expedition, on its approach, chosen by the system its Herald's from | That system's keel ship, her keel and guns as over its capital, with her outer people's way in place of the inner (only the far meridian's, unseen, plays up here) | As over the capital: the same cue, held through or her guns broken, or her keel |
+| **The Palinode's** | An expedition whose Herald is none of the five systems' | A keel ship of her own: keel 52, guns 10 and 7, fighters in rounds one, three and five, no way | Holding an escort (24) through, or her keel |
+| **The Concord's**, one for each inner Queen | The first finale's board for that Queen | That system's keel ship with her inner way, the keel 2 heavier | As over the capital |
+| **The Hush's**, one for each of its boards | The second finale's board | The crossing's picket, unseen from far, and something of yours: the lane, the survey or the crossing in turn | Breaking her guns before she gets it |
 
-- **Measured as the rest:** no one order lands under any of them, random orders all but never do, and the rules' search lands each three
-  ways; the packet writes their numbers here, as "Keel ships" has the capitals'.
-- **What it changes below** is what you broke, as every sortie does.
+- **A step up made them unlandable:** a Reach's and the Concord's ships were to be heavier in keel and guns with nothing to protect, and
+  the rules' search found no way under any of them. Kept to the capitals' ships, with their cues, every one lands, and the Concord's keel is
+  2 heavier where 4 left the cinders' only two ways.
+- **Measured** (`later-sorties.test.ts`): no one order lands under any, random orders under at most one flight in two hundred (none under
+  the Hush's), and the rules' search lands each three ways (under the Concord over the cinders it keeps 400 lines a round, not 160).
+- **What it changes below** is what you broke, as every sortie does, and it pays and wears as a sortie. Their boards were written with
+  nothing overhead, so each takes what's left of her in a plain way (`aboveOf` in `approach.ts`): her bow guns shell where the five come
+  down, at 70 and 170 (12 a tile), her stern guns where they started on the way out, at 330 (7), and her hangar's wave is the board's
+  own arrivals; no turrets, and no ledge to choose. Measured with the careful player over 12 fights each (a crew at level 12 for the
+  approach, 16 for the Queens' boards): a clean landing leaves every board where it was as built, 7 to 11 won, and going down anyway,
+  with no Charge and an Order fewer, costs what it does under every sortie, 2 to 11.
 - **Who's protecting what** is the board's own words, from the pack; until the book has them, the golden stand-in's.
 
 ## What isn't here yet
 
-| What | Where |
-|---|---|
-| The book's other sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), "The later acts' sorties" |
+Nothing of the rules: every sortie the canon and the book's bridge register name is built and flown before its board. What's said up
+there, and who's protecting what, is the book's words, and plays the golden stand-in's until they're released.

@@ -275,6 +275,8 @@ export const FAR_SIDE: Mission = {
 
 /** The way in to where the Herald is, cleared at the third act's Mark. There's grating on the gantry, and a cable to it. */
 export const APPROACH = sweep('the-approach', 3, {
+  // A Reach's arrival, or the Palinode's, flies over it (docs/bridge.md, "The later acts' sorties").
+  overhead: true,
   floor: { grating: [[1, 2], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1]] },
   blocked: [[3, 5], [6, 5], [0, 2]],
   switches: [{ id: 'cable', at: [0, 2], cost: 1, does: 'live' }],

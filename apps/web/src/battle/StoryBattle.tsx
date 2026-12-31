@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -73,7 +73,10 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
   // A keel ship over this board, or a sortie with something to protect: it comes first, until it's landed or gone down anyway
   // (docs/bridge.md). Who flies her is the
   // sister party, or, where there isn't one, the ship's own: the rest of the five's party.
-  const flight = briefed && !mine && k === 0 ? Object.entries(PICKETS).find(([, p]) => p.below === encounter && (p.picket.keel || p.picket.ward))?.[0] : undefined
+  // Over the expedition's approach, each system's Reach has its own arrival, and the Palinode hers, for an expedition whose Herald is none
+  // of the five systems' (docs/bridge.md, "The later acts' sorties").
+  const flights = briefed && !mine && k === 0 ? Object.entries(PICKETS).filter(([, p]) => p.below === encounter && (p.picket.keel || p.picket.ward)).map(([id]) => id) : []
+  const flight = flights.length > 1 ? flights.find((id) => id === `reach-${system}`) ?? (system && !(SYSTEMS as readonly string[]).includes(system) && flights.includes('palinode') ? 'palinode' : flights[0]) : flights[0]
   const flown = !flight || rpg.approach?.below === encounter
   const [up, setUp] = useState<string[]>()
   useEffect(() => {

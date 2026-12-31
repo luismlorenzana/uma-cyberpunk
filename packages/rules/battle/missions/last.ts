@@ -123,6 +123,8 @@ export function queen(people: string): Mission {
   const song = (id: string, at: number): CountSetup => ({ id, unit: 'right', part: 'core', at, tiles: rows(5, 6, 11), power: 24 })
   return {
     id: `queen-${people.replace('.', '-')}`,
+    // The Concord's and the Hush's sorties fly over a Queen's board (docs/bridge.md, "The later acts' sorties").
+    overhead: true,
     heights: map.heights,
     blocked: map.blocked,
     ...(way === 'seal' && { exits: [1, 5, 9].map((x) => ({ id: `way-${x}`, tiles: [[x, 5]] as Tile[] })) }),
