@@ -1,5 +1,5 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import type { Library, StoryState } from '@luismlorenzana/uma-engine'
+import type { StoryState } from '@luismlorenzana/uma-engine'
 import { PORT, SHIP, type LifeState } from '@luismlorenzana/uma-life'
 import type { DayPlaceProps } from '@luismlorenzana/uma-life/react'
 import { drawnKit, PlaceView } from '@luismlorenzana/uma-stage/place'
@@ -7,7 +7,7 @@ import { use, useEffect, useMemo, useState } from 'react'
 import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
-import { arrivals, bridgeFits, canLand, chart, destinationOf, empty, fittings, freed, passengers, type Order, type Ship } from './ship'
+import { arrivals, bridgeFits, canLand, destinationOf, empty, fittings, freed, passengers, systemsOf, type Order, type Ship } from './ship'
 import { affords, awayOf, BUY, CUTTERS, EXTRACTOR, hotspotsOf, PRICE, STORES, type Economy, type EconomyCommand, type Hotspot } from './economy'
 import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
@@ -15,12 +15,6 @@ import { FOUND } from '../battle/words'
 import './ship.css'
 import { canSee, localDay, location, POST_SPOT, resting, working } from './watch'
 import { residentName, residentsOf, stewardName, welcomeFor, WELCOME_SAYS } from './people'
-
-const charts = new WeakMap<Library, ReturnType<typeof chart>>()
-function systemsOf(library: Library) {
-  if (!charts.has(library)) charts.set(library, chart(library))
-  return charts.get(library)!
-}
 
 const kit = () => drawnKit('ship')
 /** A freed world's hotspots, in the deck's own words (docs/ship.md, "Gathering"). */
@@ -68,7 +62,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const name = (id: string) => person(id)?.name ?? 'Crew member'
   // On watch, she's at her post, where a hand is the one visit (docs/life.md, "Watches and ports").
   const local = people.filter(p => crew.includes(p.heroine))
-    .map(p => ({ ...p, ...location(life, p.heroine, ship) }))
+    .map(p => ({ ...p, ...location(life, p.heroine, ship, !!destination) }))
     .filter(p => p.area === (ashore ? PORT : SHIP))
   const hereNow = local.filter(p => roomOf(p, ship.rooms, sent) === here)
   // The residents (docs/ship.md, "The people aboard"): at her post when she's posted and working, otherwise at her own room's work; never
@@ -107,7 +101,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     const p = people.find(p => p.heroine === id)
     if (!p) return 'Away'
     if (!canSee(life, id, ship)) return 'On watch'
-    return titles[roomOf({ ...p, ...location(life, id, ship) }, ship.rooms, sent)]
+    return titles[roomOf({ ...p, ...location(life, id, ship, !!destination) }, ship.rooms, sent)]
   }
   return <section className="cp-ship" data-deck={here} inert={busy}>
     <PlaceView place={place} title={titles[here]!} walker="captain" kits={kit} figures={figure}

@@ -1,9 +1,9 @@
-import { type StoryState, type World } from '@luismlorenzana/uma-engine'
+import { partyPiece, type Library, type StoryState, type World } from '@luismlorenzana/uma-engine'
 import { datesWith, PORT, portOn, SHIP, type LifeState, calendarOf, keepCalendar, STRANGER } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
 import { roster } from '../roster'
-import { empty, ship, type Ship } from './ship'
-import { canSee, contact, exchangeAllowed, localDay, location, onDuty, openChannel, weekOf } from './watch'
+import { empty, ship, shoreLeave, systemsOf, type Ship } from './ship'
+import { canSee, contact, exchangeAllowed, handFor, localDay, location, onDuty, openChannel, weekOf, type Bill } from './watch'
 
 const id = (i: number) => 'crew-' + i
 function make() {
@@ -12,6 +12,19 @@ function make() {
   const bonds = Object.fromEntries(crew.map(key => [key, { ...STRANGER, tier: 'friend' as const, aboard: true as const }]))
   const life = { ...roster.start({ game: 'cyberpunk', random: () => () => .3 } as unknown as World), cast, bonds }
   return { crew, life }
+}
+
+/** One system, with one party at home: freed once its capital's been played. */
+const oneSystem = { find: async (id: string, kind: string) => kind === 'party' && id === partyPiece(1) ? { data: { number: 1, home: 'a', pair: 1 } } : undefined,
+  place: async () => ({ name: 'A' }) } as unknown as Library
+const freedA = { played: [{ scene: 'home/a/capital' }] } as unknown as StoryState
+const worldOf = (more: Record<string, unknown>) => ({ read: (key: string) => more[key], game: 'cyberpunk' }) as unknown as World
+/** A port day's second watch, and who Life has put ashore on it. */
+function portDay() {
+  const { life, crew } = make()
+  const day = Array.from({ length: 14 }, (_, i) => i + 2).find(d => portOn('cyberpunk', d))!
+  const at: LifeState = { ...life, day, part: 'second' }
+  return { life: at, crew, ashore: crew.filter(id => location(at, id, undefined, true).area === PORT) }
 }
 
 describe('docs/life.md · two daylight watches and a night', () => {
@@ -108,9 +121,9 @@ it('keeps the watch and venue limits on both offers and restored selections', ()
     ] } },
   }
   const offers = (s: LifeState) => datesWith(s, 'cyberpunk', who).map(d => d.n)
-  const begin = (s: LifeState, date: number) => roster.apply(s, {
+  const begin = (s: LifeState, date: number, story?: StoryState) => roster.apply(s, {
     type: 'life/evening', with: [who], as: 'date', date, early: true,
-  }, { game: 'cyberpunk' } as World).state
+  }, worldOf({ story })).state
   expect(offers(first)).toEqual([duty ? 4 : 2])
   expect(() => begin(first, duty ? 2 : 4)).toThrow()
   const ashore = { ...first, at: PORT }
@@ -120,6 +133,70 @@ it('keeps the watch and venue limits on both offers and restored selections', ()
   const day = Array.from({ length: 7 }, (_, i) => i + 1).find(d => portOn('cyberpunk', d))!
   const landing: LifeState = { ...ashore, day, part: 'second' }
   expect(offers(landing)).toEqual([6])
-  expect(begin(landing, 6).evening?.date).toBe(6)
-  expect(() => begin({ ...landing, part: 'evening' }, 6)).toThrow()
+  // A date ashore is shore leave, and shore leave is in a freed capital.
+  expect(() => begin(landing, 6)).toThrow('Shore leave')
+  return systemsOf(oneSystem).then(() => {
+    expect(begin(landing, 6, freedA).evening?.date).toBe(6)
+    expect(() => begin({ ...landing, part: 'evening' }, 6, freedA)).toThrow()
+  })
+})
+
+describe('docs/life.md · watches and ports reach play', () => {
+  const visit = (life: LifeState, who: string, as: 'talk' | 'hand' | 'outing' | 'eat', more: Record<string, unknown> = {}) =>
+    roster.apply(life, { ...handFor(life, who), as }, worldOf({ life, ...more })).state
+  const bar = (life: LifeState, who: string) => life.bonds[who]!.bar
+
+  it('lends a hand to whoever the ship has at work: on Life’s watch, at her post, or covering a swap, and never off watch', () => {
+    const { life, crew } = make()
+    const duty = crew.find(id => onDuty(life, id))!, free = crew.filter(id => !onDuty(life, id))
+    expect(bar(visit(life, duty, 'hand'), duty) - bar(life, duty)).toBeGreaterThanOrEqual(15)
+    expect(() => visit(life, free[0]!, 'hand')).toThrow('A hand is for her watch')
+    // Posted, she's at her post on Duty watch whatever Life's own rotation says, and free in the mess on her day off.
+    const posted: Bill = { posts: { garden: { id: free[0]!, since: life.day } } }
+    expect(visit(life, free[0]!, 'hand', { ship: posted }).visited).toContain(free[0])
+    const resting: Bill = { posts: { garden: { id: duty, since: life.day - 3 } } }
+    expect(() => visit(life, duty, 'hand', { ship: resting })).toThrow('A hand is for her watch')
+    expect(visit(life, duty, 'talk', { ship: resting }).visited).toContain(duty)
+    // A swap: whoever covers stands the watch and takes the hand; whoever's relieved is free for anything else.
+    const swap: Bill = { exchange: { day: life.day, cover: free[1]!, relieved: duty } }
+    expect(visit(life, free[1]!, 'hand', { ship: swap }).visited).toContain(free[1])
+    expect(() => visit(life, duty, 'hand', { ship: swap })).toThrow('A hand is for her watch')
+    expect(visit(life, duty, 'talk', { ship: swap }).visited).toContain(duty)
+  })
+
+  it('swaps only two crew on opposite shifts, as the bill stands with its posts', () => {
+    const { life, crew } = make()
+    const duty = crew.filter(id => onDuty(life, id)), free = crew.filter(id => !onDuty(life, id))
+    expect(exchangeAllowed(life, { day: life.day, cover: free[0]!, relieved: free[1]! })).toBe(false)
+    expect(exchangeAllowed(life, { day: life.day, cover: duty[0]!, relieved: duty[1]! })).toBe(false)
+    // Posted to a room, an off-rotation crew member is on duty there, so she can be relieved, and can't cover.
+    const posts = { garden: { id: free[0]!, since: life.day } }
+    expect(exchangeAllowed(life, { day: life.day, cover: free[1]!, relieved: free[0]! }, undefined, posts)).toBe(true)
+    expect(exchangeAllowed(life, { day: life.day, cover: free[0]!, relieved: duty[0]! }, undefined, posts)).toBe(false)
+    const s = ship.apply({ ...empty, posts }, { type: 'ship/exchange', exchange: { day: life.day, cover: free[1]!, relieved: free[0]! } }, worldOf({ life }))
+    expect(s.state.exchange?.cover).toBe(free[1])
+  })
+
+  it('keeps a port day’s crew aboard until a capital’s freed, and lets them ashore once it is', async () => {
+    const { life, ashore } = portDay()
+    expect(ashore.length).toBeGreaterThan(0)
+    await systemsOf(oneSystem)
+    expect(shoreLeave(life, undefined)).toBe(false)
+    expect(location(life, ashore[0]!, undefined, shoreLeave(life, undefined)).area).toBe(SHIP)
+    expect(() => visit(life, ashore[0]!, 'outing')).toThrow('Shore leave is in a freed capital')
+    expect(shoreLeave(life, freedA)).toBe(true)
+    expect(location(life, ashore[0]!, undefined, shoreLeave(life, freedA)).area).toBe(PORT)
+    expect(visit(life, ashore[0]!, 'outing', { story: freedA }).visitsLeft).toBe(0)
+  })
+
+  it('refuses a date while a fight, a sortie or a chapter’s scene is open', () => {
+    const { life, crew } = make()
+    const who = crew[0]!
+    const dating: LifeState = { ...life, part: 'evening', bonds: { ...life.bonds, [who]: { ...STRANGER, tier: 'dating', steps: 6, aboard: true } } }
+    const date = (more: Record<string, unknown>) => () => roster.apply(dating, { type: 'life/evening', with: [who], as: 'date' }, worldOf(more))
+    expect(date({ rpg: { bag: {}, won: {}, fight: { encounter: 'x' } } })).toThrow('Not on an operation')
+    expect(date({ rpg: { bag: {}, won: {}, sortie: {} } })).toThrow('Not on an operation')
+    expect(date({ story: { played: [], facts: {}, run: { piece: 'x' } } })).toThrow('Not on an operation')
+    expect(date({}) ).not.toThrow('Not on an operation')
+  })
 })

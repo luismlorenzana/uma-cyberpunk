@@ -1,11 +1,11 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import { calendarOf, CHANNEL, mayCallOn, PORT, type LifeState } from '@luismlorenzana/uma-life'
+import { bondOf, calendarOf, CHANNEL, mayCallOn, PORT, type LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import type { Room } from '@cyber/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from '../battle/rooms'
-import { location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
-import { postable, type Order, type Ship } from './ship'
+import { handFor, handSays, location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
+import { postable, shoreLeave, systemsOf, type Order, type Ship, type System } from './ship'
 import { awayOf, POSTED, type Economy } from './economy'
 import { residentName, residentsOf } from './people'
 import { titles, roomOf } from './decks'
@@ -24,6 +24,10 @@ export default function Watches() {
   // The rooms the freed capitals have sent: whoever works in one is there (docs/ship.md, "The rooms").
   const [sent, setSent] = useState<Room[]>([])
   useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setSent, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
+  // Shore leave is in a freed capital: until there's one to put in at, a port day's crew stay aboard (docs/life.md, "Watches and ports").
+  const [systems, setSystems] = useState<readonly System[]>()
+  useEffect(() => { void systemsOf(library).then(setSystems, () => {}) }, [library])
+  const [lent, setLent] = useState(''), [why, say] = useState('')
   const life = state<LifeState>('life')!
   const ship = state<Ship>('ship')!
   const { parts } = calendarOf('cyberpunk')
@@ -35,7 +39,7 @@ export default function Watches() {
   const party = Object.keys(life.cast).filter(id => life.bonds[id]?.aboard)
   const duty = party.filter(id => onDuty(life, id, day, ship))
   const free = party.filter(id => !onDuty(life, id, day, ship))
-  const story = state<StoryState>('story'), away = awayOf(state<Economy>('stores'))
+  const story = state<StoryState>('story'), away = awayOf(state<Economy>('stores')), shore = shoreLeave(life, story, systems)
   const friends = Object.keys(life.bonds).filter(id => life.bonds[id]?.tier && !life.bonds[id]?.aboard)
   const name = (id: string) => person(id)?.name ?? 'Crew member'
   function postTo(room: PostRoom, id: string | null) {
@@ -46,19 +50,28 @@ export default function Watches() {
     const order: Order = { type: 'ship/exchange', exchange: { cover, relieved: relieve, day } }
     if (send(order).ok) pick('')
   }
+  // On watch she can be lent a hand at her post: the one visit there, offered on her row (docs/life.md, "Watches and ports").
+  function hand(id: string) {
+    const before = bondOf(life, id).bar, reply = send(handFor(life, id))
+    if (!reply.ok) { say(reply.reason); setLent(''); return }
+    say(''); setLent(handSays(name(id), bondOf(state<LifeState>('life')!, id).bar - before))
+  }
   function row(id: string) {
     const on = duty.includes(id)
-    const where = location(life, id, ship)
+    const where = location(life, id, ship, shore)
     const remote = where.area === CHANNEL
-    // On watch she can be lent a hand at her post: the one visit there (docs/life.md, "Watches and ports").
-    const available = today && mayCallOn(life, 'cyberpunk', id)
+    const watching = on && today && life.part === 'first'
+    const available = today && !watching && mayCallOn(life, 'cyberpunk', id)
+    const lend = watching && !relieve && !remote && life.visitsLeft > 0 && !life.visited.includes(id) && !away.includes(id)
     const label = remote ? 'Call' : where.area === PORT ? 'Ashore' : titles[roomOf({ ...where, known: true, may: available }, ship.rooms, sent)]
     return <li key={id}>
       <button onClick={() => go(`life/her/${id}`)}>{name(id)}</button>
-      {canTrade && !remote && !life.visited.includes(id) && (on || relieve)
-        ? <button aria-pressed={id === relieve} onClick={() => on ? pick(relieve === id ? '' : id) : exchange(id)}>{on ? 'Relieve' : 'Cover'}</button>
+      {canTrade && !remote && !life.visited.includes(id) && (on || relieve) &&
+        <button aria-pressed={id === relieve} onClick={() => on ? pick(relieve === id ? '' : id) : exchange(id)}>{on ? 'Relieve' : 'Cover'}</button>}
+      {lend ? <button data-hand onClick={() => hand(id)}>Lend a hand</button>
+        : canTrade && !remote && !life.visited.includes(id) && (on || relieve) ? null
         : available ? <button data-see onClick={() => go(`life/visit/${id}`)}>{label}</button>
-        : today && <small>{on && life.part === 'first' ? parts.first : label}</small>}
+        : today && <small>{watching ? parts.first : label}</small>}
     </li>
   }
   return <section className="cp-bill">
@@ -70,7 +83,8 @@ export default function Watches() {
       onClick={() => { select(d.day); pick('') }}>
       {d.when}{d.port && <small>{d.port}</small>}{d.festival && <strong>{d.festival}</strong>}
     </button>)}</nav>
-    <p role="status">{relieve ? `Who can cover ${name(relieve)}?` : today ? parts[life.part] : week.find(w => w.day === day)?.when}</p>
+    <p role="status">{relieve ? `Who can cover ${name(relieve)}?` : lent || (today ? parts[life.part] : week.find(w => w.day === day)?.when)}</p>
+    {why && <p role="alert">{why}</p>}
     <section className="cp-rota">
       <div><h2>{parts.first} · {duty.length}</h2><ul>{duty.map(row)}</ul></div>
       <div><h2>{parts.second} · {free.length}</h2><ul>{free.map(row)}</ul></div>

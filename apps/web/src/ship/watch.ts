@@ -1,5 +1,5 @@
 // docs/life.md. Life publishes the rotation. Only today's pair of exceptions belongs to the ship.
-import { bondOf, calendarOf, dateOf, festivalOn, isOff, placeOf, portOn, SHIP, type LifeState } from '@luismlorenzana/uma-life'
+import { bondOf, calendarOf, dateOf, festivalOn, isOff, placeOf, PORT, portOn, SHIP, skyOf, waysFor, type LifeState } from '@luismlorenzana/uma-life'
 import { hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 
 export interface Exchange { day: number; cover: string; relieved: string }
@@ -32,15 +32,21 @@ export function onDuty(life: LifeState, id: string, day = life.day, bill?: Bill)
   return !isOff({ game: 'cyberpunk', seed: life.seed, cast: life.cast, bonds: life.bonds }, id, day)
 }
 
-export function exchangeAllowed(life: LifeState, order: Exchange, prior?: Exchange) {
-  const { day, cover, relieved } = order
+/** Two crew on opposite shifts, as the watch bill stands with its posts, so the bill never offers a swap this refuses. */
+export function exchangeAllowed(life: LifeState, order: Exchange, prior?: Exchange, posts?: Posts) {
+  const { day, cover, relieved } = order, bill = { ...(posts && { posts }) }
   const free = (id: string) => life.cast[id] && bondOf(life, id).aboard && !life.visited.includes(id)
   return day === life.day && life.part === 'first' && day !== prior?.day && !life.fair && !life.evening &&
-    !!free(cover) && !!free(relieved) && !onDuty(life, cover) && onDuty(life, relieved)
+    !!free(cover) && !!free(relieved) && !onDuty(life, cover, day, bill) && onDuty(life, relieved, day, bill)
 }
 
-export function location(life: LifeState, id: string, bill?: Bill) {
-  const where = placeOf(life, 'cyberpunk', id), trade = bill?.exchange
+/**
+ * Where she is, as the ship has it: Life's place, with today's swap and the posts over it, and nobody ashore unless there's shore leave
+ * today (`shore`, from `shoreLeave` in `ship.ts`): shore leave is in a freed capital, so until one's free, a port day's crew stay aboard.
+ */
+export function location(life: LifeState, id: string, bill?: Bill, shore = false) {
+  const placed = placeOf(life, 'cyberpunk', id), trade = bill?.exchange
+  const where = placed.area === PORT && !shore ? { ...placed, area: SHIP, spot: 'mess', doing: 'free' as const } : placed
   if (life.part === 'first' && trade?.day === life.day) {
     if (trade.cover === id) return { ...where, area: SHIP, spot: 'bridge', doing: 'work' as const }
     if (trade.relieved === id) return { ...where, area: SHIP, spot: 'mess', doing: 'free' as const }
@@ -51,6 +57,15 @@ export function location(life: LifeState, id: string, bill?: Bill) {
   if (posted && life.part === 'first' && working(posted[1], life.day)) return { ...where, area: SHIP, spot: POST_SPOT[posted[0]], doing: 'work' as const }
   return where
 }
+
+/** A hand at her post (docs/life.md, "Watches and ports"): standing part of her watch with her, the way she'd take today, as Life's own
+ * hand goes. The on-watch door and the watch bill both send it; the roster checks she's at work. */
+export function handFor(life: LifeState, id: string) {
+  const ways = waysFor(skyOf(life, 'cyberpunk'), id, life.day), way = ways.find((w) => w === 'hand') ?? ways[0]
+  return { type: 'life/visit' as const, with: [id], as: 'hand' as const, ...(way && { way }) }
+}
+/** What a hand gave, in the ship's words. */
+export const handSays = (name: string, gained: number) => `You stood part of her watch with ${name}. Morale +${gained}.`
 
 /** Open Channel, Signal 16 (docs/life.md, "The Captain's own days"): every channel stays open that day. */
 export const OPEN_CHANNEL = { season: 1, day: 16 } as const
