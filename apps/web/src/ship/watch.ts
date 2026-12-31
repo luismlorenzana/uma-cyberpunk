@@ -7,7 +7,9 @@ export interface Exchange { day: number; cover: string; relieved: string }
 // Posting the crew (docs/ship.md, "Posting the crew"): the Captain posts one of the crew to each working room for its Duty watch. A post
 // stands until it's changed; whoever holds it works three days, rests the fourth (off the bill, free in the mess), and is back on the
 // fifth, all of it counted from the day she was posted, so nothing has to be kept but who and since when.
-export const POST_ROOMS = ['garden', 'workshop', 'med-bay', 'observation'] as const
+// The freed rooms take a post too (docs/ship.md, "Rooms that need a hand"): the battery, the flight deck and the reactor give their Order
+// or their effect only with a hand at her post there, as the med bay and the workshop do.
+export const POST_ROOMS = ['garden', 'workshop', 'med-bay', 'observation', 'battery', 'flight-deck', 'reactor'] as const
 export type PostRoom = typeof POST_ROOMS[number]
 export interface Post { id: string; since: number }
 export type Posts = Partial<Record<PostRoom, Post>>
@@ -15,7 +17,7 @@ export type Posts = Partial<Record<PostRoom, Post>>
 export interface Bill { exchange?: Exchange; posts?: Posts }
 export const SHIFT = 3, REST = 1
 /** Life's ship spot for each post: where she's found on Duty watch. */
-export const POST_SPOT: Readonly<Record<PostRoom, string>> = { garden: 'garden', workshop: 'workshop', 'med-bay': 'medbay', observation: 'observation' }
+export const POST_SPOT: Readonly<Record<PostRoom, string>> = { garden: 'garden', workshop: 'workshop', 'med-bay': 'medbay', observation: 'observation', battery: 'battery', 'flight-deck': 'flight-deck', reactor: 'engine-room' }
 export const working = (post: Post, day: number) => day >= post.since && (day - post.since) % (SHIFT + REST) < SHIFT
 export const resting = (post: Post, day: number) => day >= post.since && !working(post, day)
 /** Her post, if she has one. */

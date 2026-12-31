@@ -12,7 +12,9 @@ import { boardsOf, chapterIn, foesIn } from './boards'
 import { pieceOf } from './brief'
 import { castOf, CastContext, type Cast } from './cast'
 import { actOf, castFor, partyFor, sheetsFor, sisterFor, voicesFor } from './going'
-import { roomsFor } from './rooms'
+import { armed, roomsFor } from './rooms'
+import type { Economy } from '../ship/economy'
+import type { Ship } from '../ship/ship'
 import type { Voice } from './radio'
 import { fightSounds } from './sound'
 import { STAGINGS } from './staging'
@@ -107,7 +109,9 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     // And by its wave: a party's by its number, a pair's by its parties' (docs/rpg/definition.md §6, "Each wave").
     const numbered = /^(party|pair)\/(\d+)\//.exec(address), wave = numbered ? waveOf(numbered[1] === 'pair' ? Number(numbered[2]) * 2 : Number(numbered[2])) : 1
     const twist: BoardTwist | undefined = twistable(address) && system ? { system, ...(second && { second: true as const }), ...(wave > 1 && { wave }) } : undefined
-    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(grown?.rooms.length && encounter !== 'last-lift' && { rooms: grown.rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
+    // A freed room arms the fight only while it's active: a hand at her post there, and the Power to run it (docs/ship.md).
+    const rooms = armed(grown?.rooms ?? [], state<Ship>('ship'), state<Economy>('stores'), state<LifeState>('life')?.day ?? 0)
+    const terms: Terms = { ...(twist && { twist }), ...(encounter === 'last-lift' && { opening: 'short' as const }), ...(landing && { landing }), ...(rooms.length && encounter !== 'last-lift' && { rooms }), ...(k && rpg.last && { before: rpg.last.managed }), ...(foes?.length && { cast: foes }) }
     tell({ type: 'rpg/begin', encounter, party: party!, ...(Object.keys(terms).length && { terms }), ...(worn && { kit: worn }), ...(grown && { sheets: grown.sheets, act: grown.act }), ...(operation && { operation }) })
   }
   useEffect(() => {

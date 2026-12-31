@@ -8,18 +8,18 @@ import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
 import { arrivals, bridgeFits, canLand, destinationOf, empty, fittings, freed, passengers, systemsOf, type Order, type Ship } from './ship'
-import { affords, awayOf, BUY, CUTTERS, EXTRACTOR, hotspotsOf, PRICE, STORES, type Economy, type EconomyCommand, type Hotspot } from './economy'
+import { activeRooms, affords, awayOf, BUY, CUTTERS, EXTRACTOR, hotspotsOf, powerOf, PRICE, staffed, STORES, type Economy, type EconomyCommand, type Hotspot } from './economy'
 import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
 import { FOUND } from '../battle/words'
 import './ship.css'
-import { canSee, localDay, location, POST_SPOT, resting, working } from './watch'
+import { canSee, localDay, location, POST_ROOMS, POST_SPOT, resting, working, type PostRoom } from './watch'
 import { residentName, residentsOf, stewardName, welcomeFor, WELCOME_SAYS } from './people'
 
 const kit = () => drawnKit('ship')
 /** A freed world's hotspots, in the deck's own words (docs/ship.md, "Gathering"). */
 const HOTSPOT_SAYS: Readonly<Record<Hotspot, string>> = { salvage: 'salvage', crops: 'crops', trade: 'trade' }
-const STORE_SAYS: Readonly<Record<string, string>> = { parts: 'parts', credits: 'credits', galley: 'galley stores' }
+const STORE_SAYS: Readonly<Record<string, string>> = { parts: 'parts', credits: 'credits', galley: 'galley stores', power: 'Power' }
 const amountsSay = (a: Readonly<Record<string, number>>) => Object.entries(a).map(([id, n]) => `${n} ${STORE_SAYS[id] ?? id}`).join(', ')
 /** The bridge's fits, in the deck's own words (docs/ship.md, "The ship's stores"). */
 const FIT_SAYS: Readonly<Record<string, string>> = { plating: 'Plating: every shield 2 higher to start', armour: 'Armour: the hull 6 more', condenser: 'A condenser: a reroute finds a Power more' }
@@ -114,7 +114,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     <aside className="cp-console">
       <button aria-expanded={panel} onClick={() => open(!panel)}>{titles[here]} · {panel ? 'Close' : 'Deck plan'}</button>
       {panel && <div className="cp-plan">
-        {stock && <p data-stores>Credits {have('credits')}{have('credits') >= STORES.stores.credits.cap ? ' (the strongbox is full)' : ''} · Parts {have('parts')} · Galley {Math.floor(have('galley') / 2)} days{stock.worn ? ` · Wear ${stock.worn}` : ''}</p>}
+        {stock && <p data-stores>Credits {have('credits')}{have('credits') >= STORES.stores.credits.cap ? ' (the strongbox is full)' : ''} · Parts {have('parts')} · Galley {Math.floor(have('galley') / 2)} days · Power {powerOf(stock)}{stock.worn ? ` · Wear ${stock.worn}` : ''}</p>}
         <button data-bill onClick={() => go('watches')}>Watches</button>
         <nav>{place.doors.map(({ id }) => <button key={id} onClick={() => move(id)}>{titles[id]} {count(id) || ''}</button>)}</nav>
         {here === 'bridge' && <>
@@ -157,10 +157,12 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             : <p>{life.part === 'second' ? 'No landing today' : 'Twice a week · Free watch'}</p>}
         </>}
         {shipRoom(here)?.does && here !== 'bridge' && <p data-does>{shipRoom(here)!.does}</p>}
+        {sent.includes(here as never) && POST_ROOMS.includes(here as PostRoom) && <p data-active>{activeRooms(ship.posts, stock, life.day).includes(here as PostRoom) ? 'Active' : staffed(ship.posts, here as PostRoom, life.day, awayOf(stock)) ? 'Dark: short of Power' : 'Nobody at her post: post a hand on the watch bill'}</p>}
         {here === 'port' && <button onClick={() => move('bay')}>Return aboard</button>}
         {here === 'market' && <>
           <button disabled={have('galley') >= STORES.stores.galley.cap || have('credits') < PRICE.galley} onClick={() => store({ type: 'economy/stock', amount: STORES.stores.galley.cap - have('galley') })}>Stock the galley<small>{PRICE.galley} credits a day’s half</small></button>
           <button disabled={have('parts') >= STORES.stores.parts.cap || have('credits') < PRICE.part} onClick={() => store({ type: 'economy/parts', amount: 10 })}>Buy parts<small>{PRICE.part} credits each, up to 10</small></button>
+          <button disabled={powerOf(stock) >= STORES.stores.power.cap || have('credits') < PRICE.power} onClick={() => store({ type: 'economy/power', amount: STORES.stores.power.cap - powerOf(stock) })}>Buy Power<small>{PRICE.power} credits a cell, to fill the Reactor</small></button>
           {kept.map(([id, n]) => <button key={id} onClick={() => letGo(id, 'sell')}>Sell {FOUND[id] ?? id} · {n}<small>{PRICE.sell} credits</small></button>)}
         </>}
         {here === 'office' && <button onClick={() => go('quarters')}>Shared quarters</button>}

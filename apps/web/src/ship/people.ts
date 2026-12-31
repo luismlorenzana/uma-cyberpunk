@@ -34,7 +34,7 @@ export function residentsOf(person: (id: string) => Person | undefined): Residen
 }
 
 /** The game's own words for a room's resident, while she has no name. */
-export const POST_SAYS: Readonly<Record<PostRoom, string>> = { garden: 'the garden', workshop: 'the workshop', 'med-bay': 'the med bay', observation: 'the lookout' }
+export const POST_SAYS: Readonly<Record<PostRoom, string>> = { garden: 'the garden', workshop: 'the workshop', 'med-bay': 'the med bay', observation: 'the lookout', battery: 'the battery', 'flight-deck': 'the flight deck', reactor: 'the reactor' }
 /** What to call her: her name, or a resident by her post. */
 export const residentName = (r: Resident) => r.name ?? `The resident at ${POST_SAYS[r.post]}`
 /** What to call the Steward: her name, or the Steward. */

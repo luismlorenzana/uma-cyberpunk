@@ -6,18 +6,23 @@ import type { StoryState } from '@luismlorenzana/uma-engine'
 import { roomsFor } from '../battle/rooms'
 import { handFor, handSays, location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
 import { postable, shoreLeave, systemsOf, type Order, type Ship, type System } from './ship'
-import { awayOf, POSTED, type Economy } from './economy'
+import { activeRooms, awayOf, POSTED, POWER, powerOf, staffed, STORES, type Economy } from './economy'
 import { residentName, residentsOf } from './people'
 import { titles, roomOf } from './decks'
 import './watches.css'
 
-/** What a working room gives a day with someone at her post, in the bill's own words (docs/ship.md, "Posting the crew"). */
+/** What a working room gives while it's active, in the bill's own words (docs/ship.md, "Posting the crew" and "Rooms that need a hand"). */
 const POST_SAYS: Readonly<Record<PostRoom, { title: string; gives: string }>> = {
   garden: { title: 'Garden', gives: `${POSTED.garden.galley} of the galley’s stores a day` },
   workshop: { title: 'Workshop', gives: `${POSTED.workshop.parts} part a day` },
-  'med-bay': { title: 'Med bay', gives: `A point of wear mended a day` },
+  'med-bay': { title: 'Med bay', gives: 'Pull her out, and a point of wear mended a day' },
   observation: { title: 'Lookout', gives: 'A cutter out back a day sooner' },
+  battery: { title: 'Battery', gives: 'Strike from orbit' },
+  'flight-deck': { title: 'Flight deck', gives: 'Drop a wall' },
+  reactor: { title: 'Reactor', gives: `A Power more each round on the bridge, and ${POWER.reactor} Power a day` },
 }
+/** The freed Workshop's effect, once it's come. */
+const SHOP_SAYS = ', and every rig a Mark better'
 
 export default function Watches() {
   const { state, go, person, send, library } = useGame()
@@ -39,7 +44,9 @@ export default function Watches() {
   const party = Object.keys(life.cast).filter(id => life.bonds[id]?.aboard)
   const duty = party.filter(id => onDuty(life, id, day, ship))
   const free = party.filter(id => !onDuty(life, id, day, ship))
-  const story = state<StoryState>('story'), away = awayOf(state<Economy>('stores')), shore = shoreLeave(life, story, systems)
+  const story = state<StoryState>('story'), stock = state<Economy>('stores'), away = awayOf(stock), shore = shoreLeave(life, story, systems)
+  // Which rooms are active today: a hand at her post, and the Reactor's Power to run it (docs/ship.md, "Rooms that need a hand").
+  const lit = activeRooms(ship.posts, stock, life.day)
   const friends = Object.keys(life.bonds).filter(id => life.bonds[id]?.tier && !life.bonds[id]?.aboard)
   const name = (id: string) => person(id)?.name ?? 'Crew member'
   function postTo(room: PostRoom, id: string | null) {
@@ -91,19 +98,19 @@ export default function Watches() {
       <div><h2>Channel · {friends.length}</h2><ul>{friends.map(row)}</ul></div>
     </section>
     <section className="cp-posts" aria-label="Posts">
-      <h2>Posts</h2>
-      <p>One of the crew or a resident a room, on {parts.first}: three days at her post, then a day’s rest. A resident never goes out on a cutter.</p>
+      <h2>Posts · Power {powerOf(stock)} of {STORES.stores.power.cap}</h2>
+      <p>One of the crew or a resident a room, on {parts.first}: three days at her post, then a day’s rest. A resident never goes out on a cutter. A room works only with a hand at her post, and draws a Power at the day’s end; the drive makes {POWER.drive}.</p>
       <ul>{POST_ROOMS.filter(room => postable(ship, story, room)).map(room => {
-        const post = ship.posts?.[room], off = post && resting(post, life.day)
-        return <li key={room}>
-          <label>{POST_SAYS[room].title}<small>{POST_SAYS[room].gives}</small>
+        const post = ship.posts?.[room], off = post && resting(post, life.day), manned = staffed(ship.posts, room, life.day, away)
+        return <li key={room} data-active={lit.includes(room) || undefined}>
+          <label>{POST_SAYS[room].title}<small>{POST_SAYS[room].gives}{room === 'workshop' && sent.includes('workshop') ? SHOP_SAYS : ''}</small>
             <select value={post?.id ?? ''} onChange={e => postTo(room, e.target.value || null)}>
               <option value="">Nobody</option>
               {party.filter(id => !away.includes(id)).map(id => <option key={id} value={id}>{name(id)}</option>)}
               {residentsOf(person).map(r => <option key={r.id} value={r.id}>{residentName(r)}</option>)}
             </select>
           </label>
-          {post && <small>{off ? 'Resting today' : 'At her post'}</small>}
+          {post && <small>{off ? 'Resting today' : !manned ? 'On a cutter' : lit.includes(room) ? 'Active' : 'Dark: short of Power'}</small>}
         </li>
       })}</ul>
     </section>

@@ -3,6 +3,7 @@ import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-
 import { exchangeAllowed, POST_ROOMS, postOf, resting, type Exchange, type PostRoom, type Posts } from './watch'
 import { affords, awayOf, BUY, type BridgeFit, type Economy } from './economy'
 import { isResident } from './people'
+import { ROOMS_FREED, type Room } from '@cyber/rules/battle'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
@@ -59,10 +60,13 @@ export const ship: Module<Ship, Order> = {
 
 /** The capitals freed, by their chapters played: the med bay comes with the second (docs/ship.md, "The rooms"). */
 const freedCount = (story?: StoryState) => new Set((story?.played ?? []).map(({ scene }) => /^home\/([^/]+)\/capital(?:\/|$)/.exec(scene)?.[1]).filter(Boolean)).size
-/** Whether a working room's aboard: the garden and the lookout once fitted, the med bay once sent, the workshop always (the launch bay's
- * bench until the freed one comes). */
-export const postable = (ship: Ship, story: StoryState | undefined, room: PostRoom) =>
-  room === 'workshop' || (room === 'med-bay' ? freedCount(story) >= 2 : ship.rooms.includes(room))
+/** Whether a working room's aboard: the garden and the lookout once fitted, the workshop always (the launch bay's bench until the freed
+ * one comes), and the battery, the med bay, the flight deck and the reactor once their capital's sent them, in the rules' order. */
+export const postable = (ship: Ship, story: StoryState | undefined, room: PostRoom) => {
+  if (room === 'workshop') return true
+  const sent = ROOMS_FREED.indexOf(room as Room)
+  return sent >= 0 ? freedCount(story) > sent : ship.rooms.includes(room as Fitting)
+}
 
 function post(state: Ship, order: Extract<Order, { type: 'ship/post' }>, life: LifeState | undefined, story: StoryState | undefined, stock: Economy | undefined) {
   if (!POST_ROOMS.includes(order.room) || !postable(state, story, order.room)) return refuse('That room isn’t aboard yet.')

@@ -5,8 +5,9 @@ import { PICKETS, readingsOf, sortieAt, STATION_FIT, type HabitReading, type Sta
 import type { PerkName } from '@luismlorenzana/uma-engine'
 import type { Way } from '@cyber/rules/battle'
 import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
-import { roomsFor } from './rooms'
+import { armed, roomsFor } from './rooms'
 import { aboard, ledgerOf, readiness, type Economy, type LedgerRow } from '../ship/economy'
+import type { PostRoom } from '../ship/watch'
 import type { Ship } from '../ship/ship'
 import { useGame, usePlayer } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -56,7 +57,10 @@ const LEDGER: Readonly<Record<LedgerRow['store'], { name: string; missing: strin
   parts: { name: 'Parts', missing: 'wear after, the hull 4 lower next time for each point not mended', way: 'The market, the cutters, the extractors and the workshop bring them.' },
   galley: { name: 'The galley', missing: 'half rations, a Power less in the first round', way: 'The market, a crops extractor and the garden stock it.' },
   wear: { name: 'Wear', missing: 'the hull starts 4 lower a point', way: 'Parts mend it at the day’s end, and so does the med bay.' },
+  power: { name: 'Power', missing: 'a dark room gives nothing, its Order gone', way: 'Post fewer, staff the Reactor, or buy Power at the market.' },
 }
+/** The posted rooms, by the deck's own names. */
+const ROOM_TITLE: Readonly<Record<PostRoom, string>> = { garden: 'Garden', workshop: 'Workshop', 'med-bay': 'Med bay', observation: 'Lookout', battery: 'Battery', 'flight-deck': 'Flight deck', reactor: 'Reactor' }
 /** What's lit between you and her does at her station (docs/bridge.md, "Her perks at her station"). */
 const PERK_SAYS: Readonly<Record<PerkName, (at: Station) => string>> = {
   friend: () => 'Saves the ship once',
@@ -136,7 +140,8 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
   const [rooms, setRooms] = useState<Room[]>([])
   // What the ship brings besides (docs/ship.md, "The ship's stores"): the fits bought for the bridge, wear not yet mended, half rations.
-  const shipNow = state<Ship>('ship'), stock = state<Economy>('stores'), brings: Aboard[] = [...rooms, ...aboard(shipNow?.fits ?? [], stock)]
+  // A freed room counts only while it's active, with a hand at her post and the Power to run it (docs/ship.md, "Rooms that need a hand").
+  const shipNow = state<Ship>('ship'), stock = state<Economy>('stores'), lit = armed(rooms, shipNow, stock, life?.day ?? 0), brings: Aboard[] = [...lit, ...aboard(shipNow?.fits ?? [], stock)]
   useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
   // Each of them as the pack has her: her stats count at her station (docs/bridge.md).
   const [sheets, setSheets] = useState<Awaited<ReturnType<typeof sheetsFor>>>({})
@@ -182,9 +187,9 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
       {ship.picket.way && <p className="rg-want">{SHIP_WAY[ship.picket.way]}</p>}
       {brings.some((b) => !rooms.includes(b as Room)) && <p data-ship>{readiness(brings)}</p>}
-      {(keeled || id === 'crossing') && <ul data-ledger aria-label="The ledger">{ledgerOf(stock).rows.map((r) => <li key={r.store} data-ok={r.ok || undefined}>
-        <b>{LEDGER[r.store].name} · {r.store === 'wear' ? (r.have ? `${r.have} unmended` : 'none') : `${r.have} of ${r.need}`}</b>
-        <small>{r.ok ? 'Kept up' : `Missing: ${LEDGER[r.store].missing}. ${LEDGER[r.store].way}`}</small>
+      {(keeled || id === 'crossing') && <ul data-ledger aria-label="The ledger">{ledgerOf(stock, shipNow?.posts, life?.day ?? 0).rows.map((r) => <li key={r.store} data-ok={r.ok || undefined}>
+        <b>{LEDGER[r.store].name} · {r.store === 'wear' ? (r.have ? `${r.have} unmended` : 'none') : r.store === 'power' ? `${r.have} of ${r.need} rooms lit` : `${r.have} of ${r.need}`}</b>
+        <small>{r.ok ? 'Kept up' : `Missing: ${r.dark ? `${r.dark.map((d) => ROOM_TITLE[d]).join(', ')} dark, ` : ''}${LEDGER[r.store].missing}. ${LEDGER[r.store].way}`}</small>
       </li>)}</ul>}
       <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · {patrolling ? 'four at the stations, and nobody goes down' : `four at the stations, then ${lead}’s five go down`}</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {

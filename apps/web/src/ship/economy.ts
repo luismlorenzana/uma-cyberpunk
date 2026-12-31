@@ -4,7 +4,7 @@
 import { MISSIONS, sortieAt, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
 import { ledger, ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
-import { working, type Posts } from './watch'
+import { POST_ROOMS, working, type PostRoom, type Posts } from './watch'
 
 /** Planetary gathering (docs/ship.md, "Gathering"): what a freed world's three hotspots give a day to their cap, and what each world
  * has the most of, where an extractor fills half as fast again. */
@@ -31,7 +31,7 @@ declare module '@luismlorenzana/uma-engine' {
 export const STORES = {
   // The credits' strongbox holds 300 (docs/ship.md, "The pace"): more than the dearest thing to buy three times over, so it never stands
   // in the way of buying, and the gathering can't make a hoard of them.
-  stores: { credits: { start: 60, cap: 300 }, parts: { start: 8, cap: 40 }, galley: { start: 14, cap: 28 } },
+  stores: { credits: { start: 60, cap: 300 }, parts: { start: 8, cap: 40 }, galley: { start: 14, cap: 28 }, power: { start: 6, cap: 12 } },
   // The crew eat aboard every day: two of the galley's stores a day, or one on half rations, when the first round of a sortie has a Power
   // less (`lean`).
   orders: { standard: { galley: -2 }, lean: { galley: -1 } },
@@ -50,8 +50,9 @@ export const PAY = { short: { credits: 4, parts: 1 }, standard: { credits: 8, pa
  * Whatever the parts can't pay is wear, mended at the day's end when they can. */
 export const WEAR = 2
 export const OPERATION_WEAR = 3
-/** At port, a unit of the galley's stores costs this, and a kept part sells for this or breaks down for that many parts. */
-export const PRICE = { galley: 3, sell: 10, scrap: 3, part: 5 } as const
+/** At port, a unit of the galley's stores costs this, and a kept part sells for this or breaks down for that many parts; a cell of the
+ * Reactor's Power costs this. */
+export const PRICE = { galley: 3, sell: 10, scrap: 3, part: 5, power: 2 } as const
 
 /** What the ship can buy (docs/ship.md): a room fitted as each pair arrives, and three fits for the bridge. */
 export const BUY = {
@@ -65,16 +66,21 @@ export interface Economy extends StoresState {
   worn?: number
   /** The freed worlds surveyed for their hotspots. */
   surveyed?: string[]
+  /** The rooms the last day's end couldn't power: dark today, giving nothing (docs/ship.md, "Rooms that need a hand"). */
+  dark?: PostRoom[]
 }
-export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number } | { type: 'economy/parts'; amount: number } | { type: 'economy/survey'; world: string } | { type: 'economy/extract'; world: string; kind: Hotspot }
+export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number } | { type: 'economy/parts'; amount: number } | { type: 'economy/power'; amount: number } | { type: 'economy/survey'; world: string } | { type: 'economy/extract'; world: string; kind: Hotspot }
 /** Who's out on a cutter. */
 export const awayOf = (state: Economy | undefined): string[] => state?.away?.flatMap((a) => a.who) ?? []
 
 const base = stores(STORES)
-const put = (have: Readonly<Record<string, number>>, amounts: Amounts) => Object.fromEntries(Object.entries({ ...have }).map(([id, n]) => {
+// Every store the save has, and any the amounts name: a save from before the Reactor's Power gains it the first time it moves.
+const put = (have: Readonly<Record<string, number>>, amounts: Amounts) => Object.fromEntries([...new Set([...Object.keys(have), ...Object.keys(amounts)])].map((id) => {
   const cap = (STORES.stores as Readonly<Record<string, { cap?: number }>>)[id]?.cap
-  return [id, Math.max(0, Math.min(cap ?? Infinity, n + (amounts[id] ?? 0)))]
+  return [id, Math.max(0, Math.min(cap ?? Infinity, (have[id] ?? 0) + (amounts[id] ?? 0)))]
 }))
+/** The Reactor's Power in the store: a save from before it starts where a new game does. */
+export const powerOf = (state: Economy | undefined) => state?.have.power ?? STORES.stores.power.start
 /** What a won fight pays, by its board. */
 export function payOf(report: Pick<BattleReport, 'encounter' | 'won'>): Amounts {
   if (!report.won) return {}
@@ -100,6 +106,13 @@ export const economy: Module<Economy, EconomyCommand> = {
       if (room <= 0) return refuse('The hold’s full.')
       if (n <= 0) return refuse('There aren’t the credits.')
       return { state: { ...state, have: put(state.have, { credits: -n * PRICE.part, parts: n }) } }
+    }
+    // At port, cells of the Reactor's Power, as far as the store holds them and the credits cover (docs/ship.md, "Rooms that need a hand").
+    if (command.type === 'economy/power') {
+      const room = STORES.stores.power.cap - powerOf(state), n = Math.min(command.amount, room, Math.floor((state.have.credits ?? 0) / PRICE.power))
+      if (room <= 0) return refuse('The Power’s full.')
+      if (n <= 0) return refuse('There aren’t the credits.')
+      return { state: { ...state, have: put({ power: powerOf(state), ...state.have }, { credits: -n * PRICE.power, power: n }) } }
     }
     // Gathering (docs/ship.md, "Gathering"): survey a freed world, then set its one extractor; a haul brings home what it's built up.
     if (command.type === 'economy/survey') {
@@ -143,8 +156,12 @@ export const economy: Module<Economy, EconomyCommand> = {
     if (event.type === 'stores/earned') next = { ...next, have: put(next.have, event.amounts) }
     if (event.type === 'rpg/parted') next = { ...next, have: put(next.have, event.how === 'sell' ? { credits: PRICE.sell } : { parts: PRICE.scrap }) }
     if (event.type === 'ship/bought') next = { ...next, have: put(next.have, Object.fromEntries(Object.entries(event.amounts).map(([id, n]) => [id, -n]))) }
-    // The day's end: what the posted crew did that day (docs/ship.md, "Posting the crew"), then the wear the parts can mend.
-    if (event.type === 'life/day') next = postedWork(next, world.read<{ posts?: Posts }>('ship')?.posts, (event as { day: number }).day - 1)
+    // The day's end: what the posted crew did that day (docs/ship.md, "Posting the crew"), then the Reactor's Power made and drawn for the
+    // day ahead (docs/ship.md, "Rooms that need a hand"), then the wear the parts can mend.
+    if (event.type === 'life/day') {
+      const posts = world.read<{ posts?: Posts }>('ship')?.posts, day = (event as { day: number }).day
+      next = powered(postedWork(next, posts, day - 1), posts, day)
+    }
     // The day's end mends what wear it can from the parts.
     if (event.type === 'life/day' && next.worn) {
       const mend = Math.min(next.worn, next.have.parts ?? 0), { worn: _, ...rest } = next
@@ -156,9 +173,38 @@ export const economy: Module<Economy, EconomyCommand> = {
 
 /** What a working room gives at the day's end, with somebody at her post there that day. */
 export const POSTED = { garden: { galley: 1 }, workshop: { parts: 1 }, mend: 1, sooner: 1 } as const
+
+/** The Reactor's Power (docs/ship.md, "Rooms that need a hand"): what the ship's drive makes every day's end, what the freed Reactor makes
+ * besides on a day it was active, and what every room with a hand at her post draws for the day ahead. */
+export const POWER = { drive: 4, reactor: 3, draw: 1 } as const
+/** Who the day's end powers first when there isn't enough for every room: the Reactor, which makes it; then the rooms that arm a fight,
+ * in the order they're freed; then the rooms that fill the stores, which the market and the extractors fill as well. */
+export const POWER_ORDER: readonly PostRoom[] = ['reactor', 'battery', 'med-bay', 'flight-deck', 'workshop', 'garden', 'observation']
+/** A room with a hand at her post that day: posted, on one of her three days, and not away on a cutter. */
+export const staffed = (posts: Posts | undefined, room: PostRoom, day: number, away: readonly string[]) => { const p = posts?.[room]; return !!p && working(p, day) && !away.includes(p.id) }
+/** The rooms active that day (A1, A2): with a hand at her post, and not dark. Only these give what they give. */
+export const activeRooms = (posts: Posts | undefined, state: Economy | undefined, day: number): PostRoom[] => {
+  const away = awayOf(state), dark = state?.dark ?? []
+  return POST_ROOMS.filter((r) => staffed(posts, r, day, away) && !dark.includes(r))
+}
+/** The day's end, as `day` begins: the drive's Power and the Reactor's, if it was active the day that ended; then each room with a hand
+ * for the day ahead draws one, in `POWER_ORDER`, and whichever the Power can't cover is dark until a day's end can. */
+function powered(state: Economy, posts: Posts | undefined, day: number): Economy {
+  const made = POWER.drive + (activeRooms(posts, state, day - 1).includes('reactor') ? POWER.reactor : 0)
+  let power = Math.min(STORES.stores.power.cap, powerOf(state) + made)
+  const away = awayOf(state), dark: PostRoom[] = []
+  for (const room of POWER_ORDER) {
+    if (!staffed(posts, room, day, away)) continue
+    if (power >= POWER.draw) power -= POWER.draw
+    else dark.push(room)
+  }
+  const { dark: _, ...rest } = state
+  return { ...rest, have: { ...state.have, power }, ...(dark.length && { dark }) }
+}
+
 function postedWork(state: Economy, posts: Posts | undefined, day: number): Economy {
-  // Somebody out on a cutter isn't at her post; a resident never goes, so a room she holds keeps working.
-  const away = awayOf(state), on = (room: keyof Posts) => { const p = posts?.[room]; return !!p && working(p, day) && !away.includes(p.id) }
+  // Somebody out on a cutter isn't at her post; a resident never goes, so a room she holds keeps working. A dark room gives nothing.
+  const lit = activeRooms(posts, state, day), on = (room: PostRoom) => lit.includes(room)
   let next = state
   if (on('garden')) next = { ...next, have: put(next.have, POSTED.garden) }
   if (on('workshop')) next = { ...next, have: put(next.have, POSTED.workshop) }
@@ -171,10 +217,14 @@ function postedWork(state: Economy, posts: Posts | undefined, day: number): Econ
 /** The ledger before a big fight (docs/ship.md, "The ledger"): before a capital's sortie and the crossing, what's kept up and what's
  * missing. Parts for the sortie's mending and the board's, two days of the galley on full rations, and no wear. */
 export const LEDGER_NEEDS = { parts: WEAR + OPERATION_WEAR, galley: 4 } as const
-export interface LedgerRow { store: 'parts' | 'galley' | 'wear'; have: number; need: number; ok: boolean }
-export function ledgerOf(state: Economy | undefined): { rows: LedgerRow[]; ok: boolean } {
+/** A row of the ledger. Power's counts the rooms: those lit today (`have`) against those with a hand at her post (`need`), and names the
+ * dark ones. */
+export interface LedgerRow { store: 'parts' | 'galley' | 'wear' | 'power'; have: number; need: number; ok: boolean; dark?: PostRoom[] }
+export function ledgerOf(state: Economy | undefined, posts?: Posts, day = 0): { rows: LedgerRow[]; ok: boolean } {
   const kept = ledger(state ?? { have: {} } as Economy, LEDGER_NEEDS), worn = state?.worn ?? 0
-  const rows: LedgerRow[] = [...kept.rows.map((r) => ({ ...r, store: r.store as 'parts' | 'galley' })), { store: 'wear', have: worn, need: 0, ok: !worn }]
+  const manned = POST_ROOMS.filter((r) => staffed(posts, r, day, awayOf(state))), lit = activeRooms(posts, state, day), dark = manned.filter((r) => !lit.includes(r))
+  const rows: LedgerRow[] = [...kept.rows.map((r) => ({ ...r, store: r.store as 'parts' | 'galley' })), { store: 'wear', have: worn, need: 0, ok: !worn },
+    { store: 'power', have: lit.length, need: manned.length, ok: !dark.length, ...(dark.length && { dark }) }]
   return { rows, ok: rows.every((r) => r.ok) }
 }
 
