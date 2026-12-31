@@ -1,7 +1,8 @@
 # Uma Cyberpunk · the four pillars
 
-> Cyberpunk's review for M4, the pillars, round 3 ([#367](https://github.com/luismlorenzana/uma-cyberpunk/issues/367),
-> 31 December 2026): each of the canon's four pillars set against **main as built**, after round 2's packets (#353 to #358) landed. The
+> Cyberpunk's review for M4, the pillars, round 4 ([#378](https://github.com/luismlorenzana/uma-cyberpunk/issues/378),
+> 31 December 2026): each of the canon's four pillars set against **main as built**, after round 3's packets (#369 to #371) and the pin to
+> uma-life 5.10.0 (#376) landed. The
 > canon is uma-canon's `games/cyberpunk/index.md` ("Four pillars") and `pages/index.md` ("Four pillars"); where they differ from anything
 > here, the canon wins. [Uma Design](https://uma-platform.web.app/design) reads this page from the game. Reviews come in rounds until one
 > finds every pillar deep, built and Cyberpunk's own; a pillar rated precise isn't there, and a mechanic isn't left to a later slice
@@ -21,9 +22,10 @@
 - **Bonds are deep, built and their own since their page was rewritten** ([#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370)).
   Morale on its own numbers, watches, posts and ports that change what time together gives, Open Channel, the Free Days, perks at the
   bridge's stations, the Crew Book, dates aboard, her night and the wedding in the ship's log, on one page with what holds each claim.
-- **Every pillar is deep, built and its own: Cyberpunk is at M4's stop.** Round 3's three packets, [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369),
-  [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370) and [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371),
-  are built, the residents and the Steward in the game's own words until the book names them. No pillar plays like another game's.
+- **Every pillar is deep, built and its own: Cyberpunk is at M4's stop.** Round 4 finds nothing left to build: round 3's three packets,
+  [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370)
+  and [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371), are built and play, the residents and the Steward in the game's
+  own words until the book names them, and no pillar plays like another game's. No packets are filed.
 
 | Pillar | The canon gives | Its docs | What plays | The biggest gaps |
 |---|---|---|---|---|
@@ -33,6 +35,15 @@
 | **Bonds** | Crew life on the Captain's Calendar | Deep: [life on watch](life.md), one page from the calendar to the wedding, every claim with what holds it (since #370) | Life's road with Cyberpunk's Morale, watches, posts and ports, Open Channel, the Free Days, dates and her night, the wedding and shared quarters, perks in battle and at the stations, ties | None: at M4's stop |
 
 ## How it was reviewed
+
+Round 4 read every pillar again against main after round 3's packets and the pin to uma-life 5.10.0: the canon pages below, every page
+of `docs/`, and the code, then played the golden pack's first session and its week through both weddings, and ran every test (the web's,
+the rules', the scripts') and the design export on main. Round 3's way of reviewing, below, holds for this one.
+
+**One thing the playthrough found, and it isn't the game's:** on the golden pack, the first session's first fight is won at minute 5.1,
+a tenth past its mark (by minute 5), where it was won at minute 5 on uma-engine 3.3.5 and uma-life 5.8.0. Played again on those, nothing
+else changed, it's back at 5 with no fault; so the pin to 3.3.7 and 5.10.0 (#376) moved it, and it's uma-platform's to look at (below).
+The week on the phone and both weddings play clean, and so does the build's own playthrough.
 
 Each pillar was read in the canon (`games/cyberpunk/index.md`, `hub.md`, `player.md`, `battle.md`, `power.md` and `homes.md`, and the
 shared `pages/index.md` and `pages/combat.md`), then in every page of `docs/`, then in the code (`packages/rules/battle` and
@@ -123,6 +134,8 @@ Open Channel, perks at the bridge's stations and the Crew Book, on Life's shared
 
 ## The packets, in order
 
+**Round 4 files none:** every pillar is deep, built and its own. Round 3's, all built:
+
 | Order | Packet | Pillar | Spec | Status |
 |---|---|---|---|---|
 | 1 | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369): the later acts' sorties | The bigger mode | [bridge.md](bridge.md#the-later-acts-sorties) | Built |
@@ -143,13 +156,15 @@ Round 1's, #320 to #332, all built.
 | What | Whose | Why |
 |---|---|---|
 | **The Steward's and the residents' words** | The story lane, [#373](https://github.com/luismlorenzana/uma-cyberpunk/issues/373) and [#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347) | The book's; the game plays its own words until the pack carries them, and reads them the moment it does |
+| **The first session's first win, a tenth past minute 5 on the golden pack** | uma-platform | It moved with uma-engine 3.3.7 and uma-life 5.10.0, and back to minute 5 on 3.3.5 and 5.8.0 |
 | **Which chapters send which Queen, and the later sorties' words** | Slice 3, [#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227) | The chapters' own; the boards and ships read them from the pack |
 
 ## Settled in the review
 
 | Call | Why |
 |---|---|
-| **Cyberpunk is at M4's stop** | Every pillar deep, built and its own after round 3's packets |
+| **Cyberpunk is at M4's stop** | Round 4 found every pillar deep, built and its own on main, with nothing left to a slice |
+| **The residents are the place's people, not bonds' partners** | The canon lists them in crew life (`games/cyberpunk/hub.md`, "The short answer") and has the Captain run them (`player.md`): they're aboard at their work, in the Crew Book, posted and welcomed. Visits, dates and nights are the Heroines', on Life's road, and Life's cast is the pack's Heroines; what a resident says is the book's ([#373](https://github.com/luismlorenzana/uma-cyberpunk/issues/373)) |
 | **The fight is at M4's stop** | Every rule is built and reached, every board measured for every wave, and nothing in it is left to a slice |
 | **The place you run reads deep** | Every mechanic on its page has its numbers and a test, and round 2 built the canon's "run the watch bill and the rooms"; #371 brought its people aboard |
 | **Bonds read precise until their page was rewritten** | What plays was Cyberpunk's own, but a page that didn't say it couldn't read deep; #370 rewrote it |
