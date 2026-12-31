@@ -1,6 +1,6 @@
 // Who goes into a fight, and everything about them that the pack knows: their names, what they wear, and what they say. It's all read
 // before the board opens, so nothing's fetched in the middle of a turn.
-import { castOn, MISSIONS, seatsOf, type Act, type SavedFight, type Sheet } from '@cyber/rules/battle'
+import { castOn, checkCast, MISSIONS, seatsOf, type Act, type SavedFight, type Sheet, type SheetProblem } from '@cyber/rules/battle'
 import { partyPiece, type HeroineId, type Library, type Person } from '@luismlorenzana/uma-engine'
 import type { Cloth } from './board/pixels'
 import { castOf, type Cast, type Seat } from './cast'
@@ -31,8 +31,35 @@ export async function partyFor(library: Pick<Library, 'find'>, encounter: string
 /** Each Heroine's sheet, from the pack (`sheet/<soul id>`: her role, stats, habit and signature). Whoever has none fights on her seat's
  * own, so a pack can ship before they're all written. */
 export async function sheetsFor(library: Pick<Library, 'find'>, party: readonly HeroineId[], person: (id: string) => Person | undefined): Promise<Record<HeroineId, Sheet>> {
-  const rows = await Promise.all(party.map(async (her) => { const s = await library.find(`sheet/${her}`, 'sheet').catch(() => undefined); return s ? [her, { ...s.data, id: her, party: String(person(her)?.party ?? '') }] as const : null }))
-  return Object.fromEntries(rows.filter((r) => r !== null))
+  const { failing } = await checkedCast(library, person)
+  const rows = await Promise.all(party.map((her) => sheetOf(library, her, person)))
+  // A party whose sheets don't pass the check fights on its seats' own (docs/rpg/definition.md §9).
+  return Object.fromEntries(rows.filter((r): r is Sheet => r !== null && !failing.has(r.party)).map((r) => [r.id, r]))
+}
+const sheetOf = async (library: Pick<Library, 'find'>, her: HeroineId, person: (id: string) => Person | undefined): Promise<Sheet | null> => {
+  const s = await library.find(`sheet/${her}`, 'sheet').catch(() => undefined)
+  return s ? { ...s.data, id: her, party: String(person(her)?.party ?? '') } : null
+}
+
+/** How many parties a pack can have, as the cast's 200 make forty. */
+const PARTIES = 40
+/** The cast's sheets, checked once a library (docs/rpg/definition.md §9, `checkCast`): every rule a sheet broke, and the parties that
+ * fight on their seats' own for it. A problem with one of them, or with a party, takes that party out; a party still short of sheets,
+ * or the roles across the whole cast, is told and takes nobody out. The call: never block the live game on a pack's fault. */
+export interface CastCheck { problems: readonly SheetProblem[]; failing: ReadonlySet<string> }
+const checks = new WeakMap<object, Promise<CastCheck>>()
+export function checkedCast(library: Pick<Library, 'find'>, person: (id: string) => Person | undefined): Promise<CastCheck> {
+  if (!checks.has(library)) checks.set(library, (async () => {
+    const parties = await Promise.all(Array.from({ length: PARTIES }, (_, i) => library.find(partyPiece(i + 1), 'party').then((p) => p?.data, () => undefined)))
+    const members = parties.flatMap((p) => p?.members ?? [])
+    const cast = (await Promise.all(members.map((her) => sheetOf(library, her, person)))).filter((s): s is Sheet => s !== null)
+    // A party still short of sheets isn't at fault (whoever has none fights on her seat's own), and the cast's roles belong to no party.
+    const problems = cast.length ? checkCast(cast) : [], partyOf = new Map(cast.map((s) => [s.id, s.party]))
+    const failing = new Set(problems.filter((p) => p.rule !== 'count' && p.rule !== 'roles').map((p) => partyOf.get(p.id) ?? p.id))
+    for (const p of problems) console.warn(`The pack's sheets: ${p.id}: ${p.says}`)
+    return { problems, failing }
+  })())
+  return checks.get(library)!
 }
 /** The act a chapter's fight is fought in, from its chapter in the pack: the floor under her ranks. The first act's, for anything else. */
 export async function actOf(library: Pick<Library, 'find'>, address: string): Promise<Act> {

@@ -58,28 +58,31 @@ export interface Sheet {
   party: string
   sister?: string
 }
-export interface SheetProblem { id: string; says: string }
+/** What's wrong, and which rule it breaks: one sheet's own (`stats`, `role`, `habit`, `signature`), two sheets alike (`twin`, `copy`), a
+ * party's (`shapes`; `count` when it hasn't five sheets yet), or the cast's (`roles`). */
+export type SheetRule = 'stats' | 'role' | 'habit' | 'signature' | 'twin' | 'copy' | 'shapes' | 'count' | 'roles'
+export interface SheetProblem { id: string; says: string; rule: SheetRule }
 
 /** Everything wrong with a cast's sheets, so nobody's a copy of anybody else. Run on the pack before it's released. */
 export function checkCast(cast: readonly Sheet[]): SheetProblem[] {
-  const found: SheetProblem[] = [], say = (id: string, says: string) => { found.push({ id, says }) }
+  const found: SheetProblem[] = [], say = (id: string, says: string, rule: SheetRule) => { found.push({ id, says, rule }) }
   const by = <T>(of: (h: Sheet) => T) => { const out = new Map<T, Sheet[]>(); for (const h of cast) out.set(of(h), [...(out.get(of(h)) ?? []), h]); return out }
   for (const h of cast) {
     const n = STATS.map((k) => h.stats[k])
-    if (n.some((v) => !Number.isInteger(v) || v < LEAST || v > MOST)) say(h.id, `her stats aren't all from ${LEAST} to ${MOST}`)
-    else if (n.reduce((a, b) => a + b, 0) !== STAT_TOTAL) say(h.id, `her stats don't add up to ${STAT_TOTAL}`)
-    else if ([Math.max(...n), Math.min(...n)].some((v) => n.filter((k) => k === v).length !== 1)) say(h.id, 'she needs one stat above the rest and one below them')
-    if (!(h.role in JOB_SKILLS)) say(h.id, `there's no role called "${h.role}"`)
-    if (!ALL_HABITS.includes(h.habit)) say(h.id, `there's no habit called "${h.habit}"`)
-    if (!SHAPES.includes(h.signature.shape) || !TWISTS.includes(h.signature.twist)) say(h.id, 'her signature isn’t one of the shapes and one of the twists')
+    if (n.some((v) => !Number.isInteger(v) || v < LEAST || v > MOST)) say(h.id, `her stats aren't all from ${LEAST} to ${MOST}`, 'stats')
+    else if (n.reduce((a, b) => a + b, 0) !== STAT_TOTAL) say(h.id, `her stats don't add up to ${STAT_TOTAL}`, 'stats')
+    else if ([Math.max(...n), Math.min(...n)].some((v) => n.filter((k) => k === v).length !== 1)) say(h.id, 'she needs one stat above the rest and one below them', 'stats')
+    if (!(h.role in JOB_SKILLS)) say(h.id, `there's no role called "${h.role}"`, 'role')
+    if (!ALL_HABITS.includes(h.habit)) say(h.id, `there's no habit called "${h.habit}"`, 'habit')
+    if (!SHAPES.includes(h.signature.shape) || !TWISTS.includes(h.signature.twist)) say(h.id, 'her signature isn’t one of the shapes and one of the twists', 'signature')
   }
-  for (const [id, same] of by((h) => h.id)) if (same.length > 1) say(id, 'she has more than one sheet')
-  for (const same of by((h) => `${h.signature.shape}/${h.signature.twist}/${h.habit}`).values()) for (const h of same.slice(1)) say(h.id, `she has the same signature and habit as ${same[0]!.id}`)
+  for (const [id, same] of by((h) => h.id)) if (same.length > 1) say(id, 'she has more than one sheet', 'twin')
+  for (const same of by((h) => `${h.signature.shape}/${h.signature.twist}/${h.habit}`).values()) for (const h of same.slice(1)) say(h.id, `she has the same signature and habit as ${same[0]!.id}`, 'copy')
   for (const [party, five] of by((h) => h.party)) {
-    if (five.length !== 5) say(party, `there are ${five.length} in it, not five`)
-    if (new Set(five.map((h) => h.signature.shape)).size !== five.length) say(party, 'two of them have signatures of the same shape')
+    if (five.length !== 5) say(party, `there are ${five.length} in it, not five`, 'count')
+    if (new Set(five.map((h) => h.signature.shape)).size !== five.length) say(party, 'two of them have signatures of the same shape', 'shapes')
   }
   const roles = by((h) => h.role)
-  for (const role of Object.keys(JOB_SKILLS) as BackId[]) { const n = roles.get(role)?.length ?? 0; if (n !== cast.length / 5) say(role, `there are ${n} of them, not a fifth of everybody`) }
+  for (const role of Object.keys(JOB_SKILLS) as BackId[]) { const n = roles.get(role)?.length ?? 0; if (n !== cast.length / 5) say(role, `there are ${n} of them, not a fifth of everybody`, 'roles') }
   return found
 }
