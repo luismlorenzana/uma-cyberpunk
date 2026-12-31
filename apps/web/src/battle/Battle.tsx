@@ -19,7 +19,8 @@ import { Doll } from './ui/doll'
 import { Orders, type Placing } from './ui/orders'
 import { Card, Face, Goal, Opening, Outcome, Pips, Preview, Radio, Says, Strip } from './ui/parts'
 import { CutIn, SignPanel } from './ui/sign'
-import { ASK, CHARGED, EXTRA, FOUND, JOB, NOBODY, PART, partName, signName, SWITCH } from './words'
+import { ASK, CHARGED, EXTRA, FOUND, JOB, MOMENT, NOBODY, PART, partName, signName, SWITCH } from './words'
+import { payOf } from '../ship/economy'
 import './ui/rpg.css'
 
 /** Where a fight's kept as it's played: the save, or a page's own memory. */
@@ -404,14 +405,21 @@ const PACES: Readonly<Record<Pace, string>> = { full: 'In full', quick: 'Quicker
  * fetched besides. */
 export function Won({ state, staging, board, onKeep }: { state: State; staging: Staging; board?: string | undefined; onKeep: (found: readonly string[]) => void }) {
   const offered = state.over?.won ? salvage(state) : [], fetched = state.found, choose = offered.length > SALVAGE_KEEP
-  const [picked, pick] = useState<readonly string[]>(() => offered.slice(0, SALVAGE_KEEP))
-  const toggle = (id: string) => pick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < SALVAGE_KEEP ? [...p, id] : [...p.slice(1), id]))
-  const keeps = [...(choose ? picked : offered), ...fetched], found = keeps.map((id) => FOUND[id] ?? id)
+  // Each whole part is one to choose, by where it is in the list: two rifles are two choices.
+  const [picked, pick] = useState<readonly number[]>(() => offered.slice(0, SALVAGE_KEEP).map((_, i) => i))
+  const toggle = (i: number) => pick((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length < SALVAGE_KEEP ? [...p, i] : [...p.slice(1), i]))
+  const keeps = [...(choose ? picked.map((i) => offered[i]!) : offered), ...fetched], found = keeps.map((id) => FOUND[id] ?? id)
+  // What it paid into the ship's stores, and what happened, as the debrief says it (docs/rpg/definition.md §3).
+  const cast = useCast(), pay = payOf({ encounter: state.mission.id, won: !!state.over?.won })
+  const paid = Object.entries(pay).filter(([, n]) => n > 0).map(([id, n]) => `${n} ${id}`)
+  const said = state.happened.filter((h) => sideOf(state, h.by) === 'crew' && !isGuest(state, h.by) && MOMENT[h.kind]).map((h) => MOMENT[h.kind]!(cast(h.by).name, h.whom && cast(h.whom).name))
   return <div className="rg-sheet"><div>
     <h2>{staging.won.title}</h2>
     <p>{board ?? staging.won.text}</p>
-    {choose && <div className="rg-sites" role="group" aria-label={`Keep ${SALVAGE_KEEP} of what you left whole`}>{offered.map((id) => <button key={id} type="button" className="rg-act" data-order aria-pressed={picked.includes(id)} onClick={() => toggle(id)}>{FOUND[id] ?? id}</button>)}</div>}
-    {found.length > 0 && <div className="rg-found" data-many={found.length > 1 || undefined}><i /><div>{found.map((f) => <b key={f}>{f}</b>)}<p>{choose ? `You left ${offered.length} whole. Two come home.` : found.length > 1 ? 'You left them whole, so they’re yours.' : 'You left it whole, so it’s yours.'}</p></div></div>}
+    {choose && <div className="rg-sites" role="group" aria-label={`Keep ${SALVAGE_KEEP} of what you left whole`}>{offered.map((id, i) => <button key={i} type="button" className="rg-act" data-order aria-pressed={picked.includes(i)} onClick={() => toggle(i)}>{FOUND[id] ?? id}</button>)}</div>}
+    {paid.length > 0 && <p className="rg-paid" data-paid>Paid {paid.join(' and ')}</p>}
+    {said.length > 0 && <ul className="rg-moments" aria-label="What happened">{said.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+    {found.length > 0 && <div className="rg-found" data-many={found.length > 1 || undefined}><i /><div>{found.map((f, i) => <b key={i}>{f}</b>)}<p>{choose ? `You left ${offered.length} whole. Two come home.` : found.length > 1 ? 'You left them whole, so they’re yours.' : 'You left it whole, so it’s yours.'}</p></div></div>}
     <button type="button" className="rg-act" data-main disabled={choose && picked.length < SALVAGE_KEEP} onClick={() => onKeep(keeps)}>{found.length > 1 ? 'Keep them' : found.length ? 'Keep it' : 'Go on'}</button>
   </div></div>
 }

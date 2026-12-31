@@ -96,6 +96,20 @@ export const ORDER: Readonly<Record<Order['kind'], { name: string; does: string;
   'hold-that-thought': { name: 'Hold that thought', does: 'The big attack waits a round' }, 'go-now': { name: 'Go now', does: 'Her turn comes next' }, 'call-her-name': { name: 'Call her name', does: 'She goes now, and everybody with her' },
   'strike-from-orbit': { name: 'Strike from orbit', does: 'Nine tiles, a round from now, on anyone', ask: 'Tap the middle of it' }, 'drop-a-wall': { name: 'Drop a wall', does: 'Three clear tiles in a row', ask: 'Tap where. Tap again to turn it' }, 'pull-her-out': { name: 'Pull her out', does: 'She stands up at the landing', ask: 'Tap who’s down' },
 }
+/** What happened in a fight, in the debrief's words (docs/rpg/definition.md §3, "Debrief"): what they'll talk about later, said as what
+ * it was. `by` did it, to or for `whom`. */
+export const MOMENT: Readonly<Record<string, (by: string, whom?: string) => string>> = {
+  carried: (by, whom) => `${by} brought ${whom ?? 'somebody'} out`,
+  covered: (by, whom) => `${by} took a blow for ${whom ?? 'somebody'}`,
+  disarmed: (by) => `${by} stopped a big attack`,
+  'first-pair': (by, whom) => `${by} and ${whom ?? 'her partner'} made their first pair move`,
+  knelt: (by) => `${by} went down`,
+  'last-standing': (by) => `${by} was the last on her feet`,
+  opened: (by, whom) => `${by} opened ${whom ? `the ${whom.toLowerCase()}’s` : 'a'} Collar`,
+  raised: (by, whom) => `${by} stood ${whom ?? 'somebody'} back up`,
+  resonance: (by) => `${by} answered to her name`,
+  signature: (by) => `${by} used her signature`,
+}
 export const FOUND: Readonly<Record<string, string>> = {
   'arm/shield': 'Shield arm', 'arm/machine-gun': 'Gun arm', 'arm/rifle': 'Rifle arm', 'arm/blade': 'Blade arm', 'arm/cannon': 'Cannon arm', 'arm/plate': 'Plate', 'arm/scattergun': 'Scattergun arm', 'arm/maul': 'Maul arm', 'arm/flamer': 'Flamer arm', 'arm/lance': 'Lance', 'legs/runners': 'Runners, for her Legs', 'legs/hovers': 'Hovers, for her Legs', 'core/reactor': 'Reactor Core',
 }

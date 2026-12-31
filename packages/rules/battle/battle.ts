@@ -141,10 +141,15 @@ export function result(fight: Fight, who: Readonly<Record<string, string>>): Rep
     ...(state.over.won && freed.length && { freed }),
   }
 }
+/** Whether those can come home of what was offered: two at most, each one of the whole parts, so two of a kind only if two were left. */
+export function keepable(offered: readonly string[], keep: readonly string[]): boolean {
+  const left = [...offered]
+  return keep.length <= SALVAGE_KEEP && keep.every((id) => { const at = left.indexOf(id); if (at < 0) return false; left.splice(at, 1); return true })
+}
+/** Every arm still whole on whoever knelt, each by itself (definition section 8): two whole rifles are two rifles to choose from. */
 export function salvage(s: State): string[] {
-  const whole = s.units.filter((u) => u.kneels && sideOf(s, u.id) === 'foe').flatMap((u) => {
+  return s.units.filter((u) => u.kneels && sideOf(s, u.id) === 'foe').flatMap((u) => {
     const { arms } = s.mission.units.find((x) => x.id === u.id)!
     return (['right', 'left'] as const).flatMap((side) => (arms[side] && u.hp[side] > 0 ? [`arm/${arms[side]}`] : []))
   })
-  return [...new Set(whole)]
 }

@@ -82,13 +82,13 @@ flowchart LR
 
 | Step | What you do | What it decides |
 |---|---|---|
-| **Briefing** | Read one screen: what we want, what's in the way, one warning, what it costs in Morale | Who to bring: "two levels up", "a door that needs hacking" |
+| **Briefing** | Read one screen: the pack's line for it, the objective, and what it costs in Morale ([Operations](../operations.md#before-and-after)) | Who to bring: "two levels up", "a door that needs hacking" |
 | **Squad** | Her party's five, or for a pair her party and then her sister party's; tap two to swap their seats ([Operations](../operations.md)). Nobody is ever too tired to go | Roles, partners, whose perks are lit |
-| **Hangar** | Swap parts, or press **Ready** and go. Five saved rigs each | How each of them plays |
+| **Hangar** | Swap parts, or press **Ready** and go. Each of them starts in the rig she last went out in, kept by her soul id | How each of them plays |
 | **Bridge approach** | Some missions start in space | What's missing from the board below |
 | **Landing** | Drop five on the marked tiles; you see the whole board first. Every board has two landings, each a set of marked tiles: one a seat to start with, one more at each of the crew level's eight landing steps (section 10), and two more with the Flight deck (`landing.ts`) | Who reaches which side |
 | **Mission** | The battle | |
-| **Debrief** | Pick two parts from what you left whole. See what they'll talk about later | Next rigs, next scenes |
+| **Debrief** | Pick two parts from what you left whole, each one by itself. See what it paid into the ship's stores, and what happened that they'll talk about later | Next rigs, next scenes |
 | **Ship** | A freed place sends something: a workshop, a gun, a flight deck | What you can order from the bridge |
 
 **Three kinds of mission:**
@@ -99,9 +99,12 @@ flowchart LR
 | **Standard** | 8 to 12 minutes | One board that changes halfway. A first-act chapter's objective, every people's lead fight among them |
 | **Operation** | 18 to 25 minutes, with a stop between parts | A chapter from the second act on: its road, a bridge approach where a ship's over its objective, and its objective's one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens, and both of a pair's linked boards |
 
-- **Every action saves.** Close the app mid-turn and come back to the same turn.
-- **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free. A broken Core
-  costs a little money, never more than the mission paid.
+- **Every action saves.** Close the app mid-turn and come back to the same turn. The briefing's choices save as each is made:
+  who's in which seat, where they land, and what the Hangar's put on them (`rpg/brief`), so closing the game there loses none of
+  them ([#397](https://github.com/luismlorenzana/uma-cyberpunk/issues/397)).
+- **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free, and nothing's charged for a
+  broken Core: what a fight pays and wears is the ship's stores' to settle, and they're measured over three months
+  ([the ship](../ship.md#the-pace)).
 
 ### What carries
 
@@ -420,8 +423,8 @@ In the order play runs (RG27). Her opening is one fight, the last lift: the cano
 | | Length | What's new |
 |---|---|---|
 | **The last lift** | About 2 minutes | Sides, facing, Charge |
-| **Debrief** | 20 seconds | Keep one part: the soldier's shield arm, because you left it whole |
-| **The Hangar** | 1 minute, at the sweep's briefing | The whole rig: six slots and what they weigh. The shield arm you kept is in it, for whoever you give it to |
+| **Debrief** | 20 seconds | What it paid, and what came home. On the two-turn route the soldier's still standing, so nothing's left whole to keep |
+| **The Hangar** | 1 minute, at the sweep's briefing | The whole rig: five slots, and the Chip once it's open, and what they weigh against what each of them can carry. Whatever you kept from a fight is on the shelf, for whoever you give it to |
 | **The sweep** | 8 to 12 minutes | All five, on three levels. **Spending** Charge on a charged move, Cover, and your two Orders. More of them by round three |
 | **The dry lock** | 10 minutes | Holding something. Pushing, and a shot down a line. A board that changes |
 | **The roofs** | 8 to 12 minutes | Reaching a place. A terminal that opens a door |
@@ -707,7 +710,8 @@ she moves:
 | **Medium** | Up to 85% | – | – |
 | **Heavy** | Up to 100% | Can't be pushed, her Cover costs nothing once a round | Turns come later, −1 Move |
 
-**The parts,** and what they weigh. She carries 15, and a little more as the crew's level goes up (section 10).
+**The parts,** and what they weigh. She carries 15, a little more as the crew's level goes up (section 10), and more or less by her
+Power. The Hangar weighs each rig against her own carry, as the fight does, so it never lets her take what the fight would refuse.
 
 | Slot | Parts, with their weight |
 |---|---|
@@ -747,7 +751,7 @@ be off by six points or so.
 | Thruster for a Deck | Jumps the wall and lands behind them | Opens the wall's door and turns its gun round |
 
 **Salvage: what you break, you can't take home.** After a mission you keep two parts from the foes you brought down, out of
-the parts still whole. A Lieutenant's arm is one of a kind. So "break the cannon now" and "get behind her and keep the
+the parts still whole, each one by itself: two rifles left whole are two to choose from. A Lieutenant's arm is one of a kind. So "break the cannon now" and "get behind her and keep the
 cannon" are both right, on different days. When more than two are left whole, the debrief lists them and you choose the two;
 the first two are chosen for you until you change them, so closing the game there loses nothing. Whatever was fetched on the
 board, the second thing worth wanting (RG9), comes home besides. Until 30 December every whole arm came home by itself, and
@@ -1100,8 +1104,9 @@ times in four, someone kneels in about one mission in two, and a squad that only
 | How high is that? | Lit edges, and the level written on the tile while you're choosing |
 | Where is it dangerous? | Hatched tiles for a big attack, with its countdown |
 
-**One picture of a rig, everywhere:** four blocks for Core, arms and Legs. It's over her head, on her card, in the forecast,
-in the Hangar and on the bridge. The forecast draws the damage on it; no lists of percentages.
+**One picture of a rig, everywhere:** four blocks for Core, arms and Legs. It's over her head, on her card, in the forecast, and
+in the Hangar, at what the rig she's being given would give her. On the bridge your ship is drawn the same way, four blocks: its
+three shields round its hull. The forecast draws the damage on it; no lists of percentages.
 
 ### The screen
 
@@ -1217,7 +1222,7 @@ the Hangar between missions, and the bridge from the ship ([the bridge](../bridg
 | **The bench** (one tap) · **playable** | Who wears the shield arm you kept, or the spare if you broke it. Any of the three can win with it |
 | **Shift change** (short) · **playable** | Section 5: Night Ferry, Tin Comet and Brass Kettle against four guards, then six. Get behind a Collared dockhand, open it, walk her out |
 | **The bridge: The picket** · **playable** | One patrol ship over the lock, five rounds. What you leave whole is waiting in the dry lock: shells, turrets, a second wave |
-| **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 19 kinds of part, and what they weigh |
+| **The Hangar** · **playable** | Before the dry lock: all five, five slots each, 18 kinds of part (6 arms, 4 Cores, 3 Legs, 5 backs), and what they weigh |
 | **Signatures** · **playable** | All ten shapes and ten twists, at three Charge, each with its moment |
 | **The lead fights** · **playable** | [Who you fight](../foes.md): a board for every people's Lieutenant (the challenge, the last way and eight more), one for every pair's Herald with both Lieutenants back (the conductor and nineteen more), and the last foes; whoever the story sends is the one on the board |
 | **Everything she can learn** · **playable** | All 25 skills, the Chip, partners, and what's between you. Each is a button on her card or beside Strike, and only while the rules would take it |
@@ -1276,7 +1281,7 @@ it's been played start to finish by hand, twice, and enjoyed the second time.
 | **RG29** | A Collar opens from right behind her, for two Charge and the whole turn. While it holds she can be read: a route on the floor, a strike only at what's straight ahead, and nobody joins against her |
 | **RG30** | Cover ends the exchange. Whoever has the shield arm takes it on her front, at half, and nobody joins or answers |
 | **RG31** | A rescue is won by walking out. More guards come in round three, so clearing the board isn't the way |
-| **RG32** | One arm at a bench before a mission is the whole Hangar until the ship arrives |
+| **RG32** | One arm at a bench before a mission: Shift change's, which no chapter sends. In the story the Hangar does its job (section 5) |
 | **RG33** | No music or sound for now, behind one switch. Every moment has to read without it |
 | **RG34** | An Order goes with a turn, so it can be taken back until she moves, and the strip shows what it would do |
 | **RG35** | A shot down a line holds its aim: she doesn't walk or turn. A push takes the line with her, and it hits whoever's on it |

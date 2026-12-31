@@ -1,9 +1,11 @@
 // What's in the Hangar, and who's wearing it. There's one of each part for everyone who has it, so giving somebody a part
 // that's on somebody else is a swap: she gets yours. Pure, so the screen only draws it.
-import { ARM_WEIGHT, BACKS, CORES, LEGS, unfit, type ArmId, type BackId, type CoreId, type Kit, type LegsId, type Mission, type Rig } from '@cyber/rules/battle'
+import { ARM_WEIGHT, BACKS, CORES, LEGS, unfit, type ArmId, type BackId, type CoreId, type Grown, type Kit, type LegsId, type Mission, type Rig } from '@cyber/rules/battle'
 
 export type Slot = 'core' | 'right' | 'left' | 'legs' | 'back'
 export type Rigs = Readonly<Record<string, Rig>>
+/** What each of them has grown into, by seat: the Hangar weighs her rig against her own carry, as the fight does. */
+export type Growns = Readonly<Record<string, Grown>>
 export const SLOTS: readonly Slot[] = ['right', 'left', 'core', 'legs', 'back']
 type PartId = ArmId | CoreId | LegsId | BackId
 const kindOf = (slot: Slot) => (slot === 'left' || slot === 'right' ? 'arm' : slot)
@@ -29,23 +31,23 @@ function weightOf(id: string): number | null {
 
 export interface Choice { part: PartId | null; weight: number; on: boolean; free: number; /** Who'd have to give it up. */ from: string | null; /** Why it can't be done, or null. */ no: string | null }
 /** What she could have in that slot, and what it would take. */
-export function choices(stock: ReadonlyMap<string, number>, rigs: Rigs, id: string, slot: Slot): Choice[] {
+export function choices(stock: ReadonlyMap<string, number>, rigs: Rigs, id: string, slot: Slot, growns: Growns = {}): Choice[] {
   const kind = kindOf(slot), mine = rigs[id]!
   const out = [...stock].filter(([k]) => k.startsWith(`${kind}/`)).map(([key, n]): Choice => {
     const part = key.split('/')[1] as PartId, on = mine[slot] === part
     const wearing = Object.entries(rigs).flatMap(([who, r]) => pieces(r).filter((p) => p === key).map(() => who)), free = n - wearing.length
-    const from = on || free > 0 ? null : wearing.find((w) => w !== id) ?? null, next = fit(stock, rigs, id, slot, part)
+    const from = on || free > 0 ? null : wearing.find((w) => w !== id) ?? null, next = fit(stock, rigs, id, slot, part, growns)
     return { part, weight: weightOf(key)!, on, free, from, no: typeof next === 'string' ? next : null }
   }).sort((a, b) => a.weight - b.weight)
   if (kind !== 'arm') return out
-  const bare = fit(stock, rigs, id, slot, null)
+  const bare = fit(stock, rigs, id, slot, null, growns)
   return [{ part: null, weight: 0, on: mine[slot] === null, free: 1, from: null, no: typeof bare === 'string' ? bare : null }, ...out]
 }
 /** Everyone's rigs once she's wearing it, or why not. With none on the shelf, whoever has it gets hers. */
-export function fit(stock: ReadonlyMap<string, number>, rigs: Rigs, id: string, slot: Slot, part: PartId | null): Rigs | string {
+export function fit(stock: ReadonlyMap<string, number>, rigs: Rigs, id: string, slot: Slot, part: PartId | null, growns: Growns = {}): Rigs | string {
   const mine = rigs[id]!, was = mine[slot], next: Record<string, Rig> = { ...rigs, [id]: { ...mine, [slot]: part } as Rig }
   if (was === part) return rigs
-  const why = unfit(next[id]!)
+  const why = unfit(next[id]!, growns[id])
   if (why) return why
   const key = part && `${kindOf(slot)}/${part}`
   if (key && Object.values(next).flatMap(pieces).filter((p) => p === key).length > (stock.get(key) ?? 0)) {
@@ -54,9 +56,25 @@ export function fit(stock: ReadonlyMap<string, number>, rigs: Rigs, id: string, 
     if (!other) return 'She’s already wearing the only one.'
     const hers = next[other]!, at = (kindOf(slot) === 'arm' ? (hers.right === part ? 'right' : 'left') : slot) as Slot
     next[other] = { ...hers, [at]: was } as Rig
-    if (unfit(next[other]!)) return 'The swap wouldn’t work for the other one.'
+    if (unfit(next[other]!, growns[other])) return 'The swap wouldn’t work for the other one.'
   }
   return next
+}
+/** Where the Hangar starts: each of them in the rig she last went out in, as far as the shelf has it and she can carry it, part by part,
+ * and otherwise as she came (docs/rpg/definition.md §3). `saved` is each one's rig, by seat. */
+export function rigsFrom(m: Mission, stock: ReadonlyMap<string, number>, saved: Readonly<Record<string, Rig | undefined>>, growns: Growns = {}): Rigs {
+  let rigs: Rigs = rigsOf(m)
+  // Twice round, so a part that only fits once another's off goes on the second time.
+  for (let pass = 0; pass < 2; pass += 1) for (const [id, rig] of Object.entries(saved)) {
+    if (!rig || !rigs[id]) continue
+    for (const slot of ['left', 'right', 'back', 'legs', 'core'] as const) {
+      const part = rig[slot] ?? null
+      if (part === null && slot !== 'left' && slot !== 'right') continue
+      const next = fit(stock, rigs, id, slot, part, growns)
+      if (typeof next !== 'string') rigs = next
+    }
+  }
+  return rigs
 }
 /** What changed from how they came, which is all a saved fight needs to keep. */
 export function kitOf(m: Mission, rigs: Rigs): Kit {

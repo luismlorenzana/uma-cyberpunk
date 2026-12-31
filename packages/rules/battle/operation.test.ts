@@ -126,13 +126,16 @@ describe('salvage (§8)', () => {
     expect(after.over?.won && offered.length).toBeGreaterThan(2)
     expect(() => apply(s, { type: 'rpg/finish', keep: offered.slice(0, 3) })).toThrow('Two parts')
     expect(() => apply(s, { type: 'rpg/finish', keep: ['arm/nothing-here'] })).toThrow('Two parts')
-    expect(() => apply(s, { type: 'rpg/finish', keep: [offered[0]!, offered[0]!] })).toThrow('Two parts')
+    // Each whole part is one to keep: the same one twice only if two of it were left whole.
+    const times = (id: string) => offered.filter((x) => x === id).length, single = offered.find((id) => times(id) === 1)
+    if (single) expect(() => apply(s, { type: 'rpg/finish', keep: [single, single] })).toThrow('Two parts')
+    const counts = (ids: readonly string[]) => ids.reduce<Record<string, number>>((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), {})
     const picked = [offered[2]!, offered[0]!], { state, events } = rpg.apply(s, { type: 'rpg/finish', keep: picked }, world)
-    expect(Object.keys(state.bag).sort()).toEqual([...picked, ...after.found].sort())
+    expect(state.bag).toEqual(counts([...picked, ...after.found]))
     expect(events).toMatchObject([{ type: 'battle/done', report: { found: [...picked, ...after.found].map((id) => ({ id, count: 1 })) } }])
     // Said nothing about it, it's the first two.
     s = apply(s, { type: 'rpg/finish' })
-    expect(Object.keys(s.bag).sort()).toEqual([...offered.slice(0, 2), ...after.found].sort())
+    expect(s.bag).toEqual(counts([...offered.slice(0, 2), ...after.found]))
   }, 60_000)
 })
 
