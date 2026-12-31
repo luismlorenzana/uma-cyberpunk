@@ -184,19 +184,22 @@ in the launch bay, outside the calendar's time, and nothing moves while the game
 ## The people aboard
 
 The canon's ship has residents as well as crew, and a **Steward** who keeps it running; the Captain runs the residents
-(`games/cyberpunk/hub.md`, "The ship"; `player.md`, "What you do"). The game reads them from the pack: the Steward as `person/steward`,
-each resident as `person/resident-<n>` with where she works aboard, and the Steward's welcome on a pair's first day
-([#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347), the story lane's). Neither the book nor the golden stand-ins have
-them yet ([uma-platform #496](https://github.com/luismlorenzana/uma-platform/issues/496) asks for stand-ins), so today the Steward is
-named by her place, at the mess where rooms are fitted, and nobody's aboard but the crew.
-
-**Not built yet: [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371).** On the stand-ins:
+(`games/cyberpunk/hub.md`, "The ship"; `player.md`, "What you do"). They're aboard now ([#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371),
+`apps/web/src/ship/people.ts`), in the game's own words until the pack names them: the pack's format has them
+([uma-platform #497](https://github.com/luismlorenzana/uma-platform/pull/497)): `person/steward`, `person/resident-<n>` with her `work`
+(a Life ship spot), and `ship/welcome/<n>`; the words are the story lane's ([#373](https://github.com/luismlorenzana/uma-cyberpunk/issues/373),
+and [#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347) for the book). The game reads each the moment the pack has it.
 
 | | |
 |---|---|
-| **The residents** | Aboard from the start, at their own work (one of Life's ship spots each), in the Crew Book and the register, and found in their rooms |
-| **Posted like the crew** | To any working room ("Posting the crew"), on the same three days and a rest; and since they never fly or go down, a room a resident holds keeps working while the crew are on a sortie or a cutter |
-| **The Steward** | At the mess, where rooms are fitted and the ledger's kept; her welcome plays on a pair's first day aboard |
+| **The residents** | The pack's, in order, each where her `work` says; until it has any, one by each of the game's posts: the garden, the workshop and the med bay, each called "the resident at" her room. On the deck she's in her room at work, or at her post |
+| **Posted like the crew** | To any working room from the watch bill's Posts, on the same three days and a rest. She never goes out on a cutter, so a room she holds keeps working while the crew are away, where a post held by someone on a cutter gives nothing that day |
+| **In the Crew Book** | Aboard besides the parties: the Steward, at the mess, and each resident, by name or by her post |
+| **The Steward's welcome** | On a pair's first day aboard, once: one of the three `ship/welcome/<n>` in turn, or the game's own line until the pack has them. A save from before she was aboard has welcomed everyone already, and hears no welcome late |
+
+- **Residents aren't Life's cast:** Life's people are the pack's Heroines, so a resident isn't visited or courted; she's shown where she
+  works, and posted. Whether a book's own people join Life's cast once the pack carries them is Life's to say.
+- **The Steward's name** is the pack's; until then, "the Steward". The game names her, never her line.
 
 ## The pace
 

@@ -13,7 +13,8 @@ import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
 import { FOUND } from '../battle/words'
 import './ship.css'
-import { canSee, localDay, location } from './watch'
+import { canSee, localDay, location, POST_SPOT, resting, working } from './watch'
+import { residentName, residentsOf, stewardName, welcomeFor, WELCOME_SAYS } from './people'
 
 const charts = new WeakMap<Library, ReturnType<typeof chart>>()
 function systemsOf(library: Library) {
@@ -70,6 +71,27 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
     .map(p => ({ ...p, ...location(life, p.heroine, ship) }))
     .filter(p => p.area === (ashore ? PORT : SHIP))
   const hereNow = local.filter(p => roomOf(p, ship.rooms, sent) === here)
+  // The residents (docs/ship.md, "The people aboard"): at her post when she's posted and working, otherwise at her own room's work; never
+  // ashore. The pack names them; until it does, a resident by her post.
+  const residents = residentsOf(person).map(r => {
+    const held = Object.entries(ship.posts ?? {}).find(([, p]) => p?.id === r.id), at = held && working(held[1]!, life.day) ? held[0] as keyof typeof POST_SPOT : r.post
+    return { ...r, off: !!held && resting(held[1]!, life.day), room: roomOf({ heroine: r.id, area: SHIP, spot: POST_SPOT[at], doing: 'work', known: true, may: false } as Parameters<typeof roomOf>[0], ship.rooms, sent) }
+  })
+  const residentsHere = ashore ? [] : residents.filter(r => (r.off ? 'mess' : r.room) === here)
+  // The Steward's welcome, on a pair's first day aboard; a save from before the Steward heard nobody, and hears nobody late.
+  const pairsAboard = [...arrivals(story)], toWelcome = ship.welcomed ? pairsAboard.find(n => !ship.welcomed!.includes(n)) : undefined
+  const [welcome, setWelcome] = useState<string>()
+  useEffect(() => {
+    if (!ship.welcomed && pairsAboard.length) { const order: Order = { type: 'ship/welcome', pairs: pairsAboard }; send(order); return }
+    if (toWelcome === undefined) return
+    let live = true
+    void library.find(welcomeFor(toWelcome), 'scene').then((s) => {
+      const said = s?.data.steps.find((step) => 'narrate' in step || 'line' in step) as { narrate?: string; line?: string } | undefined
+      if (live) setWelcome(said?.narrate ?? said?.line ?? WELCOME_SAYS)
+    }, () => { if (live) setWelcome(WELCOME_SAYS) })
+    return () => { live = false }
+  }, [toWelcome, ship.welcomed === undefined]) // eslint-disable-line react-hooks/exhaustive-deps -- once a pair
+  const welcomed = () => { if (toWelcome === undefined) return; const order: Order = { type: 'ship/welcome', pairs: [toWelcome] }; send(order); setWelcome(undefined) }
   const visit = (id: string) => {
     if (hereNow.some(p => p.heroine === id && p.may)) onVisit(id)
     else if (crew.includes(id)) go(`life/her/${id}`)
@@ -92,6 +114,9 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
       part={life.part === 'first' ? 'morning' : 'day'} still={settings.still} busy={busy || panel}
       people={hereNow.slice(0, place.spots.length).map(p => ({ id: p.heroine, name: p.known ? name(p.heroine) : 'Someone new', mark: p.may ? '!' : '…' }))}
       doorName={door => titles[door.id]!} onDoor={door => move(door.id)} onTalk={visit} />
+    {welcome && toWelcome !== undefined && <div className="cp-welcome" role="dialog" aria-label={stewardName(person)}>
+      <b>{stewardName(person)}</b><p>{welcome}</p><button data-main onClick={welcomed}>Thank her</button>
+    </div>}
     <aside className="cp-console">
       <button aria-expanded={panel} onClick={() => open(!panel)}>{titles[here]} · {panel ? 'Close' : 'Deck plan'}</button>
       {panel && <div className="cp-plan">
@@ -146,6 +171,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
         </>}
         {here === 'office' && <button onClick={() => go('quarters')}>Shared quarters</button>}
         {hereNow.map(p => <button key={p.heroine} onClick={() => visit(p.heroine)}>{p.known ? name(p.heroine) : 'Someone new'} · {p.may ? 'Visit' : 'Page'}</button>)}
+        {residentsHere.map(r => <p key={r.id} data-resident>{residentName(r)}{r.off ? ' · resting' : ' · at work'}</p>)}
         {here === 'cabins' && <>
           <h2>Residents · {crew.length}</h2>
           {crew.map(id => <button key={id} onClick={() => go(`life/her/${id}`)}>{name(id)} · {present(id)}</button>)}

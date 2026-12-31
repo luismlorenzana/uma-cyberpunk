@@ -7,6 +7,7 @@ import { roomsFor } from '../battle/rooms'
 import { location, onDuty, POST_ROOMS, resting, weekOf, type PostRoom } from './watch'
 import { postable, type Order, type Ship } from './ship'
 import { awayOf, POSTED, type Economy } from './economy'
+import { residentName, residentsOf } from './people'
 import { titles, roomOf } from './decks'
 import './watches.css'
 
@@ -77,7 +78,7 @@ export default function Watches() {
     </section>
     <section className="cp-posts" aria-label="Posts">
       <h2>Posts</h2>
-      <p>One of the crew a room, on {parts.first}: three days at her post, then a day’s rest.</p>
+      <p>One of the crew or a resident a room, on {parts.first}: three days at her post, then a day’s rest. A resident never goes out on a cutter.</p>
       <ul>{POST_ROOMS.filter(room => postable(ship, story, room)).map(room => {
         const post = ship.posts?.[room], off = post && resting(post, life.day)
         return <li key={room}>
@@ -85,6 +86,7 @@ export default function Watches() {
             <select value={post?.id ?? ''} onChange={e => postTo(room, e.target.value || null)}>
               <option value="">Nobody</option>
               {party.filter(id => !away.includes(id)).map(id => <option key={id} value={id}>{name(id)}</option>)}
+              {residentsOf(person).map(r => <option key={r.id} value={r.id}>{residentName(r)}</option>)}
             </select>
           </label>
           {post && <small>{off ? 'Resting today' : 'At her post'}</small>}
