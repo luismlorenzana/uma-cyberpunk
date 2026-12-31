@@ -259,6 +259,8 @@ export class Director {
       } else if (c.kind === 'over') {
         this.clearSight(before, [], false)
         this.page.clear()
+        // The first fight's end plays as a tap would hurry it: the lift moving is what it was for (the staging's `first`).
+        if (this.staging.first) clock.speed = HURRY
         await leave(700)
         await view.ends(c.ending, sounds)
       }
