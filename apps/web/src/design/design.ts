@@ -4,7 +4,7 @@
 // words only: no story text, no names and no mission ids. Each chart names the spec page its numbers come from. It lives beside
 // the app because Life's tuning, which it exports, is the app's (morale.ts). It isn't part of the game.
 import {
-  CHARGE_MAX, careful, costOf, CREW_MOST, crewHas, CROSSING, GAINS, JOB_COST, launch, MISSIONS, ordersOf, PARTNER_AT, PICKET, prepare, RANK_AT,
+  CHARGE_MAX, careful, costOf, CREW_MOST, crewHas, CROSSING, GAINS, JOB_COST, launch, MISSIONS, ordersOf, PARTNER_AT, patrol, PICKET, prepare, RANK_AT,
   RESONANCE_BAR, rushes, sail, SHIP, SHIP_PARTS, step, waits, waysUnder, WARSHIPS, type Command, type Gain, type Picket, type Player, type Ship,
 } from '@cyber/rules/battle'
 import { DEFAULT_TUNING, TUNINGS, type Tuning } from '@luismlorenzana/uma-life'
@@ -116,7 +116,9 @@ const FILLS = [['talk', 'A talk'], ['eat', 'A meal'], ['supper', 'Supper'], ['ha
 
 /** The sorties, in the canon's cue words (docs/bridge.md, "Six cues"), never their ids. */
 const CUE: Readonly<Record<string, string>> = { convoy: 'A relief convoy', lane: 'A lane held', evacuation: 'A shelter evacuation', survey: 'A survey approach', escort: 'An escort', crossing: 'The first crossing covered' }
-const SORTIES: readonly (readonly [string, Picket])[] = [['The picket', PICKET], ...WARSHIPS.map((w) => [CUE[w.ward!.cue]!, w] as const), [CUE.crossing!, CROSSING]]
+const SORTIES: readonly (readonly [string, Picket])[] = [['The picket', PICKET], ...WARSHIPS.map((w) => [CUE[w.ward!.cue]!, w] as const), [CUE.crossing!, CROSSING],
+  // The deck's patrols, one of each way (docs/bridge.md, "Patrols").
+  ...[1, 2, 3, 4, 5, 6].map((n) => { const p = patrol(n); return [`A patrol: ${p.way}${p.ward ? ', and the ' + p.ward.cue : ''}`, p] as const })]
 const ORDER_WORD: Readonly<Record<string, string>> = { turn: 'Turn', close: 'Close in', fire: 'Fire', flak: 'Flak', raise: 'Raise a shield', mend: 'Mend', reroute: 'Reroute' }
 const PART_WORD: Readonly<Record<string, string>> = { guns: 'Bow guns', tail: 'Stern guns', hangar: 'Hangar', relay: 'Relay', engines: 'Engines', keel: 'Keel' }
 /** How far ahead a captain has to look to land under her: the fewest lines kept in mind, round by round, that find a way. */
@@ -162,7 +164,7 @@ function place(): Chart[] {
   const fights = [['A short mission', PAY.short], ['A standard mission', PAY.standard], ['An Operation', PAY.operation], ['A sortie landed', PAY.sortie]] as const
   const buys = [['A room fitted', BUY.room], ['Plating', BUY.plating], ['Armour', BUY.armour], ['A condenser', BUY.condenser]] as const
   const hotspots = Object.entries(HOTSPOTS).map(([kind, h]) => [kind, Object.values(h.daily)[0]!, Object.values(h.cap)[0]!] as const)
-  const without = pace(90), withIt = pace(90, { gathering: true }), days = without.days.map((_, i) => i + 1)
+  const without = pace(90), withIt = pace(90, { gathering: true }), posted = pace(90, { posted: true }), days = without.days.map((_, i) => i + 1)
   const season = withIt.days.slice(GATHER_FROM - 1, GATHER_FROM - 1 + SEASON)
   return [
     { id: 'place.stores', pillar: 'place', title: 'What each of the ship’s stores starts with, and holds', kind: 'bar', spec: { path: SHIP_PAGE, label: 'The ship’s stores' },
@@ -187,7 +189,7 @@ function place(): Chart[] {
       note: `Days ${GATHER_FROM} to ${GATHER_FROM + SEASON - 1} of the pace with the gathering: two extractors set on its first day, and a haul out whenever none is.` },
     { id: 'place.pace', pillar: 'place', title: 'The ship’s credits over three months, with and without the gathering', kind: 'line', spec: { path: SHIP_PAGE, label: 'The pace' },
       x: { label: 'Day', values: days }, y: { label: 'Credits' },
-      series: [{ id: 'without', label: 'Without the gathering', values: without.days.map((d) => d.credits ?? 0) }, { id: 'with', label: `With it, from day ${GATHER_FROM}`, values: withIt.days.map((d) => d.credits ?? 0) }],
+      series: [{ id: 'without', label: 'Without the gathering', values: without.days.map((d) => d.credits ?? 0) }, { id: 'with', label: `With it, from day ${GATHER_FROM}`, values: withIt.days.map((d) => d.credits ?? 0) }, { id: 'posted', label: 'Without it, the crew posted', values: posted.days.map((d) => d.credits ?? 0) }],
       note: `Everything bought by day ${without.bought.at(-1)} without the gathering, by day ${withIt.bought.at(-1)} with it; the strongbox holds ${STORES.stores.credits.cap}.` },
   ]
 }

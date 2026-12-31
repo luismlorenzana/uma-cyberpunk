@@ -44,16 +44,18 @@ describe('the design export', () => {
     // then (about one in twelve, docs/bridge.md) and the six cues' ships all but never, and every one by a captain who looks ahead.
     expect(chart('bonds.fill').series[0]!.values).toEqual([MORALE.bar.talk, MORALE.bar.eat, MORALE.bar.supper, MORALE.bar.hand, MORALE.bar.outing])
     const landed = chart('bigger.landed')
-    expect(landed.x.values).toHaveLength(7)
+    expect(landed.x.values).toHaveLength(13)
     expect(landed.series[0]!.values[0]).toBeLessThan(30)
-    expect(landed.series[0]!.values.slice(1).every((v) => v !== null && v < 5)).toBe(true)
+    expect(landed.series[0]!.values.slice(1, 7).every((v) => v !== null && v < 5)).toBe(true)
+    // The patrols, the picket with a way: at most about one in twelve (docs/bridge.md, "Patrols").
+    expect(landed.series[0]!.values.slice(7).every((v) => v !== null && v < 15)).toBe(true)
     expect(landed.series[1]!.values.every((v) => v !== null)).toBe(true)
     // The place you run: the ship's stores whole, and their charts, the pace a line a day for three months.
     expect(exported.stores.stores.credits.cap).toBe(STORES.stores.credits.cap)
     expect(existsSync(join(root, exported.stores.spec.path))).toBe(true)
     expect(exported.charts.filter((c) => c.pillar === 'place').map((c) => c.id)).toEqual(['place.stores', 'place.pay', 'place.buy', 'place.hotspots', 'place.season', 'place.pace'])
     expect(chart('place.season').series.map((s) => s.values.length)).toEqual([30, 30, 30])
-    expect(chart('place.pace').series.map((s) => s.values.length)).toEqual([90, 90])
+    expect(chart('place.pace').series.map((s) => s.values.length)).toEqual([90, 90, 90])
   })
   it.runIf(process.env.DESIGN_EXPORT === '1')('writes the full export', () => {
     const file = join(root, '.cache', 'design', 'design.json')
