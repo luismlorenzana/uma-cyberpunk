@@ -207,6 +207,23 @@ describe('a chapter’s fight (docs/operations.md)', () => {
     await press('Go')
     expect(Object.keys(mine().fight!.kit)).toHaveLength(1)
   })
+  it('keeps the briefing’s seats, landing and rigs through a close, and the rig she went out in for next time (docs/rpg/definition.md §3)', async () => {
+    await open('party/1/strike/road', 'a1')
+    await seat(0); await seat(1)
+    await press('From the left')
+    await press('Hangar')
+    await act(async () => { (document.querySelector('.rg-choices button:not([aria-pressed="true"]):not(:disabled)') as HTMLButtonElement).click() })
+    const kit = mine().briefing!.kit!
+    expect([mine().briefing!.party.slice(0, 2), mine().briefing!.landing, Object.keys(kit).length]).toEqual([['a2', 'a1'], 1, 1])
+    // Closed, and opened again: the same briefing, and in they go on it.
+    await open('party/1/strike/road', 'a1')
+    expect(document.querySelector('.rg-hangar')).toBeNull()
+    await press('Go')
+    expect(mine().fight).toMatchObject({ encounter: 'the-sweep', who: { her: 'a2', blade: 'a1' }, terms: { landing: 1 }, kit })
+    expect(mine().briefing).toBeUndefined()
+    const [seatOf] = Object.keys(kit), her = mine().fight!.who[seatOf!]!
+    expect(mine().rigs![her]).toMatchObject(kit[seatOf!]!)
+  }, 60_000)
   it('plays a pair’s fight on two linked boards: the first five, then the second on the board they left', async () => {
     // The crossing's covered first (`warships.test.ts` flies it): her guns broken, so it got through.
     const crew = { helm: 'launcher', guns: 'thruster', shields: 'deck', engineering: 'bulwark' } as const

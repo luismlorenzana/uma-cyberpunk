@@ -33,7 +33,8 @@ export interface Grown {
   /** What's lit between you. */
   perks?: UnitSetup['perks']
 }
-const carryOf = ({ level = 1, sheet }: Grown) => CARRY + crewHas(level).carry + (sheet ? carryMore(sheet.stats) : 0)
+/** How much she can carry: the base, the crew level's carry and her Power (definition section 8). The Hangar weighs against this too. */
+export const carryOf = ({ level = 1, sheet }: Grown = {}) => CARRY + crewHas(level).carry + (sheet ? carryMore(sheet.stats) : 0)
 
 export function weigh(rig: Rig, grown: Grown = {}): { weight: number; class: WeightClass; over: boolean } {
   const weight = CORES[rig.core].weight + LEGS[rig.legs].weight + BACKS[rig.back].weight + (rig.left ? ARM_WEIGHT[rig.left] ?? 0 : 0) + (rig.right ? ARM_WEIGHT[rig.right] ?? 0 : 0), most = carryOf(grown), share = weight / most

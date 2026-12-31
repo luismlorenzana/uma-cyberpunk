@@ -6,8 +6,9 @@ import { approachOf, repaired, type Approach, type Site } from './approach'
 import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationHabits, type StationPerks, type StationStats } from './bridge'
 import { CONTRACTS } from './missions/contracts'
 import { PATROL, PICKET, sortieAt } from './missions/picket'
-import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
+import { keepable, MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
+import type { Drop } from './landing'
 import { RESONANCE_BAR, SALVAGE_KEEP, SORTIE_BAR } from './tuning'
 import { battleOf, seatsOf, type Going, type Own } from './contract'
 import { managed, type Aboard, type Difficulty, type Room, type Terms } from './difficulty'
@@ -16,7 +17,7 @@ import { scars } from './foes'
 import { canChip, flown, grown, NEW_CREW, ownOf, type Act, type CrewBook } from './crewbook'
 import type { Sheet } from './sheet'
 import type { SkillId } from './skills'
-import { RpgError, type BackId, type Kit, type Managed, type Part, type Turn } from './types'
+import { RpgError, type BackId, type Kit, type Managed, type Part, type Rig, type Turn } from './types'
 
 // What the bag lets go of, for the ship's stores to hear (docs/ship.md, "The ship's stores"): a kept part sold at port, or broken down.
 declare module '@luismlorenzana/uma-engine' {
@@ -63,6 +64,25 @@ export interface RpgState {
   carried?: Carried
   /** The patrols flown, and the day of the last (docs/bridge.md, "Patrols"): open once the deck's picket has been flown. */
   patrols?: { flown: number; day?: number }
+  /** Each Heroine's rig, by her soul id: what she last went out in, or was given in the Hangar since. Her next Hangar starts from it
+   * (docs/rpg/definition.md §3, "Every action saves"). */
+  rigs?: Readonly<Record<HeroineId, Rig>>
+  /** A briefing that hasn't gone in yet, as it stands: who's in which seat, where they land, and what the Hangar's put on them. */
+  briefing?: Briefing
+}
+/** The briefing's choices, kept as each is made, so closing the game there loses none of them. */
+export interface Briefing { encounter: string; party: readonly HeroineId[]; landing: number; /** Where each of the five is dropped, by seat. */ drop?: Drop; kit?: Kit }
+/** Each Heroine's whole rig on a board where the rigs can change, by her soul id: her seat's own with what she was given over it, and no
+ * Chip (that's the Crew Book's). `only` keeps just the seats that were given something. */
+function rigsOf(encounter: string, party: readonly HeroineId[], kit: Kit, only = false): Record<HeroineId, Rig> {
+  const m = MISSIONS[encounter]
+  if (!m?.hangar) return {}
+  return Object.fromEntries(seatsOf(encounter).flatMap((seat, i) => {
+    const base = m.units.find((u) => u.id === seat)?.rig, her = party[i], given = kit[seat]
+    if (!base || !her || (only && !given)) return []
+    const { chip: _, ...rig } = { ...base, ...given }
+    return [[her, rig as Rig]]
+  }))
 }
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
@@ -96,6 +116,8 @@ export type RpgCommand =
     operation?: string }
   /** How hard the fights are from here on. The opening is always Standard. */
   | { type: 'rpg/difficulty'; difficulty: Difficulty }
+  /** The briefing as it stands: its seats, its landing and the Hangar's rigs, by seat. */
+  | { type: 'rpg/brief'; encounter: string; party: readonly HeroineId[]; landing: number; drop?: Drop; kit?: Kit }
   /** What she carries in her Chip, or nothing. */
   | { type: 'rpg/chip'; her: HeroineId; skill: SkillId | null; role: BackId; /** The act she's in, for her ranks' floor. */ act?: Act }
   /** One of the player's turns. */
@@ -156,6 +178,14 @@ export const rpg: Module<RpgState, RpgCommand> = {
   apply(state, command, world) {
     const { fight } = state
     switch (command.type) {
+      // Every action saves (docs/rpg/definition.md §3), the briefing's too: its seats, where they land, and what the Hangar's put on them.
+      case 'rpg/brief': {
+        const { encounter, party, landing, drop, kit } = command, m = MISSIONS[encounter], seats = seatsOf(encounter)
+        if (!m || party.length !== seats.length || new Set(party).size !== party.length) return refuse('That isn’t who this briefing sends.')
+        if (!Number.isInteger(landing) || landing < 0 || landing > (m.landings?.length ?? 0)) return refuse('There’s nowhere else to come down.')
+        const given = kit && Object.keys(kit).length ? kit : undefined, rigs = given ? rigsOf(encounter, party, given, true) : {}
+        return { state: { ...state, briefing: { encounter, party: [...party], landing, ...(drop && Object.keys(drop).length && { drop }), ...(given && { kit: given }) }, ...(Object.keys(rigs).length && { rigs: { ...state.rigs, ...rigs } }) } }
+      }
       case 'rpg/begin': {
         // A board under the last sortie is fought as the sortie left it, once.
         const kept = state.approach?.below === command.encounter ? state.approach.approach : undefined
@@ -179,8 +209,10 @@ export const rpg: Module<RpgState, RpgCommand> = {
         }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
         // What came in is kept whole while she fights it, a stop's full Charge too, so a board that's lost is fought again as it began.
-        const { approach: _, carried: __, ...left } = without(state)
-        return { state: { ...(kept ? left : { ...left, ...(state.approach && { approach: state.approach }) }), ...(carried && { carried }), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), ...(op && { operation: op }), turns: [], rewinds: 0 } } }
+        const { approach: _, carried: __, briefing: ____, ...left } = without(state)
+        // Each of them goes out in the rig she was given, kept by her soul id for her next Hangar (docs/rpg/definition.md §3).
+        const wore = rigsOf(encounter, party, worn)
+        return { state: { ...(kept ? left : { ...left, ...(state.approach && { approach: state.approach }) }), ...(carried && { carried }), ...(Object.keys(wore).length && { rigs: { ...state.rigs, ...wore } }), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), ...(op && { operation: op }), turns: [], rewinds: 0 } } }
       }
       // Read back whole each time, which takes a few milliseconds: a turn the rules won't take never gets into a save.
       case 'rpg/turn':
@@ -195,8 +227,9 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const told = read(() => reportOf(reopen(fight), fight.who)), after = reopen(fight).state
         if (!told) return refuse('It isn’t over yet.')
         // What you break you can't take home, and of what you left whole you keep two (docs/rpg/definition.md §8). What was fetched is kept.
+        // Each whole part is offered by itself, so two of a kind can both come home.
         const offered = told.won ? salvage(after) : [], keep = command.keep ?? offered.slice(0, SALVAGE_KEEP)
-        if (keep.length > SALVAGE_KEEP || new Set(keep).size < keep.length || keep.some((id) => !offered.includes(id))) return refuse('Two parts, from what you left whole.')
+        if (!keepable(offered, keep)) return refuse('Two parts, from what you left whole.')
         const report = { ...told, found: told.won ? [...keep, ...after.found].map((id) => ({ id, count: 1 })) : [] }
         // Inside an Operation, what each of them leaves broken on a board that's won, and the Charge she has, goes on to its next board. A
         // board that's lost is fought again, as any fight is (docs/rpg/definition.md §3, "What carries"): it carries nothing, and whatever

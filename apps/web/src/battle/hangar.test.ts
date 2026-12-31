@@ -1,7 +1,7 @@
 // The Hangar (docs/rpg/definition.md §8), between missions (docs/operations.md): what it hands out, and what a fight keeps of it.
-import { MISSIONS, prepare, unfit } from '@cyber/rules/battle'
+import { CORES, MISSIONS, PLAIN_STATS, prepare, unfit, type CoreId, type Rig, type Sheet } from '@cyber/rules/battle'
 import { describe, expect, it } from 'vitest'
-import { choices, fit as wear, kitOf, rigsOf, SLOTS, stockOf, type Rigs } from './hangar'
+import { choices, fit as wear, kitOf, rigsFrom, rigsOf, SLOTS, stockOf, type Rigs } from './hangar'
 import { PART } from './words'
 
 describe('the Hangar', () => {
@@ -39,6 +39,29 @@ describe('the Hangar', () => {
       const spare = ['arm/rifle', 'arm/machine-gun', 'arm/blade', 'arm/shield', 'core/light', 'core/plated', 'core/reactor', 'legs/anchors', 'legs/hovers', 'legs/walkers', 'back/deck'].includes(id)
       expect(at(step).get(id), `${id} at step ${step}`).toBe(n + (spare ? step : 0))
     }
+  })
+  it('refuses exactly what the fight refuses, weighed against her own carry: Power 1 and 5, at level 1 and 20 (§8)', () => {
+    const seat = Object.keys(came)[0]!, big = new Map([...stock].map(([k]) => [k, 9] as [string, number]))
+    const sheet = (power: number): Sheet => ({ id: 'x', role: 'med', stats: { ...PLAIN_STATS, power }, habit: 'patient', signature: { shape: 'ring', twist: 'burn' }, party: 'p' })
+    let refused = 0, taken = 0
+    for (const level of [1, 20]) for (const power of [1, 5]) {
+      const grown = { level, sheet: sheet(power) }, growns = { [seat]: grown }
+      for (const core of Object.keys(CORES) as CoreId[]) for (const legs of ['walkers', 'hovers', 'anchors'] as const) for (const right of ['blade', 'rifle', 'shield', 'machine-gun'] as const) {
+        // Her right arm goes on last, so the Hangar weighs the whole rig as it takes it.
+        const bare: Rig = { ...came[seat]!, core, legs, right: null }, hangar = wear(big, { ...came, [seat]: bare }, seat, 'right', right, growns)
+        const fights = (() => { try { prepare('dry-lock', 1, { [seat]: { ...bare, right } }, undefined, { [seat]: grown }); return true } catch { return false } })()
+        expect(typeof hangar !== 'string', `${level} ${power} ${core} ${legs} ${right}`).toBe(fights)
+        if (fights) taken += 1; else refused += 1
+      }
+    }
+    // Both kinds come up, so the agreement means something.
+    expect([refused > 0, taken > 0]).toEqual([true, true])
+  })
+  it('starts each of them in the rig she last went out in, as far as the shelf has it', () => {
+    const seat = Object.keys(came)[1]!, mine: Rig = { ...came[seat]!, core: 'light' }
+    expect(rigsFrom(m, stock, { [seat]: mine })[seat]).toEqual(mine)
+    // Nothing that isn't on the shelf: what she wore that isn't here, she comes in as she came.
+    expect(rigsFrom(m, stock, { [seat]: { ...mine, legs: 'runners' } })[seat]!.legs).toBe(came[seat]!.legs)
   })
   it('has a name and a line for every part and every job', () => {
     for (const key of [...stock.keys(), 'legs/runners']) expect(PART[key.split('/')[1]!], key).toBeDefined()

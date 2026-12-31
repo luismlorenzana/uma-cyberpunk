@@ -144,6 +144,9 @@ p.rg-answer { margin: .4em -.6em 0; padding: .25em .6em .3em; display: grid; gri
 .rg-turn[data-best] { border-color: var(--charge) !important } .rg-turn small { color: var(--charge) }
 .rg-found { display: flex; align-items: center; gap: .8em; background: var(--panel); border-left: .2em solid var(--charge); padding: .6em .9em }
 .rg-found i { width: 2.6em; height: 3.1em; background: linear-gradient(160deg, #d08a8a, #8d3b45); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%) }
+.rg-paid { margin: .2em 0; color: var(--charge); font-weight: 700 }
+.rg-moments { margin: .2em 0 .6em; padding: 0; list-style: none; display: grid; gap: .15em; font-size: .92em; opacity: .9 }
+.rg-moments li::before { content: "· "; color: var(--good) }
 .rg-found[data-many] div { display: flex; flex-wrap: wrap; gap: .1em .9em } .rg-found[data-many] p { width: 100% }
 @keyframes rg-fade { from { opacity: 0 } }
 /* Less movement: everything still says what it says, and nothing goes on moving. */

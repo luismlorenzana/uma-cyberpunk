@@ -12,3 +12,5 @@
 .rg-chip { display: flex; flex-wrap: wrap; align-items: center; gap: .35em } .rg-chip small { color: var(--soft); margin-right: .2em }
 .rg-chip button { display: grid; text-align: left; min-height: max(44px, 3.3em); padding: .25em .6em !important; background: var(--panel) !important; border: .12em solid var(--edge) !important } .rg-chip button[aria-pressed='true'] { border-color: var(--charge) !important }
 .rg-chip span { font-size: .8em; color: #cfe2ea }
+/* Her four blocks as she'd go out, beside her picture (§15). */
+.rg-hangar .rg-doll { width: 9em; justify-self: center }
