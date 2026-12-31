@@ -27,7 +27,7 @@ const TOLD: Readonly<Partial<Record<Way, { title: string; intro: string; dress: 
   pack: { title: 'The pens', intro: 'Three of them round one of us strike as one.', shot: 'Her shot lands', won: 'The three of them scatter, and so does she.',
     dress: { seed: 241 } },
   unlit: { title: 'The dark side', intro: 'She lights one side of you and comes in from the other.', shot: 'Her shot lands', won: 'The lights come up on both sides, and she’s gone.',
-    dress: { seed: 251 } },
+    dress: { seed: 251, shade: true } },
 }
 
 export const LIEUTENANT_STAGINGS: Readonly<Record<string, Staging>> = Object.fromEntries(LIEUTENANTS.map((m) => {

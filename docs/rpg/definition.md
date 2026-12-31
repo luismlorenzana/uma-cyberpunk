@@ -569,9 +569,10 @@ shape (section 5), not a mission's objective.
 5. Something changes by round three.
 6. There's a second thing worth wanting: a crate, a cable to save, a guard to leave whole. Missing it costs nothing but itself.
 
-**Boards:** about 30 made by hand, each used four to six ways (other side, other hour, other job, another trick), instead of
-172 thin ones. Boards are built like a stage, high at the back and low at the front, so nobody hides behind a wall. Today it's 57
-boards on 32 maps, and each is dressed as the place it's fought in: a system's home, capital, Reach or node, or the Concord
+**Boards:** made by hand, and used many ways (other side, other hour, other job, another trick), instead of 172 thin ones. Boards
+are built like a stage, high at the back and low at the front, so nobody hides behind a wall. It's 65 boards on 35 maps: 22 maps carry
+one board each, and the rest two to five (`boards.test.ts`). Each is dressed as the place it's fought in, a system's home, capital,
+Reach or node, or the Concord, but for the three opening boards, which build their own scenes
 ([Every place as itself](../foes.md#every-place-as-itself)).
 
 ### Twists
@@ -1266,7 +1267,7 @@ it's been played start to finish by hand, twice, and enjoyed the second time.
 | **RG7** | Crossfire: up to two joiners, each from her own side, half damage, partners full |
 | **RG8** | Only big attacks are announced |
 | **RG9** | Six mission rules, tested with a squad that waits and a squad that rushes |
-| **RG10** | About 30 hand-made boards used many ways |
+| **RG10** | Hand-made boards used many ways: 65 on 35 maps |
 | **RG11** | Each enemy rank asks its own question; each people has one habit; Lieutenants come back changed by the part you broke |
 | **RG12** | Six slots; an arm is its weapon; the Back unit is the job |
 | **RG13** | Weight decides how soon she acts |

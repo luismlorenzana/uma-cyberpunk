@@ -11,12 +11,14 @@ import { dress, type Look } from './places'
 export interface Dress {
   /** Which windows are lit behind it, and what's on the far shore. The rest is the place's (`places.ts`). */
   seed: number
+  /** Half the hall in the dark, the left: dressing only, as the unlit way's Lieutenant fights in (docs/foes.md). The rules don't change. */
+  shade?: true
 }
 /** What each thing you can throw looks like while it still can be. Its shape says which it is, and so does its light. */
 const LIGHTS: Readonly<Record<SwitchSetup['does'], string>> = { live: '#c79bff', drop: '#ffd666', door: '#8dffb8', lift: '#7fd8ea', dark: '#eafaff', airlock: '#ff8a6a', hack: '#ff6ad5' }
 const HUNG = 3.4
 
-export function buildYard(m: Mission, { seed }: Dress, look: Look): Place {
+export function buildYard(m: Mission, { seed, shade }: Dress, look: Look): Place {
   const { light, lamps, wall } = look
   const b = builder(m), { root, box, plain, bright, lit, steel, rust, dark, yellow, wide: w, deep: d } = b, front = (d - 1) / 2, side = (w - 1) / 2
   b.ground({ pad: 6, behind: (x) => (x >= 0 && x < w ? heightAt(m, [x, 0]) : 1), gap: () => false })
@@ -53,14 +55,20 @@ export function buildYard(m: Mission, { seed }: Dress, look: Look): Place {
   const way = mark('exit'), ways = (m.exits ?? []).flatMap((e) => e.tiles.map((t) => { const p = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: way, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.6 })); p.rotation.x = -Math.PI / 2; p.position.copy(spot(m, t)); p.position.y += 0.008; root.add(p); return { id: e.id, p } }))
   const cases = b.cases(), crates = b.crates()
   const warm = b.lamp(-side - 1.1, 0.4, lamps[0], 11, 2.5), cold = b.lamp(side + 0.9, -front - 0.7, lamps[1], 9, 3.3)
+  // The dark half: the left of the floor in shadow, and its lamp out.
+  if (shade) {
+    const dim = new Mesh(new PlaneGeometry(w / 2 + 2, d + 4), new MeshBasicMaterial({ color: '#02040a', transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }))
+    dim.name = 'shade'; dim.rotation.x = -Math.PI / 2; dim.position.set(-w / 4 - 1, 0.012, 0); dim.renderOrder = 1; root.add(dim)
+  }
+  const lampsOn = shade ? 0 : 1
 
   let out = false, used: readonly string[] = []
   return {
     root, crates, wall: b.wall, light,
     live(t) {
       const k = out ? 0.06 : 1
-      warm.l.intensity = (11 + Math.sin(t * 5) * 0.3) * k; cold.l.intensity = 9 * k * (Math.sin(t * 21) > 0.96 ? 0.4 : 1)
-      warm.halo.opacity = cold.halo.opacity = 0.5 * k
+      warm.l.intensity = (11 + Math.sin(t * 5) * 0.3) * k * lampsOn; cold.l.intensity = 9 * k * (Math.sin(t * 21) > 0.96 ? 0.4 : 1)
+      warm.halo.opacity = 0.5 * k * lampsOn; cold.halo.opacity = 0.5 * k
       for (const { k: s, top } of consoles) top.color.set(LIGHTS[s.does]).multiplyScalar(used.includes(s.id) ? 0.16 : 0.8 + Math.sin(t * 4 + s.at[0]) * 0.3)
       cases.live(t)
     },

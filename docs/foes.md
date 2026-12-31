@@ -149,7 +149,8 @@ named for her slot: `herald-<system>-outer-<1 to 3>` and `herald-<system>-inner-
   being duelled, on the last way out, or down the line she faces, and it never comes down on the Herald.
 - **Measured out,** her Core, how long you have, and how hard their big attacks land, per board (`TUNE`). Where every one of her people
   is twice as hard to put down (the decoy, and the first break that doesn't take), her people are lighter and nobody's up with a
-  rifle.
+  rifle: both boards, the shrug's as well since [#391](https://github.com/luismlorenzana/uma-cyberpunk/issues/391), with a heavier
+  Core for her to make up for it.
 
 **How often a careful player wins:** the game's own player, right 17 turns in 20, over sixteen seeds, at the third act's ranks (three
 in each job). Somebody who waits, or only runs at her, never does.
@@ -158,7 +159,7 @@ in each job). Somebody who waits, or only runs at her, never does.
 |---|---|---|---|---|
 | `arclight` | 13 of 16 (the conductor) | 12 of 16 | 14 of 16 | 14 of 16 |
 | `nacre` | 11 of 16 | 13 of 16 | 14 of 16 | 9 of 16 |
-| `cindervale` | 10 of 16 | 12 of 16 | 15 of 16 | 10 of 16 |
+| `cindervale` | 10 of 16 | 12 of 16 | 15 of 16 | 13 of 16 |
 | `far-meridian` | 10 of 16 | 14 of 16 | 14 of 16 | 14 of 16 |
 | `virelai` | 13 of 16 | 13 of 16 | 14 of 16 | 13 of 16 |
 
@@ -188,9 +189,9 @@ people's way shapes the rest:
 |---|---|---|---|
 | `capital-arclight` | Shuts every way out but one | A plaza under the relay spire, open, with a rise in the middle | Three ways out across the middle; her big attack falls on the last one left. One more of her Chorus from the start |
 | `capital-nacre` | Leaves a decoy | A deep hall: her gallery right across the back, open to the sides below | She keeps to the gallery and her Chorus keep by her, her arms and Legs are heavy, and her big attack falls round her: from the front you're wearing her down, and crowding her is what she punishes |
-| `capital-cindervale` | Shrugs off the first break | The forge steps, terraces down from her side | There's longer to do it in |
+| `capital-cindervale` | Shrugs off the first break | The forge steps, terraces down from her side | Her Core's light (52 by `CAPITAL_TUNE`, against 64 and 66 at the flood's and the unseen's), since the first break on her doesn't take |
 | `capital-far-meridian` | Charges in a line, and freezes it | Two long lanes walled in either side of the middle | Less time, and a heavier Core |
-| `capital-virelai` | Comes in on the flank you aren't watching | Garden terraces, with planters standing in the yard | Her Core is lighter |
+| `capital-virelai` | Comes in on the flank you aren't watching | Garden terraces, with planters standing in the yard | Less time to do it in: 900, where most have 1,000 |
 
 ### The ten Queens
 
@@ -258,7 +259,13 @@ There are 65 boards on 35 maps ([#304](https://github.com/luismlorenzana/uma-cyb
 release's Operations, the contracts, a Lieutenant's for each way, four Herald stages, each capital's yard, each system's node (each outer
 Queen's board twice, at her node and in the Hush), and the Concord. A
 board's map is the same wherever it's fought; **what stands round it is the place's**, and every board is somewhere. There's no plain
-yard left (`apps/web/src/battle/board/places.ts`).
+yard left (`apps/web/src/battle/board/places.ts`). The three opening boards are the exception: the last lift, Shift change and the dry
+lock build their own scenes, and aren't dressed or lit by place.
+
+- **The count:** 65 boards on 35 maps (`boards.test.ts` holds it). 22 maps carry one board each: the last lift, the dry lock, the
+  challenge, the last way, the roofs, the far side, the eight other Lieutenants' boards, the five capitals and the three contracts.
+  The other 13 carry two to five: Shift change and the cage car; the sweep, the approach and the sweep at Mark 3; the relay, the gate
+  and the relay at Mark 3; the four Herald stages, five each; each outer Queen's, at her node and in the Hush; and the Concord's five.
 
 - **Twenty-two places,** by id: each system's `home`, `capital`, `reach` and `node` (`arclight/home` and the rest),
   `halcyon/concord`, and `the-hush`, still, cold and nearly dark. Their names are the pack's; the code says none.
