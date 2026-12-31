@@ -35,7 +35,8 @@ export async function resume(library: Library, story: StoryState): Promise<Entry
     const next = intro(story, heroine)
     if (next) return { scene: next, heroine }
   }
-  const match = /^(party\/\d+\/(?:strike|freed|lieutenant))\//.exec(scene)
+  // Any chapter's step goes on to its next (#227): a party's, a pair's, a home's or the story's own.
+  const match = CONTINUES.exec(scene)
   if (!match) return
   const chapter = await chapterOf(library, match[1]!)
   if (chapter) return proceed(story, chapter, heroine)
@@ -46,6 +47,27 @@ export interface Route {
   next?: Entry
   done: boolean
   needs: string
+  /** Its act, from the pack: 0 before the first, 5 the ending. */
+  act?: number
+}
+
+/** A chapter's step, by its address: what `resume` carries on (docs/story.md, "After Act I"). Not the first day or an opening, which
+ * have their own way on. */
+export const CONTINUES = /^((?:party|pair)\/\d+\/(?!chat\b)[a-z-]+|home\/[a-z-]+\/[a-z-]+|story\/(?!first-day\b|true-ending\b)[a-z0-9-]+)\//
+/** The chapters after Act I a party's route lists, by the pack's addresses (docs/story.md, "After Act I"): its own time aboard, its
+ * pair's, its home's, and the story's own to the game's ending. The true ending is the shell's to offer, once every side is lit. */
+export const LATER = (party: Party): string[] => [
+  `party/${party.number}/aboard`,
+  ...(party.pair ? ['crossing', 'expedition', 'homecoming'].map((c) => `pair/${party.pair}/${c}`) : []),
+  ...(party.home ? ['capital', 'node'].map((c) => `home/${party.home}/${c}`) : []),
+  ...['reveal', 'finale-1', 'finale-2', 'ending'].map((c) => `story/${c}`),
+]
+/** What a chapter needs, in the pack's own titles where it has them. */
+async function needsOf(library: Library, chapter: Chapter): Promise<string> {
+  const titles = (await Promise.all(chapter.after.map(async (id) => (await chapterOf(library, id.replace(/\/(?:scene|end)$/, '')).catch(() => undefined))?.title))).filter(Boolean) as string[]
+  const named = [...new Set(titles)]
+  if (!named.length) return chapter.after.length > 1 ? 'Finish the chapters before it' : 'Finish the chapter before it'
+  return `Finish ${named.length > 3 ? `${named.slice(0, 2).join(', ')} and ${named.length - 2} more` : named.join(', ')}`
 }
 
 export async function routeFor(library: Library, story: StoryState, party: Party): Promise<Route[]> {
@@ -72,7 +94,15 @@ export async function routeFor(library: Library, story: StoryState, party: Party
       ...(next && ready && { next }),
     }
   }))
-  return [reunion, ...routes]
+  // After Act I, every chapter the pack has for this party, on its own requirements (#227).
+  const later = (await Promise.all(LATER(party).map(async (id): Promise<Route | undefined> => {
+    const chapter = await chapterOf(library, id).catch(() => undefined)
+    if (!chapter) return undefined
+    const next = proceed(story, chapter, chapter.cast[0] ?? leader)
+    const ready = met && await unlocked(library, story, chapter)
+    return { title: chapter.title, done: !next, act: chapter.act, needs: await needsOf(library, chapter), ...(next && ready && { next }) }
+  }))).filter((r): r is Route => !!r).sort((a, b) => (a.act ?? 0) - (b.act ?? 0))
+  return [reunion, ...routes, ...later]
 }
 
 export const partiesOf = (library: Library) => Promise.all(Array.from({ length: 40 }, async (_, i) =>

@@ -1,7 +1,7 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { hasPlayed, type Party, type StoryState } from '@luismlorenzana/uma-engine'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { intro, partiesOf, resume, routeFor, type Entry, type Route } from './chapters'
+import { CONTINUES, intro, partiesOf, resume, routeFor, type Entry, type Route } from './chapters'
 import './chapters.css'
 import { canSee, contact } from './ship/watch'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -38,7 +38,7 @@ export function withChapters(Day: ComponentType) {
     const home = path === 'home' || path === 'life'
     const opening = page && story && intro(story, page)
     const last = story?.played.at(-1)
-    const underway = home && !!last && !story?.run && /^(story\/first-day\/|heroine\/[^/]+\/opening-1$|party\/\d+\/(strike|freed|lieutenant)\/)/.test(last.scene)
+    const underway = home && !!last && !story?.run && (/^(story\/first-day\/|heroine\/[^/]+\/opening-1$)/.test(last.scene) || CONTINUES.test(last.scene))
     const [settled, settle] = useState<StoryState>()
     useEffect(() => {
       if (!story || !underway || settled === story) return

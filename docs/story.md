@@ -54,6 +54,31 @@ Use the existing encounters for the road and objective of each of the three miss
 When both parties finish their last mission, their shared boarding admits both crews
 at once. The roster and [ship](ship.md) read that same progress after a reload.
 
+## After Act I
+
+Every chapter after Act I plays when its requirements are met, never on a date ([#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227),
+`apps/web/src/chapters.ts`). Nothing about a chapter is written in code but where the pack keeps it: its title, act, steps, who leads it
+and what it needs all come from its piece, released or golden.
+
+| Where | The chapters a party's route lists, after its Act I |
+|---|---|
+| **The party's own** | `party/<n>/aboard`, its first days on the ship |
+| **Its pair's** | `pair/<p>/crossing`, `expedition` and `homecoming`, the ten together (boarding is Act I's) |
+| **Its home's** | `home/<system>/capital` and `node`, its system's capital and its node |
+| **The story's own** | `story/reveal`, `finale-1`, `finale-2` and `ending`, the game's own ending |
+
+- **In the pack's order of acts,** each with what it needs, in the pack's own titles: "Finish" the chapters it comes after. One opens the
+  moment all of them are done, and the route offers it to play.
+- **Whoever it names first leads it,** for a home's or the story's chapter as for a party's: her party plays its fights.
+- **A chapter carries on after a fight or a reload** at its first unplayed step, whatever kind it is; the first day and the openings have
+  their own way on, and a party's chat is played from the route.
+- **What a chapter needs is the pack's, literally.** A capital opens once its home's eight parties are aboard and the finales once every
+  node's freed, so the whole campaign is every party's: the route lists all forty.
+- **The game's own ending** is `story/ending`, after the second finale. Played, it's what the shared record needs for the true ending.
+- **The true ending is the shell's,** offered on its Light screen once the game's ending is played and all six sides are lit, so no route
+  lists it.
+- **Chats** are the engine's Talks, in the menu whenever a party has one open. They cost no watch: Life only hears a story being done.
+
 ## The two sides of the shared record
 
 See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record. In the first release:
