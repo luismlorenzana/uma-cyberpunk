@@ -136,7 +136,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   // The rooms the freed places gave the ship: the Reactor's Power is the bridge's.
   const [rooms, setRooms] = useState<Room[]>([])
   // What the ship brings besides (docs/ship.md, "The ship's stores"): the fits bought for the bridge, wear not yet mended, half rations.
-  const shipNow = state<Ship>('ship'), stock = state<Economy>('stores'), brings: Aboard[] = [...rooms, ...aboard(shipNow?.fits ?? [], stock)]
+  const shipNow = state<Ship>('ship'), stock = state<Economy>('stores'), brings: Aboard[] = [...rooms, ...aboard(shipNow?.fits ?? [], stock, shipNow?.marks)]
   useEffect(() => { void roomsFor(library, state<StoryState>('story')).then(setRooms, () => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once a visit
   // Each of them as the pack has her: her stats count at her station (docs/bridge.md).
   const [sheets, setSheets] = useState<Awaited<ReturnType<typeof sheetsFor>>>({})
@@ -182,7 +182,8 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       {ward && <p>{CUES[ward.cue].name} is out there with you, alongside your starboard side. Whatever gets through that shield, and every fighter, goes for it.</p>}
       {ship.picket.way && <p className="rg-want">{SHIP_WAY[ship.picket.way]}</p>}
       {brings.some((b) => !rooms.includes(b as Room)) && <p data-ship>{readiness(brings)}</p>}
-      {(keeled || id === 'crossing') && <ul data-ledger aria-label="The ledger">{ledgerOf(stock).rows.map((r) => <li key={r.store} data-ok={r.ok || undefined}>
+      {/* The ledger before every sortie that reads the stores (docs/ship.md, "The ledger"): every one but a patrol, the deck's daily flight. */}
+      {!patrolling && <ul data-ledger aria-label="The ledger">{ledgerOf(stock).rows.map((r) => <li key={r.store} data-ok={r.ok || undefined}>
         <b>{LEDGER[r.store].name} · {r.store === 'wear' ? (r.have ? `${r.have} unmended` : 'none') : `${r.have} of ${r.need}`}</b>
         <small>{r.ok ? 'Kept up' : `Missing: ${LEDGER[r.store].missing}. ${LEDGER[r.store].way}`}</small>
       </li>)}</ul>}

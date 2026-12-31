@@ -21,7 +21,7 @@ vi.mock('@luismlorenzana/uma-engine/react', async (real) => ({
     send: (command: RpgCommand) => { here.sent.push(command.type); try { here.state = rpg.apply(here.state as RpgState, command, world).state; return { ok: true } } catch (e) { return { ok: false, reason: (e as Error).message } } },
   }),
 }))
-const { default: Sortie, stationsFor } = await import('./Sortie')
+const { default: Sortie, Flight, stationsFor } = await import('./Sortie')
 
 let root: Root | undefined
 const settle = async () => { for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)) }) }
@@ -94,4 +94,14 @@ it('says what’s lit at each station on the crew’s briefing, and flies with i
   expect((here.state as RpgState).sortie!.perks).toBeUndefined()
   await open()
   expect(bridge()).toMatchObject({ voice: expect.any(Function) })
+})
+
+it('shows the ledger before every sortie that reads the stores, the later acts’ picket-flown ones too, and not before a patrol (#386)', async () => {
+  for (const [id, shown] of [['palinode', true], ['picket', true], ['patrol-1', false]] as const) {
+    await act(async () => root?.unmount())
+    document.body.innerHTML = '<div id="root"></div>'
+    root = createRoot(document.getElementById('root')!)
+    for (let i = 0; i < 50 && !document.querySelector('.rg-title, [aria-label="The ledger"]'); i += 1) { await act(async () => root!.render(<Flight id={id} up={['a1', 'a2', 'a3', 'a4', 'a5']} down="a1" onBack={() => {}} />)); await settle() }
+    expect(!!document.querySelector('[data-ledger]'), id).toBe(shown)
+  }
 })

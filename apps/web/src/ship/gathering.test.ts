@@ -40,15 +40,15 @@ describe('the pace with gathering (docs/ship.md, "The pace")', () => {
   // Ninety days of a steady player with the gathering from day 30 (ship/pace.ts).
   it('neither starves nor floods', () => {
     const { days, bought, short, lowest } = pace(90, { gathering: true })
-    const full = days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1
-    // Never short, never in debt, everything bought, and the strongbox fills only once there's nothing left on the list: the cap is what
-    // keeps it from a hoard, and it never stands between the ship and something to buy.
+    // Never short, never in debt, everything bought, and the refits after it keep the credits working: the strongbox never fills (#386).
     expect([short, lowest >= 0, bought.length]).toEqual([0, true, LIST.length])
-    expect(full).toBeGreaterThan(bought.at(-1)!)
+    for (const [i, d] of days.entries()) expect(d.credits, `day ${i + 1}`).toBeLessThan(STORES.stores.credits.cap)
     expect(Math.max(...LIST.map((b) => b.credits)) * 3).toBeLessThanOrEqual(STORES.stores.credits.cap)
   })
   it('gives the numbers the docs give', () => {
-    const { days, bought } = pace(90, { gathering: true })
-    expect([bought, days[59]!.credits, days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1]).toEqual([[1, 6, 14, 26, 36, 42], 234, 66])
+    const { days, bought, refitted, stocked } = pace(90, { gathering: true })
+    expect([bought, refitted, days[59]!.credits]).toEqual([[1, 4, 14, 26, 36, 42], [49, 56, 68, 80, 88], 34])
+    // The galley's last bought at port on day 31, once the first haul's home it isn't again.
+    expect(stocked).toEqual([6, 10, 17, 20, 31])
   })
 })

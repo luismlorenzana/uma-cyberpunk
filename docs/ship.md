@@ -108,7 +108,10 @@ nothing owed, and nothing moves while the game's closed (`apps/web/src/ship/econ
 **Standing orders,** chosen at the mess: full rations, two of the galley's stores a day; or half rations, one, when every sortie's first
 round has a Power less. Run out, and it's half rations until the day's end after the galley's stocked again: weaker, never anything
 worse. The call ([#405](https://github.com/luismlorenzana/uma-cyberpunk/issues/405)): the stores settle at the day's end, on a standing
-order, and nothing moves mid-day, so a sortie flown the day it's stocked still flies on half.
+order, and nothing moves mid-day, so a sortie flown the day it's stocked still flies on half. **Docked** comes first
+([#386](https://github.com/luismlorenzana/uma-cyberpunk/issues/386)): a new game starts on it, and it eats nothing, since nobody's aboard
+to eat until the first pair boards. The first boarding puts the ship on full rations, and nobody orders it back. Whatever the ship spends,
+it takes through uma-life's `stores/take` (5.12.0): what a fit costs, and the parts that mend its wear.
 
 **What the stores are between you** ([#385](https://github.com/luismlorenzana/uma-cyberpunk/issues/385), uma-platform's
 `docs/ecosystem/place.md`, rule 1: every store has a bond use as well as a fight use). Morale never depends on them: what a meal, a hand
@@ -131,7 +134,7 @@ takes 4 off the hull at the start of the next sortie (never below 20), until the
 
 **The strongbox holds 300 credits** ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)): more than the dearest thing
 on the list three times over, so it never stands between the ship and something to buy, and the gathering can't make a hoard of them.
-Without the gathering it's never half full; with it, it fills only once everything's bought (see "The pace").
+Without the gathering it's never half full; with it, the refits keep it from filling (see "The pace").
 
 **What the ship buys,** each once, and kept with the ship:
 
@@ -141,19 +144,28 @@ Without the gathering it's never half full; with it, it fills only once everythi
 | **Plating** | 60 credits, 8 parts | A raise goes 2 further on the bridge, and its top 2 higher |
 | **Armour** | 60 credits, 8 parts | The hull 6 more |
 | **A condenser** | 80 credits, 10 parts | A reroute finds a Power more |
+| **A refit**, a bought fit a Mark further, twice | The fit's price again and half as much more: 90 credits and 12 parts for plating or armour, 120 and 15 for the condenser | Mark 2 opens with the second capital freed, Mark 3 with the fourth. Each Mark adds: plating a raise 1 further, armour the hull 3 more, a condenser a reroute a Power more (`REFIT`). So at Mark 3, plating's raise goes 4 further, armour's hull is 12 more, and a condenser's reroute finds 3 |
 
 - **Plating helps whoever raises, and never starts a shield higher:** a head start on every side let "close in and fire, every round"
   land the picket, which [#340](https://github.com/luismlorenzana/uma-cyberpunk/issues/340) closes. A test flies every one order with all
-  three fits under the picket and every keel ship, and none of them lands.
-- **The crew's briefing for a sortie says what the ship brings:** its fits, its wear, half rations, and a meal at the table.
+  three fits under the picket and every keel ship, and none of them lands; and again with all three at Mark 3 under every sortie there
+  is, and none lands then either (`ship-fits.test.ts`).
+- **What the fits are worth to random orders,** measured over 200 flights each: with every fit at Mark 3, random orders land under the
+  picket 22 times in 100 (9 with none), and under the sorties that give most, the virelai keel ship and its Reach and Concord, 12 to 15
+  (none, or 1, with none). The test holds them under a quarter. The fits are what the stores buy: the bridge gets easier with them, and
+  never by one order.
+- **The credits always have a use:** once the six are bought, the refits take them, a Mark at a time as the capitals open, so the
+  strongbox doesn't sit full ("The pace").
+- **The crew's briefing for a sortie says what the ship brings:** its fits and their Marks, its wear, half rations, and a meal at the table.
 - **The launch bay keeps the parts kept from fights,** the Hangar's shelves, where each can be broken down; the market ashore buys them.
   Rigs are still built at a fight's briefing.
 
 ## The ledger
 
 **The ledger before a big fight** ([#357](https://github.com/luismlorenzana/uma-cyberpunk/issues/357)). The upkeep research aims the
-upkeep at the big fights (uma-platform's `docs/ecosystem/place.md`, rule 9): before a capital's sortie and the crossing, the briefing
-shows the stores' ledger (uma-life's `ledger`, through `ledgerOf` in `apps/web/src/ship/economy.ts`), what's kept up and what's missing,
+upkeep at the big fights (uma-platform's `docs/ecosystem/place.md`, rule 9): before every sortie that reads the stores, which is every one
+but a patrol (the deck's daily flight, flown with what's aboard), the briefing shows the stores' ledger ([#386](https://github.com/luismlorenzana/uma-cyberpunk/issues/386): it was only a
+capital's sortie and the crossing) (uma-life's `ledger`, through `ledgerOf` in `apps/web/src/ship/economy.ts`), what's kept up and what's missing,
 so a shortfall is never silent:
 
 | Row | Kept up | Missing, it means |
@@ -196,8 +208,8 @@ in the launch bay, outside the calendar's time, and nothing moves while the game
 
 - **The choice is where and whom:** which hotspot on which world, and which of the crew is away on the cutter (she isn't aboard while
   she's out). One tap gathers it all; there's no tapping game.
-- **A crops extractor on a world rich in crops feeds the crew on full rations,** and the galley's never bought at port again; one
-  elsewhere feeds them half. That's what the gathering's for: the ship stops paying for its upkeep and puts the credits into the list.
+- **A crops extractor on a world rich in crops feeds the crew on full rations,** and once its first haul's home the galley isn't bought
+  at port again (the pace's last buy is day 31, the day before that haul); one elsewhere feeds them half. That's what the gathering's for: the ship stops paying for its upkeep and puts the credits into the list.
 - **Parts and the galley's stores stop at their holds,** and the credits at the strongbox, so an extractor left alone never makes a
   hoard.
 
@@ -223,37 +235,44 @@ and [#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347) for the b
 
 ## The pace
 
-**Without the gathering,** sixty days aboard, played by `apps/web/src/ship/pace.ts` and held by `economy.test.ts`: a chapter every other day with its road and its objective won,
-one in three an Operation with a sortie over it; the galley stocked and the parts topped up at every port, twice a week; everything
-bought as soon as the stores allow it; and half the kept parts sold.
+**The steady player** (`apps/web/src/ship/pace.ts`, re-measured for [#386](https://github.com/luismlorenzana/uma-cyberpunk/issues/386)):
+the first pair boards on day 1, and the first capital is freed with the first Operation, on day 6, so the ship puts in at a port only from
+then, on the calendar's port days, twice a week. A chapter every other day with its road and its objective won, one in three an Operation
+with a sortie over it, and each Operation a capital freed; the galley stocked and the parts topped up at every port; half the kept parts
+sold; and everything bought as soon as the stores allow it, then each refit as soon as its Mark opens (Mark 2 from day 12, the second
+capital, and Mark 3 from day 24, the fourth). Each line below is pinned by its test to the exact day or number.
+
+**Without the gathering,** held by `economy.test.ts`:
 
 | | Day |
 |---|---|
-| The three rooms | 1, 12, 24 |
-| Plating, armour | 36, 50 |
+| The three rooms | 1, 4, 22 |
+| Plating, armour | 36, 48 |
 | The condenser | 68, past the two months (the test holds the first five by day 60): there's always something to work towards |
+| The first refit | 86 |
 
-The galley's never short, the credits never go below nothing, and at day 60 there are 54 left (98 at day 90), the parts hold full.
+The galley's never short, the credits never go below nothing and the strongbox is never half full on any day of the first sixty, with 60
+credits at day 60 and 14 at day 90. The parts hold is full on 8 of the first sixty days, and at day 60 there are 37 of 40.
 
 **With the gathering,** ninety days, held by `gathering.test.ts`: the same, and from day 30 two freed worlds surveyed, crops on the one
-rich in crops and trade on the one rich in trade, a haul sent whenever a cutter's free, and the galley bought at port only when it's low
-(which is why the rooms come sooner, before the gathering starts).
+rich in crops and trade on the one rich in trade, a haul sent whenever a cutter's free (two can be out), and the galley bought at port
+only when it's low.
 
 | | Day |
 |---|---|
-| The three rooms | 1, 6, 14 |
+| The three rooms | 1, 4, 14 |
 | Plating, armour, the condenser | 26, 36, 42 |
-| The strongbox full | 66, once there's nothing left on the list |
+| The refits | 49, 56, 68, 80, 88: all but the condenser's Mark 3 in the ninety days |
 
-The galley's never short and never bought at port after day 30; at day 60 there are 234 credits.
+The galley's never short, and it's bought at port on days 6, 10, 17, 20 and 31, never after. At day 60 there are 34 credits, and the
+strongbox is never full: the refits take what the gathering brings in.
 
-**With the crew posted,** the garden and the workshop from the first day, held by `posts.test.ts`: without the gathering, everything's
-bought by day 44 (days 1, 12, 16, 24, 36, 44) and there are 288 credits at day 90, the strongbox never full; with the gathering as well,
-everything by day 37, and the strongbox full on day 61, after the last of the list.
+**With the crew posted,** the garden and the workshop from the first day, held by `posts.test.ts`: without the gathering, the six by
+day 44 (days 1, 4, 16, 24, 36, 44) and refits on days 58, 72 and 90, with 5 credits at day 90; with the gathering as well, the six by day
+37 (1, 4, 12, 16, 26, 37) and every refit by day 85 (44, 52, 61, 68, 76, 85). The strongbox is never full on any day, either way.
 
-Neither starves, and neither floods:
-the fights pay less than they did ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329) had 6, 12, 24 and 6), so the
-worlds matter, and the strongbox stops the credits once the list is bought.
+Neither starves, and neither floods: the fights pay less than they did ([#329](https://github.com/luismlorenzana/uma-cyberpunk/issues/329)
+had 6, 12, 24 and 6), so the worlds matter, the refits give the credits somewhere to go, and the strongbox stops what's left.
 
 ## Walking figures
 
