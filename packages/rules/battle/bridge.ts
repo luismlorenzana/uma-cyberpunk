@@ -2,7 +2,7 @@
 // with never enough Power, and it all plays out at once. No dice: what the page shows is this, played on a copy.
 import { FITS, FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
 import type { Aboard } from './difficulty'
-import type { Stats } from './sheet'
+import { HABITS, type HabitId, type Stats } from './sheet'
 import type { Way } from './foes'
 import { RpgError, type BackId, type Perk } from './types'
 
@@ -109,6 +109,9 @@ export interface Ship {
    * ones have gone: `friend` and `call`. */
   lit: StationPerks
   spentPerks: readonly string[]
+  /** What each one's habit reads as at her station (docs/bridge.md, "Her habit at her station"), once a sortie: gone once it's in
+   * `spentPerks` as `habit:<station>`. */
+  habit: Partial<Record<Station, HabitReading>>
   /** What her way's used up, or left behind: `decoy:<part>`, `shrug`, and `freeze:<station>:<round>` for a station that can't be mended
    * in that round. */
   wayUsed: readonly string[]
@@ -141,16 +144,36 @@ export type ShipCue =
   | { kind: 'decoy'; at: ShipAim } | { kind: 'shrugged'; at: ShipAim } | { kind: 'frozen'; station: Station }
   | { kind: 'over'; landing: Landing }
 
+/** Her habit at her station (docs/bridge.md, "Her habit at her station"): each kind of habit reads at the station it's about, once a
+ * sortie. Moving at the helm, a turn for nothing; hitting at the guns, a shot at one of her parts 2 harder; holding at the shields, a raise 2 higher; ground
+ * at engineering, a round's mending for nothing. A timing habit reads wherever she is: a round more to take back. (A Power more in the
+ * first round let closing in and firing at her keel sink two keel ships: a habit never changes what one order given every round does.) */
+export type HabitReading = 'turn' | 'shot' | 'raise' | 'mend' | 'rewind'
+export type StationHabits = Readonly<Partial<Record<Station, HabitId>>>
+const READS: Readonly<Record<keyof typeof HABITS, { at: Station | null; reads: HabitReading }>> = {
+  moving: { at: 'helm', reads: 'turn' }, hitting: { at: 'guns', reads: 'shot' }, holding: { at: 'shields', reads: 'raise' }, ground: { at: 'engineering', reads: 'mend' }, timing: { at: null, reads: 'rewind' },
+}
+/** How much harder her shot, or higher her raise. */
+export const HABIT_EDGE = 2
+/** What each one's habit reads as at her station: nothing, at a station it isn't about. */
+export function readingsOf(habits: StationHabits = {}): Partial<Record<Station, HabitReading>> {
+  return Object.fromEntries(STATIONS.flatMap((at) => {
+    const h = habits[at], kind = h && (Object.keys(HABITS) as (keyof typeof HABITS)[]).find((k) => (HABITS[k] as readonly string[]).includes(h)), r = kind && READS[kind]
+    return r && (r.at === null || r.at === at) ? [[at, r.reads]] : []
+  }))
+}
+const habitOn = (s: Partial<Pick<Ship, 'habit' | 'spentPerks'>> | undefined, at: Station, reads: HabitReading) => s?.habit?.[at] === reads && !s.spentPerks?.includes(`habit:${at}`)
+
 /** What an order costs, with whoever's at its station. */
-export const costOf = (c: Command, s?: Pick<Ship, 'knacks'> & Partial<Pick<Ship, 'lit'>>) => (c.do === 'call' ? 0 : c.do === 'turn' && (s?.knacks.includes('quick-helm') || s?.lit?.helm?.dating) ? 0 : c.do === 'mend' && s?.knacks.includes('free-mend') ? 0 : COST[c.do])
+export const costOf = (c: Command, s?: Pick<Ship, 'knacks'> & Partial<Pick<Ship, 'lit' | 'habit' | 'spentPerks'>>) => (c.do === 'call' ? 0 : c.do === 'turn' && (s?.knacks.includes('quick-helm') || s?.lit?.helm?.dating || habitOn(s, 'helm', 'turn')) ? 0 : c.do === 'mend' && (s?.knacks.includes('free-mend') || habitOn(s, 'engineering', 'mend')) ? 0 : COST[c.do])
 /** A round's Power, with whoever's at the stations: a called station's orders cost nothing. */
-export function spent(all: readonly Command[], s?: Pick<Ship, 'knacks'> & Partial<Pick<Ship, 'lit'>>): number {
+export function spent(all: readonly Command[], s?: Pick<Ship, 'knacks'> & Partial<Pick<Ship, 'lit' | 'habit' | 'spentPerks'>>): number {
   const called = all.find((c): c is Extract<Command, { do: 'call' }> => c.do === 'call')?.station
   return all.reduce((n, c) => (c.do === 'call' || stationOf(c) === called ? n : n + costOf(c, s)), 0)
 }
 /** How many rounds a sortie can take back: hers, and one more where somebody at a station is Trusted (her middle perk: she picks
  * who goes after her, and here what goes next). */
-export const rewindsOf = (picket: Picket, perks: StationPerks = {}) => picket.rewinds + (STATIONS.some((at) => perks[at]?.trusted) ? 1 : 0)
+export const rewindsOf = (picket: Picket, perks: StationPerks = {}, habits?: StationHabits) => picket.rewinds + (STATIONS.some((at) => perks[at]?.trusted) ? 1 : 0) + (Object.values(readingsOf(habits)).includes('rewind') ? 1 : 0)
 
 // What each station's order does with whoever's at it (docs/bridge.md, "Four stations" and "Who she is, by her stats"). The round
 // uses these, and so does the screen, so what it shows is what happens.
@@ -171,14 +194,15 @@ export type StationStats = Readonly<Partial<Record<Station, Stats>>>
 /** What's lit between you and whoever's at each station, as it was when she went up: a bar that moves later doesn't change a sortie
  * that's flying. */
 export type StationPerks = Readonly<Partial<Record<Station, Readonly<Partial<Record<Perk, boolean>>>>>>
-export function launch(picket: Picket, crew?: Crewed, rooms: readonly Aboard[] = [], stats?: StationStats, perks: StationPerks = {}): Ship {
+export function launch(picket: Picket, crew?: Crewed, rooms: readonly Aboard[] = [], stats?: StationStats, perks: StationPerks = {}, habits?: StationHabits): Ship {
   // Nobody at a station, and it's as good as knocked out.
   const out = crew ? STATIONS.filter((at) => !crew[at]) : [], all = [...knacks(crew), ...(rooms.includes('reactor') ? ['reactor' as const] : [])]
   // What the ship brings (docs/ship.md, "The ship's stores"): plating and armour bought, wear not yet mended, and half rations.
   // Plating helps whoever raises: a raise goes 2 further, and so does its top. A head start on every shield let closing in win (#340).
   const shield = SHIP.shield, worn = rooms.filter((r) => r === 'worn').length, base = edgeOf(stats, perks), plated = rooms.includes('plating') ? FITS.plating : 0
   const hull = Math.max(Math.min(FITS.wornFloor, SHIP.hull), SHIP.hull + (rooms.includes('armour') ? FITS.armour : 0) - worn * FITS.worn)
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0), out, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
+  const habit = readingsOf(habits)
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0), out, habit, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)
@@ -235,21 +259,29 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
   if (why) throw new RpgError(why)
   const used: string[] = [...before.wayUsed], s: Ship = { ...before, shield: { ...before.shield }, hp: { ...before.hp }, out: [...before.out], spentPerks: [...before.spentPerks], wayUsed: used }, cues: ShipCue[] = []
   let more = 0
-  // A name called is the sortie's one.
+  // A name called is the sortie's one; and a habit's turn or round's mending, given for nothing, is gone.
   if (all.some((c) => c.do === 'call')) s.spentPerks = [...s.spentPerks, 'call']
+  if (all.some((c) => c.do === 'turn') && habitOn(before, 'helm', 'turn')) s.spentPerks = [...s.spentPerks, 'habit:helm']
+  if (all.some((c) => c.do === 'mend') && habitOn(before, 'engineering', 'mend')) s.spentPerks = [...s.spentPerks, 'habit:engineering']
   for (const c of [...all].sort((a, b) => ORDER.indexOf(a.do) - ORDER.indexOf(b.do))) {
     cues.push({ kind: 'command', command: c })
     if (c.do === 'mend') s.out = s.out.filter((x) => x !== c.station)
     if (c.do === 'reroute') more = reroutedOf(s)
     if (c.do === 'turn') s.showing = c.to
     if (c.do === 'close') { s.reach += 1; cues.push({ kind: 'reach', now: s.reach }) }
-    if (c.do === 'raise') s.shield[c.side] = raisedOf(s, s.shield[c.side])
+    if (c.do === 'raise') {
+      const lift = habitOn(s, 'shields', 'raise')
+      s.shield[c.side] = raisedOf(lift ? { ...s, edge: { ...s.edge, shields: s.edge.shields + HABIT_EDGE } } : s, s.shield[c.side])
+      if (lift) s.spentPerks = [...s.spentPerks, 'habit:shields']
+    }
     if (c.do === 'flak') { cues.push({ kind: 'flak', flights: s.fighters }); s.fighters = 0 }
     // The second shot at something the first one broke goes wide.
     if (c.do === 'fire' && (c.at === 'keel' ? s.keel : s.hp[c.at]) > 0) {
       // The first shot at each part of a ship that leaves decoys lands on the decoy, while her relay's there to throw them.
       if (s.picket.way === 'decoy' && s.hp.relay > 0 && c.at !== 'relay' && !s.wayUsed.includes(`decoy:${c.at}`)) { used.push(`decoy:${c.at}`); cues.push({ kind: 'decoy', at: c.at }); continue }
-      const amount = shotOf(s, s.reach), was = c.at === 'keel' ? s.keel : s.hp[c.at]
+      // A hitting habit's shot lands on one of her parts: a keel's tuned to the shot (docs/bridge.md, "Keel ships").
+      const sharp = c.at !== 'keel' && habitOn(s, 'guns', 'shot'), amount = shotOf(sharp ? { ...s, edge: { ...s.edge, guns: s.edge.guns + HABIT_EDGE } } : s, s.reach), was = c.at === 'keel' ? s.keel : s.hp[c.at]
+      if (sharp) s.spentPerks = [...s.spentPerks, 'habit:guns']
       // Whatever would break first on a ship of the people who shrug off the first break stays at 1.
       const shrugs = s.picket.way === 'shrug' && !s.wayUsed.includes('shrug') && amount >= was, now = shrugs ? 1 : Math.max(0, was - amount)
       if (shrugs) { used.push('shrug'); cues.push({ kind: 'shrugged', at: c.at }) }
@@ -303,16 +335,16 @@ export function sail(before: Ship, all: readonly Command[]): { ship: Ship; cues:
 export function lookAhead(s: Ship, all: readonly Command[]): { ship: Ship; cues: ShipCue[] } | null { return refused(s, all) ? null : sail(s, all) }
 
 /** The fight so far is its rounds, one after another, and nothing else. */
-export interface Sortie { picket: Picket; crew?: Crewed | undefined; rooms?: readonly Aboard[] | undefined; stats?: StationStats | undefined; perks?: StationPerks | undefined; rounds: (readonly Command[])[]; rewinds: number; ship: Ship }
-export const embark = (picket: Picket, crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks): Sortie => ({ picket, ...(crew && { crew }), ...(rooms?.length && { rooms }), ...(stats && { stats }), ...(perks && Object.keys(perks).length && { perks }), rounds: [], rewinds: 0, ship: launch(picket, crew, rooms, stats, perks) })
+export interface Sortie { picket: Picket; crew?: Crewed | undefined; rooms?: readonly Aboard[] | undefined; stats?: StationStats | undefined; perks?: StationPerks | undefined; habits?: StationHabits | undefined; rounds: (readonly Command[])[]; rewinds: number; ship: Ship }
+export const embark = (picket: Picket, crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks, habits?: StationHabits): Sortie => ({ picket, ...(crew && { crew }), ...(rooms?.length && { rooms }), ...(stats && { stats }), ...(perks && Object.keys(perks).length && { perks }), ...(habits && Object.keys(habits).length && { habits }), rounds: [], rewinds: 0, ship: launch(picket, crew, rooms, stats, perks, habits) })
 export function order(f: Sortie, move: readonly Command[] | { rewind: number }): Sortie {
   if (!('rewind' in move)) return { ...f, rounds: [...f.rounds, move], ship: sail(f.ship, move).ship }
   if (f.ship.over?.landed) throw new RpgError('You’re already down.')
-  if (f.rewinds >= rewindsOf(f.picket, f.perks)) throw new RpgError('No more rounds to take back.')
+  if (f.rewinds >= rewindsOf(f.picket, f.perks, f.habits)) throw new RpgError('No more rounds to take back.')
   if (!Number.isInteger(move.rewind) || move.rewind < 0 || move.rewind >= f.rounds.length) throw new RpgError('There’s no such round.')
-  return { ...resume(f.picket, f.rounds.slice(0, move.rewind), f.crew, f.rooms, f.stats, f.perks), rewinds: f.rewinds + 1 }
+  return { ...resume(f.picket, f.rounds.slice(0, move.rewind), f.crew, f.rooms, f.stats, f.perks, f.habits), rewinds: f.rewinds + 1 }
 }
-export const resume = (picket: Picket, rounds: readonly (readonly Command[])[], crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks): Sortie => rounds.reduce<Sortie>(order, embark(picket, crew, rooms, stats, perks))
+export const resume = (picket: Picket, rounds: readonly (readonly Command[])[], crew?: Crewed, rooms?: readonly Aboard[], stats?: StationStats, perks?: StationPerks, habits?: StationHabits): Sortie => rounds.reduce<Sortie>(order, embark(picket, crew, rooms, stats, perks, habits))
 
 /** Everything that can be ordered with this much Power, for looking through them all. */
 export function ordersOf(s: Ship): Command[][] {

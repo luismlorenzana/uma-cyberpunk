@@ -1,7 +1,7 @@
 // A sortie from the ship's bridge (docs/bridge.md): four of a pair at the stations, the bridge fight, and then the other party's five
 // down to the board below it, fought as the sortie left it. Everything's in the save, so closing the game anywhere loses nothing.
 // `Flight` is the sortie itself, wherever it's flown from: the deck's picket, or a capital's keel ship before its Herald.
-import { PICKETS, sortieAt, STATION_FIT, STATION_STAT, STATIONS, type Aboard, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
+import { PICKETS, readingsOf, sortieAt, STATION_FIT, type HabitReading, type StationHabits, STATION_STAT, STATIONS, type Aboard, type BackId, type Crewed, type Room, type RpgCommand, type RpgState, type Station, type StationStats } from '@cyber/rules/battle'
 import type { PerkName } from '@luismlorenzana/uma-engine'
 import type { Way } from '@cyber/rules/battle'
 import { fill, partyPiece, type HeroineId, type StoryState } from '@luismlorenzana/uma-engine'
@@ -49,6 +49,8 @@ const SHIP_WAY: Readonly<Partial<Record<Way, string>>> = {
   unlit: 'Her bow guns come in on the side before the one you show.',
   unseen: 'You can’t see her from far: close in to fire.',
 }
+/** Her habit at her station, in the briefing's words (docs/bridge.md, "Her habit at her station"): once a sortie. */
+const HABIT_SAYS: Readonly<Record<HabitReading, string>> = { turn: 'One turn for nothing', shot: 'One shot 2 harder', raise: 'One raise 2 higher', mend: 'One round’s mending for nothing', rewind: 'A round more to take back' }
 /** The ledger's rows in the briefing's words (docs/ship.md, "The ledger"): what missing means, and how to keep it up. */
 const LEDGER: Readonly<Record<LedgerRow['store'], { name: string; missing: string; way: string }>> = {
   parts: { name: 'Parts', missing: 'wear after, the hull 4 lower next time for each point not mended', way: 'The market, the cutters, the extractors and the workshop bring them.' },
@@ -155,12 +157,14 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
 
   const crewOf = (o: readonly HeroineId[]): Crewed => Object.fromEntries(STATIONS.map((at, i) => [at, JOBS[up.indexOf(o[i]!)]!]))
   const statsOf = (o: readonly HeroineId[]): StationStats => Object.fromEntries(STATIONS.flatMap((at, i) => { const s = sheets[o[i]!]?.stats; return s ? [[at, s]] : [] }))
+  // Her habit, by her station (docs/bridge.md, "Her habit at her station").
+  const habitsOf = (o: readonly HeroineId[]): StationHabits => Object.fromEntries(STATIONS.flatMap((at, i) => { const h = sheets[o[i]!]?.habit; return h ? [[at, h]] : [] }))
   if (trouble) return <div className="rg rg-title"><div role="alert"><p>{trouble}</p><div><button type="button" className="rg-act" onClick={() => setTrouble(undefined)}>Back</button></div></div></div>
   if (!cast) return <div className="ue-soon" role="status" aria-label="Nearly there"><i /></div>
   if (mine) {
-    return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} perks={mine.perks} voice={voice} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
+    return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} perks={mine.perks} habits={mine.habits} voice={voice} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
-        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.down && { down: mine.down }) })
+        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.habits && { habits: mine.habits }), ...(mine.down && { down: mine.down }) })
         else if (next.rewinds > mine.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
         else tell({ type: 'rpg/sail', orders: next.rounds.at(-1)! })
       }}
@@ -185,13 +189,13 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
       <p className="rg-want"><b>{ward ? CUES[ward.cue][ward.rule] : keeled ? 'Break her keel' : 'Get under her'}</b> · {patrolling ? 'four at the stations, and nobody goes down' : `four at the stations, then ${lead}’s five go down`}</p></header>
     <div className="rg-seats" aria-label={picked === null ? 'Who’s at which station. Tap two to swap them' : 'Tap who she swaps with'}>{order.map((h, i) => {
       const at = STATIONS[i], job = JOBS[up.indexOf(h)]!, knack = at && (STATION_FIT[at] as Readonly<Partial<Record<BackId, string>>>)[job], bar = life?.bonds?.[h]?.bar ?? 0
-      const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null, lit = at ? (Object.entries(bond(h).perks) as [PerkName, boolean][]).filter(([, on]) => on).map(([p]) => PERK_SAYS[p](at)) : []
+      const stat = at && sheets[h] ? STAT_SAYS[at](sheets[h]!.stats[STATION_STAT[at]]) : null, habit = at && sheets[h] ? readingsOf({ [at]: sheets[h]!.habit })[at] : undefined, lit = at ? (Object.entries(bond(h).perks) as [PerkName, boolean][]).filter(([, on]) => on).map(([p]) => PERK_SAYS[p](at)) : []
       return <button key={h} type="button" className="rg-seat" aria-pressed={picked === i} onClick={() => tap(i)}>
         {at ? <Face id={CREWED[at]} /> : <i />}<b>{person(h)?.short ?? person(h)?.name ?? h}</b><small>{at ? STATION[at] : 'Stays below'} · {PART[job]!.name}</small>
-        <span data-tired={needsTime(bar) || undefined}>{[knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`, stat].filter(Boolean).join(' · ')}</span>
+        <span data-tired={needsTime(bar) || undefined}>{[knack ? KNACK[knack] : at ? 'As it is' : `Morale ${bar}`, stat, habit && HABIT_SAYS[habit]].filter(Boolean).join(' · ')}</span>
         {lit.length > 0 && <span data-lit>{lit.join(' · ')}</span>}
       </button>
     })}</div>
-    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(brings.length && { rooms: brings }), ...(Object.keys(stats).length && { stats }) }) }}>Fly</button></footer>
+    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order), habits = habitsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(brings.length && { rooms: brings }), ...(Object.keys(stats).length && { stats }), ...(Object.keys(habits).length && { habits }) }) }}>Fly</button></footer>
   </div></div></CastContext.Provider>
 }
