@@ -2,7 +2,7 @@
 // cracked, with the Charge left; one stop, the ship's or the ground's; and two parts kept of what you left whole.
 import { viewBond, type World } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
-import { CARRIED_SHARE, careful, CHARGE_MAX, groundStop, MISSIONS, operationOf, prepare, reopen, rpg, salvage, seatsOf, step, wornBy, type Carried, type Fight, type RpgCommand, type RpgState } from './index'
+import { CARRIED_SHARE, careful, CHARGE_MAX, groundStop, MISSIONS, operationOf, prepare, reopen, rpg, salvage, seatsOf, step, waits, wornBy, type Carried, type Fight, type RpgCommand, type RpgState } from './index'
 
 const world = { random: () => () => 0.37, bond: (her: string) => viewBond(her, { tier: null, bar: 0 }) } as unknown as World
 const FIVE = ['a1', 'a2', 'a3', 'a4', 'a5']
@@ -48,6 +48,46 @@ describe('an Operation', () => {
     expect(apply(s, { type: 'rpg/begin', encounter: 'capital-nacre', party: FIVE, operation: 'home/arclight/capital' }).carried).toBeUndefined()
     expect(apply(s, { type: 'rpg/begin', encounter: 'the-sweep', party: FIVE }).carried).toBeUndefined()
   }, 60_000)
+
+  it('carries nothing from a board that’s lost: the road begun again comes in as it first did', async () => {
+    let s = apply(rpg.start(world), { type: 'rpg/begin', encounter: 'the-roofs', party: FIVE, operation: CAPITAL })
+    for (let i = 0; i < 90 && !reopen(s.fight!).state.over; i += 1) s = apply(s, { type: 'rpg/turn', turn: waits(reopen(s.fight!).state) })
+    expect(reopen(s.fight!).state.over).toMatchObject({ won: false })
+    s = apply(s, { type: 'rpg/finish' })
+    expect(s.carried).toBeUndefined()
+    const again = apply(s, { type: 'rpg/begin', encounter: 'the-roofs', party: FIVE, operation: CAPITAL })
+    expect(again.fight!.terms?.carried).toBeUndefined()
+    const fresh = prepare('the-roofs', again.fight!.seed).state
+    expect(reopen(again.fight!).state.units.map((u) => [u.id, u.hp, u.charge])).toEqual(fresh.units.map((u) => [u.id, u.hp, u.charge]))
+  }, 60_000)
+
+  it('keeps the road’s breaks for the objective’s next try when the objective’s lost', () => {
+    const road: Carried = { operation: CAPITAL, worn: { a1: { broken: ['left'], charge: 0 } } }
+    let s = apply({ ...rpg.start(world), carried: road }, { type: 'rpg/begin', encounter: 'capital-nacre', party: FIVE, operation: CAPITAL })
+    for (let i = 0; i < 90 && !reopen(s.fight!).state.over; i += 1) s = apply(s, { type: 'rpg/turn', turn: waits(reopen(s.fight!).state) })
+    expect(reopen(s.fight!).state.over).toMatchObject({ won: false })
+    s = apply(s, { type: 'rpg/finish' })
+    expect(s.carried).toEqual(road)
+  }, 60_000)
+
+  it('mends whatever didn’t break: a part hit but standing comes in whole, a broken one cracked', () => {
+    const seat = seatsOf('capital-nacre')[0]!, setup = MISSIONS['capital-nacre']!.units.find((u) => u.id === seat)!
+    // Her left arm down to 1, her right at nothing, after a road.
+    const s = prepare('capital-nacre', 1).state, her = s.units.find((u) => u.id === seat)!
+    her.hp.left = 1; her.hp.right = 0
+    const worn = wornBy(s, { [seat]: 'a1' })
+    expect(worn.a1!.broken).toEqual(['right'])
+    const next = prepare('capital-nacre', 1, {}, undefined, undefined, { carried: { [seat]: worn.a1! } }).state.units.find((u) => u.id === seat)!
+    expect([next.hp.left, next.hp.right]).toEqual([setup.hp.left, Math.ceil(setup.hp.right * 0.5)])
+  })
+
+  it('brings the second five of a pair’s linked boards in whole: nobody’s on both', () => {
+    const road: Carried = { operation: 'pair/3/crossing', worn: Object.fromEntries(FIVE.map((id) => [id, { broken: ['left', 'legs'], charge: 0 }])) }
+    const other = ['b1', 'b2', 'b3', 'b4', 'b5']
+    const into = apply({ ...rpg.start(world), carried: road }, { type: 'rpg/begin', encounter: 'capital-nacre', party: other, operation: 'pair/3/crossing' })
+    expect(into.fight!.terms?.carried).toBeUndefined()
+    expect(into.carried).toEqual(road)
+  })
 })
 
 describe('its one stop', () => {
@@ -71,10 +111,11 @@ describe('its one stop', () => {
     const grounded = apply(s, { type: 'rpg/repair', ground: { stand: 'a2' } })
     expect(() => apply(grounded, { type: 'rpg/repair' })).toThrow('had your stop')
     expect(() => apply(rpg.start(world), { type: 'rpg/repair', ground: { charge: true } })).toThrow('nothing carried')
-    // Full Charge goes into the next board, and only that one.
+    // Full Charge goes into the next board, and only that one: it's kept while she fights it, so a lost board's next try has it too, and a
+    // won board carries on only what it left.
     const full = apply({ ...rpg.start(world), carried: hurt }, { type: 'rpg/repair', ground: { charge: true } })
     const into = apply(full, { type: 'rpg/begin', encounter: 'capital-nacre', party: FIVE, operation: CAPITAL })
-    expect([into.fight!.terms!.full, into.carried!.full, into.carried!.stopped]).toEqual([true, undefined, true])
+    expect([into.fight!.terms!.full, into.carried!.full, into.carried!.stopped]).toEqual([true, true, true])
   })
 })
 
