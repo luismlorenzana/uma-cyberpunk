@@ -74,7 +74,7 @@ export const ASK: Readonly<Record<Shape, string>> = {
 export const NOBODY: Readonly<Record<Shape, string>> = {
   line: 'Nobody in a row from here', cone: 'Nobody in front of her', ring: 'Nobody beside her', leap: 'Nobody she can land beside', throw: 'Nobody beside her to throw', swap: 'Nobody needs her there', pull: 'Nobody straight ahead', push: 'Nobody beside her', mark: 'Nobody close enough', field: 'Nobody here needs it',
 }
-const SIGN: Readonly<Record<Shape, string>> = { line: 'Down the line', cone: 'All of you', ring: 'Stand back', leap: 'From above', throw: 'Over there', swap: 'Behind me', pull: 'Come here', push: 'Get out', mark: 'That one', field: 'On my mark' }
+export const SIGN: Readonly<Record<Shape, string>> = { line: 'Down the line', cone: 'All of you', ring: 'Stand back', leap: 'From above', throw: 'Over there', swap: 'Behind me', pull: 'Come here', push: 'Get out', mark: 'That one', field: 'On my mark' }
 /** Her own name for it, or a plain one until she has. */
 export const signName = (seat: Seat, shape: Shape): string => seat.sign ?? SIGN[shape]
 /** What the unit on her back does in a fight: the button, and what it asks for. */

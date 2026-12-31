@@ -850,6 +850,11 @@ blade. One reads badly: if all five start with a Charge more, that player spends
 
 **The rules that keep them apart,** checked over all 200 by `checkCast`: no two share both a signature and a habit, and the five
 in a party have five different shapes. It also checks everybody's stats, that there are 40 of each role, and that a party is five.
+**Her page says how she fights** ([#428](https://github.com/luismlorenzana/uma-cyberpunk/issues/428), `HowSheFights.tsx`): a tab on her
+page, beside her dates, with her sheet as the fight reads it once it's checked. It shows her role and what her unit does, the rank she's
+reached in her own job, her five stats and what each does, her habit, and her signature by its name, its shape and its twist. A party
+whose sheets the check takes out shows that she fights in her seat's own rig until her sheet is ready.
+
 **No sheet reaches a fight unchecked** ([#409](https://github.com/luismlorenzana/uma-cyberpunk/issues/409), `checkedCast` in
 `apps/web/src/battle/going.ts`): the game runs it over the pack's sheets once a library, logs every rule a sheet breaks, and a party with a
 sheet at fault, or two of its five on one shape, fights on its seats' own sheets. A party still short of sheets isn't at fault (whoever
