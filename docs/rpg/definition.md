@@ -318,6 +318,12 @@ Holding in place brings a unit back sooner, but the deadline still fires if you 
 | **8:00** | Her page |
 | **20:00** | A calendar with something to do together today |
 
+**It shows only what it teaches** ([#381](https://github.com/luismlorenzana/uma-cyberpunk/issues/381)): who to strike, and from where. So
+the first fight keeps its objective, its count, which side you strike from and what breaks, and leaves out what later fights teach: the
+answer line, the Charge small print on Hold, the number on a crewmate joining in, and the count's word once it's won. Its winning turn plays
+its end as a tap would hurry it. On the golden pack, three runs from a new save each win it by minute 4.9 (it was 5.0 to 5.1), and no
+wait of the game's runs over a reader's time by more than a third of a second on any step before it.
+
 ### The last lift
 
 A freight lift is stuck halfway with people in it. A machine is turning its cannon on them. She has

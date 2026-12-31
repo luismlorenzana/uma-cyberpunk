@@ -25,7 +25,8 @@
 - **Every pillar is deep, built and its own: Cyberpunk is at M4's stop.** Round 4 finds nothing left to build: round 3's three packets,
   [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370)
   and [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371), are built and play, the residents and the Steward in the game's
-  own words until the book names them, and no pillar plays like another game's. No packets are filed.
+  own words until the book names them, and no pillar plays like another game's. One packet, [#381](https://github.com/luismlorenzana/uma-cyberpunk/issues/381),
+  gave the first fight room to spare on the golden pack, and it's built.
 
 | Pillar | The canon gives | Its docs | What plays | The biggest gaps |
 |---|---|---|---|---|
@@ -40,10 +41,12 @@ Round 4 read every pillar again against main after round 3's packets and the pin
 of `docs/`, and the code, then played the golden pack's first session and its week through both weddings, and ran every test (the web's,
 the rules', the scripts') and the design export on main. Round 3's way of reviewing, below, holds for this one.
 
-**One thing the playthrough found, and it isn't the game's:** on the golden pack, the first session's first fight is won at minute 5.1,
-a tenth past its mark (by minute 5), where it was won at minute 5 on uma-engine 3.3.5 and uma-life 5.8.0. Played again on those, nothing
-else changed, it's back at 5 with no fault; so the pin to 3.3.7 and 5.10.0 (#376) moved it, and it's uma-platform's to look at (below).
-The week on the phone and both weddings play clean, and so does the build's own playthrough.
+**One thing the playthrough found, and it was the game's to fix:** on the golden pack, the first session's first fight was won at minute
+5.0 at best and 5.1 on a busy machine, with no margin against its mark (by minute 5). It isn't the libraries: uma-life 5.8.0 and 5.10.0
+place everyone the same, and uma-engine 3.3.5 to 3.3.7 changed only its version list. The first fight now shows only what it teaches and
+plays its end as a tap would hurry it, and three golden runs each win it by minute 4.9 ([#381](https://github.com/luismlorenzana/uma-cyberpunk/issues/381),
+[definition §5](rpg/definition.md#5-the-first-five-minutes)). The week on the phone and both weddings play clean, and so does the build's
+own playthrough.
 
 Each pillar was read in the canon (`games/cyberpunk/index.md`, `hub.md`, `player.md`, `battle.md`, `power.md` and `homes.md`, and the
 shared `pages/index.md` and `pages/combat.md`), then in every page of `docs/`, then in the code (`packages/rules/battle` and
@@ -134,13 +137,14 @@ Open Channel, perks at the bridge's stations and the Crew Book, on Life's shared
 
 ## The packets, in order
 
-**Round 4 files none:** every pillar is deep, built and its own. Round 3's, all built:
+**Round 4 filed one,** [#381](https://github.com/luismlorenzana/uma-cyberpunk/issues/381), the first fight won with room to spare (the fight), built. Round 3's, all built:
 
 | Order | Packet | Pillar | Spec | Status |
 |---|---|---|---|---|
 | 1 | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369): the later acts' sorties | The bigger mode | [bridge.md](bridge.md#the-later-acts-sorties) | Built |
 | 2 | [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370): bonds at full depth, life on watch as one page | Bonds | [life.md](life.md) | Built |
 | 3 | [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371): the Steward and the residents aboard, on the stand-ins | The place you run | [ship.md](ship.md#the-people-aboard) | Built |
+| 4 | [#381](https://github.com/luismlorenzana/uma-cyberpunk/issues/381): the first fight won with room to spare | The fight | [definition §5](rpg/definition.md#5-the-first-five-minutes) | Built |
 
 Round 2's, all built: [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353) posting the crew (the place you run),
 [#354](https://github.com/luismlorenzana/uma-cyberpunk/issues/354) patrols (the bigger mode),
@@ -156,7 +160,6 @@ Round 1's, #320 to #332, all built.
 | What | Whose | Why |
 |---|---|---|
 | **The Steward's and the residents' words** | The story lane, [#373](https://github.com/luismlorenzana/uma-cyberpunk/issues/373) and [#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347) | The book's; the game plays its own words until the pack carries them, and reads them the moment it does |
-| **The first session's first win, a tenth past minute 5 on the golden pack** | uma-platform | It moved with uma-engine 3.3.7 and uma-life 5.10.0, and back to minute 5 on 3.3.5 and 5.8.0 |
 | **Which chapters send which Queen, and the later sorties' words** | Slice 3, [#227](https://github.com/luismlorenzana/uma-cyberpunk/issues/227) | The chapters' own; the boards and ships read them from the pack |
 
 ## Settled in the review
