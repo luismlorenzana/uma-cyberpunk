@@ -16,7 +16,7 @@
     "design:export": "pnpm --filter web run design"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "3.3.4",
+    "@luismlorenzana/uma-engine": "3.3.5",
     "sharp": "0.34.5",
     "turbo": "^2.10.13"
   },
