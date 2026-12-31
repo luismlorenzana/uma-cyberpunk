@@ -60,6 +60,8 @@ export interface RpgState {
   scars?: Readonly<Record<string, Part>>
   /** Story, Standard or Hard, as picked at the last briefing (RG21). */
   difficulty?: Difficulty
+  /** The first fight's lesson, asked back (docs/rpg/definition.md §5): the next opening teaches again, on the board it teaches on. */
+  lesson?: true
   /** Inside an Operation, what its earlier boards left each of them, and its one stop (docs/rpg/definition.md §3). */
   carried?: Carried
   /** The patrols flown, and the day of the last (docs/bridge.md, "Patrols"): open once the deck's picket has been flown. */
@@ -112,6 +114,10 @@ export interface SavedSortie {
 }
 export type Pace = 'full' | 'quick' | 'off'
 /** All of it the first time, and quicker once they've seen one through. */
+/** Whether her opening teaches (docs/rpg/definition.md §5): the first time, and whenever the lesson's asked back. */
+export const teaches = (state: RpgState): boolean => !state.won['last-lift'] || !!state.lesson
+/** Which board her opening's on: the one that teaches, or, for a later Heroine's opening with no lesson, the last lift turned over. */
+export const openingOf = (state: RpgState): 'short' | 'mirrored' => (teaches(state) ? 'short' : 'mirrored')
 export const paceOf = (state: RpgState): Pace => state.pace ?? (Object.keys(state.won).length ? 'quick' : 'full')
 export type RpgCommand =
   /** Goes in. Whatever was on is put down for it. `kit` is by seat. */
@@ -140,6 +146,8 @@ export type RpgCommand =
   /** Puts it down with nothing said about it. */
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
+  /** Show the first fight's lesson again, or not. */
+  | { type: 'rpg/lesson'; on: boolean }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
   | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; habits?: StationHabits; /** Who leads the five going down after. */ down?: HeroineId
     /** Who sat at the galley's table since the last sortie. */ table?: readonly HeroineId[] }
@@ -247,7 +255,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const going = fight.operation && (report.won
           ? { operation: fight.operation, worn: { ...before?.worn, ...wornBy(after, fight.who) }, ...(before?.stopped && { stopped: true as const }) }
           : before)
-        const { carried: _, ...rest } = without(state)
+        // The lesson, asked back, plays once: a won opening is taught again only when it's asked for again.
+        const { carried: _, ...kept } = without(state), rest = report.won && report.encounter === 'last-lift' ? (({ lesson: __, ...r }) => r)(kept) : kept
         return {
           state: {
             ...rest, ...(going && { carried: going }), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
@@ -262,6 +271,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
       }
       case 'rpg/leave': return { state: without(state) }
       case 'rpg/pace': return { state: { ...state, pace: command.pace } }
+      case 'rpg/lesson': { const { lesson: _, ...rest } = state; return { state: command.on ? { ...rest, lesson: true as const } : rest } }
       case 'rpg/difficulty': return { state: { ...state, difficulty: command.difficulty } }
       case 'rpg/chip': {
         const { her, skill, role } = command, book = state.crew ?? NEW_CREW, { [her]: _, ...rest } = book.chips

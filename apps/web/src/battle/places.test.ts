@@ -1,6 +1,6 @@
 // Every place as itself (docs/foes.md): each system's home, capital, Reach and node, and the Concord, each dressed as its own, and
 // every board built as each place it can be fought in. There's no yard that isn't somewhere.
-import { MISSIONS } from '@cyber/rules/battle'
+import { MIRRORED_LIFT, MISSIONS } from '@cyber/rules/battle'
 import { Mesh } from 'three'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { kindOf, lookOf, PLACES, placeOf, SYSTEMS } from './board/places'
@@ -37,8 +37,18 @@ describe.each(Object.keys(STAGINGS).filter((id) => MISSIONS[id]))('%s', (id) => 
       place.root.traverse((o) => { if ((o as Mesh).isMesh) meshes += 1 })
       expect(meshes, `${id} at ${system}`).toBeGreaterThan(0)
       // The yard's are lit as the place is; the three of the opening have their own.
-      if (!['last-lift', 'shift-change', 'dry-lock'].includes(id)) expect(place.light, `${id} at ${system}`).toEqual(lookOf(m, system).light)
+      // The yard's are lit as the place is, and so is the opening, as her home (definition §5); shift change and the dry lock have their own.
+      if (!['shift-change', 'dry-lock'].includes(id)) expect(place.light, `${id} at ${system}`).toEqual(lookOf(m, system).light)
       place.dispose()
     }
+  })
+})
+
+describe('her opening', () => {
+  it('is lit as her home, and a later one is the port turned over with the lift', () => {
+    const plain = STAGINGS['last-lift']!.build(MISSIONS['last-lift']!), turned = STAGINGS['last-lift']!.build(MIRRORED_LIFT, 'nacre')
+    expect([plain.root.scale.x, turned.root.scale.x]).toEqual([1, -1])
+    expect(turned.light).toEqual(lookOf(MISSIONS['last-lift']!, 'nacre').light)
+    plain.dispose(); turned.dispose()
   })
 })

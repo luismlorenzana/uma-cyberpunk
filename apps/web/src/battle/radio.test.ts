@@ -55,6 +55,14 @@ describe('the channel', () => {
     expect([voice('her', 'hit/2'), voice('her', 'hit/1')]).toEqual(['Paint it blue, Captain.', undefined])
     expect(asked).toEqual(expect.arrayContaining(['first-1', 'first-6', 'break', 'kneel', 'cover', 'win', 'hit/3', 'part-lost/2', 'out/2', 'together/2'].map((n) => `heroine/actor-1/battle/${n}`)))
   })
+  it('skips a line of hers over eight words, so the next of that kind plays (definition §5)', async () => {
+    const lines: Record<string, string> = { 'hit/1': 'One two three four five six seven eight nine.', 'hit/2': 'Eight words at most, {title}, and no more.' }
+    const library = { find: async (id: string) => { const name = id.split('/battle/')[1]!; return lines[name] ? { data: { say: 'her', line: lines[name] } } : undefined } } as never
+    const voice = await voiceOf(library, { her: 'actor-1' }, (line) => line.replace('{title}', 'Captain'))
+    expect([voice('her', 'hit/1'), voice('her', 'hit/2')]).toEqual([undefined, 'Eight words at most, Captain, and no more.'])
+    const c = new Channel(LIFT, voice)
+    expect([c.next('her', 'hit'), c.next('her', 'hit')]).toEqual(['Eight words at most, Captain, and no more.', 'Eight words at most, Captain, and no more.'])
+  })
 })
 
 describe('who’s going', () => {

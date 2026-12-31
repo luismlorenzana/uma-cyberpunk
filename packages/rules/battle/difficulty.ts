@@ -32,7 +32,7 @@ const shopped = (u: UnitSetup): UnitSetup => {
 /** The terms a fight's on: chosen at the briefing, and the same all through it. */
 export interface Terms {
   /** The opening board is pinned too, so a save can finish on the same rules. */
-  opening?: 'original' | 'short'
+  opening?: 'original' | 'short' | 'mirrored'
   difficulty?: Difficulty
   rooms?: readonly Room[]
   /** What the foes who come back remember, by slot (`scars`). */

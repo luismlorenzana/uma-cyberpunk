@@ -12,6 +12,7 @@ import { ShipSays } from './ship/ShipSays'
 import './ship/watches.css'
 import { VisitDate } from './Dates'
 import { logOf } from './homeLife'
+import type { RpgCommand, RpgState } from '@cyber/rules/battle'
 
 function useReading() {
   const { session, go, state } = useGame()
@@ -105,7 +106,9 @@ function OnWatch({ id, unseen }: { id: string; unseen: boolean }) {
 }
 
 export default function Chapters() {
-  const { library, person, path, go } = useGame()
+  const { library, person, path, go, state, send } = useGame()
+  // The first fight's lesson never plays twice; asked for here, the next opening teaches again (docs/rpg/definition.md §5).
+  const rpg = state<RpgState>('rpg'), lesson = (on: boolean) => { const c: RpgCommand = { type: 'rpg/lesson', on }; send(c) }
   const { story, play, problem } = useReading()
   const [parties, setParties] = useState<Party[]>()
   const [routes, setRoutes] = useState<Route[]>()
@@ -138,6 +141,7 @@ export default function Chapters() {
     {(problem || failed) && <p role="alert">{problem || 'Couldn’t load the chapters. Try again.'}</p>}
     {!parties && !failed && <div className="ue-wait"><i /></div>}
     {parties?.length === 0 && <p>No parties yet.</p>}
+    {!party && !!rpg?.won['last-lift'] && <button className="ue-button" data-lesson aria-pressed={!!rpg.lesson} onClick={() => lesson(!rpg.lesson)}>Show the first fight’s lesson<small>{rpg.lesson ? 'On: the next opening teaches' : 'Off'}</small></button>}
     {!party ? <div className="cp-parties">{parties?.slice().sort((a, b) => order(a) - order(b)).map(p =>
       <button key={p.number} data-party={p.number} onClick={() => go(`chapters/${p.number}`)}>{title(p)}
         <small>{p.members.filter(id => !intro(story, id)).length} / {p.members.length}</small>

@@ -11,6 +11,8 @@ export interface Stagecraft { pop(p: Omit<Pop, 'id'>): void; /** The big attack 
 
 /** How fast it plays. At `off` the camera stays where it is, and there's only what happened. */
 const PACE: Readonly<Record<Pace, number>> = { full: 1, quick: 1.6, off: 3 }, HURRY = 6
+/** How fast a fight's end plays: the first fight's as a tap would hurry it, the lift moving being what it was for (definition §5). */
+export const endingSpeed = (staging: { first?: boolean | undefined }, speed: number): number => (staging.first ? HURRY : speed)
 
 const HIT_SOUND: Record<Part, SoundName> = { core: 'hit.core', left: 'hit.arm', right: 'hit.arm', legs: 'hit.legs' }
 
@@ -260,7 +262,7 @@ export class Director {
         this.clearSight(before, [], false)
         this.page.clear()
         // The first fight's end plays as a tap would hurry it: the lift moving is what it was for (the staging's `first`).
-        if (this.staging.first) clock.speed = HURRY
+        clock.speed = endingSpeed(this.staging, clock.speed)
         await leave(700)
         await view.ends(c.ending, sounds)
       }

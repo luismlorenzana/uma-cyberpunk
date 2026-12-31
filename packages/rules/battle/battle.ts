@@ -7,7 +7,7 @@ import { foeTurn } from './brain'
 import { onTerms, type Terms, type Worn } from './difficulty'
 import { extraTiles } from './landing'
 import { DRY_LOCK } from './missions/dry-lock'
-import { LAST_LIFT, ORIGINAL_LIFT } from './missions/last-lift'
+import { LAST_LIFT, MIRRORED_LIFT, ORIGINAL_LIFT } from './missions/last-lift'
 import { CHALLENGE, LAST_WAY } from './missions/leads'
 import { HERALDS } from './missions/heralds'
 import { SHIFT_CHANGE } from './missions/shift-change'
@@ -85,7 +85,7 @@ function wear(u: UnitSetup, worn: Worn | undefined, full: boolean): UnitSetup {
 }
 
 export function prepare(mission: string, seed: number, kit: Kit = {}, approach?: Approach, crew?: Crew, terms?: Terms): Fight {
-  const alone = mission === LAST_LIFT.id && terms?.opening === 'original' ? ORIGINAL_LIFT : MISSIONS[mission]
+  const alone = mission === LAST_LIFT.id && terms?.opening === 'original' ? ORIGINAL_LIFT : mission === LAST_LIFT.id && terms?.opening === 'mirrored' ? MIRRORED_LIFT : MISSIONS[mission]
   if (!alone) throw new RpgError(`There’s no mission called ${mission}.`)
   const plain = approach ? below(alone, approach) : alone
   for (const id of Object.keys(kit)) if (!plain.bench?.seats.includes(id) && !(plain.hangar && plain.units.some((u) => u.id === id && u.rig))) throw new RpgError(`${id} has no bench before ${mission}.`)

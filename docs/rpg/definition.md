@@ -9,7 +9,8 @@
 > [previews/definition.html](previews/definition.html).
 
 **Where the canon differs, it wins.** Two places do so far, both in `games/cyberpunk/power.md`. There are always five on the
-board, except in her opening, so a chapter's rescue is the cage car: Shift change's platform with all five
+board, except in her opening and Shift change, the builder's board on the dev page, which has three seats; so a chapter's rescue is
+the cage car: Shift change's platform with all five
 ([Operations](../operations.md)). And the Captain gives two Orders a mission, so there's no
 third, and no Uplink: five capitals send the ship five rooms, and none of them is a relay's
 ([#220](https://github.com/luismlorenzana/uma-cyberpunk/issues/220), [#396](https://github.com/luismlorenzana/uma-cyberpunk/issues/396)).
@@ -400,18 +401,24 @@ The short board is pinned in the save. Unversioned starts and unfinished saves k
 1. **By showing.** The first tap on anyone draws the damage on her body. No pages, no pop-ups, nothing to dismiss.
 2. **Nothing is locked.** You can do the wrong thing from the first turn. The forecast already told you it was a poor one.
 3. **One short line on the radio** the first time something matters, eight words at most, and play never stops for it. The words
-   are hers, from her story. When it has none for a moment, nobody speaks.
+   are hers, from her story; a line of hers over eight words is skipped, and her next of that kind plays (`radio.ts`). When it has
+   none for a moment, nobody speaks.
 4. **A hint only if you need it.** After a poor turn, or once the obvious way has stopped winning, the tile that wins glows.
 5. **Losing teaches Rewind.** The count runs out, the picture freezes, and you're offered the turn that mattered. The lift
    drops a floor and holds. Nobody's hurt. The game looks ahead every turn, so the one it offers can still be won, and if
    you slip too far she tells you before the cannon does.
 6. **Two new words:** Core, written on her body, and Charge, the lights at her feet. Everything else waits.
 
-It never plays twice, and Settings can bring it back. Start another Heroine's opening later and her fight has no lesson and a
-different set-up.
+It never plays twice, and it can be brought back: **Show the first fight's lesson**, on the Chapters screen once the first opening's
+won, makes the next opening teach again, once ([#398](https://github.com/luismlorenzana/uma-cyberpunk/issues/398)). Settings is the
+shared engine's sheet and takes no game's rows, so the switch sits on the game's own screen in the menu. Start another Heroine's opening
+later and her fight has no lesson and a different set-up: **the last lift turned over** (`MIRRORED_LIFT`), the lift on the right and the
+soldier's shield on her other arm, every tile, facing, arm and part left for right. The call: the smallest change that's another
+set-up and keeps the two-turn answer, turned over (`opening.test.ts`). A lesson brought back plays on the board it teaches on.
 
 **Any of the 200 can be first.** The rigs come out of the cargo, so her role doesn't matter yet; she gets her own when she's
-aboard. The board is dressed for her home system. Every foe is a drawn figure, simple shapes at worst, never an empty ring.
+aboard. The board is dressed for her home system: the port is lit as her home is (`lookOf`), and turned over with the lift when it is.
+Every foe is a drawn figure, simple shapes at worst, never an empty ring.
 
 ### One new thing at a time
 
