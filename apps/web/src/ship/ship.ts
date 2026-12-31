@@ -3,6 +3,7 @@ import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-
 import { exchangeAllowed, POST_ROOMS, postOf, resting, type Exchange, type PostRoom, type Posts } from './watch'
 import { affords, awayOf, BUY, type BridgeFit, type Economy } from './economy'
 import { isResident } from './people'
+import { capitalsFreed } from './freed'
 
 export const fittings = ['garden', 'gym', 'observation'] as const
 export type Fitting = typeof fittings[number]
@@ -58,7 +59,7 @@ export const ship: Module<Ship, Order> = {
 }
 
 /** The capitals freed, by their chapters played: the med bay comes with the second (docs/ship.md, "The rooms"). */
-const freedCount = (story?: StoryState) => new Set((story?.played ?? []).map(({ scene }) => /^home\/([^/]+)\/capital(?:\/|$)/.exec(scene)?.[1]).filter(Boolean)).size
+const freedCount = (story?: StoryState) => capitalsFreed(story).size
 /** Whether a working room's aboard: the garden and the lookout once fitted, the med bay once sent, the workshop always (the launch bay's
  * bench until the freed one comes). */
 export const postable = (ship: Ship, story: StoryState | undefined, room: PostRoom) =>

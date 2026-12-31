@@ -11,7 +11,9 @@ From `pages/index.md`, `games/cyberpunk/hub.md`, `games/cyberpunk/player.md` and
 | Passage | Recreation rooms | Open another room, then visit it through its door |
 | Passage | Launch bay | Ready a boat and take shore leave |
 
-The ship starts on low power. A completed boarding chapter admits both parties together,
+The ship starts on low power: the four rooms it has from the start (the bridge, the cabins and your cabin, the mess, the launch bay)
+and no Reactor, so a sortie has the bridge's own Power and nothing more until the fifth capital sends one. A completed boarding chapter
+admits both parties together,
 once, in any order. Read membership from the campaign and completion from the save so a
 reload or replay cannot duplicate passengers. Each arrival opens another fitting slot.
 Fitting a room makes it a destination for crew on break. Ship work spends no time.
@@ -56,7 +58,8 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
   the engine room's.
 - **Life's battery and flight deck spots** (uma-life 5.8.0, [uma-platform #479](https://github.com/luismlorenzana/uma-platform/issues/479),
   [#366](https://github.com/luismlorenzana/uma-cyberpunk/issues/366)) fill those two rooms with whoever works there once a capital sends
-  them; until then, the launch bay holds them. A later room of the game's own joins Life's ship through `placeLife` as the game starts.
+  them; until then, the launch bay holds them. Every room is on one of Life's ship spots, so the game has no room of its own to pass
+  Life through `placeLife` (`ship-rules.test.ts`).
 - **The order they come in** is the battle rules' (`ROOMS_FREED`, definition section 3), and the model checks it.
 - **What a room costs** is the ship's stores' (below); **who's posted to it, and what she does there,** is "Posting the crew"
   ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353)).
@@ -103,7 +106,9 @@ nothing owed, and nothing moves while the game's closed (`apps/web/src/ship/econ
 | **The galley's stores** | 14 | 28 | Bought at port, at the market. A crops extractor's haul | Two a day, as the crew eat aboard; one on half rations | A meal aboard; a crew that starts a sortie with its full Power |
 
 **Standing orders,** chosen at the mess: full rations, two of the galley's stores a day; or half rations, one, when every sortie's first
-round has a Power less. Run out, and it's half rations until the galley's stocked again: weaker, never anything worse.
+round has a Power less. Run out, and it's half rations until the day's end after the galley's stocked again: weaker, never anything
+worse. The call ([#405](https://github.com/luismlorenzana/uma-cyberpunk/issues/405)): the stores settle at the day's end, on a standing
+order, and nothing moves mid-day, so a sortie flown the day it's stocked still flies on half.
 
 **Wear.** A sortie wears the ship: 2 parts mend it, landed or not. So does an Operation's board, where the ship carries the five down
 and back: 3 parts ([#332](https://github.com/luismlorenzana/uma-cyberpunk/issues/332)). What the parts can't pay is wear, and each point
@@ -168,7 +173,7 @@ in the launch bay, outside the calendar's time, and nothing moves while the game
 
 | | |
 |---|---|
-| **Survey** | Any freed world, free, from the star map: it shows its three hotspots, the one it's rich in first |
+| **Survey** | Any freed world, free, from the star map: it shows its three hotspots, the one it's rich in first. The rules refuse a world whose capital's chapter isn't played |
 | **The hotspots** | Salvage, 1 part a day; crops, 1 of the galley's stores a day; trade, 1 credit a day (goods sold as they come in). Each builds up to five days' worth, and stops there |
 | **Rich** | Each world is rich in one of them, which gives twice as much and holds twice as much: two worlds in salvage, two in crops, one in trade |
 | **An extractor** | One a world, on the hotspot you choose: 6 parts, once, and it stays |
@@ -193,7 +198,7 @@ and [#347](https://github.com/luismlorenzana/uma-cyberpunk/issues/347) for the b
 | | |
 |---|---|
 | **The residents** | The pack's, in order, each where her `work` says; until it has any, one by each of the game's posts: the garden, the workshop and the med bay, each called "the resident at" her room. On the deck she's in her room at work, or at her post |
-| **Posted like the crew** | To any working room from the watch bill's Posts, on the same three days and a rest. She never goes out on a cutter, so a room she holds keeps working while the crew are away, where a post held by someone on a cutter gives nothing that day |
+| **Posted like the crew** | To any working room from the watch bill's Posts, on the same three days and a rest. She never goes out on a cutter (the rules refuse it), so a room she holds keeps working while the crew are away, where a post held by someone on a cutter gives nothing that day |
 | **In the Crew Book** | Aboard besides the parties: the Steward, at the mess, and each resident, by name or by her post |
 | **The Steward's welcome** | On a pair's first day aboard, once: one of the three `ship/welcome/<n>` in turn, or the game's own line until the pack has them. A save from before she was aboard has welcomed everyone already, and hears no welcome late |
 

@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { economy, EXTRACTOR, hotspotsOf, sourceOf, STORES, type Economy } from './economy'
 import { LIST, pace } from './pace'
 
-const world = () => ({ read: () => undefined, game: 'cyberpunk' }) as unknown as World
+// Nacre's capital is freed, so it can be surveyed (docs/ship.md, "Gathering").
+const world = () => ({ read: (id: string) => (id === 'story' ? { played: [{ scene: 'home/nacre/capital' }] } : undefined), game: 'cyberpunk' }) as unknown as World
 const apply = (s: Economy, c: Parameters<typeof economy.apply>[1]) => economy.apply(s, c, world()).state as Economy
 const hear = (s: Economy, e: unknown) => economy.hear!(s, e as never, world()) as Economy
 const day = (n: number) => ({ type: 'life/day', day: n })

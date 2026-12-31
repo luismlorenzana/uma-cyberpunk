@@ -30,7 +30,9 @@ export const POSTS: Posts = { garden: { id: 'cook', since: 1 }, workshop: { id: 
 const won = (encounter: string) => ({ type: 'battle/done', report: { encounter, won: true } })
 
 export function pace(days: number, { gathering = false, posted = false } = {}): Pace {
-  const world = { read: (id: string) => (posted && id === 'ship' ? { posts: POSTS } : undefined), game: 'cyberpunk' } as unknown as World
+  // The gathering's two worlds are freed by the time it starts: only a freed world can be surveyed.
+  const freed = { played: SITES.map(([w]) => ({ scene: `home/${w}/capital` })) }
+  const world = { read: (id: string) => (posted && id === 'ship' ? { posts: POSTS } : id === 'story' ? freed : undefined), game: 'cyberpunk' } as unknown as World
   const apply = (s: Economy, c: EconomyCommand) => economy.apply(s, c, world).state as Economy
   const hear = (s: Economy, e: unknown) => economy.hear!(s, e as never, world) as Economy
   const tryApply = (s: Economy, c: EconomyCommand) => { try { return apply(s, c) } catch { return s } }

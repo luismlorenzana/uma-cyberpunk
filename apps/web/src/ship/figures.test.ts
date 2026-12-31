@@ -45,3 +45,19 @@ it('lets Stage handle a failed signature without trying the raw address', async 
   await expect(figure('actor')).rejects.toThrow('Expired')
   expect(sheetFigure).not.toHaveBeenCalled()
 })
+
+it('walks her in the season’s sprite by the day alone, so a date doesn’t change it (docs/ship.md, "Walking figures")', async () => {
+  const resolve = vi.fn((slot: ArtSlot): Art => ({ url: 'synthetic', source: 'authored', signed: false, key: artKey(slot), width: 512, height: 512, focus: [.5, .5], hold: true }))
+  for (const day of [1, 31]) await deckFigures({ resolve, wanted: () => [] }, { picture: vi.fn(), read: vi.fn() }, { actor: {} }, day)('actor')
+  const looks = resolve.mock.calls.map(([slot]) => (slot as { look: string }).look)
+  expect(looks[0]).toMatch(/-walk$/)
+  expect(looks[1]).toMatch(/-walk$/)
+  expect(looks[0]).not.toBe(looks[1])
+})
+
+it('leaves the neutral card in place when the picture won’t load: the figure fails, and Stage keeps its card', async () => {
+  const { figure } = setup()
+  vi.stubGlobal('Image', class { decode = vi.fn(async () => { throw new Error('Broken') }) })
+  await expect(figure('actor')).rejects.toThrow('Broken')
+  expect(sheetFigure).not.toHaveBeenCalled()
+})
