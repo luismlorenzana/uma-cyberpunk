@@ -81,9 +81,18 @@ and what it needs all come from its piece, released or golden.
 
 ## The two sides of the shared record
 
-See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record. In the first release:
+See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record.
 
 - **Heart** follows the closest bond. Each earned tier adds one fifth. True Love with any one companion fills it. The player can choose whom to get close to.
-- **Deed** takes three different battle wins. Each distinct encounter in the win ledger counts once, for a third. A loss, a retreat and another win at the same address add nothing. Earlier saves contribute their existing wins.
+- **Deed** is the Operations, as the canon has it: the systems freed and the acts, half each, so it fills across the whole campaign
+  ([#384](https://github.com/luismlorenzana/uma-cyberpunk/issues/384), `deedOf` in `apps/web/src/sides.ts`). Wins alone add nothing.
+
+  | Half | Counts | Each |
+  |---|---|---|
+  | **The systems freed** | Each of the five capitals, once the fight that frees it is won (its Herald, `capital-<system>`) | A tenth |
+  | **The acts** | Act I: a pair's boarding played. Act II: the reveal played. Act III: any pair's homecoming played. Act IV: the first node freed (an outer Queen beaten), so its scene plays before the ending, not on top of it | An eighth |
+
+  It's read from the save as it stands, without the pack, so an older save counts what it's already done. A side only ever fills: the
+  shared shell keeps the best each side has reached.
 
 The shared shell keeps the best progress for the signed-in account. It waits for a free moment at home to offer a side scene. The true ending requires the ordinary ending here and both sides from all three games.
