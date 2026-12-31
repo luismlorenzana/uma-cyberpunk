@@ -68,6 +68,12 @@ export const BAY = 5
 export const THROUGH = 2
 /** Each Mark against the first. What falls, burns and blows up follows the mission's own. */
 export const MARKS: Readonly<Record<Mark, number>> = { 1: 1, 2: 1.2, 3: 1.45, 4: 1.75 }
+/** What plain cover takes before it breaks, by the board's Mark (docs/rpg/definition.md §4, "Cover"): 10 at the first, then as the Mark
+ * table goes. A barrel or a pipe, which holds something, keeps its own. */
+export const COVER_HP: Readonly<Record<Mark, number>> = { 1: 10, 2: 12, 3: 15, 4: 18 }
+/** What a scattergun's Blast wears a barrel or a pipe beside her down by: half its power. At its whole power, a capital's barrel went
+ * at once and its Herald with it (Far Meridian's, eight in eight for a careful player). */
+export const BLAST_WEAR = 0.5
 export const WALL_HP = 10
 export const SHELL = { power: 6, range: [3, 6], shots: 3 } as const
 /** A Deck jams, and throws a switch, from this far off. */

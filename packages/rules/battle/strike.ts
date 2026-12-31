@@ -1,13 +1,13 @@
 // One attack from start to finish: the strike, whoever joins it, and the answer. The forecast runs this same code on a
 // copy, which is why it can promise what it shows.
-import { atPar, fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
+import { atPar, DIRS, fromSide, at, distance, heightAt, inside, keyOf, present, same, setupOf, sideOf, solid, standing, STEP, toward, unitOf, wallsFor } from './board'
 import { lands } from './luck'
 import { decoyAt, duelShare, inSight, packed, sheds, silenced, unlitSide, wayOf } from './foes'
 import { armedWith, coneTiles, coverBetween, crosses, isGun, reaches, weaponOf } from './reach'
 import { ABOVE, coverShare, does, EACH_FRIEND, hangsOn, STILL, UNHURT } from './sheet'
 import { has, sideOn, within } from './skills'
 import { crack, groundAt, isLive, liveTiles, pour, smokeBetween } from './terrain'
-import { ARMS, BELOW_SHARE, SPARE_TURN, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FAR_COVER, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, HIGH_MOST, HIGH_SHARE, CALL_COST, CHARGE_MAX, JOIN_SHARE, JOINERS, MARK_SHARE, PAIR_SHARE, PLUNGE_SHARE, PUSH, SHIELD_SHARE, SHOCK, THROUGH } from './tuning'
+import { ARMS, BELOW_SHARE, BLAST_WEAR, SPARE_TURN, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FAR_COVER, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, HIGH_MOST, HIGH_SHARE, CALL_COST, CHARGE_MAX, JOIN_SHARE, JOINERS, MARK_SHARE, PAIR_SHARE, PLUNGE_SHARE, PUSH, SHIELD_SHARE, SHOCK, THROUGH } from './tuning'
 import { PARTS, RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
 
 /** What an attacker on that side can hit. A broken arm leaves that side of the Core open; a broken part is gone; and a
@@ -168,10 +168,10 @@ export function charge(s: State, by: string | null, cues: Cue[], how: () => void
   if (liveTiles(s) !== was) for (const u of standing(s)) if (!was.has(keyOf(u.x, u.z))) shock(s, by ?? u.id, u, [at(u)], cues)
 }
 /** A blast on those tiles breaks open whatever holds something there, and lights any oil. */
-export function blast(s: State, by: string | null, tiles: readonly Tile[], power: number, cues: Cue[]): void {
+export function blast(s: State, by: string | null, tiles: readonly Tile[], power: number, cues: Cue[], lights: readonly Tile[] = tiles): void {
   charge(s, by, cues, () => {
     for (const c of s.cover.filter((k) => (k.holds || k.shut) && tiles.some((t) => same(t, k.at)))) crack(s, c.id, power, cues)
-    const oil = tiles.filter((t) => groundAt(s, t) === 'oil')
+    const oil = lights.filter((t) => groundAt(s, t) === 'oil')
     if (oil.length) pour(s, oil, 'fire', cues)
   })
 }
@@ -185,7 +185,8 @@ export function linger(s: State, u: Unit, cues: Cue[]): void {
 export function drag(s: State, by: string, line: readonly Tile[], cues: Cue[]): void {
   for (const [i, t] of line.entries()) {
     const u = present(s).find((o) => same(at(o), t))
-    if (!u || u.held || setupOf(s.mission, u.id).fixed || setupOf(s.mission, u.id).steady) continue
+    // Vacuum is ground, and hovers feel none of it (docs/rpg/definition.md §4).
+    if (!u || u.held || setupOf(s.mission, u.id).fixed || setupOf(s.mission, u.id).steady || setupOf(s.mission, u.id).hovers) continue
     const path = [t], walls = wallsFor(s, u.id)
     for (const to of line.slice(Math.max(0, i - DRAG), i).reverse()) {
       if (walls.has(keyOf(...to)) || present(s).some((o) => same(at(o), to))) break
@@ -384,7 +385,8 @@ export function exchange(s: State, unit: string, strike: Strike, cues: Cue[]): v
   const mate = w.pattern === 'line' ? rowMate(s, unit, where, t) : has(s, unit, 'through') && setupOf(s.mission, unit).arms[strike.arm] === 'rifle' ? beyond(s, unit, t) : null, past = move === 'run' ? runTo(s, unit, where, t) : null
   let broke = hit(s, 'strike', unit, strike.arm, t.id, strike.part, cues, { called: strike.called })
   const aimed = cues.reduce<Part | undefined>((p, c) => (c.kind === 'hit' && c.by === 'strike' && c.target === t.id ? p ?? c.part : p), undefined)
-  if (move === 'blast' && !s.over) blast(s, unit, [at(t)], 0, cues)
+  // A scattergun's Blast lights the oil under her, and wears a barrel or a pipe beside her down by its power (docs/rpg/definition.md §4).
+  if (move === 'blast' && !s.over) blast(s, unit, [at(t), ...DIRS.map((d): Tile => [t.x + STEP[d][0], t.z + STEP[d][1]])], Math.floor(w.power * BLAST_WEAR), cues, [at(t)])
   if ((move === 'blast' || move === 'launch') && !s.over && !gone(t) && !setupOf(s.mission, t.id).fixed) push(s, unit, t, at(a), PUSH[move], cues)
   if (move === 'pin' && !gone(t)) { t.pinned = true; cues.push({ kind: 'pinned', unit: t.id }) }
   if (move === 'hose' && !s.over) {

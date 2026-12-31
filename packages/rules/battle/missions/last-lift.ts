@@ -15,7 +15,7 @@ export const LAST_LIFT: Mission = {
   ],
   // The lift, and the cannon's barrel pointing at it.
   blocked: [[0, 2], [1, 2], [2, 2]],
-  cover: [{ id: 'crate', at: [5, 3], hp: 10 }],
+  cover: [{ id: 'crate', at: [5, 3] }],
   units: [
     { id: 'her', side: 'crew', at: [2, 5], face: 'N', hp: { core: 30, left: 12, right: 12, legs: 14 }, arms: { left: null, right: 'rifle' },
       charge: 1, move: 4, climb: 1, every: 100, first: 0, reactions: ['join'] },

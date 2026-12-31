@@ -20,7 +20,7 @@ export const SHIFT_CHANGE: Mission = {
     '0000000000',
   ],
   blocked: [[7, 5], [8, 5], [3, 5]],
-  cover: [{ id: 'crate', at: [5, 4], hp: 10 }, { id: 'drum', at: [3, 2], hp: 10 }],
+  cover: [{ id: 'crate', at: [5, 4] }, { id: 'drum', at: [3, 2] }],
   units: [
     { ...CREW, id: 'her', at: [0, 3], face: 'E', arms: { left: null, right: 'rifle' }, first: 0 },
     { ...CREW, id: 'blade', at: [1, 5], face: 'E', arms: { left: null, right: 'blade' }, first: 20 },

@@ -36,7 +36,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   flood: {
     heights: ['2222222222', '2100000012', '1100000011', '1000000001', '1000000001', '1100000011', '2100000012', '2210000122'],
     blocked: [[2, 3], [7, 3]],
-    cover: [{ id: 'crate', at: [3, 5], hp: 10 }, { id: 'pipe', at: [7, 5], hp: 10, holds: 'water' }, { id: 'barrel', at: [8, 6], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [3, 5] }, { id: 'pipe', at: [7, 5], hp: 10, holds: 'water' }, { id: 'barrel', at: [8, 6], hp: 8, holds: 'oil' }],
     floor: { cables: [[5, 6]] },
     five: { her: [[3, 7], 0], blade: [[4, 6], 15], gun: [[5, 7], 30], net: [[6, 7], 45], med: [[2, 7], 60] },
     her: { at: [5, 0], arms: { left: 'rifle', right: 'cannon' }, hp: { core: 44, left: 18, right: 30, legs: 26 }, hovers: true },
@@ -51,7 +51,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   // you wear her down, and crowding her is what she punishes.
   decoy: {
     heights: ['2222222222', '1122112211', '0000000000', '0000000000', '0001001000', '0001001000', '0000000000', '0000000000'],
-    cover: [{ id: 'crate', at: [2, 5], hp: 10 }, { id: 'bales', at: [7, 5], hp: 10 }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 5] }, { id: 'bales', at: [7, 5] }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
     five: { her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] },
     her: { at: [5, 0], arms: { left: 'rifle', right: 'cannon' }, hp: { core: 50, left: 34, right: 34, legs: 36 }, move: 0, guarded: true },
     chorus: [voice([4, 1], 55), { id: 'left', at: [6, 1], face: 'S', arms: GUNS, first: 65 }],
@@ -66,7 +66,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   burn: {
     heights: ['2222111111', '2211110000', '1100000000', '0000000000', '0000000011', '0000000011', '0000000000', '0000000000'],
     blocked: [[6, 2]],
-    cover: [{ id: 'crate', at: [2, 5], hp: 10 }, { id: 'pipe', at: [7, 3], hp: 10, holds: 'water' }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 5] }, { id: 'pipe', at: [7, 3], hp: 10, holds: 'water' }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
     floor: { lies: { oil: [[5, 4], [6, 4], [5, 5]] } },
     five: { her: [[4, 7], 0], blade: [[5, 6], 15], gun: [[3, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] },
     her: { at: [3, 1], arms: { left: 'rifle', right: 'cannon' }, hp: { core: 54, left: 18, right: 20, legs: 22 } },
@@ -81,7 +81,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   // break it twice. Her big attack is on the line you came in on.
   shrug: {
     heights: ['1111221111', '2210000122', '2100000012', '1000000001', '0000000000', '0001111000', '0000000000', '0000000000'],
-    cover: [{ id: 'crate', at: [2, 4], hp: 10 }, { id: 'bales', at: [7, 4], hp: 10 }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 4] }, { id: 'bales', at: [7, 4] }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
     five: { her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] },
     her: { at: [5, 0], arms: { left: 'rifle', right: 'cannon' }, hp: { core: 40, left: 16, right: 18, legs: 20 } },
     chorus: [voice([4, 1], 55), { id: 'left', at: [1, 1], face: 'S', arms: GUNS, first: 65 }, light({ id: 'high', at: [8, 1], face: 'S', arms: RIFLE, first: 75 })],
@@ -96,7 +96,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   unseen: {
     heights: ['1111111111', '1200000021', '1000000001', '0000000000', '0000000000', '1000000001', '2100000012', '2100000012'],
     blocked: [[2, 2], [7, 2], [4, 4], [1, 5], [8, 5]],
-    cover: [{ id: 'crate', at: [3, 3], hp: 10 }, { id: 'bales', at: [6, 5], hp: 10 }, { id: 'drum', at: [5, 2], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [3, 3] }, { id: 'bales', at: [6, 5] }, { id: 'drum', at: [5, 2], hp: 8, holds: 'oil' }],
     five: { her: [[4, 7], 0], blade: [[5, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[5, 7], 60] },
     her: { at: [5, 1], arms: { left: 'blade', right: 'cannon' }, hp: { core: 44, left: 18, right: 20, legs: 22 }, move: 4 },
     chorus: [voice([4, 1], 55), { id: 'left', at: [1, 1], face: 'S', arms: GUNS, first: 65 }, light({ id: 'high', at: [8, 1], face: 'S', arms: RIFLE, first: 75 })],
@@ -111,7 +111,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   freeze: {
     heights: ['2222222222', '1111111111', '0000000000', '0000000000', '0000000000', '0000000000', '1000000001', '1000000001'],
     blocked: [[3, 3], [3, 4], [6, 3], [6, 4]],
-    cover: [{ id: 'crate', at: [1, 4], hp: 10 }, { id: 'bales', at: [8, 4], hp: 10 }, { id: 'pipe', at: [5, 5], hp: 8, holds: 'water' }],
+    cover: [{ id: 'crate', at: [1, 4] }, { id: 'bales', at: [8, 4] }, { id: 'pipe', at: [5, 5], hp: 8, holds: 'water' }],
     five: { her: [[4, 7], 0], blade: [[5, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[2, 7], 60] },
     her: { at: [4, 1], arms: { left: 'rifle', right: 'cannon' }, hp: { core: 46, left: 18, right: 20, legs: 22 }, move: 4 },
     chorus: [voice([5, 1], 55), { id: 'left', at: [1, 1], face: 'S', arms: GUNS, first: 65 }, light({ id: 'high', at: [8, 0], face: 'S', arms: RIFLE, first: 75 })],
@@ -126,7 +126,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   pack: {
     heights: ['1112222111', '1110000111', '0000000000', '0000000000', '0100000010', '0100000010', '0000000000', '0000000000'],
     blocked: [[3, 3], [6, 3]],
-    cover: [{ id: 'crate', at: [2, 5], hp: 10 }, { id: 'bales', at: [7, 5], hp: 10 }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 5] }, { id: 'bales', at: [7, 5] }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
     five: { her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] },
     her: { at: [5, 0], arms: { left: 'blade', right: 'cannon' }, hp: { core: 46, left: 18, right: 30, legs: 26 }, move: 1 },
     chorus: [voice([4, 1], 55), { id: 'left', at: [1, 1], face: 'S', arms: KNIFE, first: 65 }, { id: 'high', at: [8, 1], face: 'S', arms: KNIFE, first: 75 }, light({ id: 'right', at: [6, 1], face: 'S', arms: KNIFE, first: 60 })],
@@ -140,7 +140,7 @@ const YARDS: Readonly<Partial<Record<Way, Yard>>> = {
   // that isn't lit, and which that is is on the forecast before anybody moves.
   unlit: {
     heights: ['2222222222', '2110000112', '1000000001', '0000000000', '0000000000', '0011001100', '0000000000', '0000000000'],
-    cover: [{ id: 'crate', at: [1, 4], hp: 10 }, { id: 'bales', at: [8, 4], hp: 10 }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [1, 4] }, { id: 'bales', at: [8, 4] }, { id: 'barrel', at: [5, 2], hp: 8, holds: 'oil' }],
     five: { her: [[4, 7], 0], blade: [[5, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[5, 7], 60] },
     her: { at: [4, 0], arms: { left: 'blade', right: 'cannon' }, hp: { core: 84, left: 18, right: 30, legs: 26 } },
     chorus: [voice([5, 1], 55), { id: 'left', at: [1, 2], face: 'S', arms: GUNS, first: 65 }, light({ id: 'high', at: [8, 0], face: 'S', arms: RIFLE, first: 75 })],

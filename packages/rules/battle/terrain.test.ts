@@ -1,6 +1,6 @@
 // Ground that changes, in a turn, and what a terminal does (docs/rpg/definition.md §4).
 import { describe, expect, it } from 'vitest'
-import { ARMS, begin, BURN, DARK_REACH, FIRE_FOR, flooded, foeTurn, forecast, groundAt, heightAt, isLive, LIVE_FOR, liveTiles, painted, play, reachable, SHOCK, smashes, SMOKE_FOR, strikes, take, throws, unitOf, weaponOf, type ArmId, type Mission, type Part, type State, type SwitchSetup, type Tile, type Turn, type UnitSetup } from './index'
+import { ARMS, begin, BLAST_WEAR, MISSIONS, theirs, BURN, DARK_REACH, FIRE_FOR, flooded, foeTurn, forecast, groundAt, heightAt, isLive, LIVE_FOR, liveTiles, painted, play, reachable, SHOCK, smashes, SMOKE_FOR, strikes, take, throws, unitOf, weaponOf, type ArmId, type Mission, type Part, type State, type SwitchSetup, type Tile, type Turn, type UnitSetup } from './index'
 
 const HP: Record<Part, number> = { core: 30, left: 12, right: 12, legs: 14 }
 const rig = (id: string, side: 'crew' | 'foe', at: Tile, more: Partial<UnitSetup> = {}): UnitSetup => ({
@@ -79,6 +79,17 @@ describe('oil, barrels and blasts', () => {
     const s = start(board([rig('a', 'crew', [3, 4], { arms: armed('scattergun'), charge: 1, charged: true }), rig('x', 'foe', [3, 3], { first: 999 })], { floor: { lies: { oil: [[3, 3], [3, 2]] } } }))
     const { state } = take(s, go([3, 4], { strike: { target: 'x', arm: 'right', charged: true } }))
     expect([groundAt(state, [3, 3]), [unitOf(state, 'x').x, unitOf(state, 'x').z]]).toEqual(['fire', [3, 2]])
+  })
+  it('a charged blast wears down a barrel beside whoever it hits, by the scattergun’s power (definition §4)', () => {
+    const s = start(board([rig('a', 'crew', [3, 5], { arms: armed('scattergun'), charge: 1, charged: true }), rig('x', 'foe', [3, 4], { first: 999 })], { cover: [{ ...barrel, at: [4, 4], hp: 20 }] }))
+    const { state } = take(s, go([3, 5], { strike: { target: 'x', arm: 'right', charged: true } }))
+    expect(state.cover.find((c) => c.id === 'barrel')!.hp).toBe(20 - Math.floor(ARMS.scattergun.weapon!.power * BLAST_WEAR))
+  })
+  it('a big attack wears a barrel it lands on down, and breaks it open when that’s spent', () => {
+    const s = start(board([rig('a', 'crew', [0, 6]), rig('x', 'foe', [6, 0], { fixed: true })], { cover: [{ ...barrel, hp: 30 }], counts: [{ id: 'c', unit: 'x', part: 'right', at: 40, tiles: [[3, 3]], power: 10 }] }))
+    expect(play(s, go([0, 6])).state.cover.find((c) => c.id === 'barrel')!.hp).toBe(20)
+    const weak = start(board([rig('a', 'crew', [0, 6]), rig('x', 'foe', [6, 0], { fixed: true })], { cover: [barrel], counts: [{ id: 'c', unit: 'x', part: 'right', at: 40, tiles: [[3, 3]], power: 10 }] }))
+    expect(groundAt(play(weak, go([0, 6])).state, [3, 3])).toBe('fire')
   })
   it('a big attack lights what it lands on', () => {
     const s = start(board([rig('a', 'crew', [0, 6]), rig('x', 'foe', [6, 0], { fixed: true })], { counts: [{ id: 'c', unit: 'x', part: 'right', at: 40, tiles: [[3, 3]] }], floor: { lies: { oil: [[3, 3], [4, 3]] } } }))
@@ -169,6 +180,10 @@ describe('terminals', () => {
     expect(['b', 'x', 'y', 'z'].map((id) => at(state, id))).toEqual([[1, 2], [2, 2], [6, 2], [5, 3]])
     expect(cues.filter((c) => c.kind === 'push')).toHaveLength(2)
   })
+  it('leaves a hover where she is: vacuum is ground, and she feels none of it', () => {
+    const s = start(board([a, rig('x', 'foe', [4, 2], { hovers: true })], { switches: [lever({ does: 'airlock', tiles: row(2, 0, 6) })] }))
+    expect(at(take(s, press).state, 'x')).toEqual([4, 2])
+  })
   it('stops them at whoever’s in the way', () => {
     const s = start(board([a, rig('x', 'foe', [0, 2], { steady: true }), rig('y', 'foe', [2, 2])], { switches: [lever({ does: 'airlock', tiles: row(2, 0, 6) })] }))
     expect(at(take(s, press).state, 'y')).toEqual([1, 2])
@@ -182,6 +197,10 @@ describe('terminals', () => {
     const wired = (anyone?: true) => start(board([rig('a', 'crew', [3, 5], { first: 500 }), rig('x', 'foe', [0, 6], { first: 0, charge: 1, move: 0, arms: armed('blade') })], { floor: { lies: { water: row(5, 0, 4) } }, switches: [lever({ ...(anyone && { anyone }) })] }))
     expect([foeTurn(wired(true)).use, foeTurn(wired()).use]).toEqual(['lever', undefined])
   })
+  it('from the second act on, a terminal on their half of the board is theirs, and the foe throws it when it hurts you more', () => {
+    const laid = (mark: 1 | 2, ours?: true) => start(theirs(board([rig('a', 'crew', [3, 5], { first: 500 }), rig('x', 'foe', [0, 6], { first: 0, charge: 1, move: 0, arms: armed('blade') })], { mark, floor: { lies: { water: row(5, 0, 4) } }, switches: [lever({ ...(ours && { ours }) })] })))
+    expect([foeTurn(laid(2)).use, foeTurn(laid(1)).use, foeTurn(laid(2, true)).use]).toEqual(['lever', undefined, undefined])
+  })
 })
 
 describe('somebody in a Collar', () => {
@@ -190,5 +209,28 @@ describe('somebody in a Collar', () => {
     const s = start(board([rig('a', 'crew', [3, 4], { arms: armed('maul'), charge: 1, charged: true }), held]))
     const { state } = take(s, go([3, 4], { strike: { target: 'x', arm: 'right', part: 'legs', charged: true } }))
     expect([unitOf(state, 'x').x, unitOf(state, 'x').z]).toEqual([3, 3])
+  })
+})
+
+describe('cover by the Mark (definition §4)', () => {
+  it('takes 10 at the first Mark, then 12, 15 and 18; a barrel keeps its own', () => {
+    const plain = { id: 'crate', at: [3, 3] as Tile }, oil = { id: 'barrel', at: [4, 3] as Tile, hp: 8, holds: 'oil' as const }
+    for (const [mark, hp] of [[1, 10], [2, 12], [3, 15], [4, 18]] as const) {
+      const s = start(board([rig('a', 'crew', [0, 6]), far], { mark, cover: [plain, oil] }))
+      expect(s.cover.map((c) => c.hp)).toEqual([hp, 8])
+    }
+  })
+  it('is never a hover’s: shots at her pass any cover by', () => {
+    const shoot = (hovers: boolean) => { const s = start(board([rig('a', 'crew', [3, 6]), rig('x', 'foe', [3, 2], { ...(hovers && { hovers: true as const }), first: 999 })], { cover: [{ id: 'crate', at: [3, 3] }] })); return hits(s, go([3, 6], { strike: { target: 'x', arm: 'right' } })) }
+    expect(shoot(true)[0]![3]).toBeGreaterThan(shoot(false)[0]![3] as number)
+  })
+})
+
+describe('on paper (definition §4, "Where you stand is what you hit")', () => {
+  it('a guard’s Core has 18', () => {
+    // A guard in her full rig: the shield and the gun. A light one carries less, and her Core is less too.
+    const guards = ['dry-lock', 'shift-change'].flatMap((id) => MISSIONS[id]!.units.filter((u) => u.side === 'foe' && !u.fixed && !u.tier && u.arms.left === 'shield'))
+    expect(guards.length).toBeGreaterThan(0)
+    for (const g of guards) expect([g.id, g.hp.core]).toEqual([g.id, 18])
   })
 })

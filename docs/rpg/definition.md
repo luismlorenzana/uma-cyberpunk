@@ -199,7 +199,9 @@ mission, and a random limb can't be planned for. With five units and ten minutes
 facing change how much a hit does, never whether it lands. The burst still plays out shot by shot, on the parts you were
 told.
 
-The seed still decides which foes and salvage a contract brings, and settles the AI's ties.
+The seed decides nothing inside a fight: two seeds play the same. A contract's foes and salvage follow its twist, which is how often
+it's been won, and the AI settles its ties by the order it weighs them in
+([#399](https://github.com/luismlorenzana/uma-cyberpunk/issues/399)).
 
 ### Where you stand is what you hit
 
@@ -232,19 +234,20 @@ breaks it. A guard's Core has 18: a blade from behind does 21.
 | Rule | |
 |---|---|
 | **Height** | Four levels. Each level above her is +25%, up to +50%; below her is −25%. Long weapons reach one tile further for each level |
-| **Cover** | Real things: a crate, a low wall, a parked loader. A shot that crosses one does half. It breaks after 10 damage. Two levels up, or the other side, and it doesn't help her |
+| **Cover** | Real things: a crate, a low wall, a parked loader. A shot that crosses one does half. It breaks after 10 damage at the first Mark, and 12, 15 and 18 at the next three, as the Mark table goes (`COVER_HP`); a barrel or a pipe keeps its own. Two levels up, or the other side, and it doesn't help her. A hover never uses it |
 | **Pushing** | Mauls, shields and blasts push. Off a ledge is 6 to the Legs for each level. Into someone, 4 to both |
 | **Zones** | Walking next to a standing foe stops you. A Thruster can learn to ignore it |
 
 ### Charge: spend it or hold it
 
-Three pips, one more each turn, shown on the ring at her feet, theirs too. **Hold:** a turn without a strike earns one extra.
+Three pips, one more each turn, shown on the ring at her feet, theirs too. **Hold:** a turn of moving or nothing at all earns one
+extra; a turn that works a terminal, a job, a signature, a Collar or a barrel earns none, which is what the bands were measured with.
 If she stayed where she was as well, her next turn comes a quarter sooner.
 
 | Spend it on your turn | Or hold it for theirs (one pip each) |
 |---|---|
 | Her weapon's charged move (1) | **Counter:** hit back when she's hit from the front or side |
-| Her role's action (1 or 2) | **Cover:** step in front of the crewmate beside her, with a shield arm |
+| Her role's action (1 to 3: Lock on a Herald is 3, as the Tech table has it) | **Cover:** step in front of the crewmate beside her, with a shield arm |
 | Her signature (3) | **Crossfire:** join a crewmate's attack, on your turns too |
 
 An empty ring means nobody answers. You can see that on every foe before you choose one.
@@ -283,7 +286,7 @@ A Deck's hacks work every time and cost Charge by rank. She needs no line of sig
 | Thing | What happens |
 |---|---|
 | **A barrel or a pipe** | It's cover that holds something. Strike it, or wear it down, and it runs out over its own tile and the four beside it |
-| **A blast** | A shell, a scattergun's Blast or a big attack lights any oil it lands on, and wears barrels and pipes down as well |
+| **A blast** | A shell, a scattergun's Blast or a big attack lights any oil it lands on, and wears barrels and pipes down as well, by its power. A scattergun's Blast lights the oil under her, and wears a barrel or a pipe beside her down by half its power, 4 (`BLAST_WEAR`): at its whole power a capital's barrel went at once, and Far Meridian's Herald with it, eight in eight for a careful player |
 | **A cable** | Whoever throws it, it's live for a round. One that was cut before you came is live all the time. It only does something if there's water or grating beside it |
 
 **What a terminal does,** once each:
@@ -296,9 +299,12 @@ A Deck's hacks work every time and cost Charge by rank. She needs no line of sig
 | **Lights** | Off for a round. No gun reaches past two tiles, theirs or yours |
 | **Airlock** | Drags its whole line two tiles toward it, the nearest first. Anchors and heavy rigs stay put |
 
-Some are theirs to throw as well, and a foe does it when it hurts you more than it hurts them. Hovers feel none of the ground.
-The forecast paints the whole chain before you light it. Every board has at least one, and it's there to be used on
-purpose, by both sides.
+Some are theirs to throw as well, and a foe does it when it hurts you more than it hurts them: from the second act on, every terminal
+on their half of the board, past the middle line between the five and them, is theirs too (`theirs`), except a terminal a Deck works for
+the goal and a contract's. Today that's the gate's lights and the approach's cable; re-measured with them theirs, every board stayed in
+its band, so none is kept the crew's (`ours`). Hovers feel none of the ground, an airlock's vacuum included; smoke is air, not ground, and
+halves a shot at a hover as at anyone. The forecast paints the whole chain before you light it. Every board has at least one, and
+it's there to be used on purpose, by both sides, except the opening and Shift change, which show only what they teach.
 
 ### Big attacks
 
