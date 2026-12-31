@@ -104,10 +104,20 @@ her bar, and only with time together):
 | **A post** | Posted to a room, she's there on Duty watch three days in four, where a hand finds her; on her day off she's free in the mess all day ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353), [the ship](ship.md#posting-the-crew)) |
 | **A swap** | Whoever covers stands the watch, and can be lent a hand there; whoever's relieved is free in the mess for a meal (+10 each) |
 | **A port day** | Going somewhere with her is going ashore: an outing (+30, both visits of the part) is only ashore, twice a week, so a port day is where crew life gives most |
-| **Shore leave** | The market stocks the galley and buys kept parts, the café sits up to four for a meal, and the quay's the way back aboard |
+| **Shore leave** | Only in a freed capital: until one's free, a port day's crew stay aboard, and an outing or a date ashore waits. Ashore, the market stocks the galley and buys kept parts, the café sits up to three for a meal, as any table does, and the quay's the way back aboard |
 
-The rules are the roster's (`apps/web/src/roster.ts`): a visit to someone on watch that isn't a hand is refused, and so is an outing
-aboard, each saying why. The watch bill offers a hand to whoever's on watch.
+The rules are the roster's (`apps/web/src/roster.ts`), each refusal saying why:
+- a visit to someone on watch that isn't a hand, and a hand to someone off watch, wherever the ship has her (`location` in
+  `apps/web/src/ship/watch.ts`: Life's rotation, with the posts and today's swap over it);
+- an outing aboard, and an outing or a date ashore with no shore leave (`shoreLeave` in `apps/web/src/ship/ship.ts`: a port day's second
+  watch with a freed capital to put in at).
+
+**A hand is played from the screen** ([#410](https://github.com/luismlorenzana/uma-cyberpunk/issues/410)). A visit to someone on watch
+opens her door, with "Lend a hand", and the watch bill offers the same on each on-watch row: the one visit there, as Life's own hand goes
+(`handFor`), and its result says what it gave. The swap reads the posts, so the bill never offers one the rule refuses. Life's own visit
+still reads Life's placement, which knows nothing of posts, swaps or shore leave, so it can draw a posted woman on her day off at her old
+work, or someone ashore before a capital's freed; the roster refuses what doesn't fit, and
+[uma-platform#513](https://github.com/luismlorenzana/uma-platform/issues/513) asks for the game's places to be Life's.
 
 ## The Crew Book
 
@@ -151,7 +161,7 @@ The canon's dates (`games/cyberpunk/hub.md`, "Dates aboard"), on Life's shared r
 | | |
 |---|---|
 | **When** | Once she's dating you, a date's open every day: the Date tab or the evening, each spending the second watch, after you confirm |
-| **Where** | Aboard, in the ship's small rooms and her cabin, or ashore on a port day; never on an operation |
+| **Where** | Aboard, in the ship's small rooms and her cabin, or ashore on shore leave; never on an operation: the roster refuses a date while a fight, a sortie or a chapter's scene is open |
 | **How it ends** | In her night, which she starts, in her cabin or yours; the door closes, and a no is hers, with nothing lost (`notTonight`, Life's) |
 | **What it gives** | Her night fills her Morale; a date that ends without one gives Life's shared points |
 
@@ -202,7 +212,8 @@ release assignments.
 | The calendar from the pack, the week, a festival to dusk, a visit, a channel evening, a date and her night | The playthrough's week on the phone, on the golden pack (`apps/web/scripts/week.mjs`) |
 | Both weddings, the log and the replay links | The playthrough's week with `--endings`; `homeLife.test.ts` |
 | Morale's own numbers | `morale.test.ts`; Uma Design's `bonds.fill` chart |
-| A hand on watch, outings ashore, a swap, Open Channel, the Free Days | `watch.test.ts` |
+| A hand on watch, outings ashore and shore leave, a swap on opposite shifts, dates never on an operation, Open Channel, the Free Days | `watch.test.ts` |
+| A hand from the on-watch door and the watch bill, at her post and covering a swap | `hand.test.tsx` |
 | A post's hand and its day off | `posts.test.ts` |
 | The Crew Book and its ties | `people.test.ts` |
 | An ending's own conditions | `relationship.test.ts` |

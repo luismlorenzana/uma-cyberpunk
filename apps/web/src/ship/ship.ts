@@ -34,7 +34,7 @@ export const ship: Module<Ship, Order> = {
   apply(state, order, world) {
     if (order.type === 'ship/exchange') {
       const life = world.read<LifeState>('life')
-      if (!life || !exchangeAllowed(life, order.exchange, state.exchange)) return refuse('That swap isn’t open.')
+      if (!life || !exchangeAllowed(life, order.exchange, state.exchange, state.posts)) return refuse('That swap isn’t open.')
       return { state: { ...state, exchange: order.exchange } }
     }
     if (order.type === 'ship/ready') return { state: { ...state, ready: true } }
@@ -115,6 +115,18 @@ export async function chart(library: Library) {
     return { ...system, name: place?.name ?? '', ...(last && { last }) }
   }))
 }
+
+const charts = new WeakMap<Library, Promise<System[]>>()
+let charted: readonly System[] = []
+/** The five systems, read from the pack once a library. The deck reads them before anything can be done aboard, and the roster's rules,
+ * which can't wait for the pack, use the ones read last (`shoreLeave`). */
+export function systemsOf(library: Library) {
+  if (!charts.has(library)) charts.set(library, chart(library).then((systems) => { charted = systems; return systems }))
+  return charts.get(library)!
+}
+
+/** Shore leave today (docs/life.md, "Watches and ports"): a port day's second watch with a freed capital to put in at. */
+export const shoreLeave = (life: LifeState, story?: StoryState, systems: readonly System[] = charted) => !!destinationOf(systems, life, story)
 
 export function canLand(life: LifeState, ship: Ship, free: boolean) {
   return ship.ready && free && life.part === 'second' && !!portOn('cyberpunk', life.day)

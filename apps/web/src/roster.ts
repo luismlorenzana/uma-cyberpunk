@@ -1,6 +1,7 @@
-import { life, PORT, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import { life, PORT, portOn, STRANGER, type LifeState } from '@luismlorenzana/uma-life'
+import type { RpgState } from '@cyber/rules/battle'
 import { tuneMorale } from './morale'
-import { arrivals, type Ship } from './ship/ship'
+import { arrivals, shoreLeave, type Ship } from './ship/ship'
 import { canSee, location } from './ship/watch'
 import { awayOf, type Economy } from './ship/economy'
 import { refuse, type StoryState } from '@luismlorenzana/uma-engine'
@@ -18,17 +19,30 @@ export function rosterAt(state: LifeState, aboard: ReadonlySet<number>) {
 // Life plays our Morale from the moment this module loads, before the first day (docs/life.md, "Morale aboard").
 tuneMorale()
 
+const NO_LEAVE = 'Shore leave is in a freed capital, and there’s none to put in at today.'
+const ashoreToday = (state: LifeState) => state.part === 'second' && !!portOn('cyberpunk', state.day)
+
 export const roster: typeof life = {
   ...life,
   apply(state, order, world) {
     // Watches and ports (docs/life.md, "Watches and ports"): on watch, the one visit is a hand at her post; and going somewhere with her,
     // on a ship, is going ashore, on a port day.
+    // A hand is for her watch, wherever the ship has her: at her post, covering a swap, or on Life's own rotation.
     if (order.type === 'life/visit') {
-      const bill = world.read<Ship>('ship')
+      const bill = world.read<Ship>('ship'), shore = shoreLeave(state, world.read<StoryState>('story'))
+      const at = (id: string) => location(state, id, bill, shore)
+      if (order.as === 'hand' && order.with.some(id => at(id).doing !== 'work')) return refuse('A hand is for her watch, at her post.')
       if (order.as !== 'hand' && order.with.some(id => !canSee(state, id, bill))) return refuse('She’s on watch. Lend her a hand at her post, or try later.')
-      if (order.as === 'outing' && order.with.some(id => location(state, id, bill).area !== PORT)) return refuse('Going somewhere with her is going ashore, on a port day.')
+      if (order.as === 'outing' && order.with.some(id => at(id).area !== PORT)) return refuse(ashoreToday(state) ? NO_LEAVE : 'Going somewhere with her is going ashore, on a port day.')
       // Out on a cutter, she isn't aboard to see (docs/ship.md, "The cutters").
       if (order.with.some(id => awayOf(world.read<Economy>('stores')).includes(id))) return refuse('She’s out on a cutter.')
+    }
+    // A date (docs/life.md, "Dates aboard"): never on an operation, and ashore only on shore leave.
+    if (order.type === 'life/evening' && order.as === 'date') {
+      const rpg = world.read<RpgState>('rpg')
+      if (rpg?.fight || rpg?.sortie || world.read<StoryState>('story')?.run) return refuse('Not on an operation. After it’s over.')
+      const venues = order.with.map(id => state.cast[id]?.dates?.find(d => d.n === order.date)?.availability?.venue)
+      if (venues.includes('port') && !shoreLeave(state, world.read<StoryState>('story'))) return refuse(NO_LEAVE)
     }
     if (order.type !== 'life/cast') return life.apply(state, order, world)
     const cast = Object.fromEntries(Object.entries(order.cast).map(([id, entry]) =>

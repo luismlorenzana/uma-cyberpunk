@@ -3,9 +3,9 @@ import { hasPlayed, type Party, type StoryState } from '@luismlorenzana/uma-engi
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { CONTINUES, intro, partiesOf, resume, routeFor, type Entry, type Route } from './chapters'
 import './chapters.css'
-import { canSee, contact } from './ship/watch'
-import type { LifeState } from '@luismlorenzana/uma-life'
-import type { Ship } from './ship/ship'
+import { canSee, contact, handFor, handSays } from './ship/watch'
+import { bondOf, type LifeState } from '@luismlorenzana/uma-life'
+import { systemsOf, type Ship } from './ship/ship'
 import './ship/watches.css'
 import { VisitDate } from './Dates'
 import { logOf } from './homeLife'
@@ -50,17 +50,14 @@ export function withChapters(Day: ComponentType) {
       }, () => { if (live) settle(story) })
       return () => { live = false }
     }, [library, story, underway, settled])
+    // The ship's shore leave reads the systems, so they're read as the day opens, even straight into a visit after a reload.
+    useEffect(() => { void systemsOf(library).catch(() => {}) }, [library])
     if (underway && settled !== story && !problem) return <div className="ue-wait" role="status"><i /></div>
     const caller = path.startsWith('life/visit/') ? path.split('/')[2] : undefined
     const life = state<LifeState>('life')
     if (caller && life?.cast[caller]) {
       const unseen = !contact(life, caller, story)
-      if (unseen || !canSee(life, caller, state<Ship>('ship'))) return <div className="cp-call-door">
-        <h1>{person(caller)?.name}</h1>
-        {unseen ? <button className="ue-button" data-main onClick={() => go(`life/her/${caller}`)}>Her page</button>
-          : <p>On watch</p>}
-        <button className="ue-button" onClick={() => go('home')}>Back</button>
-      </div>
+      if (unseen || !canSee(life, caller, state<Ship>('ship'))) return <OnWatch key={caller} id={caller} unseen={unseen} />
     }
     return <>
       <Day />
@@ -76,6 +73,28 @@ export function withChapters(Day: ComponentType) {
       {problem && <p role="alert" className="cp-fault">{problem}</p>}
     </>
   }
+}
+
+/** Someone you can't sit down with: not yet reachable, so her page; or on watch, where the one visit is a hand at her post (docs/life.md,
+ * "Watches and ports"). */
+function OnWatch({ id, unseen }: { id: string; unseen: boolean }) {
+  const { person, go, send, state } = useGame()
+  const [done, setDone] = useState(''), [why, say] = useState('')
+  const name = person(id)?.name ?? 'Crew member'
+  function hand() {
+    const before = bondOf(state<LifeState>('life')!, id).bar
+    const reply = send(handFor(state<LifeState>('life')!, id))
+    if (!reply.ok) { say(reply.reason); return }
+    setDone(handSays(name, bondOf(state<LifeState>('life')!, id).bar - before))
+  }
+  return <div className="cp-call-door">
+    <h1>{name}</h1>
+    {unseen ? <button className="ue-button" data-main onClick={() => go(`life/her/${id}`)}>Her page</button>
+      : done ? <p role="status" data-hand>{done}</p>
+      : <><p>On watch</p><button className="ue-button" data-main data-hand onClick={hand}>Lend a hand</button></>}
+    <button className="ue-button" onClick={() => go('home')}>{done ? 'Go on' : 'Back'}</button>
+    {why && <p role="alert">{why}</p>}
+  </div>
 }
 
 export default function Chapters() {
