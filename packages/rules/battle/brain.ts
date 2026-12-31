@@ -57,8 +57,7 @@ export function foeTurn(s: State): Turn {
   const kept = s.mission.goal.kind === 'hold' ? s.mission.goal.unit : null, workers = hackers(s)
   const ward = guards ? unitOf(s, guards) : null, close = !!escort && !!ward?.held
   const post = ward && (close ? behind(ward) : at(ward))
-  // Whoever's shut the other ways out is waiting by the last.
-  const door = wayOf(s, id) === 'seal' && s.sealed.length > 0 ? openExits(s)[0]?.tiles : undefined
+  const door = lastWay(s, id)
   const crowd = (to: Tile) => (door ? -0.6 * Math.min(...door.map((t) => distance(to, t))) : 0)
   const stay = (to: Tile) => crowd(to) + (post ? -(close ? 30 : 0.4) * distance(to, post) : 0)
   let best: { turn: Turn; worth: number } | null = null
@@ -67,8 +66,9 @@ export function foeTurn(s: State): Turn {
   const { duel } = s, mine = (target: string) => !duel || (duel.by === id ? target === duel.whom : target !== duel.whom || wayOf(s, id) !== 'duel')
   const runs = setupOf(s.mission, id).runs, ordered = runs ? machineTurn(s, id, runs) : null
   if (ordered) return ordered
-  const all = strikes(s, id), fair = all.filter((o) => mine(o.target))
-  for (const o of fair.length || duel?.by === id ? fair : all) {
+  const fair = strikes(s, id).filter((o) => mine(o.target))
+  // Never the one she picked, even with nobody else in reach: the others hold, or move.
+  for (const o of fair) {
     const picks: (Part | undefined)[] = weaponOf(s, id, o.arm)!.pattern === 'all' ? [undefined] : o.parts
     for (const part of picks) {
       const turn: Turn = { unit: id, to: o.to, strike: { target: o.target, arm: o.arm, ...(part && { part }) } }
@@ -79,10 +79,15 @@ export function foeTurn(s: State): Turn {
   for (const o of throws(s, id)) { const turn: Turn = { unit: id, to: o.to, use: o.what }, does = harm(s, take(s, turn).cues, side); if (does > 0) weigh(turn, does + stay(o.to) - 0.01 * o.path.length) }
   if (best) return (best as { turn: Turn }).turn
   // Nothing to strike with, or nobody in reach: get in someone's way.
-  const crew = freed ? [freed] : duel?.by === id ? [unitOf(s, duel.whom)] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side)
+  // In a duel the rest go for somebody else of yours: the one she picked is hers.
+  const leaves = (u: { id: string }) => !!duel && duel.by !== id && wayOf(s, id) === 'duel' && u.id === duel.whom
+  const crew = freed ? [freed] : duel?.by === id ? [unitOf(s, duel.whom)] : kept ? [unitOf(s, kept)] : standing(s).filter((u) => sideOf(s, u.id) !== side && !leaves(u))
   for (const step of reachable(s, id)) weigh({ unit: id, to: step.to }, -Math.min(...crew.map((u) => distance(step.to, at(u)))) + stay(step.to) - 0.01 * step.path.length - (step.path.some((t) => isLive(s, t)) || groundAt(s, step.to) === 'fire' ? 4 : 0))
   return best!.turn
 }
+
+/** Where whoever's shut the other ways out waits: by the last, once it's the last (docs/foes.md, `seal`). Not before. */
+export const lastWay = (s: State, id: string): readonly Tile[] | undefined => (wayOf(s, id) === 'seal' && s.sealed.length > 0 && openExits(s).length === 1 ? openExits(s)[0]!.tiles : undefined)
 
 /** A machine's turn: its one order, which anybody can read off it. It never does anything else. */
 function machineTurn(s: State, id: string, runs: 'guard' | 'march' | 'shoot'): Turn {

@@ -1,6 +1,6 @@
 import { solid, aimedAt, at, atPar, behind, braced, fromSide, goalUnit, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, toward, unitOf, distance, wallsFor } from './board'
 import { armedWith, isGun, lunges, reachable, tilesOf, watchTiles, weaponOf } from './reach'
-import { inSight, inVoice, opens, wayOf } from './foes'
+import { inSight, inVoice, opens, shutWaiting, wayOf } from './foes'
 import { does, PATIENT, ROLL } from './sheet'
 import { handsOf, has, skillsOf, within, type Skill } from './skills'
 import { canSign, sign } from './sign'
@@ -331,6 +331,7 @@ function applyTurn(before: State, turn: Turn, paths?: ReturnType<typeof reachabl
   }
   linger(s, u, cues)
   bay(s, u, cues)
+  shutWaiting(s, cues)
   if (turn.next) pickNext(s, u, turn.next, cues)
   s.turns += 1
   u.pinned = false

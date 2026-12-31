@@ -1,9 +1,9 @@
 // Who you fight (docs/foes.md): the ranks, what the rank and file do together, and each people's one way of fighting. The names,
 // lines and pictures are the pack's, by slot. A foe picks from the same rules as anybody else, and everything here can be seen
 // before it happens.
-import { at, distance, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, unitOf, wallsFor } from './board'
+import { at, distance, heightAt, inside, isGuest, keyOf, present, same, setupOf, sideOf, standing, unitOf, wallsFor } from './board'
 import { around, flooded, groundAt, pour } from './terrain'
-import { FAST, HEAVIER, LIGHTER, SEAL_HP } from './tuning'
+import { DECK_REACH, FAST, HEAVIER, LIGHTER, SEAL_HP } from './tuning'
 import type { Cue, Part, State, Tile, Unit, UnitSetup } from './types'
 
 /** `duel`: one of them picks one of yours, and the rest leave her to it. `seal`: every way out is shut but one. `flood`: the water
@@ -64,28 +64,38 @@ export function opens(s: State, u: Unit, cues: Cue[]): void {
       s.duel = whom ? { by: u.id, whom: whom.id } : null
       if (whom) cues.push({ kind: 'challenge', unit: u.id, whom: whom.id })
     }
-    if (way === 'seal' && openExits(s).length > 1) seal(s, u, cues)
+    if (way === 'seal' && openExits(s).length > 1 && !s.shutting) seal(s, u, cues)
     if (way === 'flood') {
-      // From her own feet at first, then a tile further each time, over whatever's as low as she started.
-      const wet = flooded(s)
-      pour(s, wet.length ? wet.flatMap((t) => around(s, t)) : around(s, at(u)), 'water', cues)
+      // From her own feet at first, then a tile further each time, on her feet's level and below, never up: so getting above it answers it.
+      const wet = flooded(s), level = heightAt(s.mission, at(u))
+      pour(s, (wet.length ? wet.flatMap((t) => around(s, t)) : around(s, at(u))).filter((t) => heightAt(s.mission, t) <= level), 'water', cues)
     }
   }
   if (setup.tier === 'herald') {
     u.beat = !u.beat
-    // Every other turn, one of hers goes again: whoever's nearest to one of yours and has already been.
-    const theirs = u.beat ? standing(s).filter((o) => setupOf(s.mission, o.id).sings && !o.taken && o.next > s.time) : [], target = yours(s)
+    // Every other turn, one of hers goes again: whoever's nearest to one of yours and has already been, of those within a Deck's reach of
+    // her, so cutting her off from her soldiers answers it (docs/foes.md, "The ranks").
+    const theirs = u.beat ? standing(s).filter((o) => setupOf(s.mission, o.id).sings && !o.taken && o.next > s.time && distance(at(o), at(u)) <= DECK_REACH) : [], target = yours(s)
     const again = theirs.sort((a, b) => Math.min(...target.map((t) => distance(at(a), at(t)))) - Math.min(...target.map((t) => distance(at(b), at(t)))))[0]
     if (again && target.length) { again.next = s.time; cues.push({ kind: 'conducts', unit: u.id, whom: again.id }) }
   }
 }
-/** Shuts one way out: whichever most of yours are nearest to, so the last one's the one you didn't choose. */
+/** Shuts one way out: whichever most of yours are nearest to, so the last one's the one you didn't choose. A way somebody's standing in
+ * can't shut: it waits, still open, and shuts the moment its tile's clear (`shutWaiting`). */
 function seal(s: State, u: Unit, cues: Cue[]) {
   const near = (tiles: readonly Tile[]) => yours(s).reduce((n, o) => n + Math.min(...tiles.map((t) => distance(t, at(o)))), 0)
   const exit = [...openExits(s)].sort((a, b) => near(a.tiles) - near(b.tiles))[0]!
+  s.shutting = exit.id
+  shutWaiting(s, cues, u.id)
+}
+/** The way she's shutting, shut, once nobody's in it: then it counts as shut, with its barrier down. Checked after every turn. */
+export function shutWaiting(s: State, cues: Cue[], by = leaderOf(s, 'seal')?.id ?? ''): void {
+  const exit = s.shutting && (s.mission.exits ?? []).find((e) => e.id === s.shutting)
+  if (!exit || exit.tiles.some((t) => present(s).some((o) => same(at(o), t)))) return
+  delete s.shutting
   s.sealed.push(exit.id)
-  for (const [i, t] of exit.tiles.entries()) if (!s.cover.some((c) => same(c.at, t)) && !present(s).some((o) => same(at(o), t))) s.cover.push({ id: `seal-${exit.id}-${i}`, hp: SEAL_HP, at: t, shut: true })
-  cues.push({ kind: 'sealed', unit: u.id, exit: exit.id })
+  for (const [i, t] of exit.tiles.entries()) if (!s.cover.some((c) => same(c.at, t))) s.cover.push({ id: `seal-${exit.id}-${i}`, hp: SEAL_HP, at: t, shut: true })
+  cues.push({ kind: 'sealed', unit: by, exit: exit.id })
 }
 
 // --- as she's struck -----------------------------------------------------------------------------------------------------------

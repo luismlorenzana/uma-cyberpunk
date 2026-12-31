@@ -25,7 +25,7 @@ export const CHALLENGE: Mission = {
   cover: [{ id: 'crate', at: [2, 3] }, { id: 'bales', at: [7, 5] }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
   units: [
     ...theFive({ her: [[1, 7], 0], blade: [[4, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[5, 7], 60] }, 'N'),
-    { ...SOLDIER, id: 'lieutenant', slot: 'arclight.outer.lieutenant-1', tier: 'lieutenant', way: 'duel', at: [5, 1], face: 'S', hp: { core: 50, left: 18, right: 20, legs: 24 }, arms: { left: 'blade', right: 'cannon' }, move: 4, first: 40, retreats: true },
+    { ...SOLDIER, id: 'lieutenant', slot: 'arclight.outer.lieutenant-1', tier: 'lieutenant', way: 'duel', at: [5, 1], face: 'S', hp: { core: 62, left: 18, right: 20, legs: 24 }, arms: { left: 'blade', right: 'cannon' }, move: 4, first: 40, retreats: true },
     { ...CHORUS, id: 'voice', tier: 'voice', way: 'duel', at: [4, 2], face: 'S', arms: GUNS, first: 55 },
     { ...CHORUS, id: 'left', way: 'duel', at: [2, 2], face: 'S', arms: GUNS, first: 65 },
     { ...CHORUS, ...LIGHT, id: 'high', way: 'duel', at: [7, 1], face: 'S', arms: RIFLE, first: 75 },

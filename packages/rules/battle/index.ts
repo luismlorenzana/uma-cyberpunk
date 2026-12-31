@@ -9,7 +9,7 @@ export { ABOARD, ACT_FLOOR, CREW_MOST, crewHas, crewLevel, GAINS, OWN_JOB, PARTN
 export { battleOf, seatsOf, type Going, type Own } from './contract'
 export { canChip, chipOpen, chipsFor, flown, grown, NEW_CREW, ownOf, pairKey, ranksFor, type Act, type CrewBook } from './crewbook'
 export { ANYWAY, paceOf, reopen, reopenSortie, reportOf, rpg, type Pace, type RpgCommand, type RpgState, type SavedFight, type SavedSortie } from './save'
-export { decoyAt, fateOf, inVoice, leaderOf, openExits, returned, scars, slotOf, wayOf, WAYS, type Fate, type Rank as FoeRank, type Slot, type Way } from './foes'
+export { decoyAt, fateOf, inVoice, leaderOf, openExits, returned, scars, slotOf, unlitSide, wayOf, WAYS, type Fate, type Rank as FoeRank, type Slot, type Way } from './foes'
 export { castOn, landingBoard, linked, managed, onTerms, theirs, twisted, ROOM_ORDER, ROOMS_FREED, type Aboard, type Difficulty, type Fit, type Room, type Terms, type Worn } from './difficulty'
 export { dropped, extraTiles, FLIGHT_DECK_TILES, landersOf, landingsFor, markedTiles, type Drop } from './landing'
 export { groundStop, hurt, wornBy, type Carried, type StopChoice } from './operation'

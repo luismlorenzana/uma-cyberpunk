@@ -20,7 +20,7 @@ export const rows = (from: number, to: number, w: number): Tile[] => Array.from(
 /** How each capital's measured out (`last.test.ts`): her Core, how long you have, and whether one more of her Chorus is there from the
  * start. Each people's way makes its own Herald harder or easier, so each is set to the same three wins in four. */
 const CAPITAL_TUNE: Readonly<Record<System, { core: number; by: number; more: boolean }>> = {
-  arclight: { core: 50, by: 1000, more: true }, nacre: { core: 56, by: 1100, more: false }, cindervale: { core: 52, by: 1000, more: false },
+  arclight: { core: 50, by: 1000, more: true }, nacre: { core: 64, by: 1100, more: false }, cindervale: { core: 52, by: 1000, more: false },
   'far-meridian': { core: 66, by: 850, more: false }, virelai: { core: 54, by: 900, more: false },
 }
 /** Each capital is its own place (docs/foes.md, "The five capitals' Heralds"): the yard before her, and what stands in it. */

@@ -54,8 +54,8 @@ const STAGES: readonly Stage[] = [
 /** Each of the twenty, measured out (`heralds.test.ts`): her Core, how long you have, and how hard her Lieutenants' big attacks land.
  * The ways that meet on a board make some far harder than others, so each is set to about three wins in four. */
 const TUNE: Readonly<Record<string, Partial<{ core: number; by: number; power: number; /** Her people are lighter, and nobody's up with a rifle: for the ways that make each of them twice as hard to put down. */ light: true }>>> = {
-  'the-conductor': { core: 54 }, 'herald-arclight-outer-2': { core: 58 }, 'herald-arclight-inner-1': { core: 74, by: 800 },
-  'herald-nacre-outer-1': { core: 58 }, 'herald-nacre-outer-2': { core: 70, by: 900 }, 'herald-nacre-outer-3': { core: 80, by: 700 }, 'herald-nacre-inner-1': { core: 70, by: 1100, power: 14, light: true },
+  'the-conductor': { core: 70, power: 38 }, 'herald-arclight-outer-2': { core: 76 }, 'herald-arclight-outer-3': { power: 30 }, 'herald-arclight-inner-1': { core: 74, by: 800 },
+  'herald-nacre-outer-1': { core: 66 }, 'herald-nacre-outer-2': { core: 80, by: 900 }, 'herald-nacre-outer-3': { core: 104, by: 700 }, 'herald-nacre-inner-1': { core: 70, by: 1100, power: 14, light: true },
   'herald-cindervale-outer-3': { core: 68 }, 'herald-cindervale-inner-1': { power: 12 },
   'herald-far-meridian-outer-3': { core: 56 }, 'herald-far-meridian-inner-1': { core: 96, by: 750 },
   'herald-virelai-outer-1': { core: 58, power: 10 }, 'herald-virelai-outer-2': { core: 58, by: 1200 }, 'herald-virelai-inner-1': { core: 96, by: 650 },

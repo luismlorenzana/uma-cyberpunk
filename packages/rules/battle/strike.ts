@@ -34,14 +34,16 @@ const heightShare = (rise: number, high = false) => (rise < 0 ? BELOW_SHARE : hi
 /** The parts somebody on that tile could aim at with that. Called, it's any of them. */
 export const targetable = (s: State, t: Unit, where: Tile, w: Weapon, called = false): Part[] => !inSight(t, where) ? [] : aimable(w, called ? PARTS.filter((p) => t.hp[p] > 0 && !(p === 'core' && t.held)) : showing(t, sideOn(s, t, where)))
 /** What one hit from there does to one part, whoever it is. */
-export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: HitBy, facing?: From, share = by === 'join' ? JOIN_SHARE : 1): Blow {
+/** `facing` is the side a blow lands on when it isn't the side it comes from: whoever Covers takes it on her front, and the unlit way comes
+ * in on the flank that isn't lit. Only a Cover is helped by her Guts (`covered`): the unlit flank is an ordinary side blow (docs/foes.md). */
+export function blowFrom(s: State, w: Weapon, where: Tile, target: Unit, by: HitBy, facing?: From, share = by === 'join' ? JOIN_SHARE : 1, covered = !!facing): Blow {
   const from = facing ?? sideOn(s, target, where)
   const rise = heightAt(s.mission, where) - heightAt(s.mission, at(target))
   const height = heightShare(rise, w.high), plunge = by === 'strike' ? 1 + PLUNGE_SHARE * (w.plunge ?? 0) : 1
   const guard = shielded(s, target, from), bare = target.bared > s.time, cover = bare || setupOf(s.mission, target.id).hovers ? null : coverBetween(s, where, at(target))
   // One thing in the way is as good as two.
   const smoke = !cover && !bare && !w.clear && smokeBetween(s, where, at(target))
-  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * plunge * (guard ? SHIELD_SHARE : 1) * (cover || smoke ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1) * (facing ? coverShare(setupOf(s.mission, target.id).guts) : 1))
+  const full = Math.floor(w.power * FROM_SHARE[from] * (1 + height) * plunge * (guard ? SHIELD_SHARE : 1) * (cover || smoke ? COVER_SHARE : 1) * (target.marked > s.time ? MARK_SHARE : 1) * (covered ? coverShare(setupOf(s.mission, target.id).guts) : 1))
   return { from, dull: guard || !!cover || smoke, cover, smoke, amount: Math.max(1, Math.floor(full * share)) }
 }
 
@@ -61,7 +63,8 @@ export function joiners(s: State, striker: string, target: string, part?: Part):
   if (t.held || (hushed(s, side) && !resonant)) return []
   const out: { unit: string; arm: ArmSide; part: Part; free: boolean; follow?: true }[] = []
   for (const u of standing(s)) {
-    const free = resonant || (packed(s, striker, t) && packed(s, u.id, t)), follow = !free && !!setupOf(s.mission, u.id).perks?.friend && !u.once.includes('follow')
+    // The pack strikes as one only with the three of them within two tiles of her, each of them (docs/foes.md, `pack`).
+    const free = resonant || (inPack(s, striker, t) && inPack(s, u.id, t)), follow = !free && !!setupOf(s.mission, u.id).perks?.friend && !u.once.includes('follow')
     if (u.id === striker || sideOf(s, u.id) !== side || (!free && !follow && (u.charge < 1 || !setupOf(s.mission, u.id).reactions.includes('join')))) continue
     const arm = armedWith(s, u.id).find((a) => reaches(s, weaponOf(s, u.id, a)!, at(u), at(t)))
     if (!arm) continue
@@ -76,6 +79,8 @@ export function joiners(s: State, striker: string, target: string, part?: Part):
 function reveal(s: State, u: Unit, cues: Cue[]) {
   if (u.hidden && !setupOf(s.mission, u.id).aloft) { u.hidden = false; cues.push({ kind: 'seen', unit: u.id }) }
 }
+/** One of the pack's three round her: of her people, within two tiles, with three of them there. */
+const inPack = (s: State, id: string, t: Unit) => packed(s, id, t) && distance(at(unitOf(s, id)), at(t)) <= 2
 /** Somebody's blacked them out, so none of them answers. */
 const hushed = (s: State, side: string) => !!s.quiet && s.quiet.side === side && s.quiet.until > s.time
 function spend(s: State, u: Unit, cues: Cue[], n = 1) {
@@ -115,9 +120,16 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
 }
 
 /** Harm landing on one part, whatever sent it. Says whether the part broke. */
+/** Blows that aren't a weapon's: a duellist takes half of them from anybody but the one she picked, as she does a weapon's (docs/foes.md,
+ * `duel`). A weapon's hit is halved where it's dealt (`hit`), with what her habit does. */
+const NOT_A_WEAPON: readonly HitBy[] = ['sign', 'shell', 'push']
 export function dealt(s: State, by: HitBy, unit: string, t: Unit, part: Part, amount: number, dull: boolean, cues: Cue[], led = unit): boolean {
+  const share = NOT_A_WEAPON.includes(by) ? duelShare(s, unit, t.id) : 1
+  return deal(s, by, unit, t, part, share < 1 ? Math.max(1, Math.floor(amount * share)) : amount, dull, cues, led)
+}
+function deal(s: State, by: HitBy, unit: string, t: Unit, part: Part, amount: number, dull: boolean, cues: Cue[], led = unit): boolean {
   const was = t.hp[part], took = Math.min(was, amount)
-  if (part === 'core' && amount >= was && was > 1 && hangsOn(setupOf(s.mission, t.id).guts) && !t.once.includes('guts')) { t.once.push('guts'); return dealt(s, by, unit, t, part, was - 1, dull, cues, led) }
+  if (part === 'core' && amount >= was && was > 1 && hangsOn(setupOf(s.mission, t.id).guts) && !t.once.includes('guts')) { t.once.push('guts'); return deal(s, by, unit, t, part, was - 1, dull, cues, led) }
   // The first break doesn't take.
   if (amount >= was && was > 0 && wayOf(s, t.id) === 'shrug' && !t.once.includes('shrug')) {
     t.once.push('shrug')
@@ -234,7 +246,7 @@ export function hit(s: State, by: HitBy, unit: string, arm: ArmSide, target: str
   // The Lift Exchange lights one side and comes in from the other (docs/foes.md): from the front, her blow lands on a flank, the
   // one that isn't lit this turn.
   const side = facing ?? (wayOf(s, unit) === 'unlit' && sideOn(s, t, at(a)) === 'front' ? unlitSide(s) : undefined)
-  const blow = blowFrom(s, w, at(a), t, by, side, share), seen = !inSight(t, at(a)) ? [] : side ? aimable(w, showing(t, side)) : targetable(s, t, at(a), w, called)
+  const blow = blowFrom(s, w, at(a), t, by, side, share, !!facing), seen = !inSight(t, at(a)) ? [] : side ? aimable(w, showing(t, side)) : targetable(s, t, at(a), w, called)
   if (!seen.length) return false
   // Answering a blow is striking one: somebody unseen is found by it. A Queen up on her rig never is.
   if (by === 'counter') reveal(s, a, cues)
