@@ -654,7 +654,7 @@ arm is its weapon**: break the arm, lose the gun, no explanation needed.
 | **Core** | Frame, light, plated, reactor | Health against weight. The reactor starts with a Charge and is the weakest |
 | **Legs** | Walkers, runners, anchors, hovers | Runners are fast and thin. Anchors can't be pushed and shoot a tile further. Hovers ignore the ground and can't use cover |
 | **Back unit** | Bulwark, Thruster, Launcher, Deck, Med | **This is her job** |
-| **Chip** | One learned skill from any job | It weighs nothing |
+| **Chip** | One learned skill from another job, one that isn't her role (section 10) | It weighs nothing |
 
 **Every arm hits differently:**
 
@@ -817,8 +817,8 @@ can you say why in one sentence?*
 
 | Grows | Whose | How | What it gives |
 |---|---|---|---|
-| **Crew level**, 1–20 | Everyone's at once | Story missions, one each | Mostly room: a landing tile eight times, one more of a part on the shelf five times, one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
-| **Job rank**, 1–5 | Hers, in each job | Going on missions in it: 3, 7, 12 and 18 of them. Her own job goes half as fast again, and those on the ship earn half | One skill a rank |
+| **Crew level**, 1–20 | Everyone's at once | Story missions won, one each: a chapter's fight, never a contract, which can be taken again and again, and never a sortie | Mostly room: a landing tile eight times, one more of every kind of spare on the Hangar's shelf five times (levels 3, 6, 11, 13 and 18), one more to carry four times. Rarely health: 1 on every part, twice. New Orders come from the ship (section 12) |
+| **Job rank**, 1–5 | Hers, in each job | Going on missions in it, won or lost: 3, 7, 12 and 18 of them. Her own job goes half as fast again, and those on the ship earn half: each of a sortie's four, half a mission in her own job | One skill a rank |
 | **Partner rank**, 0–3 | A pair's | Going on missions together: 2, 6 and 12 of them | 1: Crossfire for each other at full · 2: once a mission, a free Cover · 3: a pair move of their own |
 
 **One crew level, because there are 200 of them.** A favourite you meet in Act III fights beside the first five that same
@@ -871,7 +871,7 @@ pairs who've made their move, and the skill in each one's Chip. Every story figh
 | **The job she practises** | The seat she fights in: its rig's back unit | A mission there, won or lost; half as much again in her own role |
 | **Partners** | Missions with each of the others going | Crossfire at full, the free Cover, the pair move, by rank |
 | **Her sheet** | The pack's `sheet/<soul id>`: her role, stats, habit and signature | Her speed, how much her parts take, what she carries, her habit and her own signature. Whoever has none fights on the seat's own |
-| **The Chip** | Opens once she has a second rank in a job that isn't her role; she picks one skill she's learned from another job, in the Hangar | That skill, wherever the rigs can change |
+| **The Chip** | Opens once she has a second rank in a job that isn't her role, with the act's floor under her ranks; she picks one skill she's learned in a job that isn't her role, in the Hangar. The Hangar offers exactly what the save takes (`chipsFor`, `canChip`) | That skill, wherever the rigs can change |
 
 The briefing shows the crew's level and each Heroine's habit. All of it survives a reload, because it's counts.
 

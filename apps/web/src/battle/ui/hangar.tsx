@@ -11,8 +11,8 @@ import './hangar.css'
 
 /** What a seat's Heroine can carry in her Chip, once it's open (RG40): the skills she's learned in jobs that aren't hers, and which is in. */
 export interface ChipChoice { options: readonly SkillId[]; on: SkillId | null; onPick: (skill: SkillId | null) => void }
-export function Hangar({ encounter, kept, last, chips = {}, onTry, onReady }: { encounter: string; kept: readonly string[]; /** What they wore last time. */ last: Kit | undefined; chips?: Readonly<Record<string, ChipChoice>>; onTry: () => void; onReady: (kit: Kit) => void }) {
-  const seatOf = useCast(), m = MISSIONS[encounter]!, stock = useMemo(() => stockOf(m, kept), [m, kept]), came = useMemo(() => rigsOf(m), [m])
+export function Hangar({ encounter, kept, last, chips = {}, shelf = 0, onTry, onReady }: { encounter: string; kept: readonly string[]; /** What they wore last time. */ last: Kit | undefined; chips?: Readonly<Record<string, ChipChoice>>; /** The crew level's shelf steps. */ shelf?: number; onTry: () => void; onReady: (kit: Kit) => void }) {
+  const seatOf = useCast(), m = MISSIONS[encounter]!, stock = useMemo(() => stockOf(m, kept, shelf), [m, kept, shelf]), came = useMemo(() => rigsOf(m), [m])
   const [rigs, setRigs] = useState<Rigs>(() => Object.fromEntries(Object.entries(came).map(([id, r]) => [id, { ...r, ...last?.[id] }])))
   const [who, setWho] = useState(() => Object.keys(came)[0]!), [slot, setSlot] = useState<Slot>('right')
   const rig = rigs[who]!, load = weigh(rig), base = setupOf(m, who), now = rigged(base, rig), was = rigged(base, came[who]!)

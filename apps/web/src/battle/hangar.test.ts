@@ -33,6 +33,13 @@ describe('the Hangar', () => {
     expect(kitOf(m, came)).toEqual({})
     expect(Object.keys(kitOf(m, wear(stock, came, 'her', 'core', 'light') as Rigs))).toEqual(['her'])
   })
+  it('puts one more of every kind of spare on the shelf at each of the crew level’s five shelf steps (definition section 10)', () => {
+    const at = (shelf: number) => stockOf(m, [], shelf)
+    for (const step of [1, 2, 3, 4, 5]) for (const [id, n] of at(0)) {
+      const spare = ['arm/rifle', 'arm/machine-gun', 'arm/blade', 'arm/shield', 'core/light', 'core/plated', 'core/reactor', 'legs/anchors', 'legs/hovers', 'legs/walkers', 'back/deck'].includes(id)
+      expect(at(step).get(id), `${id} at step ${step}`).toBe(n + (spare ? step : 0))
+    }
+  })
   it('has a name and a line for every part and every job', () => {
     for (const key of [...stock.keys(), 'legs/runners']) expect(PART[key.split('/')[1]!], key).toBeDefined()
   })

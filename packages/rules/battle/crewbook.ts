@@ -5,7 +5,7 @@ import type { Fight } from './battle'
 import type { Own } from './contract'
 import { ACT_FLOOR, crewLevel, partnerRank, practised, ranksOf, type Practice } from './growth'
 import type { Sheet } from './sheet'
-import { JOB_SKILLS, jobOf, knows, type Ranks, type SkillId } from './skills'
+import { JOB_SKILLS, knows, type Ranks, type SkillId } from './skills'
 import type { BackId } from './types'
 
 export interface CrewBook {
@@ -29,8 +29,10 @@ export const pairKey = (a: string, b: string): string => [a, b].sort().join('+')
 export const ranksFor = (book: CrewBook | undefined, her: string, act: Act = 1): Ranks => ranksOf(book?.practice[her] ?? {}, act)
 /** The Chip opens once she has a skill in a job that isn't her own: a second rank anywhere but there (RG40). */
 export const chipOpen = (ranks: Ranks, role: BackId): boolean => (Object.keys(JOB_SKILLS) as BackId[]).some((job) => job !== role && (ranks[job] ?? 0) >= 2)
-/** What she could carry in her Chip: a skill she's learned in a job that isn't the one on her back. */
-export const chipsFor = (ranks: Ranks, back: BackId): SkillId[] => (Object.keys(JOB_SKILLS) as BackId[]).filter((job) => job !== back).flatMap((job) => JOB_SKILLS[job].filter((k) => knows(ranks, k)))
+/** What she could carry in her Chip (definition section 10): nothing until it's open, and then any skill she's learned in a job that
+ * isn't her role. The Hangar offers exactly this, and the save takes exactly this (`canChip`). */
+export const chipsFor = (ranks: Ranks, role: BackId): SkillId[] => !chipOpen(ranks, role) ? []
+  : (Object.keys(JOB_SKILLS) as BackId[]).filter((job) => job !== role).flatMap((job) => JOB_SKILLS[job].filter((k) => knows(ranks, k)))
 
 /** Everything about her a fight needs, from the book and her sheet: the crew's level, her ranks, her partners among those going, and
  * her Chip. */
@@ -46,8 +48,9 @@ export function ownOf(book: CrewBook | undefined, her: string, party: readonly s
   }
 }
 
-/** The book after a fight that's over: a mission in her job for everybody who went, quicker in her own role, a mission together for
- * each pair of them, a level if it was won, whoever made a pair move, and the Chip each went out with. */
+/** The book after a fight that's over: a mission in her job for everybody who went, won or lost, quicker in her own role, a mission
+ * together for each pair of them, a level if it was a story mission and won (`won`: the save says which), whoever made a pair move, and
+ * the Chip each went out with. */
 export function grown(book: CrewBook = NEW_CREW, fight: Fight, who: Readonly<Record<string, string>>, won: boolean, moments: readonly { kind: string; by: string; whom?: string }[] = []): CrewBook {
   const practice: Record<string, Practice> = { ...book.practice }, together: Record<string, number> = { ...book.together }, chips: Record<string, SkillId> = { ...book.chips }
   const went = Object.entries(who)
@@ -62,12 +65,14 @@ export function grown(book: CrewBook = NEW_CREW, fight: Fight, who: Readonly<Rec
   const moved = [...new Set([...book.moved, ...moments.flatMap((m) => (m.kind === 'first-pair' && m.whom ? [pairKey(m.by, m.whom)] : []))])]
   return { missions: book.missions + (won ? 1 : 0), practice, together, moved, chips }
 }
-/** A sortie: a mission together for each two of the four at the stations, so partners grow. The crew's level and her job's ranks
- * come from the ground (docs/bridge.md, "What it takes, and what comes back"). */
-export function flown(book: CrewBook = NEW_CREW, heroines: readonly string[]): CrewBook {
-  const together: Record<string, number> = { ...book.together }
+/** A sortie: a mission together for each two of the four at the stations, so partners grow, and half a mission in her own job for each,
+ * as anybody on the ship earns (definition section 10). The crew's level comes from the ground (docs/bridge.md, "What it takes, and what
+ * comes back"). `roles` is each one's own job, where it's known. */
+export function flown(book: CrewBook = NEW_CREW, heroines: readonly string[], roles: Readonly<Record<string, BackId | undefined>> = {}): CrewBook {
+  const together: Record<string, number> = { ...book.together }, practice: Record<string, Practice> = { ...book.practice }
   for (let i = 0; i < heroines.length; i += 1) for (let j = i + 1; j < heroines.length; j += 1) { const k = pairKey(heroines[i]!, heroines[j]!); together[k] = (together[k] ?? 0) + 1 }
-  return { ...book, together }
+  for (const her of heroines) { const role = roles[her]; if (role) practice[her] = practised(practice[her] ?? {}, role, role, false) }
+  return { ...book, together, practice }
 }
-/** Whether she can carry that skill in her Chip: one she's learned, from a job that isn't her role's. */
-export const canChip = (book: CrewBook | undefined, her: string, skill: SkillId, role: BackId): boolean => jobOf(skill) !== role && knows(ranksFor(book, her), skill)
+/** Whether she can carry that skill in her Chip, as of this act: one the Hangar would offer her (`chipsFor`). */
+export const canChip = (book: CrewBook | undefined, her: string, skill: SkillId, role: BackId, act: Act = 1): boolean => chipsFor(ranksFor(book, her, act), role).includes(skill)
