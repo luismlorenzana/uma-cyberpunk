@@ -202,7 +202,7 @@ export function launch(picket: Picket, crew?: Crewed, rooms: readonly Aboard[] =
   const shield = SHIP.shield, worn = rooms.filter((r) => r === 'worn').length, base = edgeOf(stats, perks), plated = rooms.includes('plating') ? FITS.plating : 0
   const hull = Math.max(Math.min(FITS.wornFloor, SHIP.hull), SHIP.hull + (rooms.includes('armour') ? FITS.armour : 0) - worn * FITS.worn)
   const habit = readingsOf(habits)
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0), out, habit, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0) + (rooms.includes('fed') ? 1 : 0), out, habit, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)

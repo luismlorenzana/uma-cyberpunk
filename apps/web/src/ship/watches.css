@@ -29,3 +29,6 @@
 .cp-posts label { display: flex; flex-direction: column; gap: .2em; flex: 1; }
 .ue-root .cp-posts select { min-height: 44px; font: inherit; color: #c5f8ff; background: #193756; border: 1px solid #46718d; }
 .cp-rota li span { flex: 1; overflow-wrap: anywhere; }
+/* Her line about the ship or the run (docs/ship.md, "The ship's stores"): in the door or the bill, and over Life's visit. */
+.cp-ship-says { margin: .4em auto; padding: .5em .8em; background: rgb(6 12 22 / .88); border-left: .2em solid #6fd3c0; font-size: .92em; line-height: 1.25; max-width: 28em; text-align: left }
+.ue-root > .cp-ship-says { position: absolute; top: max(3.5em, var(--inset-top)); left: 50%; transform: translateX(-50%); z-index: 5 }

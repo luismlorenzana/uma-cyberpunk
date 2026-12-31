@@ -84,6 +84,12 @@ function rigsOf(encounter: string, party: readonly HeroineId[], kit: Kit, only =
     return [[her, rig as Rig]]
   }))
 }
+/** What the women at the galley's table shared, said in the sortie's report so Life keeps it (docs/ship.md, "The ship's stores"): one each
+ * for whoever flew of them, with another of them who flew. */
+function tableOf(sortie: SavedSortie, flew: readonly HeroineId[]): { kind: string; by: HeroineId; whom?: HeroineId }[] {
+  const sat = (sortie.table ?? []).filter((her) => flew.includes(her))
+  return sat.map((her) => { const whom = sat.find((o) => o !== her); return { kind: 'table', by: her, ...(whom && { whom }) } })
+}
 /** A sortie is which ship, who's at each station, and the rounds' orders: they play it back exactly. */
 export interface SavedSortie {
   picket: string
@@ -99,6 +105,8 @@ export interface SavedSortie {
   perks?: StationPerks
   /** Each one's habit, by the station she's at, as she flew (docs/bridge.md, "Her habit at her station"). */
   habits?: StationHabits
+  /** Who sat at the galley's table since the last sortie (docs/ship.md, "The ship's stores"): what they shared goes in its report. */
+  table?: readonly HeroineId[]
   rounds: readonly (readonly Command[])[]
   rewinds: number
 }
@@ -133,7 +141,8 @@ export type RpgCommand =
   | { type: 'rpg/leave' }
   | { type: 'rpg/pace'; pace: Pace }
   /** Up to the bridge: a sortie begins, with these four at the stations, by her job. */
-  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; habits?: StationHabits; /** Who leads the five going down after. */ down?: HeroineId }
+  | { type: 'rpg/embark'; picket: string; who: Readonly<Partial<Record<Station, HeroineId>>>; crew: Crewed; rooms?: readonly Aboard[]; stats?: StationStats; habits?: StationHabits; /** Who leads the five going down after. */ down?: HeroineId
+    /** Who sat at the galley's table since the last sortie. */ table?: readonly HeroineId[] }
   /** One round's orders. */
   | { type: 'rpg/sail'; orders: readonly Command[] }
   /** Back to the start of the nth round. */
@@ -276,7 +285,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
           return Object.keys(lit).length ? [[at, lit]] : []
         }))
         const { sortie: _, ...rest } = state
-        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.habits && Object.keys(command.habits).length && { habits: command.habits }), ...(command.down && { down: command.down }), ...(Object.keys(perks).length && { perks }), rounds: [], rewinds: 0 } } }
+        return { state: { ...rest, sortie: { picket, who, crew, ...(command.rooms?.length && { rooms: command.rooms }), ...(command.stats && Object.keys(command.stats).length && { stats: command.stats }), ...(command.habits && Object.keys(command.habits).length && { habits: command.habits }), ...(command.down && { down: command.down }), ...(command.table?.length && { table: [...command.table] }), ...(Object.keys(perks).length && { perks }), rounds: [], rewinds: 0 } } }
       }
       // Read back whole each time, like a fight's turns.
       case 'rpg/sail':
@@ -301,7 +310,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const report: BattleReport = {
           encounter: sortie.picket, won: !!ship.over.landed, fought: flew.map(([, her]) => her),
           barSpent: Object.fromEntries(flew.map(([at, her]) => [her, SORTIE_BAR + (at === calledAt ? RESONANCE_BAR : 0)])),
-          moments: [...held.flatMap((at) => (sortie.who[at] ? [{ kind: 'covered', by: sortie.who[at]! }] : [])), ...(calledAt && sortie.who[calledAt] ? [{ kind: 'resonance', by: sortie.who[calledAt]! }] : [])],
+          moments: [...held.flatMap((at) => (sortie.who[at] ? [{ kind: 'covered', by: sortie.who[at]! }] : [])), ...(calledAt && sortie.who[calledAt] ? [{ kind: 'resonance', by: sortie.who[calledAt]! }] : []), ...tableOf(sortie, flew.map(([, her]) => her))],
           found: [],
         }
         // A patrol has no board below, and counts towards the next; the deck's picket, flown once, opens them.

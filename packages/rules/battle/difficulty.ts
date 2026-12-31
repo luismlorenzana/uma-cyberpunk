@@ -13,7 +13,9 @@ export type Difficulty = 'story' | 'standard' | 'hard'
 export type Room = 'battery' | 'flight-deck' | 'med-bay' | 'workshop' | 'reactor'
 /** What else the ship brings to a sortie (docs/ship.md, "The ship's stores"): a fit bought for the bridge (`plating`, `armour`, `condenser`),
  * a point of wear the parts haven't mended yet (`worn`, once for each), and half rations in the galley (`lean`). */
-export type Fit = 'plating' | 'armour' | 'condenser' | 'worn' | 'lean'
+/** What the ship brings to a sortie (docs/ship.md, "The ship's stores"): fits bought, wear unmended, half rations, and a meal at the
+ * galley's table since the last (`fed`: a Power more in its first round, half rations turned round). */
+export type Fit = 'plating' | 'armour' | 'condenser' | 'worn' | 'lean' | 'fed'
 /** What the bridge reads of the ship: its rooms, and its fits. */
 export type Aboard = Room | Fit
 export const ROOM_ORDER = { battery: 'strike-from-orbit', 'flight-deck': 'drop-a-wall', 'med-bay': 'pull-her-out' } as const satisfies Partial<Record<Room, Order['kind']>>

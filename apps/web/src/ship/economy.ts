@@ -28,7 +28,7 @@ export const hotspotsOf = (world: string): { kind: Hotspot; daily: Amounts; cap:
 
 // The ship's own news, for the stores to hear: what it bought, and what a kept part fetched at port.
 declare module '@luismlorenzana/uma-engine' {
-  interface GameEvents { 'ship/bought': { amounts: Amounts }; 'stores/earned': { amounts: Amounts } }
+  interface GameEvents { 'ship/bought': { amounts: Amounts }; 'stores/earned': { amounts: Amounts }; /** A meal or supper aboard, and who sat down. */ 'ship/meal': { with: readonly string[] } }
 }
 
 export const STORES = {
@@ -68,7 +68,17 @@ export interface Economy extends StoresState {
   worn?: number
   /** The freed worlds surveyed for their hotspots. */
   surveyed?: string[]
+  /** Who's sat at the galley's table since the last sortie, a store eaten for it: the sortie has a Power more in its first round. */
+  table?: string[]
+  /** The day a cutter came home, and who brought it: her line about the run, that day (docs/ship.md, "The ship's stores"). */
+  home?: { day: number; who: string[] }
 }
+/** What the galley's table eats for a meal aboard, when it holds more than the next day's ration (docs/ship.md, "The ship's stores"). */
+export const TABLE = 1
+/** The galley's stores the crew eat in a day, as it's ordered. */
+export const rationOf = (state: Economy | undefined): number => -(STORES.orders[state?.order === 'lean' ? 'lean' : 'standard'].galley)
+/** Whether the table's set: more in the galley than the next day's ration. Otherwise a meal's Life's own, and never less for it. */
+export const tableSet = (state: Economy | undefined): boolean => (state?.have.galley ?? 0) > rationOf(state)
 export type EconomyCommand = StoresCommand | { type: 'economy/stock'; amount: number } | { type: 'economy/parts'; amount: number } | { type: 'economy/survey'; world: string } | { type: 'economy/extract'; world: string; kind: Hotspot }
 /** Who's out on a cutter. */
 export const awayOf = (state: Economy | undefined): string[] => state?.away?.flatMap((a) => a.who) ?? []
@@ -122,7 +132,9 @@ export const economy: Module<Economy, EconomyCommand> = {
       const fromRuns = back.reduce<Record<string, number>>((all, a) => { for (const [id, n] of Object.entries(STORES.runs[a.run as keyof typeof STORES.runs].brings as Amounts)) all[id] = (all[id] ?? 0) + n; return all }, {})
       const take = hauled ? amounts : fromRuns
       if (!back.length) return refuse(Object.values(amounts).some((n) => n > 0) ? 'Send a cutter for the haul.' : 'Nothing’s ready yet.')
-      return { state: { ...state, have: put(state.have, take), open: hauled ? Object.fromEntries(Object.keys(state.open).map((id) => [id, {}])) : state.open, away: state.away.filter((a) => !back.includes(a)) } }
+      // Whoever brought them home has the run to tell of, today (docs/ship.md, "The ship's stores").
+      const day = world.read<{ day?: number }>('life')?.day, home = day === undefined ? {} : { home: { day, who: back.flatMap((a) => [...a.who]) } }
+      return { state: { ...state, have: put(state.have, take), open: hauled ? Object.fromEntries(Object.keys(state.open).map((id) => [id, {}])) : state.open, away: state.away.filter((a) => !back.includes(a)), ...home } }
     }
     // A cutter each, one of the crew in it, and only as many out as the ship has.
     if (command.type === 'stores/send') {
@@ -135,9 +147,16 @@ export const economy: Module<Economy, EconomyCommand> = {
   },
   hear(state, event, world) {
     let next: Economy = base.hear!(state, event, world) as Economy
+    // A meal aboard with the table set: a store from the galley, and they've eaten together before the next sortie.
+    if (event.type === 'ship/meal' && tableSet(next)) {
+      const sat = (event as { with: readonly string[] }).with
+      next = { ...next, have: put(next.have, { galley: -TABLE }), table: [...new Set([...(next.table ?? []), ...sat])] }
+    }
     if (event.type === 'battle/done') {
       const report = (event as { report: BattleReport }).report, pay = payOf(report)
       next = { ...next, have: put(next.have, pay) }
+      // The table's had its sortie.
+      if (sortieAt(report.encounter) && next.table) { const { table: _, ...rest } = next; next = rest }
       // A sortie wears the ship, and so does an Operation's board: the parts mend it, and whatever they can't is wear until they can.
       const operation = (MISSIONS[report.encounter]?.bar ?? 0) >= 25, wear = sortieAt(report.encounter) ? WEAR : operation ? OPERATION_WEAR : 0
       // A haul counts only an Operation's board as its fight.
@@ -189,7 +208,7 @@ export function ledgerOf(state: Economy | undefined): { rows: LedgerRow[]; ok: b
  * galley's on them or has run short. */
 export function aboard(fits: readonly BridgeFit[], state: Economy | undefined): Fit[] {
   const short = (state?.short.galley ?? 0) > 0 || state?.order === 'lean'
-  return [...fits, ...Array.from({ length: Math.min(4, state?.worn ?? 0) }, () => 'worn' as const), ...(short ? ['lean' as const] : [])]
+  return [...fits, ...Array.from({ length: Math.min(4, state?.worn ?? 0) }, () => 'worn' as const), ...(short ? ['lean' as const] : []), ...(state?.table?.length ? ['fed' as const] : [])]
 }
 /** Can it be bought now. */
 export const affords = (state: Economy | undefined, cost: Amounts) => Object.entries(cost).every(([id, n]) => (state?.have[id] ?? 0) >= n)
@@ -197,5 +216,5 @@ export const affords = (state: Economy | undefined, cost: Amounts) => Object.ent
 export function readiness(brings: readonly string[]): string {
   const fits = (['plating', 'armour', 'condenser'] as const).filter((f) => brings.includes(f)).map((f) => ({ plating: 'Plating', armour: 'Armour', condenser: 'A condenser' })[f])
   const worn = brings.filter((b) => b === 'worn').length
-  return [fits.length ? fits.join(', ') : '', worn ? `${worn === 1 ? 'A point' : `${worn} points`} of wear: the hull starts ${worn * 4} lower` : '', brings.includes('lean') ? 'Half rations: a Power less in the first round' : ''].filter(Boolean).join(' · ')
+  return [fits.length ? fits.join(', ') : '', worn ? `${worn === 1 ? 'A point' : `${worn} points`} of wear: the hull starts ${worn * 4} lower` : '', brings.includes('lean') ? 'Half rations: a Power less in the first round' : '', brings.includes('fed') ? 'A meal at the galley’s table: a Power more in the first round' : ''].filter(Boolean).join(' · ')
 }

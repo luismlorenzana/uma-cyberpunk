@@ -9,6 +9,8 @@ import { postable, shoreLeave, systemsOf, type Order, type Ship, type System } f
 import { awayOf, POSTED, type Economy } from './economy'
 import { residentName, residentsOf } from './people'
 import { titles, roomOf } from './decks'
+import { lineFor, type ShipLine } from './lines'
+import { ShipSays } from './ShipSays'
 import './watches.css'
 
 /** What a working room gives a day with someone at her post, in the bill's own words (docs/ship.md, "Posting the crew"). */
@@ -27,7 +29,7 @@ export default function Watches() {
   // Shore leave is in a freed capital: until there's one to put in at, a port day's crew stay aboard (docs/life.md, "Watches and ports").
   const [systems, setSystems] = useState<readonly System[]>()
   useEffect(() => { void systemsOf(library).then(setSystems, () => {}) }, [library])
-  const [lent, setLent] = useState(''), [why, say] = useState('')
+  const [lent, setLent] = useState(''), [why, say] = useState(''), [told, setTold] = useState<{ id: string; kind: ShipLine }>()
   const life = state<LifeState>('life')!
   const ship = state<Ship>('ship')!
   const { parts } = calendarOf('cyberpunk')
@@ -59,9 +61,9 @@ export default function Watches() {
   }
   // On watch she can be lent a hand at her post: the one visit there, offered on her row (docs/life.md, "Watches and ports").
   function hand(id: string) {
-    const before = bondOf(life, id).bar, reply = send(handFor(life, id))
+    const before = bondOf(life, id).bar, line = lineFor(id, life, ship, state<Economy>('stores')), reply = send(handFor(life, id))
     if (!reply.ok) { say(reply.reason); setLent(''); return }
-    say(''); setLent(handSays(name(id), bondOf(state<LifeState>('life')!, id).bar - before))
+    say(''); setLent(handSays(name(id), bondOf(state<LifeState>('life')!, id).bar - before)); setTold(line && { id, kind: line })
   }
   function row(id: string) {
     const on = duty.includes(id)
@@ -92,6 +94,7 @@ export default function Watches() {
     </button>)}</nav>
     <p role="status">{relieve ? `Who can cover ${name(relieve)}?` : lent || (today ? parts[life.part] : week.find(w => w.day === day)?.when)}</p>
     {why && <p role="alert">{why}</p>}
+    {told && <ShipSays id={told.id} kind={told.kind} />}
     <section className="cp-rota">
       <div><h2>{parts.first} · {duty.length}</h2><ul>{duty.map(row)}</ul></div>
       <div><h2>{parts.second} · {free.length}</h2><ul>{free.map(row)}</ul></div>

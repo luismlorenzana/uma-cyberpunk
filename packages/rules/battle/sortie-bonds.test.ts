@@ -75,6 +75,14 @@ describe('a sortie in the save', () => {
     const s = apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who, crew: FIT }).state
     expect(s.sortie!.perks).toEqual({ helm: { friend: true, trusted: true, dating: true, trueLove: true }, guns: { friend: true }, engineering: { friend: true, trusted: true } })
   })
+  it('says in its report what the women at the galley’s table shared, for those of them who flew (docs/ship.md, "The ship’s stores")', () => {
+    let s = apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who, crew: FIT, rooms: ['fed'], table: ['h1', 'h3', 'x9'] }).state
+    expect(s.sortie!.table).toEqual(['h1', 'h3', 'x9'])
+    for (let i = 0; i < 2; i += 1) s = apply(s, { type: 'rpg/sail', orders: [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'engines' }] }).state
+    const { events } = apply(s, { type: 'rpg/land' })
+    const moments = (events![0] as { report: { moments: { kind: string; by: string; whom?: string }[] } }).report.moments.filter((m) => m.kind === 'table')
+    expect(moments).toEqual([{ kind: 'table', by: 'h1', whom: 'h3' }, { kind: 'table', by: 'h3', whom: 'h1' }])
+  })
   it('spends a short mission’s Morale from each of the four, 20 more for a name called, and reports back like a ground fight', () => {
     let s = apply(rpg.start(world), { type: 'rpg/embark', picket: 'picket', who, crew: FIT }).state
     const rounds: Command[][] = [[{ do: 'call', station: 'helm' }, { do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'engines' }], [{ do: 'close' }, { do: 'raise', side: 'bow' }, { do: 'fire', at: 'engines' }]]

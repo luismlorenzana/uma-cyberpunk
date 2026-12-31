@@ -164,7 +164,7 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
   if (mine) {
     return <CastContext.Provider value={cast}><Bridge saved={mine} crew={mine.crew} picket={ship.picket} rooms={mine.rooms} stats={mine.stats} perks={mine.perks} habits={mine.habits} voice={voice} sounds={sounds} still={settings.still} invented={sample} debug={navigator.webdriver}
       onRound={(next) => {
-        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.habits && { habits: mine.habits }), ...(mine.down && { down: mine.down }) })
+        if (!next.rounds.length && !next.rewinds) tell({ type: 'rpg/embark', picket: id, who: mine.who, crew: mine.crew, ...(mine.rooms && { rooms: mine.rooms }), ...(mine.stats && { stats: mine.stats }), ...(mine.habits && { habits: mine.habits }), ...(mine.down && { down: mine.down }), ...(mine.table && { table: mine.table }) })
         else if (next.rewinds > mine.rewinds) tell({ type: 'rpg/sail-back', to: next.rounds.length })
         else tell({ type: 'rpg/sail', orders: next.rounds.at(-1)! })
       }}
@@ -196,6 +196,6 @@ export function Flight({ id, up, down, onBack }: { id: string; up: readonly Hero
         {lit.length > 0 && <span data-lit>{lit.join(' · ')}</span>}
       </button>
     })}</div>
-    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order), habits = habitsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(brings.length && { rooms: brings }), ...(Object.keys(stats).length && { stats }), ...(Object.keys(habits).length && { habits }) }) }}>Fly</button></footer>
+    <footer><button type="button" className="rg-act" onClick={onBack}>Back</button><button type="button" className="rg-act" data-main onClick={() => { const stats = statsOf(order), habits = habitsOf(order); tell({ type: 'rpg/embark', picket: id, who, crew: crewOf(order), down, ...(brings.length && { rooms: brings }), ...(Object.keys(stats).length && { stats }), ...(Object.keys(habits).length && { habits }), ...(stock?.table?.length && { table: stock.table }) }) }}>Fly</button></footer>
   </div></div></CastContext.Provider>
 }
