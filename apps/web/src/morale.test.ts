@@ -19,6 +19,9 @@ describe('Morale aboard', () => {
   it('costs a first-act chapter 25 each, an Operation 35, and none of them empties a full bar', () => {
     expect([chapter('party/1/strike'), chapter('party/1/freed')]).toEqual([25, 25])
     expect([chapter('home/nacre/capital'), chapter('home/nacre/node')]).toEqual([35, 35])
+    // The finales, and a pair's: its road and first linked board for the first five, the second board alone for the second five.
+    expect([chapter('story/finale-1'), chapter('story/finale-2'), chapter('pair/1/crossing'), chapter('pair/1/expedition')]).toEqual([35, 35, 35, 35])
+    expect([boardFor('pair/1/crossing/objective'), boardFor('pair/1/expedition/objective')].map((b) => MISSIONS[(b as readonly string[])[1]!]!.bar)).toEqual([25, 25])
   })
   it('gives back a first-act chapter’s cost in a busy day aboard, and an Operation’s with a port day besides', () => {
     // Two hands on watch, a meal with three and a word at the hatch, then supper with four: the most a watch day gives the five.

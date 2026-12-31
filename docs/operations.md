@@ -97,8 +97,9 @@ definition section 3, RG5). Each five is chosen at the briefing, and nobody is o
 | **After** | Two parts kept from what you left whole, your choice when there are more, and what was fetched besides. Every limb mended free, but inside an Operation what broke goes on to its next board cracked (definition section 3, "What carries"). The pack's `board/<n>` says what the place looks like after a win, and its `hint/<n>` is a hint after a loss | The end of the fight |
 | **The bond bar** | Each Heroine's Morale is on her seat at the briefing. Under a third, she needs time aboard: she still goes, at her base | The briefing |
 
-- **Morale is paid after,** and the briefing says how much: 10 for a short mission, 15 for a standard one, 25 for an
-  Operation (definition section 11).
+- **Morale is paid after,** and the briefing says how much, by the mission's kind: 10 for a short mission (a chapter's road, a
+  contract), 15 for a standard one (a first-act objective), and 25 for each board of an Operation's objective, both of a pair's linked
+  boards included (definition sections 3 and 11, `kinds.test.ts`).
 - **Losing costs nothing lasting** (`games/cyberpunk/battle.md`, "Never in Cyberpunk"): rewind, start again, or back to the
   ship. A lost mission never takes a Heroine, a bond, a day or a thing she found.
 
@@ -116,8 +117,11 @@ each has something the rules have that no story board stood on:
 | `contract-hold` | A cargo hold on one of their ships, catwalks either side. Bring the quartermaster down | An **airlock**: thrown, its **vacuum** drags everybody in its line two tiles toward it. Two Mutes guard her |
 | `contract-tanks` | A tank farm, water on the low ground and grating that carries current like water. Clear it | A switch that puts it all **live** for a round, and a Mute walking its beat across the wet |
 
-They're short: won inside five rounds. The careful player wins 10 to 13 of 16 on every twist with a second act's crew, and waiting or
-rushing never does (`contracts.test.ts`). Each is dressed as the leading Heroine's home.
+They're short: won inside five rounds, and the Captain gives two Orders on them as on any mission
+([#394](https://github.com/luismlorenzana/uma-cyberpunk/issues/394)). Measured over 16 seeds with a second act's crew, the careful player
+wins 12 or 13 of 16 on every twist of the scrapyard and the hold, and 10 on the tanks' first and third; the tanks' second is 5 of 16,
+under the band, and [#434](https://github.com/luismlorenzana/uma-cyberpunk/issues/434) brings it back. The test players give no Orders, so
+the second one only helps. Waiting or rushing never wins (`contracts.test.ts`). Each is dressed as the leading Heroine's home.
 
 ## What isn't here yet
 

@@ -76,9 +76,10 @@ and anything it leaves out is Life's shared number ([#325](https://github.com/lu
 | **"Not tonight"** | +10 | 10 | As anywhere |
 | **Her night** | Full | Full | Her Ember night fills it, as the canon has it |
 
-**What the fighting costs** (definition section 11): a road 10, a first-act objective 15, and an Operation's 25, the same won or lost,
-and 20 more for Resonance. So a first-act chapter, its road and its objective, costs each of the five 25, and an Operation's chapter
-(a capital's, a node's, a finale's) 35. None of them empties a full bar; three Operations in a row do.
+**What the fighting costs** (definition section 11): a road 10, a first-act objective 15, and each board of an Operation's objective 25,
+the same won or lost, and 20 more for Resonance. So a first-act chapter, its road and its objective, costs each of the five 25, and an
+Operation's chapter (a capital's, a node's, a finale's) 35; on a pair's two linked boards the first five pay 35 and the second five 25
+(`morale.test.ts`, `kinds.test.ts`). None of them empties a full bar; three Operations in a row do.
 
 **The pace,** held by `morale.test.ts` with the numbers the game passes:
 
