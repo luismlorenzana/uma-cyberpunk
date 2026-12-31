@@ -81,13 +81,17 @@ the same won or lost, and 20 more for Resonance. So a first-act chapter, its roa
 Operation's chapter (a capital's, a node's, a finale's) 35; on a pair's two linked boards the first five pay 35 and the second five 25
 (`morale.test.ts`, `kinds.test.ts`). None of them empties a full bar; three Operations in a row do.
 
-**The pace,** held by `morale.test.ts` with the numbers the game passes:
+**The pace,** played by `morale.test.ts` through Life's own rules ([#411](https://github.com/luismlorenzana/uma-cyberpunk/issues/411)):
+Life lets each of them be seen once by day, the crew go ashore only on a port day's second watch, and going ashore takes both of a watch's
+visits. So among the five, this is what a day can hold:
 
 | | Gives back, between the five | Pays for |
 |---|---|---|
-| **A busy watch day** | 125: two hands on watch, a meal with three, a word at the hatch, and supper with four | A first-act chapter (25 each) |
-| **A port day** | 85: ashore twice, and an evening out | With a busy day, an Operation's chapter (35 each, 175) |
+| **A busy watch day** | 120: two hands on watch, then a meal with the other three; nobody's left for a word at the hatch; supper with four | Most of a first-act chapter (25 each, 125): it takes a busy day and a little of the next |
+| **A port day** | 55: ashore once, and an evening out | With a busy day, exactly an Operation's chapter (35 each, 175) |
 | **A night** | One of them, full | Whoever you choose is the one who goes in strong |
+
+A festival or a birthday with her gives 25, and "Not tonight" 10, as anywhere (held by the same test).
 
 So Morale isn't the limit in the first act, and a careful week aboard keeps up with an Operation a week. From the capitals on, the
 Captain's one night a day decides who goes into the next Operation lit: that's where bonds reach the fight here, and why the small
