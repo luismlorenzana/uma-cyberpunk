@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { MISSIONS } from '@cyber/rules/battle'
 import { describe, expect, it } from 'vitest'
 import { MORALE } from '../morale'
+import { DEFAULT_TUNING, TUNINGS } from '@luismlorenzana/uma-life'
 import { STORES } from '../ship/economy'
 import { designExport } from './design'
 
@@ -42,7 +43,10 @@ describe('the design export', () => {
     expect(exported.life.tuning.bar.talk).toBe(MORALE.bar.talk)
     // Bonds on this game's own tuning, and the bridge from real sorties: seven of them, the picket landed under by random orders now and
     // then (about one in twelve, docs/bridge.md) and the six cues' ships all but never, and every one by a captain who looks ahead.
-    expect(chart('bonds.fill').series[0]!.values).toEqual([MORALE.bar.talk, MORALE.bar.eat, MORALE.bar.supper, MORALE.bar.hand, MORALE.bar.outing])
+    // What Life plays aboard against Life's shared table, read from Life, not from our own constants (docs/life.md, "The pace").
+    const fill = chart('bonds.fill'), kinds = ['talk', 'eat', 'supper', 'hand', 'outing'] as const
+    expect(fill.series.map((x) => x.values)).toEqual([kinds.map((k) => TUNINGS.cyberpunk.bar[k]), kinds.map((k) => DEFAULT_TUNING.bar[k])])
+    expect(fill.series[0]!.values.slice(0, 3).every((v, i) => (v as number) < (fill.series[1]!.values[i] as number))).toBe(true)
     const landed = chart('bigger.landed')
     expect(landed.x.values).toHaveLength(13)
     expect(landed.series[0]!.values[0]).toBeLessThan(30)
