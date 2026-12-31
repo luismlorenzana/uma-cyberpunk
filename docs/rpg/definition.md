@@ -810,7 +810,12 @@ blade. One reads badly: if all five start with a Charge more, that player spends
 
 **The rules that keep them apart,** checked over all 200 by `checkCast`: no two share both a signature and a habit, and the five
 in a party have five different shapes. It also checks everybody's stats, that there are 40 of each role, and that a party is five.
-It runs on the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) before that's released. The question I'd test it with: *would you bring her instead of someone else with her role, and
+**No sheet reaches a fight unchecked** ([#409](https://github.com/luismlorenzana/uma-cyberpunk/issues/409), `checkedCast` in
+`apps/web/src/battle/going.ts`): the game runs it over the pack's sheets once a library, logs every rule a sheet breaks, and a party with a
+sheet at fault, or two of its five on one shape, fights on its seats' own sheets. A party still short of sheets isn't at fault (whoever
+has none fights on her seat's own anyway), and the cast's roles belong to no party, so neither takes anybody out. The call: never block
+the live game on a pack's fault. Before a release, the pack build runs the same check
+([uma-platform #540](https://github.com/luismlorenzana/uma-platform/issues/540), on #276's packs). The question I'd test it with: *would you bring her instead of someone else with her role, and
 can you say why in one sentence?*
 
 ## 10. Levels, jobs and partners
