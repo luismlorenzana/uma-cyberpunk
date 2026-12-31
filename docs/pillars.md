@@ -12,25 +12,25 @@
 - **The fight is deep, built and its own: it's at M4's stop.** Every section of the battle spec plays, with tests. Every shared board is
   met each party's own way, by its system, its sister pair and now its wave; the finales are real boards, each reading its Queen from the
   chapter.
-- **The bigger mode is deep, and all but built.** Seven story sorties, the deck's six patrols, her people's ways, the crew's stats, bond
-  perks and now habits at their stations, and what breaks up there carried below. What's left: the later acts' sorties, which waited on
-  their chapters and are built on the stand-ins now.
+- **The bigger mode is deep, built and its own since the later acts' sorties were built** ([#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369)).
+  The story's sorties from the capitals to the Hush, the deck's six patrols, her people's ways, the crew's stats, bond perks and habits at
+  their stations, and what breaks up there carried below.
 - **The place you run reads deep now, and all but built.** Rooms that do something, the crew posted to them, three stores with upkeep,
   the ledger before a capital, the market, the cutters and the freed worlds' extractors, every number measured over three months. What's
   left: the Steward and the residents, whom neither the book nor the golden stand-ins have yet.
-- **Bonds play as Cyberpunk's own, and their page is still precise.** Morale on its own numbers, watches, posts and ports that change
-  what time together gives, Open Channel, the Free Days, perks at the bridge's stations, the Crew Book. The page has no short answer, its
-  calendar section speaks of endings, and dates aboard, the Ember night, the wedding and married life's quarters aren't on it.
-- **Not yet at M4's stop:** three packets, in order: [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369),
-  [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370) and [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371),
-  below. No pillar plays like another game's.
+- **Bonds are deep, built and their own since their page was rewritten** ([#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370)).
+  Morale on its own numbers, watches, posts and ports that change what time together gives, Open Channel, the Free Days, perks at the
+  bridge's stations, the Crew Book, dates aboard, her night and the wedding in the ship's log, on one page with what holds each claim.
+- **Not yet at M4's stop:** round 3 filed three packets, in order: [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369)
+  and [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370) are built, and [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371),
+  the Steward and the residents, waits on uma-platform's stand-ins. No pillar plays like another game's.
 
 | Pillar | The canon gives | Its docs | What plays | The biggest gaps |
 |---|---|---|---|---|
 | **The fight** | Ground tactics on the grid, in rigs | Deep: [the battle spec](rpg/definition.md) §3 to §14, [Operations](operations.md), [the foes](foes.md), with numbers, rulings and the bands for every board and wave | All of it, with tests: the seven objectives, Operations that carry, the finales, every shared board twisted by system, sister pair and wave, contracts | None: at M4's stop |
-| **The bigger mode** | Ship combat: bridge sorties, Umas at four stations, the Captain giving orders | Deep: [the bridge](bridge.md) and the spec's §13, every ship's numbers and the measured bands | The picket, five keel ships, the crossing, six patrols; their ways and wards; job, stat, bond perk and habit at each station; outcomes below | The later acts' sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's |
+| **The bigger mode** | Ship combat: bridge sorties, Umas at four stations, the Captain giving orders | Deep: [the bridge](bridge.md) and the spec's §13, every ship's numbers and the measured bands | The picket, five keel ships, the crossing, the later acts' sixteen, six patrols; their ways and wards; job, stat, bond perk and habit at each station; outcomes below | None: at M4's stop (since #369) |
 | **The place you run** | The Homestretch: its rooms, residents, ports and cutters | Deep: [the ship](ship.md), rooms, posting, stores, the ledger, cutters, gathering and the pace, every number measured | Rooms and the crew posted to them, three stores and the market, the ledger, cutters, extractors and hauls, the Crew Book | The Steward and the residents aren't aboard: neither the book nor the stand-ins have them |
-| **Bonds** | Crew life on the Captain's Calendar | Precise: [life on watch](life.md) has Morale aboard, watches and ports, the Crew Book and the Captain's own days, but no short answer, a calendar section about endings, and nothing on dates, nights or weddings | Life's road with Cyberpunk's Morale, watches, posts and ports, Open Channel, the Free Days, perks in battle and at the stations, ties | The page isn't deep |
+| **Bonds** | Crew life on the Captain's Calendar | Deep: [life on watch](life.md), one page from the calendar to the wedding, every claim with what holds it (since #370) | Life's road with Cyberpunk's Morale, watches, posts and ports, Open Channel, the Free Days, dates and her night, the wedding and shared quarters, perks in battle and at the stations, ties | None: at M4's stop |
 
 ## How it was reviewed
 
@@ -67,12 +67,9 @@ repair stop, its sounds and the six cues, with the bands measured.
 |---|---|
 | **Built and reachable** | The picket and then a patrol a day from the deck, six ways in turn; a keel ship over each capital; the crossing before the gate; the six cues' wards; four stations shaped by job, stat, bond perk and habit; the crew's voices; what breaking her changes below |
 | **Measured** | Random orders land the picket 6 flights in 100, the six cues' ships none in 200, a patrol at most 7.5 in 100; no one order given every round lands under any, with or without every habit reading; the rules' search lands each three ways |
-| **Not built** | The later acts' sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's |
+| **Built since round 3** | The later acts' sorties: each Reach's arrival, the Palinode's, the Concord's and the Hush's ([#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), [the later acts' sorties](bridge.md#the-later-acts-sorties)) |
 
-**The gaps, ranked:**
-
-1. **The later acts' sorties aren't flown.** They waited on their chapters; the round rule builds them on the stand-ins. →
-   [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369), [the later acts' sorties](bridge.md#the-later-acts-sorties).
+**The gaps, ranked:** none since #369. The bigger mode is deep, built and Cyberpunk's alone: ship combat, its stations and its sorties.
 
 ## The place you run
 
@@ -94,21 +91,18 @@ over three months three ways, each number measured and held by a test.
 
 ## Bonds
 
-**The docs:** precise. [Life on watch](life.md) gives the week, Morale aboard on Cyberpunk's numbers, what a watch, a post, a swap, a
-port day and shore leave change, the Crew Book, and the Captain's own days; the spec's §11 gives the four perks and what each fight takes.
-It opens with no short answer, its calendar section speaks of endings rather than the calendar, and it says nothing of dates aboard, her
-Ember night, the wedding entered in the ship's log or married life's shared quarters, which play on Life's road.
+**The docs:** deep, since [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370). [Life on watch](life.md) opens with its
+short answer, then the Captain's Calendar, the week, Morale aboard on Cyberpunk's numbers, what a watch, a post, a swap, a port day and
+shore leave change, the Crew Book, the Captain's own days, calls and nights, dates aboard, the wedding and married life, and what holds
+each claim; the spec's §11 gives the four perks and what each fight takes. Round 3 found it precise: no short answer, a calendar section
+about endings, and nothing on dates, nights or weddings.
 
 | | What |
 |---|---|
 | **Built and reachable** | Life's road on the Captain's Calendar with Cyberpunk's Morale (a talk 5, a meal 10, supper 15, a hand 15, an outing ashore 30, her night fills it); a hand at her post or on her watch, outings only ashore; Open Channel's open channels and each freed capital's Free Day; the four perks in battle and at the stations; Resonance; the Crew Book's ties; weddings and shared quarters |
 | **Measured** | The Morale a mission takes and what time together gives, against Life's shared table, charted from the game's own tuning |
-| **Not deep** | The page |
-
-**The gaps, ranked:**
-
-1. **Its page isn't deep.** → [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370): life on watch as one page, the
-   calendar to the wedding, every claim held by a test or the playthrough.
+**The gaps, ranked:** none since #370. Bonds are deep, built and Cyberpunk's own: Morale on its own numbers, watches, posts and ports,
+Open Channel, perks at the bridge's stations and the Crew Book, on Life's shared road.
 
 ## How it differs from the other two
 
@@ -136,7 +130,7 @@ Ember night, the wedding entered in the ship's log or married life's shared quar
 | Order | Packet | Pillar | Spec | Status |
 |---|---|---|---|---|
 | 1 | [#369](https://github.com/luismlorenzana/uma-cyberpunk/issues/369): the later acts' sorties | The bigger mode | [bridge.md](bridge.md#the-later-acts-sorties) | Built |
-| 2 | [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370): bonds at full depth, life on watch as one page | Bonds | [life.md](life.md) | Filed |
+| 2 | [#370](https://github.com/luismlorenzana/uma-cyberpunk/issues/370): bonds at full depth, life on watch as one page | Bonds | [life.md](life.md) | Built |
 | 3 | [#371](https://github.com/luismlorenzana/uma-cyberpunk/issues/371): the Steward and the residents aboard, on the stand-ins | The place you run | [ship.md](ship.md#the-people-aboard) | Filed; needs [uma-platform #496](https://github.com/luismlorenzana/uma-platform/issues/496) |
 
 Round 2's, all built: [#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353) posting the crew (the place you run),
@@ -162,5 +156,5 @@ Round 1's, #320 to #332, all built.
 |---|---|
 | **The fight is at M4's stop** | Every rule is built and reached, every board measured for every wave, and nothing in it is left to a slice |
 | **The place you run reads deep** | Every mechanic on its page has its numbers and a test, and round 2 built the canon's "run the watch bill and the rooms"; what's missing is people, not rules |
-| **Bonds stay precise until their page is rewritten** | What plays is Cyberpunk's own, but a page that doesn't say it can't read deep |
+| **Bonds read precise until their page was rewritten** | What plays was Cyberpunk's own, but a page that didn't say it couldn't read deep; #370 rewrote it |
 | **The later sorties are built now** | The round rule: a mechanic isn't left to a slice because its chapter isn't written |
