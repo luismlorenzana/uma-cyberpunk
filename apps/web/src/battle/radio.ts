@@ -25,6 +25,37 @@ export async function voiceOf(library: Pick<Library, 'find'>, who: Readonly<Reco
   })))
   return (seat, name) => lines.get(`${seat}|${name}`)
 }
+/** A named foe's own lines (docs/foes.md: her name, lines and picture come from the pack, by her slot): what she says on the channel as
+ * the fight opens, and, back again, what she says then. `foe/<slot>/<what>/<n>`, else her rank's `foe/<rank>/<what>/<n>`. */
+export const FOE_LINES = { channel: 3, again: 2 } as const
+const RANKED = ['lieutenant', 'herald', 'queen'] as const
+const lineOf = async (library: Pick<Library, 'find'>, id: string): Promise<string | undefined> => {
+  const line = (await library.find(id, 'line').catch(() => undefined))?.data.line
+  if (line) return line
+  const scene = (await library.find(id, 'scene').catch(() => undefined))?.data
+  for (const step of scene?.steps ?? []) { if ('narrate' in step) return step.narrate; if ('line' in step) return step.line }
+}
+/** Reads every named foe's lines before the fight opens, by her id on the board. `name` is hers, for `{foe}`. */
+export async function foeVoiceOf(library: Pick<Library, 'find'>, m: Mission, name: (id: string) => string): Promise<Voice> {
+  const lines = new Map<string, string>()
+  await Promise.all(m.units.flatMap((u) => {
+    const rank = RANKED.find((r) => r === u.tier)
+    if (!u.slot || !rank) return []
+    return Object.entries(FOE_LINES).flatMap(([what, most]) => Array.from({ length: most }, async (_, i) => {
+      const said = (await lineOf(library, `foe/${u.slot}/${what}/${i + 1}`)) ?? (await lineOf(library, `foe/${rank}/${what}/${i + 1}`))
+      if (said) lines.set(`${u.id}|${what}/${i + 1}`, said.replaceAll('{foe}', name(u.id)))
+    }))
+  }))
+  return (seat, line) => lines.get(`${seat}|${line}`)
+}
+/** What the fight's named foe says as it opens, if the pack gives her a line: the lead first (`again` if she's back), else whoever ranks
+ * highest. It stands in for the staging's own opening line. */
+export function openingOf(m: Mission, voice: Voice): Line | null {
+  const lead = 'unit' in m.goal ? m.goal.unit : undefined
+  const named = m.units.filter((u) => u.slot && RANKED.includes(u.tier as (typeof RANKED)[number])).sort((a, b) => Number(b.id === lead) - Number(a.id === lead) || RANKED.indexOf(b.tier as (typeof RANKED)[number]) - RANKED.indexOf(a.tier as (typeof RANKED)[number]))
+  for (const u of named) { const says = voice(u.id, `${u.again ? 'again' : 'channel'}/1`) ?? voice(u.id, 'channel/1'); if (says) return { who: u.id, says } }
+  return null
+}
 /** What there is to say about what's just happened, the most telling first. */
 export function callsFor(m: Mission, played: readonly Played[], heroines: ReadonlySet<string>): { who: string; call: Call }[] {
   const out: { who: string; call: Call; rank: number }[] = [], add = (who: string, call: Call, rank: number) => { if (heroines.has(who)) out.push({ who, call, rank }) }
@@ -47,11 +78,13 @@ export class Channel {
   private readonly turn = new Map<string, number>()
   private hits = 0
   /** `plain` is a fight nobody's taught in any more: her calls and nothing else. `invented` lets a mission's own lines be heard. */
-  constructor(private readonly staging: Staging, private readonly voice: Voice, private readonly how: { invented?: boolean; plain?: boolean } = {}) {}
+  constructor(private readonly staging: Staging, private readonly voice: Voice, private readonly how: { invented?: boolean; plain?: boolean; /** The named foe's own opening line, from the pack. */ opening?: Line | null } = {}) {}
 
   /** The first of these that hasn't been said and that somebody has words for. */
   say(all: readonly (string | { line: string; who: string })[]): Line | null {
     if (this.how.plain) return null
+    // A named foe's own line, from the pack, opens the fight in place of the staging's.
+    if (this.how.opening && all.includes('start') && !this.said.has('start')) { this.said.add('start'); return this.how.opening }
     for (const x of all) {
       const name = typeof x === 'string' ? x : x.line
       if (this.said.has(name)) continue

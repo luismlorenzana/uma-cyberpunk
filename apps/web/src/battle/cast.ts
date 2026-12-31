@@ -4,7 +4,7 @@ import type { Mission, UnitSetup } from '@cyber/rules/battle'
 import { createContext, useContext } from 'react'
 import type { Cloth } from './board/pixels'
 
-export interface Seat { name: string; cloth: Cloth; /** What she's like in a fight, for the bench. */ way?: string; /** Her own name for her signature. */ sign?: string; /** Whose picture it is, when she's somebody's Heroine. */ heroine?: string }
+export interface Seat { name: string; cloth: Cloth; /** A named foe's own picture, by her slot, where master data has one: drawn in place of her rank's figure. */ picture?: string; /** What she's like in a fight, for the bench. */ way?: string; /** Her own name for her signature. */ sign?: string; /** Whose picture it is, when she's somebody's Heroine. */ heroine?: string }
 /** Whoever's in a seat, or a foe, by her id on the board. */
 export type Cast = (id: string) => Seat
 

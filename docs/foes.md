@@ -93,6 +93,16 @@ named foe of the same people and rank (`castOn`). Her name and picture come from
 of you: a Lieutenant back in the third act is heavier where the five broke her, by her own slot. Whoever the story sends that the
 board has no room for stays home. A fight outside a chapter keeps the board's own.
 
+**As herself** ([#392](https://github.com/luismlorenzana/uma-cyberpunk/issues/392), `apps/web/src/battle/radio.ts` and `going.ts`):
+
+| | By her slot | Else | Else |
+|---|---|---|---|
+| **Her name** | `foe/<slot>` | | Her rank, as the board says it |
+| **Her line as the fight opens** | `foe/<slot>/channel/<n>`, or `foe/<slot>/again/<n>` for a Lieutenant back again | Her rank's, `foe/<rank>/channel/<n>` (and `again`) | The staging's own opening line, as before |
+| **Her picture** | Master data's enemy art for her slot, `foe/<slot>`, once it's published | | Her rank's drawn figure |
+
+The fight's lead speaks first, then whoever ranks highest of the named. `{foe}` in a line is her name. Nothing she says is in the code.
+
 ## A board for every way
 
 Every people's Lieutenant has a board of her own ([#303](https://github.com/luismlorenzana/uma-cyberpunk/issues/303)): the

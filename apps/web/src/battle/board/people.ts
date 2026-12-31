@@ -89,6 +89,14 @@ export interface Person {
   dispose(): void
 }
 
+/** Her picture in a figure's frame: the whole of her, fitted with her feet on its floor, never cropped. */
+function pictured(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'), scale = 4
+  c.width = CELL.width * scale; c.height = CELL.height * scale
+  const g = c.getContext('2d')!, floor = (CELL.height - CELL.foot) * scale, k = Math.min(c.width / img.width, floor / img.height)
+  g.drawImage(img, (c.width - img.width * k) / 2, floor - img.height * k, img.width * k, img.height * k)
+  return c
+}
 export class Rig implements Person {
   still = false
   readonly group = new Group()
@@ -116,7 +124,10 @@ export class Rig implements Person {
   private readonly ember: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
   /** Cut loose: her visor's dark, and she's put down what she was carrying. */
   private loose = false
-  constructor(private readonly mission: Mission, unit: Unit, private readonly cloth: Cloth, ghost = false) {
+  /** Her own picture, once it's loaded: a named foe's, by her slot (docs/foes.md). Until then, and kneeling, her drawn figure. */
+  private photo: HTMLImageElement | null = null
+  constructor(private readonly mission: Mission, unit: Unit, private readonly cloth: Cloth, ghost = false, picture?: string) {
+    if (picture && typeof Image !== 'undefined') { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { this.photo = img; this.skins.clear(); this.refresh() }; img.src = picture }
     this.id = unit.id; this.face = unit.face; this.charge = unit.charge; this.kneels = unit.kneels
     this.clock = (unit.x * 370 + unit.z * 190) % 900
     this.ring = new Ring(SIDE_COLOUR[setupOf(mission, unit.id).side])
@@ -163,7 +174,7 @@ export class Rig implements Person {
     const key = this.key(pose)
     let s = this.skins.get(key)
     if (!s) {
-      const canvas = figureCanvas({ cloth: this.loose ? { ...this.cloth, glow: '#2b3644' } : this.cloth, arms: this.armed && !this.loose ? setupOf(this.mission, this.id).arms : BARE, collar: this.collar, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
+      const canvas = this.photo && pose !== 'kneel' ? pictured(this.photo) : figureCanvas({ cloth: this.loose ? { ...this.cloth, glow: '#2b3644' } : this.cloth, arms: this.armed && !this.loose ? setupOf(this.mission, this.id).arms : BARE, collar: this.collar, broken: this.broken as ReadonlySet<'left' | 'right' | 'legs'>, face: this.face, pose })
       const tex = (c: HTMLCanvasElement, colour: boolean) => { const t = new CanvasTexture(c); t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false; if (colour) t.colorSpace = SRGBColorSpace; return t }
       s = { map: tex(canvas, true), normal: tex(silhouetteNormals(canvas, 3), false) }
       this.skins.set(key, s)
