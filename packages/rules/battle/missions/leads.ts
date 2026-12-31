@@ -22,7 +22,7 @@ export const CHALLENGE: Mission = {
     '0000000000',
   ],
   blocked: [[0, 4], [9, 4]],
-  cover: [{ id: 'crate', at: [2, 3], hp: 10 }, { id: 'bales', at: [7, 5], hp: 10 }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [2, 3] }, { id: 'bales', at: [7, 5] }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }],
   units: [
     ...theFive({ her: [[1, 7], 0], blade: [[4, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[5, 7], 60] }, 'N'),
     { ...SOLDIER, id: 'lieutenant', slot: 'arclight.outer.lieutenant-1', tier: 'lieutenant', way: 'duel', at: [5, 1], face: 'S', hp: { core: 50, left: 18, right: 20, legs: 24 }, arms: { left: 'blade', right: 'cannon' }, move: 4, first: 40, retreats: true },
@@ -60,7 +60,7 @@ export const LAST_WAY: Mission = {
   ],
   blocked: Array.from({ length: 10 }, (_, x): Tile => [x, WALL]).filter(([x]) => !GAPS.includes(x)),
   exits: GAPS.map((x) => ({ id: `way-${x}`, tiles: [[x, WALL]] })),
-  cover: [{ id: 'crate', at: [3, 2], hp: 10 }, { id: 'drum', at: [6, 2], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [3, 2] }, { id: 'drum', at: [6, 2], hp: 8, holds: 'oil' }],
   units: [
     ...theFive({ her: [[4, 7], 10], blade: [[3, 6], 25], gun: [[5, 6], 40], net: [[6, 7], 55], med: [[2, 7], 70] }, 'N'),
     { ...SOLDIER, id: 'lieutenant', slot: 'arclight.inner.lieutenant-1', tier: 'lieutenant', way: 'seal', at: [4, 0], face: 'S', hp: { core: 60, left: 18, right: 20, legs: 22 }, arms: { left: 'rifle', right: 'cannon' }, first: 0, retreats: true },

@@ -20,7 +20,7 @@ export const SCRAPYARD: Mission = {
   id: 'contract-scrapyard',
   heights: ['2222111111', '2211110000', '1100000000', '0000000000', '0000000011', '0000000111', '0000000000', '0000000000'],
   blocked: [[5, 1]],
-  cover: [{ id: 'crate', at: [2, 5], hp: 10 }, { id: 'pipe', at: [6, 3], hp: 10, holds: 'water' }, { id: 'drum', at: [3, 2], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [2, 5] }, { id: 'pipe', at: [6, 3], hp: 10, holds: 'water' }, { id: 'drum', at: [3, 2], hp: 8, holds: 'oil' }],
   floor: { cables: [[7, 2]], lies: { oil: [[3, 4], [4, 4], [4, 3]] } },
   switches: [{ id: 'lift', at: [8, 7], cost: 1, does: 'lift', tiles: [[9, 6], [9, 7]], to: 2 }],
   units: [
@@ -55,7 +55,7 @@ export const HOLD: Mission = {
   id: 'contract-hold',
   heights: ['2222222222', '1100000011', '1100000011', '0000000000', '0000000000', '0011001100', '0011001100', '0000000000'],
   blocked: [[0, 4]],
-  cover: [{ id: 'crate', at: [4, 5], hp: 12 }, { id: 'crate-2', at: [5, 2], hp: 12 }, { id: 'barrel', at: [7, 3], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [4, 5] }, { id: 'crate-2', at: [5, 2] }, { id: 'barrel', at: [7, 3], hp: 8, holds: 'oil' }],
   switches: [{ id: 'airlock', at: [0, 3], cost: 1, does: 'airlock', tiles: [[1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4]] }],
   units: [
     ...theFive({ her: [[4, 7], 0], blade: [[5, 6], 15], gun: [[3, 7], 30], net: [[6, 7], 45], med: [[5, 7], 60] }, 'N', MARK),
@@ -89,7 +89,7 @@ export const TANKS: Mission = {
   id: 'contract-tanks',
   heights: ['1112222111', '1110000111', '1000000001', '0000000000', '0000000000', '1000000001', '2100000012', '0000000000'],
   blocked: [[3, 3], [6, 3]],
-  cover: [{ id: 'crate', at: [2, 6], hp: 10 }, { id: 'tank', at: [7, 5], hp: 12, holds: 'water' }, { id: 'drum', at: [4, 1], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [2, 6] }, { id: 'tank', at: [7, 5], hp: 12, holds: 'water' }, { id: 'drum', at: [4, 1], hp: 8, holds: 'oil' }],
   floor: { grating: [[4, 4], [5, 4], [4, 5], [5, 5]], lies: { water: [[3, 4], [6, 4], [3, 5], [6, 5], [4, 3], [5, 3]] } },
   switches: [{ id: 'current', at: [0, 3], cost: 1, does: 'live' }],
   units: [

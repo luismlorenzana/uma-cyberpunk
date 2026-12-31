@@ -52,7 +52,7 @@ export function capital(system: System): Mission {
     heights: map.heights,
     blocked: map.blocked,
     ...(seals && { exits: [1, 5, 9].map((x) => ({ id: `way-${x}`, tiles: [[x, 3]] as Tile[] })) }),
-    cover: [{ id: 'crate', at: [3, 6], hp: 14 }, { id: 'bales', at: [7, 6], hp: 14 }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' } : { id: 'barrel', at: [5, 3], hp: 10, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [3, 6] }, { id: 'bales', at: [7, 6] }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' } : { id: 'barrel', at: [5, 3], hp: 10, holds: 'oil' }],
     units: [
       ...theFive({ her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[7, 7], 45], med: [[6, 7], 60] }, 'N', mark),
       theirs({ ...SOLDIER, id: 'herald', slot: `${people}.herald-1`, tier: 'herald', at: way === 'decoy' ? [5, 0] : [5, 1], face: 'S', hp: way === 'decoy' ? { core: tune.core, left: 40, right: 40, legs: 44 } : { core: tune.core, left: 22, right: 20, legs: 26 }, arms: GUNS, first: 50, ...(way === 'decoy' && { move: 1 }) }),
@@ -128,7 +128,7 @@ export function queen(people: string): Mission {
     heights: map.heights,
     blocked: map.blocked,
     ...(way === 'seal' && { exits: [1, 5, 9].map((x) => ({ id: `way-${x}`, tiles: [[x, 5]] as Tile[] })) }),
-    cover: [{ id: 'crate', at: [2, 6], hp: 16 }, { id: 'bales', at: [8, 6], hp: 16 }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 6], hp: 12, holds: 'water' } : { id: 'barrel', at: [5, 6], hp: 12, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 6] }, { id: 'bales', at: [8, 6] }, way === 'burn' || way === 'flood' ? { id: 'pipe', at: [5, 6], hp: 12, holds: 'water' } : { id: 'barrel', at: [5, 6], hp: 12, holds: 'oil' }],
     units: [
       ...theFive({ her: [[3, 8], 0], blade: [[5, 7], 15], gun: [[4, 8], 30], net: [[7, 8], 45], med: [[6, 8], 60] }, 'N', mark),
       // She's first, so she's the one who does whatever her people do once.

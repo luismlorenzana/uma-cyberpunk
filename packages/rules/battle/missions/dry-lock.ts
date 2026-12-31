@@ -21,7 +21,7 @@ export const DRY_LOCK: Mission = {
   id: 'dry-lock',
   heights: HEIGHTS,
   blocked: [[5, 5], [7, 1], [4, 1]],
-  cover: [{ id: 'crate', at: [4, 4], hp: 10 }, { id: 'bales', at: [6, 2], hp: 10 }],
+  cover: [{ id: 'crate', at: [4, 4] }, { id: 'bales', at: [6, 2] }],
   units: [
     { id: 'gate', side: 'crew', fixed: true, at: [0, 3], face: 'E', hp: { core: 46, left: 0, right: 0, legs: 0 }, arms: { left: null, right: null }, charge: 0, move: 0, climb: 0, every: 100, first: 0, reactions: [] },
     ...theFive({ her: [[2, 1], 0], blade: [[3, 3], 15], gun: [[1, 3], 30], net: [[2, 4], 45], med: [[1, 2], 60] }, 'E'),

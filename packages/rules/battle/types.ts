@@ -191,15 +191,16 @@ export interface Above {
  * thrown. `lift`: takes `tiles`, and whoever's on them, to level `to`. `dark`: the lights go out for a round. `airlock`: drags
  * everyone on `tiles` two tiles toward the first of them. `hack`: a terminal a Deck works from beside it, a turn and a Charge a
  * go, until it's had as many as the mission's goal needs. */
-export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock' | 'hack'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. */ anyone?: true }
+export interface SwitchSetup { id: string; at: Tile; cost: number; does: 'live' | 'drop' | 'door' | 'lift' | 'dark' | 'airlock' | 'hack'; tiles?: readonly Tile[]; to?: number; /** Theirs to throw as well. From the second act on, a terminal on their half is (`theirs`). */ anyone?: true; /** Kept the crew's alone, on their half all the same: the board was measured out of its band with it theirs. */ ours?: true }
 /** What the Captain can say (RG18, §12). Free, on any of your turns. The first two need only a voice, the next three a room
  * aboard, and the last her. */
 export type Order = { kind: 'go-now'; unit: string } | { kind: 'hold-that-thought'; count: string }
   | { kind: 'strike-from-orbit'; at: Tile } | { kind: 'drop-a-wall'; tiles: readonly Tile[] } | { kind: 'pull-her-out'; unit: string } | { kind: 'call-her-name'; unit: string }
 
-/** Something a shot can be hidden behind. It takes what it stops, and goes when that's spent. A barrel or a pipe `holds`
- * something, can be struck itself, and spills it over its own tile and the four beside it. */
-export interface CoverSetup { id: string; at: Tile; hp: number; holds?: 'oil' | 'water' }
+/** Something a shot can be hidden behind. It takes what it stops, and goes when that's spent: plain cover what the board's Mark gives
+ * it (`COVER_HP`). A barrel or a pipe `holds` something, takes its own `hp`, can be struck itself, and spills it over its own tile and
+ * the four beside it. */
+export interface CoverSetup { id: string; at: Tile; hp?: number; holds?: 'oil' | 'water' }
 
 export type Goal =
   /** Break this part before the count lands. */

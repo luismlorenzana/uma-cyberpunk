@@ -103,11 +103,25 @@ function landed(m: Mission, landing = 0): Mission {
   return { ...m, units: m.units.map((u) => (at[u.id] ? { ...u, at: at[u.id]! } : u)) }
 }
 
+/** Some terminals are theirs too (docs/rpg/definition.md §4): from the second act on, every terminal on their half of the board, past the
+ * middle line between the five and them, is theirs to throw as well, unless the board keeps it the crew's (`ours`). A terminal a Deck
+ * works for the goal is never theirs, and neither is a contract's. */
+export function theirs(m: Mission): Mission {
+  // A contract isn't in an act: its terminals stay the crew's.
+  if ((m.mark ?? 1) < 2 || m.variations || !m.switches?.length) return m
+  const mean = (ts: readonly (readonly [number, number])[], i: 0 | 1) => ts.reduce((n, t) => n + t[i], 0) / Math.max(1, ts.length)
+  const ours = m.units.filter((u) => u.side === 'crew' && !u.ward && !u.fixed).map((u) => u.at), them = m.units.filter((u) => u.side === 'foe' && !u.arrives).map((u) => u.at)
+  if (!ours.length || !them.length) return m
+  const i: 0 | 1 = Math.abs(mean(ours, 0) - mean(them, 0)) >= Math.abs(mean(ours, 1) - mean(them, 1)) ? 0 : 1
+  const middle = (mean(ours, i) + mean(them, i)) / 2, theirSide = mean(them, i) > middle ? 1 : -1
+  return { ...m, switches: m.switches.map((w) => (w.does !== 'hack' && !w.ours && (w.at[i] - middle) * theirSide > 0 ? { ...w, anyone: true as const } : w)) }
+}
+
 export function onTerms(first: Mission, { difficulty = 'standard', rooms = [], scars = {}, landing, before, cast, variation, twist }: Terms = {}): Mission {
   const own = twistOn(twisted(first, variation), twist), came = castOn(landed(before ? linked(own, before) : own, landing), cast)
   const m: Mission = came.units.some((u) => u.again) ? { ...came, units: came.units.map((u) => (u.again ? returned(u, scars[u.slot!]) : u)) } : came
   const calls = rooms.flatMap((r) => orderOf(r) ?? []), shop = rooms.includes('workshop')
-  const said: Mission = { ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) }
+  const said: Mission = theirs({ ...m, ...(calls.length && { calls }), ...(shop && { units: m.units.map(shopped) }) })
   if (difficulty === 'story') return { ...said, temper: 'gentle', rewinds: Infinity, units: said.units.filter((u) => !m.fewer?.includes(u.id)), counts: m.counts.map((c) => ({ ...c, at: c.at + STORY_LATER })) }
   if (difficulty === 'hard') return { ...said, temper: 'fierce', rewinds: 1, units: [...said.units, ...(m.more ?? [])].map((u) => (u.side === 'foe' && !u.collar && !u.fixed ? { ...u, charge: u.charge + 1 } : u)), counts: [...m.counts, ...(m.again ?? [])] }
   return said

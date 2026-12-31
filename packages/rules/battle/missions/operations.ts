@@ -35,7 +35,7 @@ function sweep(id: string, mark: Mark, extra: Partial<Mission> = {}, fuller = fa
       '0000000000',
     ],
     blocked: [[3, 5], [6, 5]],
-    cover: [{ id: 'crate', at: [2, 4], hp: 10 }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }, { id: 'bales', at: [7, 4], hp: 10 }],
+    cover: [{ id: 'crate', at: [2, 4] }, { id: 'barrel', at: [5, 3], hp: 8, holds: 'oil' }, { id: 'bales', at: [7, 4] }],
     units: [
       ...theFive({ her: [[1, 7], 0], blade: [[4, 6], 15], gun: [[5, 7], 30], net: [[7, 7], 45], med: [[3, 7], 60] }, 'N', mark),
       ...([
@@ -81,7 +81,7 @@ function roofs(id: string, mark: Mark): Mission {
       '0000000000',
     ],
     blocked: [[7, 1], [7, 2], [5, 5]],
-    cover: [{ id: 'crate', at: [2, 3], hp: 10 }, { id: 'barrel', at: [6, 3], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 3] }, { id: 'barrel', at: [6, 3], hp: 8, holds: 'oil' }],
     switches: [{ id: 'stair', at: [5, 5], cost: 1, does: 'door', tiles: [[8, 3], [9, 3]] }],
     units: [
       ...theFive({ her: [[0, 7], 0], blade: [[2, 6], 15], gun: [[1, 7], 30], net: [[3, 7], 45], med: [[1, 6], 60] }, 'N', mark),
@@ -127,7 +127,7 @@ function relay(id: string, mark: Mark, terminal: string, extra: Partial<Mission>
       '0000000000',
     ],
     blocked: [at4],
-    cover: [{ id: 'crate', at: [3, 3], hp: 10 }, { id: 'crate-2', at: [6, 5], hp: 10 }, { id: 'drum', at: [5, 2], hp: 8, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [3, 3] }, { id: 'crate-2', at: [6, 5] }, { id: 'drum', at: [5, 2], hp: 8, holds: 'oil' }],
     switches: [{ id: terminal, at: at4, cost: 1, does: 'hack' }],
     units: [
       ...theFive({ her: [[3, 7], 0], blade: [[5, 6], 15], gun: [[4, 7], 30], net: [[5, 7], 45], med: [[6, 7], 60] }, 'N', mark),
@@ -173,7 +173,7 @@ const GUARD = { ...SOLDIER, guards: 'dockhand' } as const satisfies Partial<Unit
 export const CAGE_CAR: Mission = {
   id: 'the-cage-car',
   ...PLATFORM,
-  cover: [{ id: 'crate', at: [5, 4], hp: 10 }, { id: 'drum', at: [3, 2], hp: 8, holds: 'oil' }],
+  cover: [{ id: 'crate', at: [5, 4] }, { id: 'drum', at: [3, 2], hp: 8, holds: 'oil' }],
   units: [
     ...theFive({ her: [[0, 3], 0], blade: [[1, 5], 15], gun: [[0, 5], 30], net: [[1, 6], 45], med: [[0, 6], 60] }, 'E'),
     { id: 'dockhand', side: 'foe', at: [3, 3], face: 'E', hp: { core: 30, left: 12, right: 12, legs: 24 }, arms: { left: null, right: 'loader' },
@@ -242,7 +242,7 @@ export const FAR_SIDE: Mission = {
     '00000000000',
   ],
   blocked: [[5, 2], [5, 5], [5, 6], [4, 1]],
-  cover: [{ id: 'crate', at: [3, 4], hp: 14 }, { id: 'barrel', at: [7, 4], hp: 10, holds: 'oil' }, { id: 'bales', at: [8, 5], hp: 14 }],
+  cover: [{ id: 'crate', at: [3, 4] }, { id: 'barrel', at: [7, 4], hp: 10, holds: 'oil' }, { id: 'bales', at: [8, 5] }],
   switches: [{ id: 'gate', at: [4, 1], cost: 1, does: 'door', tiles: [[5, 3], [5, 4]] }],
   units: [
     ...theFive({ her: [[0, 3], 0], blade: [[2, 3], 15], gun: [[2, 5], 30], net: [[0, 5], 45], med: [[1, 5], 60] }, 'E', 3),

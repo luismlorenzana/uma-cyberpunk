@@ -26,28 +26,28 @@ const STAGES: readonly Stage[] = [
   {
     heights: ['11222222211', '11112221111', '11000000011', '10000000001', '00001110000', '00000000000', '00000000000', '00000000000'],
     blocked: [[3, 3], [7, 3]],
-    cover: [{ id: 'crate', at: [2, 5], hp: 14 }, { id: 'bales', at: [8, 5], hp: 14 }, { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' }],
+    cover: [{ id: 'crate', at: [2, 5] }, { id: 'bales', at: [8, 5] }, { id: 'pipe', at: [5, 3], hp: 10, holds: 'water' }],
     outer: [8, 2], inner: [2, 1], voice: [5, 2], left: [3, 2], high: [2, 0], prize: { id: 'arm/lance', at: [10, 2] },
   },
   // Two towers, one Lieutenant up on each, and her on a pillar between them.
   {
     heights: ['22211111222', '22100200122', '11000000011', '00000100000', '00001110000', '00000100000', '00000000000', '00000000000'],
     blocked: [[2, 3], [8, 3]],
-    cover: [{ id: 'crate', at: [2, 6], hp: 14 }, { id: 'bales', at: [8, 6], hp: 14 }, { id: 'barrel', at: [4, 2], hp: 10, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [2, 6] }, { id: 'bales', at: [8, 6] }, { id: 'barrel', at: [4, 2], hp: 10, holds: 'oil' }],
     outer: [9, 1], inner: [1, 1], voice: [5, 2], left: [3, 1], high: [8, 0], prize: { id: 'core/plated', at: [0, 0] },
   },
   // A long ramp up to her from one side, and the low ground open on the other.
   {
     heights: ['22222111111', '22221100000', '11110000000', '00000000011', '00000000111', '00000000000', '00000000000', '00000000000'],
     blocked: [[5, 3]],
-    cover: [{ id: 'crate', at: [3, 5], hp: 14 }, { id: 'bales', at: [7, 4], hp: 14 }, { id: 'pipe', at: [9, 6], hp: 10, holds: 'water' }],
+    cover: [{ id: 'crate', at: [3, 5] }, { id: 'bales', at: [7, 4] }, { id: 'pipe', at: [9, 6], hp: 10, holds: 'water' }],
     outer: [8, 3], inner: [2, 2], voice: [4, 2], left: [6, 2], high: [1, 0], prize: { id: 'legs/anchors', at: [10, 0] },
   },
   // A gallery right across the back, and the pit below it.
   {
     heights: ['11111111111', '12222222221', '11000000011', '10000000001', '00000000000', '00011011000', '00000000000', '00000000000'],
     blocked: [[4, 4], [6, 4]],
-    cover: [{ id: 'crate', at: [1, 5], hp: 14 }, { id: 'bales', at: [9, 5], hp: 14 }, { id: 'barrel', at: [5, 5], hp: 10, holds: 'oil' }],
+    cover: [{ id: 'crate', at: [1, 5] }, { id: 'bales', at: [9, 5] }, { id: 'barrel', at: [5, 5], hp: 10, holds: 'oil' }],
     outer: [9, 2], inner: [1, 2], voice: [5, 2], left: [3, 1], high: [8, 1], prize: { id: 'core/reactor', at: [10, 0] },
   },
 ]
