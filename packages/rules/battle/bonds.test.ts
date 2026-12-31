@@ -65,6 +65,19 @@ describe('what a bond does', () => {
     const both = take(start([a([3, 6]), b([3, 0], { perks: { friend: true }, charge: 1, reactions: ['join'] }), x([3, 3])]), shoot([3, 6]))
     expect([joins(both), unitOf(both.state, 'b').charge]).toEqual([1, 1])
   })
+  it('Friend’s follow-up keeps the join’s rules: never after a break, never on a Collared woman, and it doesn’t use up her Cover (§11)', () => {
+    const joins = (r: { cues: readonly { kind: string; by?: string }[] }) => r.cues.filter((c) => c.kind === 'hit' && c.by === 'join').length
+    // A hit that breaks the part spills her Charge: nobody joins it, the Friend's follow-up included, and it's still there for next time.
+    const broke = take(start([a([3, 6]), b([3, 0], { perks: { friend: true } }), x([3, 3], { hp: { ...HP, core: 8 } })]), shoot([3, 6]))
+    expect(joins(broke)).toBe(0)
+    expect(unitOf(broke.state, 'b').once).not.toContain('follow')
+    // A Collared woman is never a target to join.
+    const held = start([a([3, 6]), b([3, 0], { perks: { friend: true } }), x([3, 3], { collar: { march: 1, route: [[3, 3], [4, 3]] }, first: 999 })])
+    expect(joiners(held, 'a', 'x')).toEqual([])
+    // The follow-up and the Friend's Cover are two once-a-mission things: one never spends the other.
+    const lit = take(start([a([3, 6]), b([3, 0], { perks: { friend: true } }), x([3, 3])]), shoot([3, 6]))
+    expect([unitOf(lit.state, 'b').once.includes('follow'), unitOf(lit.state, 'b').once.includes('friend')]).toEqual([true, false])
+  })
   it('Trusted, “Your turn”: picks who goes after her, wherever that woman was', () => {
     const s = start([a([3, 6], { perks: { trusted: true } }), b([0, 6], { first: 400 }), x([3, 0], { first: 10 })])
     const on = play(s, { unit: 'a', to: [3, 6], next: 'b' }).state

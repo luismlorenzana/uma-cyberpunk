@@ -83,6 +83,8 @@ describe('shift change', () => {
     const f = fight(good, wears('gun')), report = result(f, { her: 'h1', blade: 'h2', gun: 'h3' })!
     expect(report).toMatchObject({ won: true, freed: ['dockhand'], barSpent: { h1: 10, h2: 10, h3: 10 } })
     expect(report.moments.some((m) => m.kind === 'opened')).toBe(true)
+    // She's walked out, and whoever's nearest when she gets there walked her (definition §11, `carried`).
+    expect(report.moments.some((m) => m.kind === 'carried')).toBe(true)
     expect(new Set(report.found.map((x) => x.id)).size).toBe(report.found.length)
   })
   it('only the seats at the bench can wear it', () => { expect(() => prepare('shift-change', 7, wears('watch'))).toThrow('has no bench') })

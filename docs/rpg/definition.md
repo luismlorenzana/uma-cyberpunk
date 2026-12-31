@@ -919,10 +919,12 @@ against which `foe`; never a line. Life turns them into scenes:
 | `covered` | She took a hit that would have broken someone |
 | `carried` · `raised` | She walked someone out, or stood them up |
 | `last-standing` | The other four were kneeling and she finished it |
-| `disarmed` | She broke a big attack with a turn to spare |
+| `disarmed` | She broke a big attack with a turn to spare: a turn's time, 100, or more still on its countdown (`SPARE_TURN`); breaking it on its last tick is no moment |
 | `knelt` | Her rig broke, and who was closest |
 | `resonance` | You called her name |
 | `first-pair` | Their first pair move |
+| `opened` | She opened a Collar, from behind ([#406](https://github.com/luismlorenzana/uma-cyberpunk/issues/406)) |
+| `signature` | She used her signature |
 
 ## 12. Your part: the Captain's Orders
 
