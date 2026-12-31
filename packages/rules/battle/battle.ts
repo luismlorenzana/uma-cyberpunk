@@ -2,6 +2,7 @@
 // rewind; the foes' turns are played inside it, so the player's moves alone replay the whole fight.
 import { below, type Approach } from './approach'
 import { isGuest, setupOf, sideOf } from './board'
+import { fateOf, slotOf } from './foes'
 import { foeTurn } from './brain'
 import { onTerms, type Terms, type Worn } from './difficulty'
 import { DRY_LOCK } from './missions/dry-lock'
@@ -111,7 +112,8 @@ export interface Report {
   barSpent: Record<string, number>
   moments: { kind: string; by: string; whom?: string; foe?: string }[]
   found: { id: string; count: number }[]
-  /** Whose Collar came open. */
+  /** Who goes home (docs/foes.md, "Freed"): every beaten woman of the ten peoples, by her slot, and whoever's Collar came open, by her
+   * slot or, with none, her place on the board. */
   freed?: string[]
 }
 
@@ -120,7 +122,10 @@ export interface Report {
 export function result(fight: Fight, who: Readonly<Record<string, string>>): Report | null {
   const { state } = fight
   if (!state.over) return null
-  const { bar } = state.mission, freed = state.units.filter((u) => isGuest(state, u.id) && !!setupOf(state.mission, u.id).collar).map((u) => u.id)
+  const { bar } = state.mission, setup = (id: string) => setupOf(state.mission, id)
+  const opened = state.units.filter((u) => isGuest(state, u.id) && !!setup(u.id).collar).map((u) => setup(u.id).slot ?? u.id)
+  const beaten = state.units.filter((u) => (u.kneels || u.left) && sideOf(state, u.id) === 'foe' && !!setup(u.id).slot && !!slotOf(setup(u.id).slot!) && fateOf(setup(u.id)) === 'freed').map((u) => setup(u.id).slot!)
+  const freed = [...new Set([...opened, ...beaten])]
   const moments = state.happened.flatMap((h) => {
     const by = who[h.by], whom = h.whom && who[h.whom]
     return by ? [{ kind: h.kind, by, ...(whom && { whom }), ...(h.foe && { foe: h.foe }) }] : []

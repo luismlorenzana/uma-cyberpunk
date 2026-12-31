@@ -7,7 +7,7 @@ import { armedWith, coneTiles, coverBetween, crosses, isGun, reaches, weaponOf }
 import { ABOVE, coverShare, does, EACH_FRIEND, hangsOn, STILL, UNHURT } from './sheet'
 import { has, sideOn, within } from './skills'
 import { crack, groundAt, isLive, liveTiles, pour, smokeBetween } from './terrain'
-import { ARMS, BELOW_SHARE, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FAR_COVER, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, HIGH_MOST, HIGH_SHARE, CALL_COST, CHARGE_MAX, JOIN_SHARE, JOINERS, MARK_SHARE, PAIR_SHARE, PLUNGE_SHARE, PUSH, SHIELD_SHARE, SHOCK, THROUGH } from './tuning'
+import { ARMS, BELOW_SHARE, SPARE_TURN, BUMP, BURN, CHARGED_COST, COVER_SHARE, DRAG, FALL, FAR_COVER, FROM_SHARE, HEIGHT_MOST, HEIGHT_SHARE, HIGH_MOST, HIGH_SHARE, CALL_COST, CHARGE_MAX, JOIN_SHARE, JOINERS, MARK_SHARE, PAIR_SHARE, PLUNGE_SHARE, PUSH, SHIELD_SHARE, SHOCK, THROUGH } from './tuning'
 import { PARTS, RpgError, type ArmSide, type Cue, type From, type HitBy, type Part, type State, type Strike, type Tile, type Unit, type Weapon } from './types'
 
 /** What an attacker on that side can hit. A broken arm leaves that side of the Core open; a broken part is gone; and a
@@ -107,7 +107,8 @@ function breakPart(s: State, by: string, t: Unit, part: Part, cues: Cue[]) {
     const setup = s.mission.counts.find((k) => k.id === c.id)!
     if (setup.unit !== t.id || (part !== 'core' && setup.part !== part)) continue
     s.counts = s.counts.filter((k) => k.id !== c.id)
-    s.happened.push({ kind: 'disarmed', by, foe: t.id })
+    // Disarmed is breaking it with a turn to spare (docs/rpg/definition.md §11): a turn's time or more still left on its countdown.
+    if (c.at - s.time >= SPARE_TURN) s.happened.push({ kind: 'disarmed', by, foe: t.id })
     cues.push({ kind: 'cancel', count: c.id })
     if (s.mission.goal.kind === 'cancel' && s.mission.goal.count === c.id) s.over = { won: true }
   }

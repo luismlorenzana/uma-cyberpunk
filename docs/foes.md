@@ -51,7 +51,7 @@ knows anything you can't see.
 
 | Who | Beaten |
 |---|---|
-| **Anybody of the ten peoples** | Freed. She goes home, and `BattleReport.freed` names her slot |
+| **Anybody of the ten peoples** | Freed. She goes home, and `BattleReport.freed` names her slot, as it does whoever's Collar came open (by her slot, or her place on the board when she has none). A won fight hands it back ([#406](https://github.com/luismlorenzana/uma-cyberpunk/issues/406), `report.test.ts`) |
 | **The Collared** | Freed when the Collar opens |
 | **Machines, and the ten Queens** | They end, and come apart into light |
 

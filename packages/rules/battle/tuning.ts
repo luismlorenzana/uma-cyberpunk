@@ -153,3 +153,6 @@ export const STATION_FIT = {
 export const SHIP_COST = { turn: 1, close: 2, fire: 2, flak: 1, raise: 1, mend: 1, reroute: 2 } as const
 /** How much sooner it's over, if you got there early. */
 export const EARLY = 30
+/** A turn's time: what anybody's turns are apart. A big attack broken with this much left on its countdown is broken with a turn to spare
+ * (`disarmed`, docs/rpg/definition.md §11). */
+export const SPARE_TURN = 100
