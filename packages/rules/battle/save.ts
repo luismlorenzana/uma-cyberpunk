@@ -177,8 +177,9 @@ export const rpg: Module<RpgState, RpgCommand> = {
           return { ...grown, ...(Object.keys(both).length && { rig: both }) }
         }
         const { seed, who, crew, kit: worn } = read(() => battleOf(own, pinned(encounter, terms), approach).prepare(order))
-        const { approach: _, carried: __, ...left } = without(state), { full: ___, ...still } = carried ?? { operation: '', worn: {} }
-        return { state: { ...(kept ? left : { ...left, ...(state.approach && { approach: state.approach }) }), ...(carried && { carried: still }), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), ...(op && { operation: op }), turns: [], rewinds: 0 } } }
+        // What came in is kept whole while she fights it, a stop's full Charge too, so a board that's lost is fought again as it began.
+        const { approach: _, carried: __, ...left } = without(state)
+        return { state: { ...(kept ? left : { ...left, ...(state.approach && { approach: state.approach }) }), ...(carried && { carried }), fight: { encounter, seed, who, kit: worn, ...(crew && Object.keys(crew).length && { crew }), ...(terms && { terms }), ...(approach && { approach }), ...(op && { operation: op }), turns: [], rewinds: 0 } } }
       }
       // Read back whole each time, which takes a few milliseconds: a turn the rules won't take never gets into a save.
       case 'rpg/turn':
@@ -196,8 +197,13 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const offered = told.won ? salvage(after) : [], keep = command.keep ?? offered.slice(0, SALVAGE_KEEP)
         if (keep.length > SALVAGE_KEEP || new Set(keep).size < keep.length || keep.some((id) => !offered.includes(id))) return refuse('Two parts, from what you left whole.')
         const report = { ...told, found: told.won ? [...keep, ...after.found].map((id) => ({ id, count: 1 })) : [] }
-        // Inside an Operation, what each of them leaves broken, and the Charge she has, goes on to its next board.
-        const going = fight.operation && { operation: fight.operation, worn: { ...(state.carried?.operation === fight.operation && state.carried.worn), ...wornBy(after, fight.who) }, ...(state.carried?.operation === fight.operation && state.carried.stopped && { stopped: true as const }) }
+        // Inside an Operation, what each of them leaves broken on a board that's won, and the Charge she has, goes on to its next board. A
+        // board that's lost is fought again, as any fight is (docs/rpg/definition.md §3, "What carries"): it carries nothing, and whatever
+        // came into it waits, as it was, for the next try.
+        const before = state.carried?.operation === fight.operation ? state.carried : undefined
+        const going = fight.operation && (report.won
+          ? { operation: fight.operation, worn: { ...before?.worn, ...wornBy(after, fight.who) }, ...(before?.stopped && { stopped: true as const }) }
+          : before)
         const { carried: _, ...rest } = without(state)
         return {
           state: {

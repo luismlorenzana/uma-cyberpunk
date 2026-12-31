@@ -120,8 +120,10 @@ damage carries inside it (RG20). The first act's chapters are Standard missions,
 - **Who it carries for:** whoever fights again in the Operation. Her party fights the road and then the objective's first
   board, so what they broke on the road comes with them. On a pair's two linked boards nobody's on both, so the second five
   come in whole, and the first five's work reaches them as the linked board's own changes ([Operations](../operations.md)).
-- **A road that's lost is fought again,** as any fight is, so only a won road's breaks go on. The save keeps them from the end
-  of one board to the start of the next, and drops them as soon as a fight outside the Operation begins.
+- **A road that's lost is fought again,** as any fight is, so only a won road's breaks go on. A board that's lost carries
+  nothing, and whatever came into it, a stop's full Charge too, waits as it was for the next try
+  ([#388](https://github.com/luismlorenzana/uma-cyberpunk/issues/388)). The save keeps them from the end of one board to the start
+  of the next, and drops them as soon as a fight outside the Operation begins.
 - **Why half, and not broken:** carrying every break as broken took too much. Of the roads a careful player won, a capital's
   Herald fell from 65 in 100 to 35; even at a quarter, an outer Queen fell from 66 to 37 and the gate from 85 to 38. At half,
   every objective measured stays at least half as winnable as fresh, and the stop's best choice gets it back to within ten
