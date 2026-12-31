@@ -45,20 +45,66 @@ const thumb = async (page, at) => {
   await page.touch('.play-thumb')
 }
 const STEPS = {
+  // This game's own screens, each under its atlas id (uma-platform's docs/atlas/routes.json; uma-cyberpunk#428): the ship's decks, the
+  // party's chapters, her page's two tabs of this game's, the shared quarters, and the fight's screens the builder's page reaches.
   async more(page) {
+    // The run comes here from her page's Road tab, so this is where her page is.
+    const herPage = await page.eval('location.pathname')
+    if (!herPage.startsWith('/life/her/')) throw new Error('The run came to this game’s screens from somewhere other than her page')
     await page.go('/home')
     // A deck's first frame is the slowest thing on CI's software GL, so it gets three tries of the wait, as a turn does (#309).
     const deck = async (id) => { for (let i = 0; ; i++) try { return await page.until(`[data-deck="${id}"] [data-ready]`) } catch (error) { if (i > 1) throw error } }
     await deck('bridge')
+    await page.at('hub')
     await page.touch('.cp-console button')
     await page.until('.cp-chart li:nth-child(5)')
+    await page.at('travel')
     await page.touch('.cp-plan nav button')
     await deck('passage')
+    await page.at('place')
     await page.touch('[aria-label="Go to Launch bay"]')
     await deck('bay')
-    await page.at('launch-bay')
+    await page.at('place-launch-bay')
     await page.touch('.cp-console button')
     if (!await page.has('.cp-plan h2')) throw new Error('The boat has no status')
+    await page.go('/chapters')
+    await page.until('.cp-chapters h1')
+    await page.at('chapters')
+    // Her page again: how she fights, and her dates.
+    await page.go(herPage)
+    await page.until('.ul-page h1')
+    await page.tap('Battle')
+    await page.until('.cp-fights')
+    await page.at('sheet')
+    await page.tap('Date')
+    await page.until('.ul-page h1')
+    await page.at('date')
+    // Her ending, in the shared quarters: the wedding and the life after it, once there's been one.
+    await page.go('/quarters')
+    await page.until('.cp-home h1')
+    await page.at('ending')
+    // The builder's page, where the game's own fights are open (`?dev=1`): an Operation's briefing, who goes and where they come down; the
+    // Hangar between its fights; and a keel ship's battle from the bridge. Then the marks come off again (`?dev=0`).
+    await page.go('/?dev=1')
+    await page.until('.ue-title button')
+    await page.go('/rpg')
+    await page.until('.rg-title nav button')
+    await page.tap(/^The sweep/)
+    await page.until('.rg-brief .rg-seats')
+    await page.at('party')
+    await page.tap('Hangar')
+    await page.until('.rg-hangar')
+    await page.at('run')
+    await page.go('/rpg')
+    await page.until('.rg-title nav button')
+    await page.tap(/^The keel ship/)
+    await page.eval(`(async () => { const stage = () => document.querySelector('.rg[data-stage]')?.dataset.stage, nap = (ms) => new Promise((r) => setTimeout(r, ms))
+      for (let i = 0; i < 400 && !window.__sky; i++) await nap(50)
+      for (let i = 0; i < 300 && stage() !== 'choose'; i++) { await window.__sky?.run(400); await nap(1) } })()`)
+    await page.until('.rg[data-stage="choose"]')
+    await page.at('siege')
+    await page.go('/?dev=0')
+    await page.until('.ue-title button')
   },
   async fight(page, how) {
     await page.until('.rg[data-stage]')
@@ -97,7 +143,7 @@ async function secondOpening(page) {
   await page.until('[data-chapter="solo"]')
   await page.touch('[data-chapter="solo"]')
   await page.until('.ue-scene')
-  await page.at('second-opening')
+  await page.at('scene-second-opening')
   await readOpening(page)
   await page.go('/' + path)
   await page.until('[data-chapter="party"]')
@@ -158,7 +204,7 @@ else {
 
   if (process.argv.includes('--week') || process.argv.includes('--endings')) {
     const { runWeek } = await import('./week.mjs')
-    await runWeek(web, packs)
+    await runWeek(web, packs, record)
   } else {
     await build({ root: web, mode: 'phone-check', logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
     if (process.argv.includes('--chapters')) await playChapters()

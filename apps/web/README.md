@@ -15,5 +15,16 @@ it plays an invented story, on the live site too: uma-engine's scene with the fi
 | `src/friends-only.test.ts` | A Heroine the content marks as not courted gets no courting picture, whatever's asked for |
 | `public/icons/` | The approved emblem at each size, from `scripts/make-icons.mjs` |
 
+**Every screen Uma Design shows** ([#428](https://github.com/luismlorenzana/uma-cyberpunk/issues/428); uma-platform's pillars, U1) is
+pictured by the playthrough under its atlas id (uma-platform's `docs/atlas/routes.json`), and `scripts/atlas.test.mjs` holds all 26:
+
+| Who takes it | The screens |
+|---|---|
+| uma-kit's playthrough (2.1.0) | `title`, `new-game`, `scene`, `fight`, `her`, `day`, `menu`, `calendar`, `evening`, `album`, `journal`, `light`, `settings`, `messages`, `road`, `festival` |
+| The decks (`more`) | `hub` the bridge, `travel` the star map, `place` the passage, and `place-launch-bay` |
+| The game's own screens (`more`) | `chapters`, `sheet` her page's Battle tab (how she fights), `date` her Date tab, `ending` the shared quarters |
+| The builder's page (`/rpg`, with `?dev=1`, then `?dev=0`) | `party` an Operation's briefing (who goes, and where they come down), `run` its Hangar between fights, `siege` a keel ship from the bridge |
+| The week (`--week`, its own folder, never wiped) | The festival at the fair; with a pack, a date and, with `--endings`, her ending in the quarters. Without a pack it plays the invented story's festival and stops |
+
 **The words** are short, dry and plain, as the canon's `pages/voice.md` asks. The player is the Captain in other people's mouths
 (`games/cyberpunk/index.md`, "For writers"). Her bar is called Morale, a word uma-life brings, and no scene ever says it.

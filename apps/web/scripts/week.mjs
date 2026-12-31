@@ -2,7 +2,8 @@
 // No bridge to the session is included in a normal build and nothing here is served to another computer.
 import { openGame } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { resolve } from 'node:path'
+import { writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 const phone = {
   name: 'week-on-the-phone',
@@ -44,12 +45,15 @@ function Start() {
   },
 }
 
-export async function runWeek(web, packs) {
-  if (!packs) throw new Error('Week needs --packs')
+/** The week on the phone. With `record`, a picture of each of the week's own screens goes in that folder beside whatever's there already,
+ * under its atlas id (uma-platform's docs/atlas/routes.json): the festival, a date, and, with `--endings`, her ending. Without packs it plays
+ * the invented story's festival and stops there: the rest of the week needs a pack's crew, calendar and dates. */
+export async function runWeek(web, packs, record) {
   const dist = resolve(web, 'node_modules/.cache/phone-week')
   await build({ root: web, mode: 'phone-check', plugins: [phone], logLevel: 'error', build: { outDir: dist, emptyOutDir: true } })
   const game = await openGame({ dist, packs, threeD: true })
   const { page } = game
+  const at = async (route) => { if (record) { await wait(350); writeFileSync(join(record, `${route}.webp`), Buffer.from(await game.shot('webp'), 'base64')) } }
   const move = path => page.eval("history.pushState({}, '', " + JSON.stringify(path) + "); dispatchEvent(new PopStateEvent('popstate'))")
   const life = 'week.session.view().save.state.life'
   const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -87,6 +91,7 @@ export async function runWeek(web, packs) {
     await page.go('/practice')
     await touch('[data-start]')
     await page.until('.ul-fair')
+    await at('festival')
     await touch('.ul-ask .ul-main')
     for (let n = 1; n <= 4; n++) await touch(`.ul-booths button:nth-child(${n})`)
     await touch('.ul-told-here button')
@@ -94,8 +99,16 @@ export async function runWeek(web, packs) {
     await touch('.ul-said .ul-main')
     await finish()
     console.log('Festival through dusk')
+    if (!packs) {
+      if (game.trouble.length) throw new Error('Browser error')
+      console.log('The rest of the week needs --packs')
+      return
+    }
     if (process.argv.includes('--endings')) {
       await twoRoads({ page, life, move, touch, check, finish, send, wait })
+      await move('/quarters')
+      await page.until('.cp-room nav button')
+      await at('ending')
       return
     }
     for (let d = 2; d <= 7; d++) {
@@ -156,6 +169,7 @@ export async function runWeek(web, packs) {
       } else if (d === 3 || d === 4) {
         await touch('.ul-card .ul-main')
         await check('Date', `${life}.evening?.as === 'date'`)
+        if (d === 3) await at('date')
         await finish()
         await check('Accepted night', `Object.values(${life}.bonds).some(b => b.night === ${d})`)
         console.log('Date and night · day', d)
