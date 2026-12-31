@@ -369,6 +369,8 @@ export interface State {
   /** Who one of them has picked to fight, and which ways out they've shut. */
   duel: { by: string; whom: string } | null
   sealed: string[]
+  /** A way out she's shutting, waiting for its tile to clear: it counts as open until it shuts (docs/foes.md, `seal`). */
+  shutting?: string
   /** What lies on the ground now (`terrain.ts`). */
   ground: Ground
   /** Whose turn it is, or null once it's over. */

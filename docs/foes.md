@@ -21,7 +21,7 @@
 | **Soldiers** | Near each other, they earn a Charge more a turn while their lead voice stands | Break any part of the lead voice, and they all lose what they're holding | Yes |
 | **Lieutenant** | One big attack on a countdown, held in one arm. At half her Core she leaves | Break the arm in time, or drive her off | Yes |
 | **A Lieutenant, back again** | The part you broke first is half as strong again. What's across from it paid: it's down to 70%. She stays to the end, and her big attack never comes down on the Herald she's back beside | Go for the part that paid | Yes |
-| **Herald** | Every other turn, one of her soldiers goes again. At half her Core she drops her shield, moves a tile further, and her turns come in 60% of the time | Cut her off from her soldiers. Then change your plan | Yes |
+| **Herald** | Every other turn, one of her soldiers within four tiles of her (a Deck's reach) goes again. At half her Core she drops her shield, moves a tile further, and her turns come in 60% of the time | Cut her off from her soldiers: with none of them within four tiles, nobody goes again. Then change your plan | Yes |
 | **Queen** | Her rig is part of the board: her Core on a summit, her arms and Legs round it, each a piece of her that fights | Break a piece, climb onto it, and strike her Core from beside it ([the ten Queens](#the-ten-queens)) | Yes |
 
 **The Collared** are people made to fight, and never foes. The Collar is what's opened. That's the definition's
@@ -33,19 +33,21 @@ The highest of them still standing does whatever's done once: she challenges, sh
 
 | Slots | Her way | Exactly | What answers it |
 |---|---|---|---|
-| `arclight.outer` | **Picks one of you to duel** | The nearest of yours when she starts. She goes for nobody else, the rest leave that one to her, and anybody else's blow at her does half. When that one kneels, she picks again | Decide who's nearest. Send somebody who can take it, or keep her busy and break the others |
-| `arclight.inner` | **Shuts every way out but one** | One a turn, the one you're nearest to first. Then they crowd the last | Break one open: a shut way takes 14. Or be at the far one before it's the last |
-| `nacre.outer` | **Floods the floor** | From her own feet, and a tile further each of her turns | Get above it, or let it rise and drop a live cable in |
+| `arclight.outer` | **Picks one of you to duel** | The nearest of yours when she starts. She goes for nobody else, and the rest leave that one to her: they never strike her, even with nobody else in reach, but hold or move on one of the others (joining her own strike is hers). Anybody else's blow at her does half, whatever it is: a weapon, a signature, a shell or a push. When that one kneels, she picks again | Decide who's nearest. Send somebody who can take it, or keep her busy and break the others |
+| `arclight.inner` | **Shuts every way out but one** | One a turn, the one you're nearest to first. A way somebody's standing in can't shut: it waits, still open, and shuts the moment its tile's clear. Then, once it's the last, they crowd the last | Break one open: a shut way takes 14. Or be at the far one before it's the last |
+| `nacre.outer` | **Floods the floor** | From her own feet, and a tile further each of her turns, on her feet's level and below, never up | Get above it, or let it rise and drop a live cable in |
 | `nacre.inner` | **Leaves a decoy** | The first blow at each of them lands on nothing, and she's up to two tiles away. The forecast says so, and where | Spend something small on it first |
 | `cindervale.outer` | **Sets the floor alight** | Under whoever she strikes. It doesn't touch her | Keep moving, or fight in the wet |
 | `cindervale.inner` | **Shrugs off the first break** | Whatever would have broken first stays at 1 | Break something you don't need with something light |
 | `far-meridian.outer` | **Can't be seen until she strikes** | Nobody can reach her from further than the next tile by any blow there is: a weapon, a join, a hack, a drop-in, a signature of any shape, a shell or a watch. A hit from somebody else doesn't give her away; only her own strike does, or her answer to one. A turn without a strike, and she's hidden again | Stand beside her, or make her come to you |
 | `far-meridian.inner` | **Charges in a line, and freezes it** | A straight run of two tiles or more leaves ice for two rounds. Anybody else who steps on it stops there | Don't stand in her lanes. Fire melts it |
-| `virelai.outer` | **Comes in threes** | Three of them within two tiles of the same one of yours strike as one, for no Charge | Break up any two of them |
-| `virelai.inner` | **Comes in on the flank you aren't watching** | The canon left it to the book, which set it ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). Each turn one of your flanks is lit, and her blow from the front lands on the other one, as a blow from that side does: harder, and past a shield on the lit side. It turns over with every turn taken, so the forecast shows it | Keep your shield on the side that isn't lit, or get round her first |
+| `virelai.outer` | **Comes in threes** | Three of them within two tiles of the same one of yours strike as one, for no Charge: those three, and none of hers from further off | Break up any two of them |
+| `virelai.inner` | **Comes in on the flank you aren't watching** | The canon left it to the book, which set it ([#249](https://github.com/luismlorenzana/uma-cyberpunk/issues/249)). Each turn one of your flanks is lit, and her blow from the front lands on the other one, as a blow from that side does: harder, and past a shield on the lit side, and no more or less for her Guts than any blow from the side. It turns over with every turn taken, so the forecast shows it | Keep your shield on the side that isn't lit, or get round her first |
 
-**None of it is a surprise.** The forecast plays the turn, so a decoy, a shrug and a halved blow all show before you commit. No foe
-knows anything you can't see.
+**None of it is a surprise.** The forecast plays the turn, so a decoy, a shrug and a halved blow all show before you commit: a decoy's
+real tile is marked on the board, and the fight screen says which of your flanks is lit while one of the unlit way is standing. No foe
+knows anything you can't see: a foe weighs her turns by playing them on a copy of what's on the board, with the same seeded luck the
+forecast uses ([#390](https://github.com/luismlorenzana/uma-cyberpunk/issues/390), `ways.test.ts`).
 
 ## What becomes of them
 
@@ -73,10 +75,10 @@ at most five in a hundred.
 
 | | Story | Standard | Hard |
 |---|---|---|---|
-| **The challenge** | 92% | 73% | 60% |
-| **The last way** | 86% | 72% | 44% |
+| **The challenge** | 78% | 59% | 7% |
+| **The last way** | 73% | 71% | 12% |
 
-That's the game's own player, right 17 turns in 20, over 100 fights each. Both play in [the app](../apps/web/src/battle/README.md), and no person has
+That's the game's own player, right 17 turns in 20, over 100 fights each, measured again on 31 December once every way held exactly ([#390](https://github.com/luismlorenzana/uma-cyberpunk/issues/390)). The challenge's Lieutenant has a Core of 62 now, from 50: with her people leaving the one she's picked to her, somebody who only ran at her won it. Both play in [the app](../apps/web/src/battle/README.md), and no person has
 timed one yet. The conductor has both of the pair's Lieutenants back now, and is measured with the other nineteen pairs' Heralds
 ([below](#a-herald-for-every-pair)).
 
@@ -114,9 +116,9 @@ ranks. Somebody who waits, or only runs at her, never does.
 
 | Board | Wins | Board | Wins |
 |---|---|---|---|
-| `lieutenant-nacre-outer` | 12 of 16 | `lieutenant-far-meridian-outer` | 13 of 16 |
+| `lieutenant-nacre-outer` | 12 of 16 | `lieutenant-far-meridian-outer` | 10 of 16 |
 | `lieutenant-nacre-inner` | 14 of 16 | `lieutenant-far-meridian-inner` | 12 of 16 |
-| `lieutenant-cindervale-outer` | 14 of 16 | `lieutenant-virelai-outer` | 10 of 16 |
+| `lieutenant-cindervale-outer` | 14 of 16 | `lieutenant-virelai-outer` | 14 of 16 |
 | `lieutenant-cindervale-inner` | 11 of 16 | `lieutenant-virelai-inner` | 12 of 16 |
 
 **Where they're fought:** a party's `lieutenant` chapter is fought on her people's board, from the first slot its chapter sends.
@@ -144,11 +146,16 @@ in each job). Somebody who waits, or only runs at her, never does.
 
 | System | Outer 1 | Outer 2 | Outer 3 | Inner 1 |
 |---|---|---|---|---|
-| `arclight` | 11 of 16 (the conductor) | 13 of 16 | 12 of 16 | 12 of 16 |
-| `nacre` | 13 of 16 | 13 of 16 | 14 of 16 | 10 of 16 |
-| `cindervale` | 10 of 16 | 12 of 16 | 14 of 16 | 9 of 16 |
-| `far-meridian` | 10 of 16 | 10 of 16 | 14 of 16 | 14 of 16 |
-| `virelai` | 8 of 16 | 12 of 16 | 14 of 16 | 14 of 16 |
+| `arclight` | 13 of 16 (the conductor) | 12 of 16 | 14 of 16 | 14 of 16 |
+| `nacre` | 11 of 16 | 13 of 16 | 14 of 16 | 9 of 16 |
+| `cindervale` | 10 of 16 | 12 of 16 | 15 of 16 | 10 of 16 |
+| `far-meridian` | 10 of 16 | 14 of 16 | 14 of 16 | 14 of 16 |
+| `virelai` | 13 of 16 | 13 of 16 | 14 of 16 | 13 of 16 |
+
+Measured again once every way held exactly ([#390](https://github.com/luismlorenzana/uma-cyberpunk/issues/390)). The duel's people
+leave the one she's picked to her, so somebody who only ran at the conductor or the third duel Herald won: their Lieutenants' big
+attacks land harder (38 and 30, from 22), and the second has a heavier Core. The water no longer climbs, so the flood's three Heralds
+have heavier Cores.
 
 **Where they're fought:** a pair's `expedition` objective is the approach and then her board, from the Herald's slot its chapter
 sends. Until the pack sends one it's the conductor.
@@ -203,9 +210,9 @@ have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits
 
 | | Wins | | Wins |
 |---|---|---|---|
-| `capital-arclight` | 10 of 16 | `queen-arclight-outer` | 9 of 12 |
-| `capital-nacre` | 12 of 16 | `queen-arclight-inner` | 9 of 12 |
-| `capital-cindervale` | 10 of 16 | `queen-nacre-outer` | 7 of 12 |
+| `capital-arclight` | 11 of 16 | `queen-arclight-outer` | 9 of 12 |
+| `capital-nacre` | 11 of 16 | `queen-arclight-inner` | 10 of 12 |
+| `capital-cindervale` | 12 of 16 | `queen-nacre-outer` | 7 of 12 |
 | `capital-far-meridian` | 14 of 16 | `queen-nacre-inner` | 7 of 12 |
 | `capital-virelai` | 12 of 16 | `queen-cindervale-outer` | 9 of 12 |
 | | | `queen-cindervale-inner` | 9 of 12 |
@@ -213,6 +220,9 @@ have them: rank 2 for the capitals and rank 3 for the Queens. Somebody who waits
 | | | `queen-far-meridian-inner` | 9 of 12 |
 | | | `queen-virelai-outer` | 10 of 12 |
 | | | `queen-virelai-inner` | 10 of 12 |
+
+The capitals were measured again too once every way held exactly ([#390](https://github.com/luismlorenzana/uma-cyberpunk/issues/390)):
+the flood's Herald, whose water no longer climbs, has a heavier Core.
 
 **Where they're fought:** a home's `capital` chapter is its capital's Herald, and its `node` chapter is its outer Queen. The game's
 own two last chapters ([#323](https://github.com/luismlorenzana/uma-cyberpunk/issues/323)) are each a Queen's board, and nothing in

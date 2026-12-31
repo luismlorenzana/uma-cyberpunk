@@ -67,7 +67,7 @@ export function Preview({ state, option, cast, held, ground = [], onAim, onHold,
       {(option.from === 'left' || option.from === 'right') && target.hp[option.from] <= 0 && <li data-tone="soft">That side of her Core is open</li>}
       {cast.also && <li>{nameOf(cast.also.unit)} too: −{sum(cast.also.parts)}{cast.also.kneels ? ', and she kneels' : cast.also.breaks.length ? `, ${partName(m, cast.also.unit, cast.also.breaks[0]!).toLowerCase()} breaks` : ''}</li>}
       {cast.others.slice(1).map((o) => <li key={o.unit} data-tone={sideOf(state, o.unit) === 'crew' ? 'dull' : undefined}>{nameOf(o.unit)} too: −{sum(o.parts)}{o.kneels ? ', and she kneels' : ''}</li>)}
-      {cast.decoy && <li data-tone="dull">That isn’t her. She’d be over there</li>}
+      {cast.decoy && <li data-tone="dull" data-decoy={cast.decoy.join(',')}>That isn’t her. She’d be over there, where it’s marked</li>}
       {!cast.breaks.length && main && main.now === 1 && main.was > 1 && <li data-tone="dull">The first break doesn’t take</li>}
       {cast.pushes && <li>{cast.pushes.tiles ? `Shoved ${cast.pushes.tiles === 1 ? 'a tile' : `${cast.pushes.tiles} tiles`}${cast.pushes.fell ? ', off the ledge' : ''}` : 'Nowhere to shove her'}{cast.pushes.into ? ` into the ${nameOf(cast.pushes.into).toLowerCase()}` : ''}</li>}
       {cast.spares && <li data-tone="break">The cannon would miss the gate</li>}

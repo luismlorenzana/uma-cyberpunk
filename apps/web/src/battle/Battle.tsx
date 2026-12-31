@@ -1,6 +1,6 @@
 // The fight on screen: tap an enemy or a tile, see what would happen, strike. Two or three taps a turn (RG23). The rules
 // live in @cyber/rules/battle, the board and its camera in ./board and ./view, and what a turn looks like in ./director.
-import { at, forecast, harmed, isCrewTurn, isGuest, jobs, jobsOf, canPick, CHARGE_MAX, ordered, playTurn, reopen, replay, reportOf, salvage, SALVAGE_KEEP, setupOf, sideOf, SIGN_COST, step, take, turnsOf, unitOf, type Fight, type Forecast, type Job, type Order, type Pace, type Part, type SavedFight, type State, type Turn } from '@cyber/rules/battle'
+import { at, forecast, harmed, isCrewTurn, isGuest, unlitSide, wayOf, jobs, jobsOf, canPick, CHARGE_MAX, ordered, playTurn, reopen, replay, reportOf, salvage, SALVAGE_KEEP, setupOf, sideOf, SIGN_COST, step, take, turnsOf, unitOf, type Fight, type Forecast, type Job, type Order, type Pace, type Part, type SavedFight, type State, type Turn } from '@cyber/rules/battle'
 import type { BattleReport } from '@luismlorenzana/uma-engine'
 import { SettingsRows, Sheet } from '@luismlorenzana/uma-engine/react'
 import type { TierName } from '@luismlorenzana/uma-stage/look'
@@ -216,8 +216,10 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     const v = view.current
     if (!v) return
     v.ground.paint(floor)
-    v.overlay(!reach ? [] : [...(placing === 'pull-her-out' ? shown.units.filter((u) => u.kneels && sideOf(shown, u.id) === 'crew').map((u) => ({ tile: at(u), kind: 'use' as const })) : litFor(reach, plan, picking, good)), ...orders.flatMap((o) => orderTiles(shown, o).map((tile) => ({ tile, kind: o.kind === 'strike-from-orbit' ? 'danger' as const : 'use' as const })))])
-  }, [reach, shown, plan, picking, good, floor, orders, placing])
+    v.overlay(!reach ? [] : [...(placing === 'pull-her-out' ? shown.units.filter((u) => u.kneels && sideOf(shown, u.id) === 'crew').map((u) => ({ tile: at(u), kind: 'use' as const })) : litFor(reach, plan, picking, good)), ...orders.flatMap((o) => orderTiles(shown, o).map((tile) => ({ tile, kind: o.kind === 'strike-from-orbit' ? 'danger' as const : 'use' as const }))),
+      // Where she'd really be, when the one standing there is a decoy (docs/foes.md, `decoy`): the forecast marks it.
+      ...(cast?.decoy ? [{ tile: cast.decoy, kind: 'hint' as const }] : [])])
+  }, [reach, shown, plan, picking, good, floor, orders, placing, cast])
   // --- Where she'd be standing
   useEffect(() => {
     const v = view.current
@@ -357,7 +359,9 @@ function Field({ fight: saved, cast: who, keep, onDone, onLeave, onBroken, voice
     {hurt.map((u) => <div key={u.id} className="rg-over" ref={(el) => { if (el) heads.current.set(u.id, el); else heads.current.delete(u.id) }}><Doll mission={shown.mission} id={u.id} hp={u.hp} small /></div>)}
     {pops.map((p) => <div key={p.id} style={{ position: 'absolute', left: p.x, top: p.y, pointerEvents: 'none' }}><b className="rg-pop" data-tone={p.tone}>{p.text}</b></div>)}
     {stage !== 'opening' && <div className="rg-hud" data-quiet={!choosing || undefined}>
-      <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={faces} cancelled={cancelled} cards={staging.cards} />}<Radio line={line} />{!shown.over && <button type="button" className="rg-pause" aria-label="Pause" onClick={() => setPaused(true)}><i /></button>}</div>
+      <div className="rg-top"><Goal {...staging.goal(calm, cancelled)} close={!shown.over && !cancelled && staging.tension(calm) > 0.8} />{!shown.over && <Strip state={calm} length={faces} cancelled={cancelled} cards={staging.cards} />}
+        {/* The unlit way's flank, as the rules have it this turn (docs/foes.md): on the screen before anybody moves. */}
+        {!shown.over && shown.units.some((u) => u.here && !u.kneels && wayOf(shown, u.id) === 'unlit') && <p className="rg-lit" data-lit={unlitSide(shown)}>Your {unlitSide(shown)} flank is lit: a blow of theirs from the front lands on your {unlitSide(shown) === 'left' ? 'right' : 'left'}</p>}<Radio line={line} />{!shown.over && <button type="button" className="rg-pause" aria-label="Pause" onClick={() => setPaused(true)}><i /></button>}</div>
       {choosing && !!shown.mission.orders && <Orders state={shown} given={orders} placing={placing} onGive={(o) => { sounds.play('radio.open'); setOrders(o) }} onPlace={setPlacing} />}
       {choosing && acting && <Card state={shown} id={acting} holding={!!plan && !doing} harm={cast?.answer ?? undefined}>{jobsOf(shown, acting).length > 0 && <div className="rg-jobs">{jobsOf(shown, acting).map((k) => <button key={k} type="button" className="rg-job" aria-pressed={picking === k} disabled={!tasks.has(k) && picking !== k} onClick={() => pickUpFor(k)}>{JOB[k].name}{k === 'shell' && <small>{unitOf(shown, acting).shells} left</small>}</button>)}</div>}{full && <button type="button" className="rg-sign" data-idle={!aims.length || undefined} aria-disabled={!aims.length && picking !== 'sign'} aria-pressed={picking === 'sign'} onClick={() => (aims.length || picking === 'sign' ? pickUpFor('sign') : setToast(NOBODY[full.shape]))}><b>{signed(acting)}{!aims.length && <small>{NOBODY[full.shape]}</small>}</b><Pips n={3} /></button>}</Card>}
       {choosing && acting && plan?.sign && <SignPanel state={shown} id={acting} lines={told(shown, cues, who, floor?.live.length)} />}
