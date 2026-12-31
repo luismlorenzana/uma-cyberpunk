@@ -20,11 +20,12 @@ export const ROOMS: readonly ShipRoom[] = [
   { id: 'cabins', title: 'Cabins', from: 'start', spots: [] },
   { id: 'office', title: 'Your cabin', from: 'start', spots: [] },
   { id: 'mess', title: 'Mess', from: 'start', spots: ['mess'], does: 'A meal together' },
-  { id: 'bay', title: 'Launch bay', from: 'start', spots: ['workshop', 'engine-room'], does: 'The boat ashore, and the cutters' },
+  // The launch bay holds whoever works where a freed room will be, until it comes.
+  { id: 'bay', title: 'Launch bay', from: 'start', spots: ['workshop', 'engine-room', 'battery', 'flight-deck'], does: 'The boat ashore, and the cutters' },
   { id: 'garden', title: 'Garden', from: 'fitting', spots: ['garden'] },
   { id: 'gym', title: 'Gym', from: 'fitting', spots: ['gym'] },
   { id: 'observation', title: 'Lookout', from: 'fitting', spots: ['observation'] },
-  // Life has no battery or flight deck spot yet (uma-platform #479): these two fill the day it does.
+  // Life's battery and flight deck work spots (uma-life 5.8.0, uma-platform #479) fill these two.
   { id: 'battery', title: 'Battery', from: 'freed', spots: ['battery'], does: 'Strike from orbit: one of your Orders on the ground' },
   { id: 'med-bay', title: 'Med bay', from: 'freed', spots: ['medbay'], does: 'Pull her out: one of your Orders on the ground' },
   { id: 'flight-deck', title: 'Flight deck', from: 'freed', spots: ['flight-deck'], does: 'Drop a wall: one of your Orders on the ground' },

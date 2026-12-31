@@ -43,19 +43,20 @@ bridge. The deck draws and walks it, the battle reads its rooms from it (`roomsF
 | **Bridge** | From the start | Life's `bridge` | Where sorties are flown from |
 | **Cabins**, **your cabin** | From the start | Anybody off watch with nowhere else to be | |
 | **Mess** | From the start | `mess` | A meal together |
-| **Launch bay** | From the start | `workshop` and `engine-room`, until those rooms come | The boat ashore, and the cutters |
+| **Launch bay** | From the start | `workshop`, `engine-room`, `battery` and `flight-deck`, until those rooms come | The boat ashore, and the cutters |
 | **Garden**, **gym**, **lookout** | Fitted, one as each pair arrives | `garden`, `gym`, `observation` | |
-| **Battery** | The first capital freed | `battery`, once Life has it | Strike from orbit: one of your Orders on the ground |
+| **Battery** | The first capital freed | `battery` | Strike from orbit: one of your Orders on the ground |
 | **Med bay** | The second | `medbay` | Pull her out: one of your Orders |
-| **Flight deck** | The third | `flight-deck`, once Life has it | Drop a wall: one of your Orders, and more landing tiles |
+| **Flight deck** | The third | `flight-deck` | Drop a wall: one of your Orders, and more landing tiles |
 | **Workshop** | The fourth | `workshop`, from the launch bay | Every part of every rig a Mark better |
 | **Reactor** | The fifth | `engine-room`, from the launch bay | A Power more every round on the bridge |
 
 - **The freed rooms are walkable,** off a lower deck the passage opens onto once the first capital's freed. Each says what it does
   when you're in it, and whoever works there is there: a freed Workshop takes the workshop's people from the launch bay, and the Reactor
   the engine room's.
-- **Life has no battery or flight deck spot yet,** so those two open empty, with what they do. The model already places both;
-  [uma-platform #479](https://github.com/luismlorenzana/uma-platform/issues/479) asks Life for them, or better, for a game's own spots.
+- **Life's battery and flight deck spots** (uma-life 5.8.0, [uma-platform #479](https://github.com/luismlorenzana/uma-platform/issues/479),
+  [#366](https://github.com/luismlorenzana/uma-cyberpunk/issues/366)) fill those two rooms with whoever works there once a capital sends
+  them; until then, the launch bay holds them. A later room of the game's own joins Life's ship through `placeLife` as the game starts.
 - **The order they come in** is the battle rules' (`ROOMS_FREED`, definition section 3), and the model checks it.
 - **What a room costs** is the ship's stores' (below); **who's posted to it, and what she does there,** is "Posting the crew"
   ([#353](https://github.com/luismlorenzana/uma-cyberpunk/issues/353)).

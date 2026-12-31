@@ -27,4 +27,7 @@ it('moves whoever works in a room the freed places sent into it, from wherever s
   expect([roomOf(at('workshop'), []), roomOf(at('engine-room'), []), roomOf(at('medbay'), [])]).toEqual(['bay', 'bay', 'cabins'])
   expect([roomOf(at('workshop'), [], [...ROOMS_FREED]), roomOf(at('engine-room'), [], [...ROOMS_FREED]), roomOf(at('medbay'), [], ['battery', 'med-bay'])]).toEqual(['workshop', 'reactor', 'med-bay'])
   expect(roomFor('gym', openRooms([], []))).toBe('cabins')
+  // Life's battery and flight deck spots (uma-life 5.8.0): in the launch bay until those rooms come, then in them.
+  expect([roomOf(at('battery'), []), roomOf(at('flight-deck'), [])]).toEqual(['bay', 'bay'])
+  expect([roomOf(at('battery'), [], ['battery']), roomOf(at('flight-deck'), [], ['battery', 'med-bay', 'flight-deck'])]).toEqual(['battery', 'flight-deck'])
 })
