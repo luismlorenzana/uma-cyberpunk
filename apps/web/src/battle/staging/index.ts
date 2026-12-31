@@ -42,6 +42,9 @@ export interface Staging {
   tension(s: State): number
   /** A hum under the music, that climbs with it. */
   hums?: true
+  /** The first fight (docs/rpg/definition.md §5): it shows only what it teaches, who to strike and from where, so no answer line, no
+   * Charge small print, no number on a crewmate joining in, and no word on the count once it's won. */
+  first?: true
   /** What's on the turn strip that isn't anybody's turn, by its id. */
   cards?: Readonly<Record<string, string>>
   won: { title: string; text: string }

@@ -45,10 +45,12 @@ export const LAST_LIFT: Staging = {
   },
   goal(s, off) {
     const left = turnsLeft(s, 'cannon')
-    return { want: 'Break the cannon arm', now: s.over?.won || off ? 'It’s stopped' : left > 1 ? `${left} turns left` : left === 1 ? 'Last turn' : 'It’s firing' }
+    // Won, the count needs no word: the lift's moving says it.
+    return { want: 'Break the cannon arm', now: s.over?.won ? '' : off ? 'It’s stopped' : left > 1 ? `${left} turns left` : left === 1 ? 'Last turn' : 'It’s firing' }
   },
   tension(s) { const count = s.counts[0]; return !count ? 0 : 0.25 + 0.75 * Math.min(1, s.time / (s.mission.counts.find((c) => c.id === count.id)!.at * 0.85)) },
   hums: true,
+  first: true,
   cards: { cannon: 'Fires' },
   won: { title: 'The lift’s moving.', text: 'Up, and the doors open. Nobody on the channel says anything for a second.' },
   last: { line: 'won', button: 'Answer her' },

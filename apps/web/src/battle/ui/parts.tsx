@@ -50,7 +50,7 @@ export function Card({ state, id, holding, harm, children }: { children?: ReactN
 /** An answer under this, that breaks nothing, is a price worth paying more often than not. */
 const LIGHT = 8
 /** What the strike will do. It isn't a guess: it's the turn itself, played ahead (RG3). */
-export function Preview({ state, option, cast, held, ground = [], onAim, onHold }: { state: State; option: Option; cast: Forecast; held: readonly string[]; /** What it does to the floor. */ ground?: readonly Told[]; onAim: (part: Part) => void; onHold: (id: string) => void }) {
+export function Preview({ state, option, cast, held, ground = [], onAim, onHold, first = false }: { state: State; option: Option; cast: Forecast; held: readonly string[]; /** What it does to the floor. */ ground?: readonly Told[]; onAim: (part: Part) => void; onHold: (id: string) => void; /** The first fight: only what it teaches (the staging's `first`). */ first?: boolean }) {
   const who = useCast(), nameOf = (id: string) => who(id).name, m = state.mission, target = unitOf(state, option.target), fixed = !!setupOf(m, option.target).fixed
   const main = cast.parts[0], dull = cast.parts.some((p) => p.dull)
   const could = [...new Set([...cast.joins, ...held])], sum = (all: readonly { was: number; now: number }[]) => all.reduce((n, p) => n + p.was - p.now, 0)
@@ -72,8 +72,8 @@ export function Preview({ state, option, cast, held, ground = [], onAim, onHold 
       {cast.pushes && <li>{cast.pushes.tiles ? `Shoved ${cast.pushes.tiles === 1 ? 'a tile' : `${cast.pushes.tiles} tiles`}${cast.pushes.fell ? ', off the ledge' : ''}` : 'Nowhere to shove her'}{cast.pushes.into ? ` into the ${nameOf(cast.pushes.into).toLowerCase()}` : ''}</li>}
       {cast.spares && <li data-tone="break">The cannon would miss the gate</li>}
       {target.held && <li data-tone="soft">{cast.from === 'back' && unitOf(state, state.acting!).charge < OPEN_COST ? 'Opening her Collar takes two Charge' : 'Her Core is never a target'}</li>}
-      {could.length > 0 && <li className="rg-joins">{could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <button key={id} type="button" className="rg-join" aria-pressed={!held.includes(id)} aria-label={`${nameOf(id)} ${held.includes(id) ? 'holds her Charge' : `joins, ${n} more`}`} onClick={() => onHold(id)}><Face id={id} /><span>{held.includes(id) ? 'holds' : `joins −${n}`}</span></button> })}</li>}
-      {!cast.answer && !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
+      {could.length > 0 && <li className="rg-joins">{could.map((id) => { const n = cast.by.find((b) => b.unit === id)?.amount; return <button key={id} type="button" className="rg-join" aria-pressed={!held.includes(id)} aria-label={`${nameOf(id)} ${held.includes(id) ? 'holds her Charge' : `joins, ${n} more`}`} onClick={() => onHold(id)}><Face id={id} />{!first && <span>{held.includes(id) ? 'holds' : `joins −${n}`}</span>}</button> })}</li>}
+      {!first && !cast.answer && !fixed && !cast.kneels && !target.held && !cast.covers && <li data-tone="soft">{cast.breaks.length && target.charge ? 'Her Charge spills: no answer' : cast.from === 'back' ? 'No answer from behind' : 'No Charge, no answer'}</li>}
       <Lines all={ground} />
       {cast.cancels && <li data-tone="break">The cannon stops</li>}
     </ul>
