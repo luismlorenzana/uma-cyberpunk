@@ -100,7 +100,7 @@ flowchart LR
 | **Operation** | 18 to 25 minutes, with a stop between parts | A chapter from the second act on: its road, a bridge approach where a ship's over its objective, and its objective's one or two boards. Damage carries over, and you get one repair stop. Capitals, Heralds and Queens, and both of a pair's linked boards |
 
 - **Every action saves.** Close the app mid-turn and come back to the same turn. The briefing's choices save as each is made:
-  who's in which seat, where they land, and what the Hangar's put on them (`rpg/brief`), so closing the game there loses none of
+  who's in which seat, where they land and which marked tile each is dropped on, and what the Hangar's put on them (`rpg/brief`), so closing the game there loses none of
   them ([#397](https://github.com/luismlorenzana/uma-cyberpunk/issues/397)).
 - **No fight costs a day**, and no rig waits days for repairs. Between missions every limb mends free, and nothing's charged for a
   broken Core: what a fight pays and wears is the ship's stores' to settle, and they're measured over three months

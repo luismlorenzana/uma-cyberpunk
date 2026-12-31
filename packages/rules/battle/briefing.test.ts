@@ -14,6 +14,9 @@ describe('the briefing', () => {
     const party = [...FIVE].reverse(), kit = { [seats[0]!]: { core: 'light' as const } }
     let s = apply(rpg.start(world), { type: 'rpg/brief', encounter: BOARD, party, landing: 0, kit })
     expect(s.briefing).toEqual({ encounter: BOARD, party, landing: 0, kit })
+    // Where each of the five is dropped is the briefing's too (#396's marked tiles).
+    const dropped = apply(rpg.start(world), { type: 'rpg/brief', encounter: BOARD, party, landing: 0, drop: { [seats[0]!]: [1, 7] } })
+    expect(dropped.briefing?.drop).toEqual({ [seats[0]!]: [1, 7] })
     const back = JSON.parse(JSON.stringify(s)) as RpgState
     expect(back.briefing).toEqual(s.briefing)
     s = apply(back, { type: 'rpg/begin', encounter: BOARD, party: back.briefing!.party, kit: back.briefing!.kit })
