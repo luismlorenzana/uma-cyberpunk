@@ -28,6 +28,14 @@ describe('the places', () => {
   })
 })
 
+describe('a hall half in the dark (docs/foes.md, the unlit way’s Lieutenant)', () => {
+  it('is dressed with half its floor in shadow, and no other board is', () => {
+    const shaded = (id: string) => { const place = STAGINGS[id]!.build(MISSIONS[id]!, 'virelai'); let dim = false; place.root.traverse((o) => { if (o.name === 'shade') dim = true }); place.dispose(); return dim }
+    expect(shaded('lieutenant-virelai-inner')).toBe(true)
+    expect(shaded('lieutenant-virelai-outer')).toBe(false)
+  })
+})
+
 describe.each(Object.keys(STAGINGS).filter((id) => MISSIONS[id]))('%s', (id) => {
   const m = MISSIONS[id]!, kind = kindOf(m), own = kind === 'capital' || kind === 'node' || kind === 'concord' || kind === 'hush'
   it(own ? 'is built as its own place' : 'is built as every system’s place it can be fought in', () => {

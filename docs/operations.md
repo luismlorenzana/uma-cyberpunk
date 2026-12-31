@@ -56,8 +56,8 @@ one for each fight in the first release's chapters, where every party plays the 
 | **A home's node** (Act IV, an Operation) | The sweep, at Mark 3 | **Its outer Queen** · defeat the leader |
 | **The finales** (Act IV, the game's, Operations) | The relay, then the sweep, at Mark 3 | **An inner Queen in the Concord, then an outer Queen in the Hush** · defeat the leader ([foes.md](foes.md)) |
 
-- **The sweep:** a yard on three levels, with a gantry along the back. A lead voice and four of the Chorus, two more at the
-  start of round three, and a barrel of oil where they bunch.
+- **The sweep:** a yard on three levels, with a gantry along the back. A lead voice, two of the Chorus and a rifle up high (a
+  fourth of the Chorus on Hard), two more at the start of round three, and a barrel of oil where they bunch.
 - **The roofs:** a mast on the far roof, two levels up. A door shuts the stair, and opens from a terminal in the street, which
   a Deck can throw from four tiles off. A turret on the mast, a guard at the top of the stair and one on the bridge. The long
   way round, over the near roof, is open, and slow.
@@ -65,8 +65,8 @@ one for each fight in the first release's chapters, where every party plays the 
   round three.
 - **The relay:** a terminal in the middle of the yard, with a sniper on the high side and soldiers coming in from both ends.
   It takes four goes, and a heavy on the gantry winds up a shell on it in round three: step away, or break her gun.
-- **Her people's lead fight:** the first court's two are built ([foes.md](foes.md)). Another people's Lieutenant fights on
-  the nearer of those two boards, her own way, until her people's board is made.
+- **Her people's lead fight:** each of the ten peoples has her Lieutenant's own board ([foes.md](foes.md)). Only a fight with no
+  named foe falls back to the challenge.
 - **Act III's boards** are at Mark 3, as the act's parts are (definition section 8).
 
 ## Two linked boards
