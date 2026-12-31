@@ -4,6 +4,7 @@
 import { battleOrder, refuse, type BattleReport, type HeroineId, type Module } from '@luismlorenzana/uma-engine'
 import { approachOf, repaired, type Approach, type Site } from './approach'
 import { order, resume, STATIONS, type Command, type Crewed, type Sortie, type Station, type StationHabits, type StationPerks, type StationStats } from './bridge'
+import { CONTRACTS } from './missions/contracts'
 import { PATROL, PICKET, sortieAt } from './missions/picket'
 import { MISSIONS, replay, salvage, step, type Crew, type Fight } from './battle'
 import { groundStop, wornBy, type Carried, type StopChoice } from './operation'
@@ -96,7 +97,7 @@ export type RpgCommand =
   /** How hard the fights are from here on. The opening is always Standard. */
   | { type: 'rpg/difficulty'; difficulty: Difficulty }
   /** What she carries in her Chip, or nothing. */
-  | { type: 'rpg/chip'; her: HeroineId; skill: SkillId | null; role: BackId }
+  | { type: 'rpg/chip'; her: HeroineId; skill: SkillId | null; role: BackId; /** The act she's in, for her ranks' floor. */ act?: Act }
   /** One of the player's turns. */
   | { type: 'rpg/turn'; turn: Turn }
   /** Back to the start of the player's nth turn. */
@@ -209,7 +210,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
           state: {
             ...rest, ...(going && { carried: going }), bag: more(state.bag, report.found), last: { encounter: report.encounter, managed: managed(reopen(fight).state) }, ...(report.won && { won: { ...state.won, [report.encounter]: (state.won[report.encounter] ?? 0) + 1 } }),
             // Whatever's over, it's a mission each for whoever went, and a level for the crew if it was won.
-            crew: grown(state.crew, reopen(fight), fight.who, report.won, report.moments),
+            // A level only for a story mission (definition section 10, "nobody grinds"): never a contract, which can be taken again and again.
+            crew: grown(state.crew, reopen(fight), fight.who, report.won && !CONTRACTS.some((m) => m.id === report.encounter), report.moments),
             // She remembers the first part you ever broke, and nothing after it.
             ...(() => { const all = { ...scars(reopen(fight).state), ...state.scars }; return Object.keys(all).length ? { scars: all } : {} })(),
           },
@@ -221,7 +223,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
       case 'rpg/difficulty': return { state: { ...state, difficulty: command.difficulty } }
       case 'rpg/chip': {
         const { her, skill, role } = command, book = state.crew ?? NEW_CREW, { [her]: _, ...rest } = book.chips
-        if (skill && !canChip(book, her, skill, role)) return refuse('She hasn’t learned that yet.')
+        if (skill && !canChip(book, her, skill, role, command.act)) return refuse('She hasn’t learned that yet.')
         return { state: { ...state, crew: { ...book, chips: skill ? { ...rest, [her]: skill } : rest } } }
       }
       case 'rpg/embark': {
@@ -273,7 +275,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
         const below = sortieAt(sortie.picket)!.below, patrolled = PATROL.exec(sortie.picket)?.[1]
         const patrols = patrolled ? { flown: Number(patrolled), day: world.read<{ day?: number }>('life')?.day } : sortie.picket === PICKET.id ? state.patrols ?? { flown: 0 } : state.patrols
         return {
-          state: { ...rest, crew: flown(state.crew, report.fought), ...(below && { approach: { below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } }), ...(patrols && { patrols }) },
+          state: { ...rest, crew: flown(state.crew, report.fought, Object.fromEntries(flew.map(([at, her]) => [her, sortie.crew?.[at]]))), ...(below && { approach: { below, approach: { ...approach, ...(command.site && { site: command.site }) }, ...(sortie.down && { down: sortie.down }) } }), ...(patrols && { patrols }) },
           events: [{ type: 'battle/done', report }],
         }
       }

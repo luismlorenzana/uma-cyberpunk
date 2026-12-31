@@ -85,5 +85,7 @@ describe('a sortie in the save', () => {
     expect((events![0] as { report: { moments: unknown[] } }).report.moments).toContainEqual({ kind: 'resonance', by: 'h1' })
     // A mission together for each two of the four, so partners grow; the crew's level is the ground's.
     expect([state.crew!.together[pairKey('h1', 'h4')], state.crew!.missions]).toEqual([1, 0])
+    // And half a mission each in her own job, as anybody on the ship earns: half of a mission in her own role, which is 1.5.
+    expect(state.crew!.practice).toEqual({ h1: { thruster: 0.75 }, h2: { launcher: 0.75 }, h3: { bulwark: 0.75 }, h4: { med: 0.75 } })
   })
 })

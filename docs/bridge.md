@@ -216,7 +216,7 @@ A sortie reports back as a ground fight does (`battle/done`), when the five go d
 |---|---|
 | **Morale** | A short mission's, 10, from each of the four, and 20 more from whoever's name was called. The same won or lost |
 | **Moments** | `covered` for a Friend's save, `resonance` for her name called, for Life to turn into scenes |
-| **Growth** | A mission together for each two of the four, so partners grow. The crew's level and her job's ranks come from the ground, so the deck's picket, flown as often as you like, doesn't raise them |
+| **Growth** | A mission together for each two of the four, so partners grow, and half a mission each in her own job, as anybody on the ship earns (definition section 10). The crew's level comes from the ground, so the deck's picket, flown as often as you like, doesn't raise it |
 
 ## Who says what
 

@@ -1,7 +1,7 @@
 // A story scene's `battle` step: `{ battle: 'opening' }`, with the Heroine whose scene it is in the first seat. The fight lives in the
 // save, so closing the game in the middle of one comes back to the same turn. A chapter's fight is briefed first, and a pair's is two
 // linked boards, one five after the other (docs/operations.md).
-import { chipOpen, chipsFor, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
+import { chipsFor, crewHas, crewLevel, MISSIONS, operationOf, paceOf, PICKETS, ranksFor, reopen, reportOf, salvage, seatsOf, SYSTEMS, twistable, waveOf, type Act, type BoardTwist, type Kit, type Room, type RpgCommand, type RpgState, type SavedFight, type Sheet, type SkillId, type Terms } from '@cyber/rules/battle'
 import { fill, partyPiece, type Scene, type StoryState } from '@luismlorenzana/uma-engine'
 import { combatPortrait } from './combatPortrait'
 import { useGame, usePlayer, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
@@ -148,10 +148,12 @@ export default function StoryBattle({ encounter: address, heroine, onDone }: Sto
     const seats = seatsOf(encounter), sheets = grown?.sheets ?? {}
     const chips = Object.fromEntries(seats.flatMap((seat, i) => {
       const her = party[i]!, back = mission.units.find((u) => u.id === seat)?.rig?.back, ranks = ranksFor(rpg.crew, her, grown?.act), role = sheets[her]?.role ?? back
-      return back && role && chipOpen(ranks, role) ? [[seat, { options: chipsFor(ranks, back), on: rpg.crew?.chips[her] ?? null, onPick: (skill: SkillId | null) => tell({ type: 'rpg/chip', her, skill, role }) }]] : []
+      // The rules' own offer (definition section 10): exactly what the save takes.
+      const options = role ? chipsFor(ranks, role) : []
+      return back && role && options.length ? [[seat, { options, on: rpg.crew?.chips[her] ?? null, onPick: (skill: SkillId | null) => tell({ type: 'rpg/chip', her, skill, role, ...(grown?.act && { act: grown.act }) }) }]] : []
     }))
     return <CastContext.Provider value={briefCast}><div className="rg rg-title">
-      {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
+      {hangar ? <Hangar encounter={encounter} kept={kept} last={kit} chips={chips} shelf={crewHas(crewLevel(rpg.crew?.missions ?? 0)).shelf} onTry={() => sounds.play('part.fit')} onReady={(worn) => { setKit(worn); setHangar(false) }} />
         : <Brief encounter={encounter} line={line} five={boards.length > 1 ? (k ? 'second' : 'first') : undefined} bars={party.map((id) => life?.bonds?.[id]?.bar ?? 0)} before={k ? rpg.last?.managed : undefined} landing={landing}
           level={crewLevel(rpg.crew?.missions ?? 0)} habits={party.map((id) => sheets[id]?.habit)} difficulty={rpg.difficulty ?? 'standard'} onDifficulty={(difficulty) => tell({ type: 'rpg/difficulty', difficulty })}
           onSwap={(a, b) => setParty(party.map((id, i) => (i === a ? party[b]! : i === b ? party[a]! : id)))} onLanding={setLanding} onHangar={mission.hangar ? () => setHangar(true) : undefined} ship={ship} onRepair={ship && stop ? () => tell({ type: 'rpg/repair' }) : undefined}

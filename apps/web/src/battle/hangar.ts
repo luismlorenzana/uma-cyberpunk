@@ -14,10 +14,11 @@ const SPARES: readonly string[] = ['arm/rifle', 'arm/machine-gun', 'arm/blade', 
 /** The rigs a mission's crew come in. */
 export const rigsOf = (m: Mission): Rigs => Object.fromEntries(m.units.flatMap((u) => (u.rig ? [[u.id, u.rig]] : [])))
 const pieces = (r: Rig): string[] => [`core/${r.core}`, `legs/${r.legs}`, `back/${r.back}`, ...[r.left, r.right].flatMap((a) => (a ? [`arm/${a}`] : []))]
-/** Every part there is, by how many: theirs, the spares, and what's been kept from the fights before. */
-export function stockOf(m: Mission, kept: readonly string[]): ReadonlyMap<string, number> {
-  const all = new Map<string, number>()
-  for (const id of [...Object.values(rigsOf(m)).flatMap(pieces), ...SPARES, ...kept]) if (weightOf(id) !== null) all.set(id, (all.get(id) ?? 0) + 1)
+/** Every part there is, by how many: theirs, the spares, and what's been kept from the fights before. Each of the crew level's shelf steps
+ * (definition section 10, `crewHas`) puts one more of every kind of spare on the shelf, so a step is felt in every slot. */
+export function stockOf(m: Mission, kept: readonly string[], shelf = 0): ReadonlyMap<string, number> {
+  const all = new Map<string, number>(), more = Array.from({ length: shelf }, () => [...new Set(SPARES)]).flat()
+  for (const id of [...Object.values(rigsOf(m)).flatMap(pieces), ...SPARES, ...more, ...kept]) if (weightOf(id) !== null) all.set(id, (all.get(id) ?? 0) + 1)
   return all
 }
 /** What a part weighs, or null for something nobody can wear: a Lieutenant's cannon, for now. */
