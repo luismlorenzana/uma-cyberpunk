@@ -70,13 +70,13 @@ describe('the pace with the crew posted (docs/ship.md, "The pace")', () => {
   it('still neither starves nor floods, with the gathering and without', () => {
     for (const gathering of [false, true]) {
       const { days, bought, short, lowest } = pace(90, { gathering, posted: true })
-      const full = days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1
       expect([short, lowest >= 0, bought.length]).toEqual([0, true, 6])
-      if (full) expect(full).toBeGreaterThan(bought.at(-1)!)
+      // The strongbox is never full, on any day (#386: the refits keep the credits working).
+      for (const [i, d] of days.entries()) expect(d.credits, `day ${i + 1}`).toBeLessThan(STORES.stores.credits.cap)
     }
   })
   it('gives the numbers the docs give', () => {
     const plain = pace(90, { posted: true }), gathered = pace(90, { gathering: true, posted: true })
-    expect([plain.bought, plain.days[89]!.credits, gathered.bought, gathered.days.findIndex((d) => d.credits === STORES.stores.credits.cap) + 1]).toEqual([[1, 12, 16, 24, 36, 44], 288, [1, 4, 12, 20, 31, 37], 61])
+    expect([plain.bought, plain.refitted, plain.days[89]!.credits, gathered.bought, gathered.refitted]).toEqual([[1, 4, 16, 24, 36, 44], [58, 72, 90], 5, [1, 4, 12, 16, 26, 37], [44, 52, 61, 68, 76, 85]])
   })
 })

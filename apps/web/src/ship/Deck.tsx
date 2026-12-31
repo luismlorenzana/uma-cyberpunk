@@ -7,8 +7,8 @@ import { use, useEffect, useMemo, useState } from 'react'
 import { deckFigures } from './figures'
 import { layout, roomOf, shore, titles } from './decks'
 import { FREED_ROOMS, roomOf as shipRoom } from './rooms'
-import { arrivals, bridgeFits, canLand, destinationOf, empty, fittings, freed, passengers, systemsOf, type Order, type Ship } from './ship'
-import { affords, awayOf, BUY, CUTTERS, EXTRACTOR, hotspotsOf, PRICE, STORES, type Economy, type EconomyCommand, type Hotspot } from './economy'
+import { arrivals, bridgeFits, canLand, destinationOf, empty, fittings, freed, freedCount, passengers, systemsOf, type Order, type Ship } from './ship'
+import { affords, awayOf, BUY, CUTTERS, EXTRACTOR, hotspotsOf, PRICE, refitCost, REFIT_OPENS, STORES, type Economy, type EconomyCommand, type Hotspot } from './economy'
 import { ready } from '@luismlorenzana/uma-life'
 import type { RpgCommand } from '@cyber/rules/battle'
 import { FOUND } from '../battle/words'
@@ -46,6 +46,7 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
   const [panel, open] = useState(false)
   // The rooms the freed capitals have sent, in the rules' order (docs/ship.md, "The rooms"): walkable, off the lower deck.
   const sent = useMemo(() => FREED_ROOMS.slice(0, systems.filter(s => freed(s, story)).length), [systems, story])
+  const capitals = freedCount(story)
   const decks = useMemo(() => layout(ship.rooms, sent), [ship.rooms, sent])
   const here = shore.includes(room) === ashore ? room : ashore ? 'port' : 'bay'
   const place = decks.get(here)!
@@ -125,8 +126,14 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
           {boarded.size > 0 && <button data-sortie onClick={() => go('sortie')}>Fly a sortie</button>}
           {boarded.size > 0 && <button data-contracts onClick={() => go('contracts')}>Take a contract</button>}
           <h2>Fits for the bridge</h2>
-          {bridgeFits.map(fit => ship.fits?.includes(fit) ? <p key={fit}>{FIT_SAYS[fit]} · Fitted</p>
-            : <button key={fit} disabled={!affords(stock, BUY[fit])} onClick={() => order({ type: 'ship/upgrade', fit })}>{FIT_SAYS[fit]}<small>{cost(BUY[fit])}</small></button>)}
+          {bridgeFits.map(fit => {
+            if (!ship.fits?.includes(fit)) return <button key={fit} disabled={!affords(stock, BUY[fit])} onClick={() => order({ type: 'ship/upgrade', fit })}>{FIT_SAYS[fit]}<small>{cost(BUY[fit])}</small></button>
+            // Fitted: a Mark further as the capitals are freed (#386), at its price and half as much more.
+            const mark = ship.marks?.[fit] ?? 1, next = mark + 1, opens = next <= 3 && capitals >= REFIT_OPENS[next as 2 | 3]
+            return next > 3 ? <p key={fit}>{FIT_SAYS[fit]} · Mark 3</p>
+              : <button key={fit} data-refit={fit} disabled={!opens || !affords(stock, refitCost(fit))} onClick={() => order({ type: 'ship/refit', fit })}>{FIT_SAYS[fit]} · Mark {mark}
+                <small>{opens ? `To Mark ${next}: ${cost(refitCost(fit))}` : `Mark ${next} waits for the ${next === 2 ? 'second' : 'fourth'} capital`}</small></button>
+          })}
         </>}
         {here === 'mess' && <>
           <h2>Steward · {Math.max(0, Math.min(fittings.length, boarded.size) - ship.rooms.length)} rooms to fit</h2>
@@ -134,7 +141,8 @@ export default function Deck({ area, people, busy, onArea, onVisit }: DayPlacePr
             ? <button key={room} onClick={() => move(room)}>{titles[room]}</button>
             : <button key={room} disabled={ship.rooms.length >= boarded.size || !affords(stock, BUY.room)} onClick={() => order({ type: 'ship/fit', room })}>Fit {titles[room]}<small>{cost(BUY.room)}</small></button>)}
           <h2>Galley</h2>
-          {Object.keys(STORES.orders).map(o => <button key={o} aria-pressed={stock?.order === o} onClick={() => store({ type: 'stores/order', order: o })}>{o === 'lean' ? 'Half rations' : 'Full rations'}<small>{o === 'lean' ? 'A day’s stores last two, and a sortie starts a Power less' : 'Two of the stores a day'}</small></button>)}
+          {stock?.order === 'docked' ? <p data-docked>Docked: nobody’s aboard to eat yet. The first pair aboard puts the ship on full rations.</p>
+            : Object.keys(STORES.orders).filter(o => o !== 'docked').map(o => <button key={o} aria-pressed={stock?.order === o} onClick={() => store({ type: 'stores/order', order: o })}>{o === 'lean' ? 'Half rations' : 'Full rations'}<small>{o === 'lean' ? 'A day’s stores last two, and a sortie starts a Power less' : 'Two of the stores a day'}</small></button>)}
         </>}
         {here === 'bay' && <>
           {kept.length > 0 && <><h2>Kept parts</h2>{kept.map(([id, n]) => <button key={id} onClick={() => letGo(id, 'scrap')}>{FOUND[id] ?? id} · {n}<small>Break down for {PRICE.scrap} parts</small></button>)}</>}

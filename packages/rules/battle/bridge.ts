@@ -1,6 +1,6 @@
 // The bridge (docs/rpg/definition.md §13): their ship is a rig, side on. Each round it shows what it'll do, you give orders
 // with never enough Power, and it all plays out at once. No dice: what the page shows is this, played on a copy.
-import { FITS, FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
+import { REFIT, FITS, FLANKS, SHIP_COST as COST, SHIP, STATION_FIT } from './tuning'
 import type { Aboard } from './difficulty'
 import { HABITS, type HabitId, type Stats } from './sheet'
 import type { Way } from './foes'
@@ -199,10 +199,12 @@ export function launch(picket: Picket, crew?: Crewed, rooms: readonly Aboard[] =
   const out = crew ? STATIONS.filter((at) => !crew[at]) : [], all = [...knacks(crew), ...(rooms.includes('reactor') ? ['reactor' as const] : [])]
   // What the ship brings (docs/ship.md, "The ship's stores"): plating and armour bought, wear not yet mended, and half rations.
   // Plating helps whoever raises: a raise goes 2 further, and so does its top. A head start on every shield let closing in win (#340).
-  const shield = SHIP.shield, worn = rooms.filter((r) => r === 'worn').length, base = edgeOf(stats, perks), plated = rooms.includes('plating') ? FITS.plating : 0
-  const hull = Math.max(Math.min(FITS.wornFloor, SHIP.hull), SHIP.hull + (rooms.includes('armour') ? FITS.armour : 0) - worn * FITS.worn)
+  // A fit at a higher Mark comes in more than once, and each Mark after the first adds its refit's step (#386).
+  const mark = (f: 'plating' | 'armour' | 'condenser') => { const n = rooms.filter((r) => r === f).length; return n ? FITS[f] + (n - 1) * REFIT[f] : 0 }
+  const shield = SHIP.shield, worn = rooms.filter((r) => r === 'worn').length, base = edgeOf(stats, perks), plated = mark('plating')
+  const hull = Math.max(Math.min(FITS.wornFloor, SHIP.hull), SHIP.hull + mark('armour') - worn * FITS.worn)
   const habit = readingsOf(habits)
-  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0) + (rooms.includes('fed') ? 1 : 0), out, habit, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + (rooms.includes('condenser') ? FITS.condenser : 0) }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
+  return { picket, round: 1, reach: 0, showing: 'bow', shield: { port: shield, bow: shield, starboard: shield }, hull, power: powerOf(all) - (rooms.includes('lean') ? 1 : 0) + (rooms.includes('fed') ? 1 : 0), out, habit, hp: { ...picket.hp }, fighters: 0, over: null, knacks: all, edge: { ...base, shields: base.shields + plated, reroute: base.reroute + mark('condenser') }, lit: perks, spentPerks: [], wayUsed: [], keel: picket.keel ?? 0, ward: picket.ward?.hp ?? 0 }
 }
 /** A round's Power, before anything's rerouted. */
 const powerOf = (k: readonly Knack[]) => SHIP.power + (k.includes('reactor') ? 1 : 0)

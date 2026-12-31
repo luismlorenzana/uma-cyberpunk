@@ -3,7 +3,7 @@
 import type { BattleReport, World } from '@luismlorenzana/uma-engine'
 import { describe, expect, it } from 'vitest'
 import { aboard, BUY, economy, LEDGER_NEEDS, ledgerOf, PAY, payOf, PRICE, STORES, WEAR, type Economy } from './economy'
-import { LIST, pace } from './pace'
+import { FIRST_CAPITAL, LIST, pace } from './pace'
 import { empty, ship } from './ship'
 
 const world = (more: Record<string, unknown> = {}) => ({ read: (id: string) => more[id] }) as unknown as World
@@ -29,11 +29,25 @@ describe('the ship’s stores', () => {
     expect([mended.have.parts, mended.worn]).toEqual([3, undefined])
   })
   it('eat two of the galley’s stores a day, or one on half rations, and stock it at port for credits, as far as it holds', () => {
-    expect(hear(start(), day(2)).have.galley).toBe(12)
+    expect(hear({ ...start(), order: 'standard' }, day(2)).have.galley).toBe(12)
     expect(hear({ ...start(), order: 'lean' }, day(2)).have.galley).toBe(13)
     const stocked = economy.apply(start(), { type: 'economy/stock', amount: 99 }, world()).state as Economy
     expect(stocked.have).toMatchObject({ galley: STORES.stores.galley.cap, credits: 60 - (STORES.stores.galley.cap - 14) * PRICE.galley })
     expect(() => economy.apply({ ...start(), have: { ...start().have, credits: 0 } }, { type: 'economy/stock', amount: 2 }, world())).toThrow('credits')
+  })
+  it('stay docked until the first pair boards: nothing eaten before, full rations from then (#386)', () => {
+    const docked = start()
+    expect(docked.order).toBe('docked')
+    let s = docked
+    for (let d = 2; d <= 20; d += 1) s = hear(s, day(d))
+    expect(s.have.galley).toBe(docked.have.galley)
+    expect(() => economy.apply(docked, { type: 'stores/order', order: 'standard' }, world())).toThrow('Nobody’s aboard')
+    expect(hear(s, { type: 'story/done', scene: 'heroine/a/opening-1', earned: [] }).order).toBe('docked')
+    const boarded = hear(s, { type: 'story/done', scene: 'pair/1/boarding/scene', earned: [] })
+    expect(boarded.order).toBe('standard')
+    expect(hear(boarded, day(21)).have.galley).toBe(docked.have.galley! - 2)
+    expect(() => economy.apply(boarded, { type: 'stores/order', order: 'docked' }, world())).toThrow('crewed')
+    expect(economy.apply(boarded, { type: 'stores/order', order: 'lean' }, world()).state.order).toBe('lean')
   })
   it('sell a kept part at port or break it down for parts', () => {
     expect(hear(start(), { type: 'rpg/parted', id: 'arm/shield', how: 'sell' }).have.credits).toBe(60 + PRICE.sell)
@@ -70,11 +84,14 @@ describe('the pace (docs/ship.md, "The pace")', () => {
     const { days, bought, short, lowest } = pace(60)
     // Never short of food, never in debt; all but the last fit bought within the two months, so there's always something to work towards.
     expect([short, lowest >= 0, bought.length]).toEqual([0, true, LIST.length - 1])
-    // And without the gathering the strongbox is never near full.
-    expect(days.at(-1)!.credits).toBeLessThan(STORES.stores.credits.cap / 2)
+    // And without the gathering the strongbox is never half full, on any day of the two months (docs/ship.md, "The pace").
+    for (const [i, d] of days.entries()) expect(d.credits, `day ${i + 1}`).toBeLessThan(STORES.stores.credits.cap / 2)
   })
-  it('gives the numbers the docs give', () => {
+  it('gives the numbers the docs give, with ports only from the first capital (#386)', () => {
     const p = pace(90)
-    expect([p.bought, p.days[59]!.credits, p.days[89]!.credits]).toEqual([[1, 12, 24, 36, 50, 68], 54, 98])
+    expect([p.bought, p.refitted, p.days[59]!.credits, p.days[89]!.credits, p.days[59]!.parts]).toEqual([[1, 4, 22, 36, 48, 68], [86], 60, 14, 37])
+    // No port before the first capital, then every port day; the parts hold full on 8 of the first sixty days.
+    expect(p.stocked[0]).toBe(FIRST_CAPITAL)
+    expect(p.days.slice(0, 60).filter((d) => d.parts === STORES.stores.parts.cap)).toHaveLength(8)
   })
 })

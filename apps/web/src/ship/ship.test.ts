@@ -4,6 +4,7 @@ import { parsePlace, placesProblems } from '@luismlorenzana/uma-stage/place'
 import { expect, it } from 'vitest'
 import { layout, roomOf } from './decks'
 import { arrivals, canLand, destinationOf, empty, fittings, passengers, ship } from './ship'
+import { aboard, refitCost, REFIT_OPENS } from './economy'
 
 // docs/ship.md
 const story = (...ids: string[]) => ({ played: ids.map(scene => ({ scene })) } as StoryState)
@@ -51,4 +52,26 @@ it('only lands with a ready boat at a free port twice in a week on second watch'
     expect(canLand(life, empty, true)).toBe(false)
     expect(canLand({ ...life, part: 'first' }, ready, true)).toBe(false)
   }
+})
+
+// Refits (docs/ship.md, "The ship's stores", #386): a bought fit a Mark further, Mark 2 from the second capital, Mark 3 from the fourth,
+// each at its price and half as much more, and the bridge brings it as many times as its Mark.
+it('refits a bought fit a Mark at a time, as the capitals open it, charging each Mark once', () => {
+  const capitals = (n: number) => ({ played: ['arclight', 'nacre', 'cindervale', 'far-meridian', 'virelai'].slice(0, n).map((s) => ({ scene: `home/${s}/capital/end` })), facts: {} }) as unknown as StoryState
+  const rich = { have: { credits: 300, parts: 40, galley: 10 } }
+  const worldOf = (n: number) => ({ read: (id: string) => (id === 'stores' ? rich : id === 'story' ? capitals(n) : undefined) }) as unknown as World
+  const refit = (s: typeof empty, n: number) => ship.apply(s, { type: 'ship/refit', fit: 'plating' }, worldOf(n))
+  expect(() => refit(empty, 4)).toThrow('Fit it first')
+  const fitted = { ...empty, fits: ['plating' as const] }
+  expect(() => refit(fitted, 1)).toThrow('second capital')
+  const two = refit(fitted, 2)
+  expect(two.state.marks).toEqual({ plating: 2 })
+  expect(two.events).toEqual([{ type: 'ship/bought', amounts: refitCost('plating') }])
+  expect(refitCost('plating')).toEqual({ credits: 90, parts: 12 })
+  expect(() => refit(two.state, 3)).toThrow('fourth capital')
+  const three = refit(two.state, 4)
+  expect(three.state.marks).toEqual({ plating: 3 })
+  expect(() => refit(three.state, 5)).toThrow('as far as it goes')
+  expect(aboard(['plating', 'armour'], undefined, three.state.marks)).toEqual(['plating', 'plating', 'plating', 'armour'])
+  expect(REFIT_OPENS).toEqual({ 2: 2, 3: 4 })
 })

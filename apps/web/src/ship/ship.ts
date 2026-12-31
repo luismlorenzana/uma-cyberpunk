@@ -1,7 +1,7 @@
 import { hasPlayed, partyPiece, refuse, type Library, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { calendarOf, dateOf, portOn, type LifeState } from '@luismlorenzana/uma-life'
 import { exchangeAllowed, POST_ROOMS, postOf, resting, type Exchange, type PostRoom, type Posts } from './watch'
-import { affords, awayOf, BUY, type BridgeFit, type Economy } from './economy'
+import { affords, awayOf, BUY, refitCost, REFIT_OPENS, type BridgeFit, type Economy } from './economy'
 import { isResident } from './people'
 import { capitalsFreed } from './freed'
 
@@ -10,10 +10,11 @@ export type Fitting = typeof fittings[number]
 export interface Ship {
   rooms: Fitting[]; ready: boolean; exchange?: Exchange
   /** What's been fitted on the bridge, bought (docs/ship.md, "The ship's stores"). */ fits?: BridgeFit[]
+  /** A bought fit refitted a Mark further, 2 or 3 (#386); a fit not here is at Mark 1. */ marks?: Partial<Record<BridgeFit, 2 | 3>>
   /** Who's posted to each working room, and since when (docs/ship.md, "Posting the crew"). */ posts?: Posts
   /** The pairs the Steward has welcomed aboard (docs/ship.md, "The people aboard"). A save from before has none, and hears none late. */ welcomed?: number[]
 }
-export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit } | { type: 'ship/post'; room: PostRoom; id: string | null } | { type: 'ship/welcome'; pairs: number[] }
+export type Order = { type: 'ship/fit'; room: Fitting } | { type: 'ship/ready' } | { type: 'ship/exchange'; exchange: Exchange } | { type: 'ship/upgrade'; fit: BridgeFit } | { type: 'ship/refit'; fit: BridgeFit } | { type: 'ship/post'; room: PostRoom; id: string | null } | { type: 'ship/welcome'; pairs: number[] }
 export const bridgeFits: readonly BridgeFit[] = ['plating', 'armour', 'condenser']
 
 export const empty: Ship = { rooms: [], ready: false, welcomed: [] }
@@ -49,6 +50,16 @@ export const ship: Module<Ship, Order> = {
       if (!affords(stock, BUY[order.fit])) return refuse('There isn’t enough in the stores.')
       return { state: { ...state, fits: [...state.fits ?? [], order.fit] }, events: [{ type: 'ship/bought', amounts: BUY[order.fit] }] }
     }
+    // A fit a Mark further: the second capital freed opens Mark 2, the fourth Mark 3, each at its price and half as much more (#386).
+    if (order.type === 'ship/refit') {
+      if (!state.fits?.includes(order.fit)) return refuse('Fit it first.')
+      const next = ((state.marks?.[order.fit] ?? 1) + 1) as 2 | 3 | 4
+      if (next > 3) return refuse('That’s as far as it goes.')
+      if (freedCount(world.read<StoryState>('story')) < REFIT_OPENS[next as 2 | 3]) return refuse(next === 2 ? 'Mark 2 waits for the second capital.' : 'Mark 3 waits for the fourth capital.')
+      const cost = refitCost(order.fit)
+      if (!affords(stock, cost)) return refuse('There isn’t enough in the stores.')
+      return { state: { ...state, marks: { ...state.marks, [order.fit]: next as 2 | 3 } }, events: [{ type: 'ship/bought', amounts: cost }] }
+    }
     if (order.type !== 'ship/fit' || !fittings.includes(order.room)) return refuse('No such room.')
     if (state.rooms.includes(order.room)) return { state }
     const story = world.read<StoryState>('story')
@@ -59,7 +70,8 @@ export const ship: Module<Ship, Order> = {
 }
 
 /** The capitals freed, by their chapters played: the med bay comes with the second (docs/ship.md, "The rooms"). */
-const freedCount = (story?: StoryState) => capitalsFreed(story).size
+/** How many capitals have been freed: what opens the med bay and each Mark of a refit (#386). */
+export const freedCount = (story?: StoryState) => capitalsFreed(story).size
 /** Whether a working room's aboard: the garden and the lookout once fitted, the med bay once sent, the workshop always (the launch bay's
  * bench until the freed one comes). */
 export const postable = (ship: Ship, story: StoryState | undefined, room: PostRoom) =>
