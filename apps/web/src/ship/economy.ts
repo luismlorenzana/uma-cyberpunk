@@ -5,6 +5,9 @@ import { MISSIONS, sortieAt, type Fit } from '@cyber/rules/battle'
 import { refuse, type BattleReport, type Module } from '@luismlorenzana/uma-engine'
 import { ledger, ready, stores, type Amounts, type StoresCommand, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { working, type Posts } from './watch'
+import { capitalsFreed } from './freed'
+import { isResident } from './people'
+import type { StoryState } from '@luismlorenzana/uma-engine'
 
 /** Planetary gathering (docs/ship.md, "Gathering"): what a freed world's three hotspots give a day to their cap, and what each world
  * has the most of, where an extractor fills half as fast again. */
@@ -104,6 +107,8 @@ export const economy: Module<Economy, EconomyCommand> = {
     // Gathering (docs/ship.md, "Gathering"): survey a freed world, then set its one extractor; a haul brings home what it's built up.
     if (command.type === 'economy/survey') {
       if (!WORLDS.includes(command.world as (typeof WORLDS)[number])) return refuse('There’s no such world.')
+      // Only a freed world can be surveyed: its capital's chapter played (docs/ship.md, "Gathering").
+      if (!capitalsFreed(world.read<StoryState>('story')).has(command.world)) return refuse('That world isn’t free yet.')
       return { state: { ...state, surveyed: [...new Set([...state.surveyed ?? [], command.world])] } }
     }
     if (command.type === 'economy/extract') {
@@ -122,6 +127,8 @@ export const economy: Module<Economy, EconomyCommand> = {
     // A cutter each, one of the crew in it, and only as many out as the ship has.
     if (command.type === 'stores/send') {
       if (command.who.length !== 1) return refuse('One of the crew takes each cutter.')
+      // A resident never goes out on a cutter (docs/ship.md, "The people aboard").
+      if (command.who.some(isResident)) return refuse('A resident never goes out on a cutter.')
       if (state.away.length >= CUTTERS) return refuse('Both cutters are out.')
     }
     return base.apply(state, command, world)
