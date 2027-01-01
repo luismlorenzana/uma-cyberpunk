@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { roster } from '../roster'
 import { empty, ship, shoreLeave, systemsOf, type Ship } from './ship'
 import { canSee, contact, exchangeAllowed, handFor, localDay, location, onDuty, openChannel, weekOf, type Bill } from './watch'
+import { showing } from './whereabouts'
 
 const id = (i: number) => 'crew-' + i
 function make() {
@@ -132,10 +133,13 @@ it('keeps the watch and venue limits on both offers and restored selections', ()
   expect(offers({ ...first, bonds: { [who]: { ...STRANGER, tier: 'dating', steps: 6 } } })).toEqual([])
   const day = Array.from({ length: 7 }, (_, i) => i + 1).find(d => portOn('cyberpunk', d))!
   const landing: LifeState = { ...ashore, day, part: 'second' }
-  expect(offers(landing)).toEqual([6])
-  // A date ashore is shore leave, and shore leave is in a freed capital.
+  // A date ashore is shore leave, and shore leave is in a freed capital: until one's free, Life has her aboard and offers none.
+  expect(offers(landing)).toEqual([])
   expect(() => begin(landing, 6)).toThrow('Shore leave')
   return systemsOf(oneSystem).then(() => {
+    showing((key) => ({ story: freedA } as Record<string, unknown>)[key] as never)
+    expect(offers(landing)).toEqual([6])
+    showing(undefined)
     expect(begin(landing, 6, freedA).evening?.date).toBe(6)
     expect(() => begin({ ...landing, part: 'evening' }, 6, freedA)).toThrow()
   })
