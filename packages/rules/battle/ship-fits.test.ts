@@ -23,18 +23,17 @@ describe('what the ship brings', () => {
     expect([1, 2, 3].map((n) => reroutedOf(at('condenser', n)) - reroutedOf(launch(PICKET)))).toEqual([1, 2, 3])
     expect(REFIT).toEqual({ plating: 1, armour: 3, condenser: 1 })
   })
-  it('keeps random orders under a quarter of flights with every fit at Mark 3, under the four sorties that give most (#386)', async () => {
+  // One sortie a test: all four in one ran past two minutes on CI.
+  it.each(['picket', 'warship-virelai', 'concord-virelai', 'reach-virelai'])('keeps random orders under a quarter of flights with every fit at Mark 3, under %s, one of the four sorties that give most (#386)', async (id) => {
     const all: Aboard[] = (['plating', 'armour', 'condenser'] as const).flatMap((f) => [f, f, f])
-    for (const id of ['picket', 'warship-virelai', 'concord-virelai', 'reach-virelai']) {
-      let landed = 0
-      for (let i = 0; i < 200; i += 1) {
-        let s = launch(PICKETS[id]!.picket, undefined, all)
-        for (let r = 0; r < 40 && !s.over; r += 1) { const o = ordersOf(s); s = sail(s, o[Math.floor(roll('ship', s.round, 'p', 'c', i) * o.length)]!).ship }
-        if (s.over?.landed) landed += 1
-        if (i % 25 === 0) await new Promise((r) => setImmediate(r))
-      }
-      expect(landed / 200, id).toBeLessThan(0.25)
+    let landed = 0
+    for (let i = 0; i < 200; i += 1) {
+      let s = launch(PICKETS[id]!.picket, undefined, all)
+      for (let r = 0; r < 40 && !s.over; r += 1) { const o = ordersOf(s); s = sail(s, o[Math.floor(roll('ship', s.round, 'p', 'c', i) * o.length)]!).ship }
+      if (s.over?.landed) landed += 1
+      if (i % 25 === 0) await new Promise((r) => setImmediate(r))
     }
+    expect(landed / 200, id).toBeLessThan(0.25)
   }, 120_000)
   it('lets no one order win with every fit at Mark 3, under any sortie there is (#386)', () => {
     const fill = (s: Ship, want: Command[]) => want.reduce<Command[]>((have, c) => (refused(s, [...have, c]) ? have : [...have, c]), [])

@@ -119,9 +119,11 @@ each has something the rules have that no story board stood on:
 
 They're short: won inside five rounds, and the Captain gives two Orders on them as on any mission
 ([#394](https://github.com/luismlorenzana/uma-cyberpunk/issues/394)). Measured over 16 seeds with a second act's crew, the careful player
-wins 12 or 13 of 16 on every twist of the scrapyard and the hold, and 10 on the tanks' first and third; the tanks' second is 5 of 16,
-under the band, and [#434](https://github.com/luismlorenzana/uma-cyberpunk/issues/434) brings it back. The test players give no Orders, so
-the second one only helps. Waiting or rushing never wins (`contracts.test.ts`). Each is dressed as the leading Heroine's home.
+wins 13, 12 and 13 of 16 on the scrapyard's three twists, 13 on each of the hold's, and 10 on each of the tanks'. Every twist sits in
+definition section 6's band, and `contracts.test.ts` holds each between 8 and 14 of 16. The tanks' second twist is a second Mute, with a
+rifle, walking the wet beside where you land; a knife coming in late as well took it to 5 of 16, so it doesn't come
+([#434](https://github.com/luismlorenzana/uma-cyberpunk/issues/434)). The test players give no Orders, so the second one only helps.
+Waiting or rushing never wins. Each is dressed as the leading Heroine's home.
 
 ## What isn't here yet
 

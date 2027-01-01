@@ -39,14 +39,14 @@ describe.each(EACH)('%s, by the six rules', (_, id, variation) => {
     expect(result(f, { her: 'h1' })!.barSpent).toEqual({ h1: MISSIONS[id]!.bar })
     expect(f.state.time).toBeLessThanOrEqual(500)
   }, 60_000)
-  it('is fair: random taps hardly ever win, and good choices win most of the time', async () => {
+  it('is fair: random taps hardly ever win, and the careful player wins 8 to 14 of 16', async () => {
     let random = 0, good = 0
     for (let i = 0; i < 6; i += 1) if ((await fight(id, careful(0, i), i, terms)).state.over?.won) random += 1
-    for (let i = 0; i < 8; i += 1) if ((await fight(id, careful(0.85, i), i, terms)).state.over?.won) good += 1
+    for (let i = 0; i < 16; i += 1) if ((await fight(id, careful(0.85, i), i, terms)).state.over?.won) good += 1
     expect(random / 6).toBeLessThan(0.17)
-    // Over sixteen seeds the page gives each twist's count (docs/operations.md, "Contracts"). Here it's eight.
-    expect(good / 8).toBeGreaterThan(0.4)
-    expect(good / 8).toBeLessThan(0.97)
+    // Definition §6: between a half and nine in ten. The page gives each twist's count (docs/operations.md, "Contracts").
+    expect(good).toBeGreaterThanOrEqual(8)
+    expect(good).toBeLessThanOrEqual(14)
   }, 180_000)
 })
 

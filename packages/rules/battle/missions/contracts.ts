@@ -109,7 +109,8 @@ export const TANKS: Mission = {
   more: [soldier({ ...LIGHT, id: 'high', at: [5, 1], arms: RIFLE, first: 70, sings: true })],
   variations: [
     {},
-    { more: [mute('mute-2', [[3, 6], [6, 6], [6, 5], [3, 5]], 65, { left: null, right: 'rifle' }), soldier({ ...LIGHT, id: 'late-3', at: [9, 6], face: 'W', arms: KNIFE, first: 245, arrives: true, sings: true })], prizes: [{ id: 'legs/runners', at: [0, 0] }] },
+    // A second Mute walks the wet by where you land, with a rifle. A knife coming in late as well took it to 5 in 16 (#434).
+    { more: [mute('mute-2', [[3, 6], [6, 6], [6, 5], [3, 5]], 65, { left: null, right: 'rifle' })], prizes: [{ id: 'legs/runners', at: [0, 0] }] },
     { floor: { grating: [[2, 4], [3, 4], [6, 4], [7, 4]], lies: { water: [[4, 4], [5, 4], [4, 5], [5, 5]] } }, prizes: [{ id: 'core/plated', at: [9, 0] }] },
   ],
   hangar: true,
