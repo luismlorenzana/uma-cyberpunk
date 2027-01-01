@@ -6,6 +6,7 @@ import './chapters.css'
 import { canSee, contact, handFor, handSays } from './ship/watch'
 import { bondOf, type LifeState } from '@luismlorenzana/uma-life'
 import { systemsOf, type Ship } from './ship/ship'
+import { showing } from './ship/whereabouts'
 import type { Economy } from './ship/economy'
 import { lineFor, type ShipLine } from './ship/lines'
 import { ShipSays } from './ship/ShipSays'
@@ -37,6 +38,9 @@ function useReading() {
 export function withChapters(Day: ComponentType) {
   return function Campaign() {
     const { library, path, person, go, state } = useGame()
+    // Life's screens, all drawn inside this one, place the crew as the ship has them now (`whereabouts.ts`). It's read as this draws, so
+    // what's inside sees this save, not the last.
+    showing(state)
     const { story, play, problem } = useReading()
     const page = path.startsWith('life/her/') ? path.split('/')[2] : undefined
     const home = path === 'home' || path === 'life'

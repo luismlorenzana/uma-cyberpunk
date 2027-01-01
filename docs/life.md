@@ -119,10 +119,23 @@ The rules are the roster's (`apps/web/src/roster.ts`), each refusal saying why:
 
 **A hand is played from the screen** ([#410](https://github.com/luismlorenzana/uma-cyberpunk/issues/410)). A visit to someone on watch
 opens her door, with "Lend a hand", and the watch bill offers the same on each on-watch row: the one visit there, as Life's own hand goes
-(`handFor`), and its result says what it gave. The swap reads the posts, so the bill never offers one the rule refuses. Life's own visit
-still reads Life's placement, which knows nothing of posts, swaps or shore leave, so it can draw a posted woman on her day off at her old
-work, or someone ashore before a capital's freed; the roster refuses what doesn't fit, and
-[uma-platform#513](https://github.com/luismlorenzana/uma-platform/issues/513) asks for the game's places to be Life's.
+(`handFor`), and its result says what it gave. The swap reads the posts, so the bill never offers one the rule refuses.
+
+**Life places the crew where the ship has them** ([uma-platform#513](https://github.com/luismlorenzana/uma-platform/issues/513), uma-life
+5.13). The game passes Life `location` as it starts (`keepPlaces`, in `apps/web/src/ship/whereabouts.ts`), so everything Life places
+follows the posts, today's swap and shore leave, not only the game's own screens:
+
+| What of Life's | What it does now |
+|---|---|
+| **Its Visit** | Draws a posted woman at her post on Duty watch, with a hand, and on her day off free in the mess, with a meal. The swap's cover is on the bridge, and whoever she relieved is in the mess |
+| **Its visit rule** | Ends a visit where she is, and "not in the same place" asks the same. Before a capital's freed, a port day's crew are aboard |
+| **Who's where** | Lists everyone where the ship has her |
+| **Its dates** | Offers a date ashore only on shore leave, and only to crew ashore that watch. A date ashore with someone Life left aboard is refused, in Life's own words |
+
+The keeper gets only Life's state, so it reads the ship and the story from where they are now. Inside a command it's that command's
+world (`within`, around the roster's rules), so a replay places everyone as the first time did. On a screen it's the running game, which
+the day's screens pass each time they draw (`showing`, in `withChapters`). `location` itself starts from Life's own placement, so the
+game's screens, which pass the bill they show, never read an older one.
 
 ## The Crew Book
 

@@ -40,12 +40,22 @@ export function exchangeAllowed(life: LifeState, order: Exchange, prior?: Exchan
     !!free(cover) && !!free(relieved) && !onDuty(life, cover, day, bill) && onDuty(life, relieved, day, bill)
 }
 
+let own = 0
+/** Life's own placement, under what the ship keeps over it (`keepPlaces`, in `whereabouts.ts`): where the ship's rules start from. */
+function lifePlace(life: LifeState, id: string) {
+  own += 1
+  try { return placeOf(life, 'cyberpunk', id) } finally { own -= 1 }
+}
+/** Whether `location` is asking Life for its own placement, so the ship's keeper stands aside. */
+export const askingLife = () => own > 0
+
 /**
  * Where she is, as the ship has it: Life's place, with today's swap and the posts over it, and nobody ashore unless there's shore leave
  * today (`shore`, from `shoreLeave` in `ship.ts`): shore leave is in a freed capital, so until one's free, a port day's crew stay aboard.
+ * Life's own Visit, visits, dates and who's where follow it too (`whereabouts.ts`).
  */
 export function location(life: LifeState, id: string, bill?: Bill, shore = false) {
-  const placed = placeOf(life, 'cyberpunk', id), trade = bill?.exchange
+  const placed = lifePlace(life, id), trade = bill?.exchange
   const where = placed.area === PORT && !shore ? { ...placed, area: SHIP, spot: 'mess', doing: 'free' as const } : placed
   if (life.part === 'first' && trade?.day === life.day) {
     if (trade.cover === id) return { ...where, area: SHIP, spot: 'bridge', doing: 'work' as const }
